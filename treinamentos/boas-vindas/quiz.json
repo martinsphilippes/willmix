@@ -1,0 +1,59 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.6,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem vê o quê",
+    "rever": {
+     "cena": "m1-c1-oque",
+     "passo": "f3"
+    },
+    "enunciado": "O fornecedor e o despachante usam o mesmo portal. O que cada um vê?",
+    "alternativas": [
+     "Só a sua parte",
+     "Tudo de todos",
+     "Nada, até a Wellmix liberar cada tela",
+     "Só as mensagens"
+    ],
+    "correta": 0,
+    "feedback": "Cada login vê só a sua parte do processo."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Por onde começar",
+    "rever": {
+     "cena": "m1-c4-entrar",
+     "passo": "p5"
+    },
+    "enunciado": "Você acabou de entrar no portal. Onde fica o que espera por você?",
+    "alternativas": [
+     "Numa planilha",
+     "Na página do Treinamento",
+     "Num e-mail",
+     "Em \"Minhas pendências\""
+    ],
+    "correta": 3,
+    "feedback": "\"Minhas pendências\" junta o que depende de você, com o prazo."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "Os avisos",
+    "rever": {
+     "cena": "m1-c4-avisos",
+     "passo": "p3"
+    },
+    "enunciado": "Clique onde ficam os avisos.",
+    "imagem": {
+     "cena": "m1-c4-avisos",
+     "passo": "p3"
+    },
+    "feedback": "Os avisos ficam no sino, no alto da tela."
+   }
+  ]
+ }
+]

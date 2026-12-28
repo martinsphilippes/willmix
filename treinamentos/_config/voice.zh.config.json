@@ -1,0 +1,12 @@
+{
+  "_decisao": "Versão em chinês do fornecedor (02/12/2026): voz xiao_ya, escolhida entre as três vozes zh_CN do Piper (chaowen, huayan, xiao_ya) pela conferência do reconhecedor (whisper, língua zh) nas amostras de fornecedor-zh/_amostras-voz/: a que mais acertou as frases do portal, os números e os nomes transcritos.",
+  "motor": "piper",
+  "voz": "xiao_ya",
+  "rotulo": "Piper · xiao_ya (feminina, mandarim)",
+  "lingua": "zh",
+  "velocidade": 1.0,
+  "seed": 7,
+  "opcoes": { "qualidade": "medium", "lingua": "zh_CN", "variacao": 0.667, "variacao_ritmo": 0.8 },
+  "licenca": "Modelo em rhasspy/piper-voices (MIT; dados da voz conforme o cartão do modelo). Programa piper-tts: GPL-3.0, usado só para gerar o áudio.",
+  "volume": { "lufs": -16, "pico_dbtp": -1.5 }
+}

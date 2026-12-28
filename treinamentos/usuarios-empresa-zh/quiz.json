@@ -1,0 +1,146 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁是主用户",
+    "rever": {
+     "cena": "m1-c1-master",
+     "passo": "f1"
+    },
+    "enunciado": "在门户里，一家公司的主用户是谁？",
+    "alternativas": [
+     "公司的第一个账号，由 Wellmix 创建",
+     "公司里的任何人",
+     "Wellmix 团队的一个账号",
+     "最新的账号"
+    ],
+    "correta": 0,
+    "feedback": "主用户是公司在门户的第一个账号，由他创建和管理团队的用户。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "新建的用户能看到什么",
+    "rever": {
+     "cena": "m1-c1-master",
+     "passo": "f3"
+    },
+    "enunciado": "您为一位同事创建了账号。他在门户里能看到什么？",
+    "alternativas": [
+     "什么都看不到，直到 Wellmix 开通",
+     "所有公司的数据",
+     "和您相同的页面和公司数据，但不能创建和管理用户",
+     "只有消息"
+    ],
+    "correta": 2,
+    "feedback": "新建的用户拥有和主用户相同的权限。只有创建和管理用户仍属于主用户。"
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "团队的账号在哪里",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p1"
+    },
+    "enunciado": "您要为一位同事创建账号。请点击开始的位置。",
+    "imagem": {
+     "cena": "m1-c2-criar",
+     "passo": "p1"
+    },
+    "feedback": "点击菜单底部您的姓名，打开账号菜单，“公司用户”就在那里。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "创建之后",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p9"
+    },
+    "enunciado": "用户已创建，页面显示了登录名和临时密码。您该怎么做？",
+    "alternativas": [
+     "把登录名和临时密码交给对方",
+     "请 Wellmix 开通",
+     "再创建一次来核对",
+     "什么都不用做：门户会自动通知对方"
+    ],
+    "correta": 0,
+    "feedback": "由您把登录名和临时密码交给对方。“复制登录名和密码”按钮可以帮您。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "临时密码",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p11"
+    },
+    "enunciado": "对方首次登录时，临时密码会怎样？",
+    "alternativas": [
+     "主用户要替对方修改",
+     "门户会请对方设置自己的密码",
+     "账号被删除",
+     "永久有效，不用修改"
+    ],
+    "correta": 1,
+    "feedback": "首次登录时，门户会请对方把临时密码换成自己的密码。"
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "对方离开了公司",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p3"
+    },
+    "enunciado": "团队里有一个人离开了公司。请点击正确的操作。",
+    "imagem": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p3"
+    },
+    "feedback": "“停用”会立刻取消登录权限。不会删除任何内容，“重新启用”可以恢复账号。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "忘记了密码",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p7"
+    },
+    "enunciado": "一位同事忘记了密码。您可以怎么做？",
+    "alternativas": [
+     "为他再创建一个账号",
+     "没办法：只有 Wellmix 能解决",
+     "在“管理”一栏，设置“新密码”并交给他",
+     "停用账号"
+    ],
+    "correta": 2,
+    "feedback": "“新密码”会保存一个新的临时密码。旧密码失效，他下次登录时设置自己的密码。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "您自己这一行",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p11"
+    },
+    "enunciado": "主用户怎样修改自己的密码？",
+    "alternativas": [
+     "不能修改",
+     "在自己这一行的“管理”里",
+     "再创建一个账号",
+     "在账号菜单的“修改密码”里"
+    ],
+    "correta": 3,
+    "feedback": "您这一行没有操作。您的密码在账号菜单的“修改密码”里修改。"
+   }
+  ]
+ }
+]

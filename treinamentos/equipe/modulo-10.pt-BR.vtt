@@ -1,0 +1,335 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:02.924
+Com todos os itens decididos e os
+aprovados
+
+2
+00:00:02.944 --> 00:00:05.670
+cadastrados, a Pre-order vira pedido de
+compra.
+
+3
+00:00:06.020 --> 00:00:10.573
+Neste módulo: quando a Pre-order está
+pronta, a conferência do pedido, a
+
+4
+00:00:10.593 --> 00:00:14.340
+regra dos 98% por container, o rascunho e
+o "Criar pedido".
+
+5
+00:00:15.650 --> 00:00:17.820
+Primeiro: quando a Pre-order pode virar
+pedido.
+
+6
+00:00:19.121 --> 00:00:22.228
+Quando a Pre-order fica pronta para o
+pedido, ela aparece nas
+
+7
+00:00:22.248 --> 00:00:24.861
+Pendências: "Criar o pedido da Pre-order
+número 1".
+
+8
+00:00:25.181 --> 00:00:29.411
+A tarefa vai para quem cria o pedido: o
+analista ou o assistente de compras.
+
+9
+00:00:29.765 --> 00:00:33.020
+No detalhe, o Supplier e quantos itens
+estão prontos:
+
+10
+00:00:33.040 --> 00:00:36.005
+aprovados, cadastrados e com a amostra
+aprovada.
+
+11
+00:00:37.320 --> 00:00:40.163
+Em "Pre-order", quando todos os itens
+estão decididos,
+
+12
+00:00:40.183 --> 00:00:42.410
+a Pre-order passa para a aba "Encerradas".
+
+13
+00:00:42.730 --> 00:00:43.570
+Abra essa aba.
+
+14
+00:00:45.092 --> 00:00:49.112
+Na linha dela, logo abaixo do prazo, com
+quem está: criar o pedido.
+
+15
+00:00:49.432 --> 00:00:50.762
+E o botão "Criar pedido".
+
+16
+00:00:51.082 --> 00:00:54.112
+Com um rascunho salvo, ele vira "Abrir
+rascunho do pedido".
+
+17
+00:00:54.466 --> 00:00:56.386
+Antes, abra a Pre-order pelo ícone.
+
+18
+00:00:58.016 --> 00:01:01.345
+Na linha do tempo, o quadro "Pedido da
+Pre-order":
+
+19
+00:01:01.365 --> 00:01:03.776
+3 itens, 3 aprovados, 3 cadastrados.
+
+20
+00:01:04.129 --> 00:01:08.959
+O pedido só sai com a decisão de todos os
+itens tomada e os aprovados cadastrados.
+
+21
+00:01:09.279 --> 00:01:12.048
+Quem cadastra é o analista ou o assistente
+de compras que
+
+22
+00:01:12.068 --> 00:01:14.759
+inicia o cadastro da Pre-order, em
+"Cadastrar produto".
+
+23
+00:01:15.079 --> 00:01:16.479
+E é ele quem cria o pedido.
+
+24
+00:01:16.831 --> 00:01:18.811
+Tudo pronto: clique em "Criar pedido".
+
+25
+00:01:20.370 --> 00:01:21.870
+Abre a página de conferência.
+
+26
+00:01:22.190 --> 00:01:23.480
+Nada é criado ainda.
+
+27
+00:01:24.787 --> 00:01:26.737
+Agora: conferir e criar o pedido.
+
+28
+00:01:28.054 --> 00:01:31.851
+Em "Fornecedor e condições", o Supplier, o
+importador, o
+
+29
+00:01:31.871 --> 00:01:34.734
+Incoterm, a moeda e a TOP do pedido, 1100.
+
+30
+00:01:35.054 --> 00:01:38.621
+O importador segue o despachante: com o
+despachante padrão, é a
+
+31
+00:01:38.641 --> 00:01:41.944
+filial da Wellmix em Santa Catarina, com o
+código embaixo.
+
+32
+00:01:42.264 --> 00:01:45.073
+A condição de pagamento, o porto e o
+despachante
+
+33
+00:01:45.093 --> 00:01:47.274
+já vêm prontos, cada um com a origem.
+
+34
+00:01:47.628 --> 00:01:49.618
+Em "Dados do pedido", nada se digita.
+
+35
+00:01:49.938 --> 00:01:53.038
+O analista de compras é quem cadastrou os
+produtos da Pre-order.
+
+36
+00:01:53.358 --> 00:01:57.358
+A "Origem de Compra" mostra se veio de
+Book, Encomenda ou Reposição.
+
+37
+00:01:57.678 --> 00:02:01.648
+A comissão e o plus charge só aparecem
+quando o pedido é EXW.
+
+38
+00:02:02.003 --> 00:02:07.085
+As datas das entregas saem da programação
+da Pre-order: o embarque na data de cada
+
+39
+00:02:07.105 --> 00:02:11.523
+entrega, a chegada ao porto 50 dias depois
+e na Wellmix 10 dias depois.
+
+40
+00:02:11.843 --> 00:02:13.573
+Cada entrega vira um pedido filho.
+
+41
+00:02:13.932 --> 00:02:17.342
+O quadro "Itens do pedido" traz o que foi
+combinado na Pre-order.
+
+42
+00:02:17.662 --> 00:02:20.207
+Desmarque o item que fica para outro
+pedido; a
+
+43
+00:02:20.227 --> 00:02:23.072
+quantidade de cada entrega ainda pode ser
+ajustada.
+
+44
+00:02:23.427 --> 00:02:28.007
+E a Composição de containers: cada
+container está com 28%.
+
+45
+00:02:28.359 --> 00:02:30.859
+Veja o que acontece ao clicar em "Criar
+pedido" assim.
+
+46
+00:02:32.461 --> 00:02:38.231
+O pedido não foi criado: cada container de
+cada entrega precisa ter no mínimo 98%.
+
+47
+00:02:38.584 --> 00:02:40.104
+Ajuste as quantidades.
+
+48
+00:02:40.424 --> 00:02:44.104
+O pote vai a 9.480 peças na entrega 1
+
+49
+00:02:46.039 --> 00:02:48.879
+e 9.480 na entrega 2.
+
+50
+00:02:50.656 --> 00:02:56.556
+Caixas, CBM e valor acompanham, e cada
+container chega a 98%.
+
+51
+00:02:56.910 --> 00:03:00.973
+Para continuar depois, "Salvar rascunho":
+ele guarda os itens marcados
+
+52
+00:03:00.993 --> 00:03:04.260
+e as quantidades, na Pre-order, até o
+pedido ser criado.
+
+53
+00:03:05.751 --> 00:03:06.751
+Rascunho salvo.
+
+54
+00:03:07.105 --> 00:03:11.533
+Antes do botão, o aviso: como o pedido vem
+de book, nascem junto cinco
+
+55
+00:03:11.553 --> 00:03:15.365
+pedidos de amostra, cada um com três peças
+de cada variação.
+
+56
+00:03:15.718 --> 00:03:16.988
+Agora, "Criar pedido".
+
+57
+00:03:21.490 --> 00:03:23.150
+Pedido de compra número 1 criado.
+
+58
+00:03:23.470 --> 00:03:26.853
+Neste ambiente, o Sankhya está desligado;
+com ele ligado,
+
+59
+00:03:26.873 --> 00:03:29.500
+o portal inclui o pedido no Sankhya
+sozinho.
+
+60
+00:03:29.853 --> 00:03:33.458
+Em "Pedidos desta Pre-order", o pedido
+pai, o Master control, um
+
+61
+00:03:33.478 --> 00:03:36.593
+pedido filho por entrega e os cinco
+pedidos de amostra.
+
+62
+00:03:36.913 --> 00:03:39.873
+Os filhos esperam a Preparação do pai e o
+dia de cada um.
+
+63
+00:03:41.187 --> 00:03:43.657
+Por fim: onde a Pre-order fica depois do
+pedido.
+
+64
+00:03:44.957 --> 00:03:47.917
+Depois do pedido, a Pre-order continua em
+"Encerradas".
+
+65
+00:03:49.346 --> 00:03:52.166
+O "Criar pedido" da linha virou "Ver o
+pedido de compra".
+
+66
+00:03:53.472 --> 00:03:54.272
+Sua vez.
+
+67
+00:03:54.512 --> 00:03:57.102
+Pause o vídeo e crie o pedido de uma Pre-
+order pronta.
+
+68
+00:03:58.405 --> 00:04:02.990
+Resumindo: com todos os itens decididos e
+os aprovados cadastrados, quem
+
+69
+00:04:03.010 --> 00:04:07.980
+cadastrou clica em "Criar pedido"; cada
+container precisa de 98%; cada entrega
+
+70
+00:04:08.000 --> 00:04:12.605
+vira um pedido filho, e o pedido de book
+ganha cinco pedidos de amostra.
+
+71
+00:04:12.955 --> 00:04:16.595
+Agora responda ao quiz deste módulo e,
+depois, à prova final.

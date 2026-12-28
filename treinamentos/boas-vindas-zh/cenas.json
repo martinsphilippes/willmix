@@ -1,0 +1,479 @@
+{
+ "papel": "boas-vindas-zh",
+ "conta": {
+  "email": "operador@wellmix.com",
+  "idioma": "zh"
+ },
+ "titulo": "欢迎使用 Wellmix 门户",
+ "nome": "欢迎",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "Wellmix 门户"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训",
+    "titulo": "欢迎使用 Wellmix 门户",
+    "subtitulo": "它是什么、有什么用、能为您带来什么"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "您好，欢迎使用 Wellmix 门户！这个视频适合所有使用门户的人：Wellmix 团队、供应商、服务合作伙伴和客户。",
+     "legenda": "Olá, e boas-vindas ao Portal Wellmix! Este vídeo é para todos que usam o portal: a equipe da Wellmix, os fornecedores, os parceiros de serviço e os clientes."
+    },
+    {
+     "id": "f2",
+     "fala": "只需几分钟，您就会了解门户是什么、有什么用、能为您带来什么，以及如何在页面中找到方向。",
+     "legenda": "Em poucos minutos, você vê o que é o portal, para que ele serve, o que você ganha com ele e como se localizar nas telas."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c1-oque",
+   "tipo": "cartao",
+   "capitulo": "1 · 门户是什么",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "第 1 部分，共 4 部分",
+    "titulo": "门户是什么",
+    "itens": [
+     "整个进口业务集中在一处，从 Book 到交付",
+     "Wellmix、供应商、服务合作伙伴和客户在同一个流程中",
+     "每个账号只看到自己的部分"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Wellmix 门户把整个进口业务集中在一个地方：从供应商的 Book 开始，经过谈判、订单和生产，一直到交付给客户。",
+     "legenda": "O Portal Wellmix reúne toda a operação de importação num só lugar: do book do fornecedor, passando pela negociação, pelo pedido e pela produção, até a entrega ao cliente."
+    },
+    {
+     "id": "f2",
+     "fala": "这是同一个流程，由 Wellmix、供应商、服务合作伙伴，比如报关行、设计公司和认证机构，以及客户共同使用。",
+     "legenda": "É um fluxo só, compartilhado pela Wellmix, pelos fornecedores, pelos parceiros de serviço, como despachantes, agências e certificadoras, e pelos clientes."
+    },
+    {
+     "id": "f3",
+     "fala": "每个账号只看到自己的部分：供应商看到自己的事项，报关行看到自己的工作，以此类推。",
+     "legenda": "E cada login vê só a sua parte: o fornecedor vê o que é dele, o despachante vê o trabalho dele, e assim por diante."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c2-objetivos",
+   "tipo": "cartao",
+   "capitulo": "2 · 有什么用",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "第 2 部分，共 4 部分",
+    "titulo": "有什么用",
+    "itens": [
+     "同一个流程，一步一步推进",
+     "每一步都有负责人、期限和状态",
+     "减少分散的邮件和表格",
+     "直接在门户里与负责人沟通"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "它有什么用？首先，让所有人在同一个流程里一步一步地工作。",
+     "legenda": "Para que serve? Primeiro, para todo mundo trabalhar no mesmo fluxo, etapa por etapa."
+    },
+    {
+     "id": "f2",
+     "fala": "每一步都有负责人、期限和状态。这样，大家都知道轮到谁处理、还差什么。",
+     "legenda": "Cada etapa tem um responsável, um prazo e uma situação. Assim, todos sabem de quem é a vez e o que falta."
+    },
+    {
+     "id": "f3",
+     "fala": "约定的事情不再分散在邮件和表格里：回复、文件和决定都保存在门户中，和流程放在一起。",
+     "legenda": "Os combinados deixam de ficar espalhados em e-mails e planilhas: as respostas, os documentos e as decisões ficam no portal, junto do processo."
+    },
+    {
+     "id": "f4",
+     "fala": "需要沟通时，您可以直接在门户里和负责人交流。",
+     "legenda": "E, quando precisa conversar, você fala com o responsável pelo próprio portal."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c3-beneficios",
+   "tipo": "cartao",
+   "capitulo": "3 · 能为您带来什么",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "第 3 部分，共 4 部分",
+    "titulo": "能为您带来什么",
+    "itens": [
+     "待办和通知集中在一处",
+     "葡萄牙语、英语和中文",
+     "电脑、平板和手机都能用",
+     "记录谁在什么时候做了什么"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "这能为您带来什么？您的待办和通知都集中在一个地方，每一项都有期限。",
+     "legenda": "O que você ganha com isso? As suas pendências e os seus avisos ficam num lugar só, com o prazo de cada um."
+    },
+    {
+     "id": "f2",
+     "fala": "门户支持葡萄牙语、英语和中文，您可以选择自己的语言。",
+     "legenda": "O portal funciona em português, inglês e chinês, e você escolhe o seu idioma."
+    },
+    {
+     "id": "f3",
+     "fala": "它可以在电脑、平板和手机上打开，也可以安装成应用。",
+     "legenda": "Ele abre no computador, no tablet e no celular, e pode ser instalado como aplicativo."
+    },
+    {
+     "id": "f4",
+     "fala": "所有操作都有记录：谁、做了什么、在什么时候。",
+     "legenda": "E tudo o que é feito fica registrado: quem fez, o quê e quando."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c4-cartao",
+   "tipo": "cartao",
+   "capitulo": "4 · 门户快速导览",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "第 4 部分，共 4 部分",
+    "titulo": "门户快速导览",
+    "subtitulo": "登录、待办、菜单、通知和消息"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "现在，我们快速看一下日常使用的页面。这些数据仅用于演示。",
+     "legenda": "Agora, um passeio rápido pelas telas de todo dia. Os dados são de demonstração."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c4-entrar",
+   "tipo": "tela",
+   "capitulo": "4 · 门户快速导览",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "这是门户的登录页。在顶部，您可以选择语言：葡萄牙语、英语或中文。",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "语言",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "语言"
+     },
+     "legenda": "Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês."
+    },
+    {
+     "id": "p2",
+     "fala": "输入您的登录名或邮箱，",
+     "alvo": {
+      "rotulo": "登录名或邮箱"
+     },
+     "acao": "digitar",
+     "valor": "operador@wellmix.com",
+     "rotulo": "登录名或邮箱",
+     "rotulo_lado": "esquerda",
+     "resumo": "输入您的登录名",
+     "pausa": 0.4,
+     "legenda": "Digite o seu login ou e-mail,"
+    },
+    {
+     "id": "p3",
+     "fala": "输入密码，",
+     "alvo": {
+      "rotulo": "密码"
+     },
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "rotulo": "密码",
+     "rotulo_lado": "esquerda",
+     "resumo": "输入您的密码",
+     "pausa": 0.3,
+     "legenda": "a sua senha,"
+    },
+    {
+     "id": "p4",
+     "fala": "然后点击“登录”。",
+     "alvo": {
+      "papel": "button",
+      "nome": "登录"
+     },
+     "acao": "clicar",
+     "rotulo": "登录",
+     "rotulo_lado": "esquerda",
+     "resumo": "点击“登录”",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     },
+     "legenda": "e clique em \"Entrar\"."
+    },
+    {
+     "id": "p5",
+     "fala": "门户会打开“我的待办”：这里是所有等您处理的事项。每天从这里开始。",
+     "alvo": {
+      "papel": "heading",
+      "nome": "我的待办"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "O portal abre em \"Minhas pendências\": tudo o que espera por você. Comece o dia por aqui."
+    },
+    {
+     "id": "p6",
+     "fala": "左侧是菜单，按流程的各个模块排列。它只显示您的角色会用到的内容：每个账号看到的菜单都不一样。",
+     "alvo": {
+      "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false,
+     "legenda": "À esquerda fica o menu, organizado pelos blocos do processo. Ele mostra só o que o seu papel usa: cada login vê um menu diferente."
+    },
+    {
+     "id": "p7",
+     "fala": "菜单项旁边的数字，表示那里有多少事项在等您。",
+     "alvo": {
+      "seletor": "aside a[href='/app/tasks']"
+     },
+     "acao": "mostrar",
+     "rotulo": "我的待办",
+     "rotulo_lado": "direita",
+     "legenda": "O número ao lado de um item do menu conta o que espera por você ali."
+    },
+    {
+     "id": "p8",
+     "fala": "菜单底部显示您的名字和您在门户中的角色。",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "您",
+     "rotulo_lado": "direita",
+     "pausa": 0.5,
+     "legenda": "E, no pé do menu, o seu nome e o seu papel no portal."
+    }
+   ],
+   "tarefa": "登录并熟悉界面",
+   "login": false,
+   "sim": false,
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c4-avisos",
+   "tipo": "tela",
+   "capitulo": "4 · 门户快速导览",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "待办里的每一行都是一项任务，显示所在步骤、状态和剩余时间。",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "Cada linha das pendências é uma tarefa, com a etapa, a situação e quanto tempo falta."
+    },
+    {
+     "id": "p2",
+     "fala": "行末的打开图标，会直接带您到处理的地方。",
+     "alvo": {
+      "seletor": "main table tbody tr a[data-open-link]"
+     },
+     "acao": "mostrar",
+     "rotulo": "打开",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "打开图标"
+     },
+     "legenda": "O ícone de abrir, no fim da linha, leva direto ao lugar de resolver."
+    },
+    {
+     "id": "p3",
+     "fala": "顶部的铃铛显示通知。数字表示有多少条在等您。",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "通知",
+     "rotulo_lado": "esquerda",
+     "resumo": "点击铃铛",
+     "destaque_em": {
+      "em": "铃铛"
+     },
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "legenda": "No alto, o sino mostra os avisos. O número diz quantos esperam por você."
+    },
+    {
+     "id": "p4",
+     "fala": "每条通知都说明发生了什么、轮到谁处理。“轮到您”表示现在需要您来处理。",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "Cada aviso diz o que aconteceu e de quem é a vez. \"Sua vez\" quer dizer que agora depende de você."
+    },
+    {
+     "id": "p5",
+     "fala": "铃铛旁边的气泡图标打开消息。",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "acao": "clicar",
+     "rotulo": "消息",
+     "rotulo_lado": "esquerda",
+     "resumo": "点击消息气泡",
+     "destaque_em": {
+      "em": "气泡"
+     },
+     "espera": {
+      "url": "/app/messages",
+      "rede": true
+     },
+     "legenda": "Ao lado do sino, o balão abre as mensagens."
+    },
+    {
+     "id": "p6",
+     "fala": "每个对话只在您和对方之间。外部人员始终与 Wellmix 的负责人沟通。",
+     "alvo": {
+      "papel": "heading",
+      "nome": "消息",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "Cada conversa é só entre você e a outra pessoa. Quem é de fora conversa sempre com o responsável da Wellmix."
+    },
+    {
+     "id": "p7",
+     "fala": "顶部的学士帽图标打开门户培训，您的课程就在那里。",
+     "alvo": {
+      "seletor": "header a[href='/app/training']"
+     },
+     "acao": "clicar",
+     "rotulo": "培训",
+     "rotulo_lado": "esquerda",
+     "resumo": "点击学士帽",
+     "destaque_em": {
+      "em": "学士帽"
+     },
+     "espera": {
+      "url": "/app/training",
+      "rede": true
+     },
+     "legenda": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso."
+    },
+    {
+     "id": "p8",
+     "fala": "您随时可以在顶部这里切换页面语言。",
+     "alvo": {
+      "seletor": "header [data-locale-switcher]"
+     },
+     "acao": "mostrar",
+     "rotulo": "语言",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6,
+     "legenda": "A qualquer momento, você troca o idioma da tela aqui no alto."
+    }
+   ],
+   "tarefa": "待办、通知和消息",
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-c4-suavez",
+   "tipo": "cartao",
+   "capitulo": "4 · 门户快速导览",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "熟悉门户",
+    "itens": [
+     "用您的登录名和密码登录",
+     "查看“我的待办”",
+     "点击铃铛，查看通知",
+     "打开消息气泡",
+     "点击培训的学士帽"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "轮到您了。暂停视频，登录门户，找到您的待办、通知和消息。",
+     "legenda": "Sua vez. Pause o vídeo, entre no portal e ache as suas pendências, os avisos e as mensagens."
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "现在，开始您的课程",
+    "subtitulo": "门户会显示适合您角色的课程：观看、练习，然后完成测验。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：Wellmix 门户把整个进口业务放在同一个流程里。每一步都有负责人、期限和状态，每个账号只看到自己的部分。",
+     "legenda": "Resumindo: o Portal Wellmix junta toda a importação num fluxo só. Cada etapa tem responsável, prazo e situação, e cada login vê a sua parte."
+    },
+    {
+     "id": "f2",
+     "fala": "现在，请回答几个简单的问题，然后打开您的课程：门户会显示适合您角色的课程。观看视频，在页面上练习，再完成测验。祝您工作顺利！",
+     "legenda": "Agora, responda às perguntas rápidas e abra o seu curso: o portal mostra o curso do seu papel. Assista aos vídeos, pratique na tela e faça o quiz. Bom trabalho!"
+    }
+   ],
+   "modulo": 1,
+   "lingua": "zh"
+  }
+ ]
+}

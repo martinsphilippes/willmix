@@ -1,0 +1,11 @@
+{
+ "_como_funciona": "Textos da TELA (portal em chinês) usados como alvo das cenas: chave = texto em português do roteiro, valor = o que a tela mostra em zh (src/i18n).",
+ "textos": {
+  "Login ou e-mail": "登录名或邮箱",
+  "Senha": "密码",
+  "Entrar": "登录",
+  "Minhas pendências": "我的待办",
+  "Mensagens": "消息"
+ },
+ "seletores": {}
+}

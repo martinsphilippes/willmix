@@ -1,0 +1,437 @@
+{
+ "papel": "boas-vindas",
+ "conta": {
+  "email": "operador@wellmix.com",
+  "idioma": "pt"
+ },
+ "titulo": "Boas-vindas ao Portal Wellmix",
+ "nome": "Boas-vindas",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "O Portal Wellmix"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix",
+    "titulo": "Boas-vindas ao Portal Wellmix",
+    "subtitulo": "O que é, para que serve e o que você ganha"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá, e boas-vindas ao Portal Wellmix! Este vídeo é para todos que usam o portal: a equipe da Wellmix, os fornecedores, os parceiros de serviço e os clientes."
+    },
+    {
+     "id": "f2",
+     "fala": "Em poucos minutos, você vê o que é o portal, para que ele serve, o que você ganha com ele e como se localizar nas telas."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-oque",
+   "tipo": "cartao",
+   "capitulo": "1 · O que é o portal",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "Parte 1 de 4",
+    "titulo": "O que é o portal",
+    "itens": [
+     "Toda a importação num só lugar, do book à entrega",
+     "Wellmix, fornecedores, parceiros de serviço e clientes no mesmo fluxo",
+     "Cada login vê só a sua parte"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O Portal Wellmix reúne toda a operação de importação num só lugar: do book do fornecedor, passando pela negociação, pelo pedido e pela produção, até a entrega ao cliente."
+    },
+    {
+     "id": "f2",
+     "fala": "É um fluxo só, compartilhado pela Wellmix, pelos fornecedores, pelos parceiros de serviço, como despachantes, agências e certificadoras, e pelos clientes."
+    },
+    {
+     "id": "f3",
+     "fala": "E cada login vê só a sua parte: o fornecedor vê o que é dele, o despachante vê o trabalho dele, e assim por diante."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-objetivos",
+   "tipo": "cartao",
+   "capitulo": "2 · Para que serve",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "Parte 2 de 4",
+    "titulo": "Para que serve",
+    "itens": [
+     "Um fluxo só, etapa por etapa",
+     "Cada etapa com responsável, prazo e situação",
+     "Menos e-mails e planilhas espalhados",
+     "A conversa com o responsável, no próprio portal"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para que serve? Primeiro, para todo mundo trabalhar no mesmo fluxo, etapa por etapa."
+    },
+    {
+     "id": "f2",
+     "fala": "Cada etapa tem um responsável, um prazo e uma situação. Assim, todos sabem de quem é a vez e o que falta."
+    },
+    {
+     "id": "f3",
+     "fala": "Os combinados deixam de ficar espalhados em e-mails e planilhas: as respostas, os documentos e as decisões ficam no portal, junto do processo."
+    },
+    {
+     "id": "f4",
+     "fala": "E, quando precisa conversar, você fala com o responsável pelo próprio portal."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-beneficios",
+   "tipo": "cartao",
+   "capitulo": "3 · O que você ganha",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "Parte 3 de 4",
+    "titulo": "O que você ganha",
+    "itens": [
+     "Pendências e avisos num lugar só",
+     "Português, inglês e chinês",
+     "No computador, no tablet e no celular",
+     "O histórico de quem fez o quê, e quando"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O que você ganha com isso? As suas pendências e os seus avisos ficam num lugar só, com o prazo de cada um."
+    },
+    {
+     "id": "f2",
+     "fala": "O portal funciona em português, inglês e chinês, e você escolhe o seu idioma."
+    },
+    {
+     "id": "f3",
+     "fala": "Ele abre no computador, no tablet e no celular, e pode ser instalado como aplicativo."
+    },
+    {
+     "id": "f4",
+     "fala": "E tudo o que é feito fica registrado: quem fez, o quê e quando."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c4-cartao",
+   "tipo": "cartao",
+   "capitulo": "4 · Um passeio pelo portal",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 4 de 4",
+    "titulo": "Um passeio pelo portal",
+    "subtitulo": "A entrada, as pendências, o menu, os avisos e as mensagens"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora, um passeio rápido pelas telas de todo dia. Os dados são de demonstração."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c4-entrar",
+   "tipo": "tela",
+   "capitulo": "4 · Um passeio pelo portal",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "idioma"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Digite o seu login ou e-mail,",
+     "alvo": {
+      "rotulo": "Login ou e-mail"
+     },
+     "acao": "digitar",
+     "valor": "operador@wellmix.com",
+     "rotulo": "Login ou e-mail",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu login",
+     "pausa": 0.4
+    },
+    {
+     "id": "p3",
+     "fala": "a sua senha,",
+     "alvo": {
+      "rotulo": "Senha"
+     },
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "rotulo": "Senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a sua senha",
+     "pausa": 0.3
+    },
+    {
+     "id": "p4",
+     "fala": "e clique em \"Entrar\".",
+     "alvo": {
+      "papel": "button",
+      "nome": "Entrar"
+     },
+     "acao": "clicar",
+     "rotulo": "Entrar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Entrar\"",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "O portal abre em \"Minhas pendências\": tudo o que espera por você. Comece o dia por aqui.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Minhas pendências"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "À esquerda fica o menu, organizado pelos blocos do processo. Ele mostra só o que o seu papel usa: cada login vê um menu diferente.",
+     "alvo": {
+      "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false
+    },
+    {
+     "id": "p7",
+     "fala": "O número ao lado de um item do menu conta o que espera por você ali.",
+     "alvo": {
+      "seletor": "aside a[href='/app/tasks']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Pendências",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p8",
+     "fala": "E, no pé do menu, o seu nome e o seu papel no portal.",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "Você",
+     "rotulo_lado": "direita",
+     "pausa": 0.5
+    }
+   ],
+   "tarefa": "Entrar e se localizar",
+   "login": false,
+   "sim": false,
+   "modulo": 1
+  },
+  {
+   "id": "m1-c4-avisos",
+   "tipo": "tela",
+   "capitulo": "4 · Um passeio pelo portal",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Cada linha das pendências é uma tarefa, com a etapa, a situação e quanto tempo falta.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "O ícone de abrir, no fim da linha, leva direto ao lugar de resolver.",
+     "alvo": {
+      "seletor": "main table tbody tr a[data-open-link]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "ícone"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "No alto, o sino mostra os avisos. O número diz quantos esperam por você.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "destaque_em": {
+      "em": "sino"
+     },
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Cada aviso diz o que aconteceu e de quem é a vez. \"Sua vez\" quer dizer que agora depende de você.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "Ao lado do sino, o balão abre as mensagens.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "acao": "clicar",
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no balão de mensagens",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "espera": {
+      "url": "/app/messages",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Cada conversa é só entre você e a outra pessoa. Quem é de fora conversa sempre com o responsável da Wellmix.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Mensagens",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso.",
+     "alvo": {
+      "seletor": "header a[href='/app/training']"
+     },
+     "acao": "clicar",
+     "rotulo": "Treinamento",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no capelo",
+     "destaque_em": {
+      "em": "capelo"
+     },
+     "espera": {
+      "url": "/app/training",
+      "rede": true
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "A qualquer momento, você troca o idioma da tela aqui no alto.",
+     "alvo": {
+      "seletor": "header [data-locale-switcher]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Pendências, avisos e mensagens",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c4-suavez",
+   "tipo": "cartao",
+   "capitulo": "4 · Um passeio pelo portal",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Se localizar no portal",
+    "itens": [
+     "Entre com o seu login e a sua senha",
+     "Veja \"Minhas pendências\"",
+     "Clique no sino e veja os avisos",
+     "Abra o balão das mensagens",
+     "Clique no capelo do Treinamento"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo, entre no portal e ache as suas pendências, os avisos e as mensagens."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Agora, o seu curso",
+    "subtitulo": "O portal mostra o curso do seu papel: assista, pratique e faça o quiz."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o Portal Wellmix junta toda a importação num fluxo só. Cada etapa tem responsável, prazo e situação, e cada login vê a sua parte."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora, responda às perguntas rápidas e abra o seu curso: o portal mostra o curso do seu papel. Assista aos vídeos, pratique na tela e faça o quiz. Bom trabalho!"
+    }
+   ],
+   "modulo": 1
+  }
+ ]
+}

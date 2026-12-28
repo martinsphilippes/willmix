@@ -1,0 +1,573 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Onde fica a Mesa do NCM",
+    "rever": {
+     "cena": "m1-t1-entrar",
+     "passo": "p8"
+    },
+    "enunciado": "No menu do despachante, onde fica a tela em que você classifica o NCM dos itens?",
+    "alternativas": [
+     "No grupo \"Pedidos\", em \"NCM dos books\"",
+     "Em \"Documentos de carga\"",
+     "Em \"Presença de carga\"",
+     "No sino"
+    ],
+    "correta": 0,
+    "feedback": "A Mesa do NCM fica no grupo \"Pedidos\" do menu, com o nome \"NCM dos books\". O número ao lado conta os grupos que esperam."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Abrir o grupo do menu",
+    "rever": {
+     "cena": "m1-t1-entrar",
+     "passo": "p7"
+    },
+    "enunciado": "Você quer chegar a \"NCM dos books\" pelo menu. Clique no lugar certo para abrir o grupo.",
+    "imagem": {
+     "cena": "m1-t1-entrar",
+     "passo": "p7"
+    },
+    "feedback": "O grupo \"Pedidos\" do menu abre e mostra \"Pedidos\" e \"NCM dos books\"."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que é cada pendência",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p1"
+    },
+    "enunciado": "Em \"Minhas pendências\" aparece \"Classificar NCM: glass jar\". O que é essa linha?",
+    "alternativas": [
+     "Um aviso de embarque",
+     "Um pedido atrasado",
+     "Um produto já cadastrado",
+     "Um grupo de itens parecidos de book, sem produto parecido no cadastro, que esperam o NCM"
+    ],
+    "correta": 3,
+    "feedback": "Cada pendência \"Classificar NCM\" junta os itens parecidos que chegaram nos books sem um produto parecido no cadastro."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "O nome do grupo",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p2"
+    },
+    "enunciado": "Por que o grupo se chama \"glass jar\", em inglês?",
+    "alternativas": [
+     "O nome vem das palavras principais do item, como estão na planilha do fornecedor",
+     "É o nome do fornecedor",
+     "É o NCM em inglês",
+     "É um erro do portal"
+    ],
+    "correta": 0,
+    "feedback": "O grupo de parecidos usa as palavras principais do nome do item, do jeito que vieram na planilha do book."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Quantos itens",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p3"
+    },
+    "enunciado": "Onde você vê quantos itens do grupo ainda estão sem NCM?",
+    "alternativas": [
+     "No rodapé",
+     "No nome do book",
+     "Só abrindo cada item",
+     "Na coluna \"Detalhe\" da pendência"
+    ],
+    "correta": 3,
+    "feedback": "A coluna \"Detalhe\" diz quantos itens de book do grupo estão sem NCM."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Sem prazo, mas importante",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p4"
+    },
+    "enunciado": "As pendências \"Classificar NCM\" aparecem como \"Sem prazo\". Por que não deixar para depois?",
+    "alternativas": [
+     "Porque o fornecedor vê o atraso",
+     "Porque a Wellmix só fecha o book quando todos os itens têm NCM",
+     "Porque o portal apaga a pendência em um dia",
+     "Não há motivo: pode esperar"
+    ],
+    "correta": 1,
+    "feedback": "O NCM é obrigatório para fechar o book. Enquanto faltar, o book da Wellmix não anda."
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "Ir do aviso ao trabalho",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p7"
+    },
+    "enunciado": "No aviso dos itens para classificar, clique no botão que leva direto ao trabalho.",
+    "imagem": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p7"
+    },
+    "feedback": "\"Resolver\" leva do aviso à Mesa do NCM."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Três caminhos",
+    "rever": {
+     "cena": "m1-c1-pendencias",
+     "passo": "p8"
+    },
+    "enunciado": "Por quais caminhos você chega à Mesa do NCM?",
+    "alternativas": [
+     "Só pela tela de entrada",
+     "Só pelo sino",
+     "Só pelas mensagens",
+     "Pelo menu \"NCM dos books\", pela pendência \"Classificar NCM\" e pelo \"Resolver\" do aviso"
+    ],
+    "correta": 3,
+    "feedback": "O menu, a pendência e o aviso levam à mesma tela. A pendência já abre filtrada pelo grupo de parecidos."
+   }
+  ]
+ },
+ {
+  "modulo": 2,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Para que serve a Mesa",
+    "rever": {
+     "cena": "m2-c1-tela",
+     "passo": "p1"
+    },
+    "enunciado": "Quais itens aparecem na Mesa do NCM?",
+    "alternativas": [
+     "Só os pedidos embarcados",
+     "Os itens de book sem um produto parecido no cadastro, que esperam o NCM",
+     "Os itens que o fornecedor recusou",
+     "Todos os produtos do cadastro"
+    ],
+    "correta": 1,
+    "feedback": "A Mesa mostra os itens de book que não acharam um produto parecido no cadastro. Eles esperam o NCM do despachante."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Ver a foto maior",
+    "rever": {
+     "cena": "m2-c1-tela",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer ver a foto do pote maior. Aponte o lugar certo.",
+    "imagem": {
+     "cena": "m2-c1-tela",
+     "passo": "p4"
+    },
+    "feedback": "Passar o mouse na foto amplia a imagem."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que ajuda a classificar",
+    "rever": {
+     "cena": "m2-c1-tela",
+     "passo": "p6"
+    },
+    "enunciado": "Além do nome, o que a tabela mostra para ajudar a classificar?",
+    "alternativas": [
+     "Material, embalagem, quantidade por caixa, capacidade, medidas, pesos e cores",
+     "Preço e fornecedor",
+     "O frete",
+     "Só o código da fábrica"
+    ],
+    "correta": 0,
+    "feedback": "As colunas trazem o que o book diz sobre o item: material, embalagem, caixa, capacidade, medidas, pesos e cores."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "As sugestões",
+    "rever": {
+     "cena": "m2-c1-tela",
+     "passo": "p8"
+    },
+    "enunciado": "Uma sugestão \"7013.49.00 67%\" aparece na linha. O que isso quer dizer?",
+    "alternativas": [
+     "O imposto é 67%",
+     "O NCM já foi gravado",
+     "O fornecedor escolheu esse NCM",
+     "É uma sugestão vinda de produtos parecidos do cadastro, com 67% de semelhança; nada é gravado sozinho"
+    ],
+    "correta": 3,
+    "feedback": "As sugestões vêm dos produtos parecidos do cadastro, com a semelhança. Você confere e decide."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Buscar",
+    "rever": {
+     "cena": "m2-c2-filtros",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer achar todos os itens com tampa de bambu. Clique no lugar certo para buscar.",
+    "imagem": {
+     "cena": "m2-c2-filtros",
+     "passo": "p1"
+    },
+    "feedback": "A busca procura em todas as colunas enquanto você digita."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Situação",
+    "rever": {
+     "cena": "m2-c2-filtros",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer conferir os itens que já receberam NCM. O que fazer?",
+    "alternativas": [
+     "Nada: eles somem para sempre",
+     "Limpar filtros",
+     "Abrir o sino",
+     "No filtro \"Situação\", escolher \"Com NCM\""
+    ],
+    "correta": 3,
+    "feedback": "\"Sem NCM\" é o padrão. \"Com NCM\" mostra os já classificados, para conferir e corrigir. \"Todos\" mostra os dois."
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "Atalho dos parecidos",
+    "rever": {
+     "cena": "m2-c2-filtros",
+     "passo": "p8"
+    },
+    "enunciado": "Você quer ver só os itens do grupo \"glass jar\". Clique no atalho na linha.",
+    "imagem": {
+     "cena": "m2-c2-filtros",
+     "passo": "p8"
+    },
+    "feedback": "Clicar no nome do grupo, na coluna \"Parecidos\", filtra a lista por ele."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Parecidos de books diferentes",
+    "rever": {
+     "cena": "m2-c2-filtros",
+     "passo": "p9"
+    },
+    "enunciado": "O grupo \"glass jar\" mostra itens do book 1 e do book 2. Isso é um problema?",
+    "alternativas": [
+     "Não: os parecidos ficam juntos, mesmo de books diferentes, para você classificar de uma vez",
+     "Sim: um deles está errado",
+     "Não importa, o NCM vem sozinho",
+     "Sim: é preciso separar por book"
+    ],
+    "correta": 0,
+    "feedback": "A Mesa junta os parecidos de todos os books. Assim você aplica o NCM a todos de uma vez."
+   }
+  ]
+ },
+ {
+  "modulo": 3,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "clique",
+    "tema": "Marcar todos de uma vez",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p3"
+    },
+    "enunciado": "Os quatro potes do grupo levam o mesmo NCM. Clique no botão que marca todos de uma vez.",
+    "imagem": {
+     "cena": "m3-c1-grupo",
+     "passo": "p3"
+    },
+    "feedback": "\"Marcar os filtrados\" marca todos os itens que a lista está mostrando."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Tirar um item",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p4"
+    },
+    "enunciado": "Você marcou os filtrados, mas um dos itens leva outro NCM. O que fazer?",
+    "alternativas": [
+     "Aplicar assim mesmo e corrigir depois",
+     "Limpar filtros",
+     "Clicar na linha desse item para desmarcar, antes de aplicar",
+     "Fechar a tela"
+    ],
+    "correta": 2,
+    "feedback": "Clicar na linha marca ou desmarca o item. O contador \"Marcados\" mostra quantos vão receber o NCM."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que a sugestão faz",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p5"
+    },
+    "enunciado": "O que acontece quando você toca numa sugestão de NCM?",
+    "alternativas": [
+     "Ela preenche o NCM a aplicar e marca o item; nada é gravado até você aplicar",
+     "Ela avisa o fornecedor",
+     "O NCM é gravado na hora",
+     "Ela apaga o item"
+    ],
+    "correta": 0,
+    "feedback": "A sugestão preenche o campo do NCM no alto e marca o item. Só \"Aplicar aos marcados\" grava."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Conferir o código",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p6"
+    },
+    "enunciado": "Antes de aplicar, onde você confere o NCM que vai ser gravado?",
+    "imagem": {
+     "cena": "m3-c1-grupo",
+     "passo": "p6"
+    },
+    "feedback": "O NCM a aplicar fica no alto da tela, ao lado da LI. Confira os oito dígitos."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "A LI",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p7"
+    },
+    "enunciado": "Para que serve a escolha \"LI (licença de importação)\"?",
+    "alternativas": [
+     "Para escolher o fornecedor",
+     "Para aprovar o book",
+     "Para mudar o NCM",
+     "Para dizer se o item exige a licença de importação, e se antes ou depois do embarque"
+    ],
+    "correta": 3,
+    "feedback": "A LI diz se o item exige a licença e quando. \"Não mudar\" mantém o que já estava gravado."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Marque ao menos um item",
+    "rever": {
+     "cena": "m3-c1-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "Você digitou o NCM e clicou em \"Aplicar aos marcados\", mas o portal disse \"Marque ao menos um item.\" O que houve?",
+    "alternativas": [
+     "Nenhum item estava marcado; nada foi gravado",
+     "Faltou escolher a LI",
+     "O book foi fechado",
+     "O NCM está errado"
+    ],
+    "correta": 0,
+    "feedback": "O NCM só vai para os itens marcados. Marque os itens e aplique de novo."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Sem sugestão",
+    "rever": {
+     "cena": "m3-c2-canecas",
+     "passo": "p5"
+    },
+    "enunciado": "As canecas não têm sugestão de NCM. Como classificar?",
+    "alternativas": [
+     "Deixar sem NCM",
+     "Marcar as linhas e digitar o NCM no alto, com os oito dígitos",
+     "Pedir ao fornecedor",
+     "Esperar a sugestão aparecer"
+    ],
+    "correta": 1,
+    "feedback": "Sem sugestão, você digita o código no campo \"NCM a aplicar\" e aplica aos marcados."
+   },
+   {
+    "id": "q8",
+    "tipo": "ordenar",
+    "tema": "A ordem do trabalho",
+    "rever": {
+     "cena": "m3-c1-grupo",
+     "passo": "p1"
+    },
+    "enunciado": "Ponha em ordem os passos para aplicar o NCM a um grupo.",
+    "itens": [
+     "Abrir a pendência \"Classificar NCM\" do grupo",
+     "Marcar os itens que levam o mesmo NCM",
+     "Conferir o NCM no alto e escolher a LI",
+     "Clicar em \"Aplicar aos marcados\""
+    ],
+    "feedback": "Encontre os itens, marque, confira o código e a LI, e aplique de uma vez."
+   }
+  ]
+ },
+ {
+  "modulo": 4,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Dois itens de grupos diferentes",
+    "rever": {
+     "cena": "m4-c1-conferir",
+     "passo": "p3"
+    },
+    "enunciado": "A tigela e o copo são de grupos diferentes, mas você tocou na sugestão dos dois. O que acontece ao aplicar?",
+    "alternativas": [
+     "Só o primeiro recebe o NCM",
+     "Nenhum: grupos diferentes não se misturam",
+     "Os dois itens marcados recebem o NCM que está no alto",
+     "O portal pede confirmação do fornecedor"
+    ],
+    "correta": 2,
+    "feedback": "O NCM do alto vai para todos os itens marcados, de qualquer grupo. Confira o contador \"Marcados\" antes de aplicar."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Conferir o que foi feito",
+    "rever": {
+     "cena": "m4-c1-conferir",
+     "passo": "p5"
+    },
+    "enunciado": "Você quer ver os itens já classificados. Clique no filtro certo.",
+    "imagem": {
+     "cena": "m4-c1-conferir",
+     "passo": "p5"
+    },
+    "feedback": "Em \"Situação\", \"Com NCM\" mostra os itens classificados, para conferir e corrigir."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que a linha mostra",
+    "rever": {
+     "cena": "m4-c1-conferir",
+     "passo": "p6"
+    },
+    "enunciado": "Na situação \"Com NCM\", o que cada item mostra na coluna NCM?",
+    "alternativas": [
+     "O nome do fornecedor",
+     "O NCM, quem gravou e quando, e a LI",
+     "O preço do item",
+     "Só o código"
+    ],
+    "correta": 1,
+    "feedback": "A coluna NCM traz o código, quem gravou, a data e a LI."
+   },
+   {
+    "id": "q4",
+    "tipo": "ordenar",
+    "tema": "Corrigir um NCM",
+    "rever": {
+     "cena": "m4-c1-conferir",
+     "passo": "p7"
+    },
+    "enunciado": "Ponha em ordem os passos para corrigir o NCM de um item.",
+    "itens": [
+     "Em \"Situação\", escolher \"Com NCM\"",
+     "Clicar na linha do item para marcar",
+     "Digitar o NCM certo no alto",
+     "Clicar em \"Aplicar aos marcados\""
+    ],
+    "feedback": "A correção é o mesmo caminho da classificação, a partir de \"Com NCM\"."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Para onde vai o NCM",
+    "rever": {
+     "cena": "m4-z9-resumo",
+     "passo": "f1"
+    },
+    "enunciado": "Depois que você aplica o NCM, o que ele permite?",
+    "alternativas": [
+     "O fornecedor paga os impostos",
+     "A Wellmix fecha o book; o NCM vai para a previsão de preço e para o produto que nasce do item",
+     "O pedido embarca na hora",
+     "Nada: fica só na Mesa"
+    ],
+    "correta": 1,
+    "feedback": "O NCM é obrigatório para fechar o book, entra na previsão de preço do Sankhya e passa para o produto."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Para onde vai a LI",
+    "rever": {
+     "cena": "m4-z9-resumo",
+     "passo": "f2"
+    },
+    "enunciado": "E a LI que você informa, para onde vai?",
+    "alternativas": [
+     "Só para o seu e-mail",
+     "Para lugar nenhum",
+     "Para o cadastro do produto e para a folha do pedido",
+     "Para o fornecedor decidir"
+    ],
+    "correta": 2,
+    "feedback": "A LI do item vai para o produto quando ele é cadastrado e sai na folha do pedido."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Completar só a LI",
+    "rever": {
+     "cena": "m4-c2-li",
+     "passo": "p5"
+    },
+    "enunciado": "Você quer só completar a LI de itens que já têm NCM. O que precisa estar no alto da tela para aplicar?",
+    "alternativas": [
+     "Nada: a LI grava sozinha",
+     "Só a LI",
+     "O NCM dos itens, digitado de novo, e a LI",
+     "O nome do fornecedor"
+    ],
+    "correta": 2,
+    "feedback": "O portal só aplica com um NCM no alto, e ele fica em branco depois de cada aplicação. Digite de novo o NCM dos itens e escolha a LI."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Onde informar a LI",
+    "rever": {
+     "cena": "m4-c2-li",
+     "passo": "p6"
+    },
+    "enunciado": "Clique onde você informa a LI dos itens marcados.",
+    "imagem": {
+     "cena": "m4-c2-li",
+     "passo": "p6"
+    },
+    "feedback": "A escolha \"LI (licença de importação)\" fica no alto, ao lado do NCM a aplicar."
+   }
+  ]
+ }
+]

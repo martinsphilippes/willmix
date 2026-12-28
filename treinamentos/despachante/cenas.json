@@ -1,0 +1,1675 @@
+{
+ "papel": "despachante",
+ "conta": {
+  "email": "despachante@comex.com",
+  "idioma": "pt"
+ },
+ "titulo": "Treinamento do Despachante",
+ "nome": "Despachante",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "Entrar, pendências e avisos"
+  },
+  {
+   "id": 2,
+   "titulo": "A Mesa do NCM: encontrar os itens"
+  },
+  {
+   "id": 3,
+   "titulo": "Aplicar o NCM"
+  },
+  {
+   "id": 4,
+   "titulo": "Conferir, corrigir e o que vem depois"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Despachante",
+    "titulo": "Entrar, pendências e avisos",
+    "subtitulo": "Módulo 1"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá! Você é o despachante que classifica o NCM dos itens que a Wellmix recebe nos books dos fornecedores."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste primeiro módulo, você aprende a entrar no portal e a achar o que espera por você."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-t0-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Entrar e se localizar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Entrar e se localizar",
+    "subtitulo": "O login e o menu do despachante"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: a entrada e o menu."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-t1-entrar",
+   "tipo": "tela",
+   "capitulo": "1 · Entrar e se localizar",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a entrada do portal. O idioma se escolhe aqui no alto: português, inglês ou chinês.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "idioma"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Login ou e-mail\", digite o seu login.",
+     "alvo": {
+      "rotulo": "Login ou e-mail"
+     },
+     "acao": "digitar",
+     "valor": "despachante@comex.com",
+     "rotulo": "Login ou e-mail",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu login",
+     "acao_em": {
+      "apos": "digite"
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p3",
+     "fala": "Logo abaixo, a sua senha.",
+     "alvo": {
+      "rotulo": "Senha"
+     },
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "rotulo": "Senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a sua senha",
+     "acao_em": 1.0
+    },
+    {
+     "id": "p4",
+     "fala": "Depois, clique em \"Entrar\".",
+     "alvo": {
+      "papel": "button",
+      "nome": "Entrar"
+     },
+     "acao": "clicar",
+     "rotulo": "Entrar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Entrar\"",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Você cai direto em \"Minhas pendências\": tudo o que depende de você.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Minhas pendências"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "No menu da esquerda, \"Pendências\" mostra quantas coisas esperam por você.",
+     "alvo": {
+      "seletor": "aside a[href='/app']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Pendências",
+     "destaque_em": {
+      "em": "menu"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "O seu trabalho com o NCM fica no grupo \"Pedidos\". Abra o grupo.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Pedidos"
+     },
+     "acao": "clicar",
+     "rotulo": "Pedidos",
+     "resumo": "Abra o grupo \"Pedidos\"",
+     "destaque_em": {
+      "em": "Pedidos"
+     },
+     "acao_em": {
+      "apos": "Abra"
+     },
+     "espera": {
+      "seletor": "aside a[href='/app/ncm-items']"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Ali está \"NCM dos books\". O número ao lado diz quantos grupos de itens esperam o NCM.",
+     "alvo": {
+      "seletor": "aside a[href='/app/ncm-items']"
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM dos books"
+    },
+    {
+     "id": "p9",
+     "fala": "No alto, à direita, o balão abre as mensagens, e o sino mostra os avisos.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "header a[href='/app/notifications']"
+       },
+       "rotulo": "Notificações",
+       "rotulo_lado": "esquerda",
+       "em": {
+        "em": "sino"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "fala": "E aqui embaixo, o seu nome e o seu papel no portal: Despachante.",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "cursor": false
+    }
+   ],
+   "tarefa": "Entrar no portal",
+   "sim": false,
+   "login": false,
+   "modulo": 1
+  },
+  {
+   "id": "m1-t1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Entrar e se localizar",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Entrar e se localizar",
+    "itens": [
+     "Entre com o seu login e a sua senha",
+     "No menu, abra o grupo \"Pedidos\"",
+     "Ache \"NCM dos books\" e o número ao lado",
+     "Ache o sino dos avisos, no alto"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo, entre no portal e ache o seu menu."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Pendências e avisos",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Pendências e avisos",
+    "subtitulo": "De onde vem o seu trabalho"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: as pendências e os avisos."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-pendencias",
+   "tipo": "tela",
+   "capitulo": "2 · Pendências e avisos",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Cada pendência \"Classificar NCM\" é um grupo de itens parecidos, que chegaram nos books sem um produto parecido no cadastro da Wellmix.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Classificar NCM: glass jar"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "O nome do grupo vem das palavras principais do item, como está na planilha do fornecedor, em inglês: aqui, \"glass jar\", pote de vidro.",
+     "alvo": {
+      "seletor": "main table tbody tr a",
+      "contem": "Classificar NCM: glass jar"
+     },
+     "acao": "mostrar",
+     "rotulo": "Grupo de parecidos",
+     "destaque_em": {
+      "em": "glass"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Na coluna \"Detalhe\", quantos itens do grupo estão sem NCM: quatro.",
+     "alvo": {
+      "seletor": "main table tbody tr td",
+      "contem": "Itens de book sem NCM: 4"
+     },
+     "acao": "mostrar",
+     "rotulo": "Detalhe"
+    },
+    {
+     "id": "p4",
+     "fala": "Essas pendências não têm prazo marcado. Mas a Wellmix só fecha o book quando todos os itens têm NCM, então quanto antes, melhor.",
+     "alvo": {
+      "seletor": "main a[data-task-filter='due:none']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Sem prazo",
+     "cursor": false
+    },
+    {
+     "id": "p5",
+     "fala": "Os books novos também chegam como aviso. Abra o sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Notificações",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "zoom": 1.3
+    },
+    {
+     "id": "p6",
+     "fala": "Este aviso diz que chegaram cinco itens sem produto parecido no cadastro, em três grupos de parecidos.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "classificar o NCM (5)"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "O botão \"Resolver\" leva direto ao trabalho.",
+     "alvo": {
+      "seletor": "button[data-notification-open]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "classificar o NCM (5)"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Resolver",
+     "rotulo_lado": "esquerda",
+     "resumo": "No aviso, clique em \"Resolver\"",
+     "espera": {
+      "url": "/app/ncm-items",
+      "rede": true
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Esta é a tela \"NCM dos itens de book\", a Mesa do NCM. No menu, ela é \"NCM dos books\". É aqui que você trabalha.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "NCM dos itens de book"
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Achar os itens para classificar",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Pendências e avisos",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Pendências e avisos",
+    "itens": [
+     "Em \"Minhas pendências\", ache uma linha \"Classificar NCM\"",
+     "Leia na coluna \"Detalhe\" quantos itens estão sem NCM",
+     "Abra o sino e leia o aviso dos itens para classificar",
+     "Clique em \"Resolver\" e chegue à Mesa do NCM"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e chegue à Mesa do NCM pelas pendências e pelo aviso."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Você sabe onde está o seu trabalho",
+    "subtitulo": "Entrar, ler as pendências e chegar à Mesa do NCM."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: você entra com o seu login, olha as pendências \"Classificar NCM\", uma por grupo de parecidos, e chega à Mesa do NCM pelo menu, pela pendência ou pelo aviso."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo. No próximo, você aprende a encontrar os itens na Mesa."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m2-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Despachante",
+    "titulo": "A Mesa do NCM: encontrar os itens",
+    "subtitulo": "Módulo 2"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste módulo, você conhece a Mesa do NCM: o que cada coluna mostra, e como achar depressa os itens que levam o mesmo NCM."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · A tela e as colunas",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "A tela e as colunas",
+    "subtitulo": "Tudo o que o book diz sobre o item"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: a tela e as colunas."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-tela",
+   "tipo": "tela",
+   "capitulo": "1 · A tela e as colunas",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/app/ncm-items"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a Mesa do NCM. Aqui estão os itens de book sem um produto parecido no cadastro.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "NCM dos itens de book"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "O quadro azul resume o trabalho em três passos: encontrar os itens, marcar os que levam o mesmo NCM e aplicar o NCM de uma vez.",
+     "alvo": {
+      "seletor": "[data-ncm-how]"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p3",
+     "fala": "Abaixo, a tabela: uma linha por item de book.",
+     "alvo": {
+      "seletor": "[data-ncm-row]",
+      "contem": "SZ-JR15"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Passe o mouse na foto para ampliar. As fotos vêm do book do fornecedor.",
+     "alvo": {
+      "seletor": "[data-ncm-photo]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "passar",
+     "rotulo": "Foto",
+     "rotulo_lado": "direita",
+     "resumo": "Passe o mouse na foto para ampliar",
+     "manter_mouse": true,
+     "pausa": 1.6
+    },
+    {
+     "id": "p4b",
+     "acao": "tecla",
+     "valor": "Shift",
+     "pausa": 0.2,
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p5",
+     "fala": "Depois vêm o número do book, o código da fábrica e o nome do produto, como o fornecedor escreveu.",
+     "alvo": {
+      "seletor": "span.font-medium:text-is(\"Glass jar 1.5L with lid\")",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "passar",
+     "rotulo": "Produto",
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p6",
+     "fala": "E o que ajuda a classificar: material, embalagem, quantidade por caixa, capacidade, medidas, pesos e cores.",
+     "alvo": {
+      "seletor": "td:text-is(\"glass\")",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Material",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "td",
+        "contem": "12 × 12 × 25",
+        "dentro": {
+         "seletor": "[data-ncm-row]",
+         "contem": "SZ-JR15"
+        }
+       },
+       "rotulo": "Medidas",
+       "em": {
+        "em": "medidas"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p7",
+     "fala": "Em \"Parecidos\", o grupo do item. Os itens do mesmo grupo costumam levar o mesmo NCM.",
+     "alvo": {
+      "seletor": "[data-ncm-group-filter]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Parecidos"
+    },
+    {
+     "id": "p8",
+     "fala": "Na última coluna, as sugestões de NCM, com a semelhança em porcentagem. Elas vêm dos produtos parecidos do cadastro da Wellmix. É só uma sugestão: nada é gravado sozinho.",
+     "alvo": {
+      "seletor": "[data-ncm-suggestion]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Sugestão de NCM",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p9",
+     "fala": "No pé da tabela, quantos itens a lista tem, e quantos você quer ver por página.",
+     "alvo": {
+      "seletor": "[data-ncm-page-size]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Por página",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler um item na Mesa do NCM",
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · A tela e as colunas",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "A tela e as colunas",
+    "itens": [
+     "Abra \"NCM dos books\" no menu",
+     "Passe o mouse na foto de um item",
+     "Ache o material, as medidas e o grupo de parecidos",
+     "Ache as sugestões de NCM, na última coluna"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e leia um item na Mesa do NCM."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Buscar e filtrar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Buscar e filtrar",
+    "subtitulo": "Achar os itens que levam o mesmo NCM"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: buscar e filtrar."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-filtros",
+   "tipo": "tela",
+   "capitulo": "2 · Buscar e filtrar",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/app/ncm-items"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "A busca procura em todas as colunas, enquanto você digita. Por exemplo, \"bamboo\", a tampa de bambu.",
+     "alvo": {
+      "seletor": "[data-ncm-search]"
+     },
+     "acao": "digitar",
+     "valor": "bamboo",
+     "rotulo": "Buscar em todas as colunas",
+     "resumo": "Digite na busca",
+     "acao_em": {
+      "apos": "exemplo"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Ficaram só os dois potes com tampa de bambu. Este aqui veio do book 2.",
+     "alvo": {
+      "seletor": "td:nth-child(3)",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-J150"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Book",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Para voltar à lista inteira, use \"Limpar filtros\".",
+     "alvo": {
+      "seletor": "[data-ncm-clear]"
+     },
+     "acao": "clicar",
+     "rotulo": "Limpar filtros",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Limpar filtros\""
+    },
+    {
+     "id": "p4",
+     "fala": "Os filtros ficam ao lado da busca. \"Situação\" começa em \"Sem NCM\", o que falta fazer. \"Com NCM\" serve para conferir e corrigir.",
+     "alvo": {
+      "seletor": "[data-ncm-filter=status]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Situação"
+    },
+    {
+     "id": "p5",
+     "fala": "Os outros filtram por book, tipo de item, família, material, embalagem e parecidos. Escolha o material \"ceramic\", cerâmica.",
+     "alvo": {
+      "seletor": "[data-ncm-filter=material]"
+     },
+     "acao": "escolher",
+     "valor": "ceramic",
+     "rotulo": "Material",
+     "resumo": "Em \"Material\", escolha \"ceramic\"",
+     "acao_em": {
+      "apos": "ceramic"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Agora só as duas canecas de cerâmica.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "Limpe de novo.",
+     "alvo": {
+      "seletor": "[data-ncm-clear]"
+     },
+     "acao": "clicar",
+     "rotulo": "Limpar filtros",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Limpar filtros\""
+    },
+    {
+     "id": "p8",
+     "fala": "E um atalho: clicar no nome do grupo, em \"Parecidos\", mostra só os itens daquele grupo.",
+     "alvo": {
+      "seletor": "[data-ncm-group-filter]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "glass jar",
+     "resumo": "Clique no grupo, na coluna \"Parecidos\"",
+     "acao_em": {
+      "apos": "Parecidos"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "São os quatro potes de vidro. Três vieram do book 1, e este, do book 2. Itens parecidos de books diferentes ficam juntos, para você classificar de uma vez.",
+     "alvo": {
+      "seletor": "td:nth-child(3)",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-J150"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Book",
+     "destaque_em": {
+      "em": "este"
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "O filtro \"Parecidos\" mostra o grupo escolhido. É assim que a tela abre quando você vem pela pendência.",
+     "alvo": {
+      "seletor": "[data-ncm-filter=group]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Parecidos",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Buscar e filtrar os itens",
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Buscar e filtrar",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Buscar e filtrar",
+    "itens": [
+     "Digite uma palavra na busca e veja a lista mudar",
+     "Use \"Limpar filtros\"",
+     "Filtre pelo material",
+     "Clique no nome de um grupo, em \"Parecidos\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e encontre os itens de um grupo."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Você encontra os itens",
+    "subtitulo": "Ler as colunas, buscar, filtrar e juntar os parecidos."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: cada linha é um item de book, com foto, medidas, material e sugestões. A busca e os filtros acham os itens, e o grupo de parecidos junta os que costumam levar o mesmo NCM."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz deste módulo. No próximo, você aplica o NCM."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m3-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Despachante",
+    "titulo": "Aplicar o NCM",
+    "subtitulo": "Módulo 3"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora, o centro do seu trabalho: aplicar o NCM. Você marca os itens que levam o mesmo NCM, confere o código, informa a LI e aplica a todos de uma vez."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Aplicar a um grupo",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Aplicar a um grupo",
+    "subtitulo": "Marcar, conferir e aplicar de uma vez"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: um grupo inteiro de uma vez."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-grupo",
+   "tipo": "tela",
+   "capitulo": "1 · Aplicar a um grupo",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Comece pelas pendências. Na linha \"Classificar NCM: glass jar\", clique no ícone de abrir.",
+     "alvo": {
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Classificar NCM: glass jar"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Classificar NCM: glass jar"
+     },
+     "resumo": "Em Pendências, abra a linha do grupo",
+     "espera": {
+      "url": "group=glass",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "A Mesa abre filtrada pelo grupo: os quatro potes de vidro.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Os quatro levam o mesmo NCM. Então clique em \"Marcar os filtrados\".",
+     "alvo": {
+      "seletor": "[data-ncm-select-filtered]"
+     },
+     "acao": "clicar",
+     "rotulo": "Marcar os filtrados",
+     "resumo": "Clique em \"Marcar os filtrados\"",
+     "acao_em": {
+      "apos": "Marcar"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "O contador mostra \"Marcados: 4\", e as linhas marcadas ficam coloridas. Para tirar um item, é só clicar na linha dele.",
+     "alvo": {
+      "seletor": "[data-ncm-picked]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Marcados"
+    },
+    {
+     "id": "p5",
+     "fala": "Agora o código. Toque na sugestão do primeiro pote: ela preenche o NCM a aplicar.",
+     "alvo": {
+      "seletor": "[data-ncm-suggestion]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Sugestão",
+     "rotulo_lado": "esquerda",
+     "resumo": "Toque na sugestão de NCM",
+     "acao_em": {
+      "apos": "sugestão"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Confira o NCM aqui, no alto: 7013.49.00. Se a sua análise der outro, apague e digite o certo, com os oito dígitos.",
+     "alvo": {
+      "seletor": "[data-ncm-input]"
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM a aplicar"
+    },
+    {
+     "id": "p7",
+     "fala": "Ao lado fica a LI, a licença de importação: diga se o item exige a licença, e se antes ou depois do embarque. Neste exemplo, \"Não exige\".",
+     "alvo": {
+      "seletor": "[data-ncm-li]"
+     },
+     "acao": "escolher",
+     "valor": "Não exige",
+     "rotulo": "LI (licença de importação)",
+     "resumo": "Em \"LI\", escolha a opção",
+     "acao_em": {
+      "apos": "exemplo"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Por fim, clique em \"Aplicar aos marcados\".",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar aos marcados",
+     "resumo": "Clique em \"Aplicar aos marcados\"",
+     "espera": {
+      "seletor": "[data-ncm-message=ok]"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "Pronto: \"NCM gravado em 4 item(ns)\". Os quatro potes saíram da lista \"Sem NCM\".",
+     "alvo": {
+      "seletor": "[data-ncm-message=ok]"
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "ncm-s1",
+   "tarefa": "Aplicar o NCM a um grupo de parecidos",
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-cuidado",
+   "tipo": "tela",
+   "capitulo": "1 · Aplicar a um grupo",
+   "estado": "ncm-base",
+   "inicio": {
+    "url": "/app/ncm-items?group=glass%20jar"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Um ponto de atenção: o NCM só vai para os itens marcados. Veja: o código está digitado, mas nenhum item foi marcado.",
+     "alvo": {
+      "seletor": "[data-ncm-input]"
+     },
+     "acao": "digitar",
+     "valor": "7013.49.00",
+     "acao_em": 1.0,
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p2",
+     "fala": "Clique em \"Aplicar aos marcados\" assim mesmo.",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "espera": {
+      "seletor": "[data-ncm-message=error]"
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p3",
+     "fala": "O portal avisa: \"Marque ao menos um item.\" Nada foi gravado. Marque os itens e aplique de novo.",
+     "alvo": {
+      "seletor": "[data-ncm-message=error]"
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false
+    }
+   ],
+   "sim": false,
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Aplicar a um grupo",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Aplicar a um grupo",
+    "itens": [
+     "Em Pendências, abra uma linha \"Classificar NCM\"",
+     "Clique em \"Marcar os filtrados\"",
+     "Toque numa sugestão ou digite o NCM, e confira o código",
+     "Escolha a LI e clique em \"Aplicar aos marcados\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e aplique o NCM a um grupo de parecidos."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Item sem sugestão",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Item sem sugestão",
+    "subtitulo": "Marcar linha a linha e digitar o NCM"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: quando não há sugestão."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-canecas",
+   "tipo": "tela",
+   "capitulo": "2 · Item sem sugestão",
+   "estado": "ncm-s1",
+   "inicio": {
+    "url": "/app/ncm-items"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "As canecas de cerâmica não têm sugestão: nenhum produto do cadastro se parece com elas.",
+     "alvo": {
+      "seletor": "td:last-child",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-MG35"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Sem sugestão",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p2",
+     "fala": "Primeiro, filtre o grupo: em \"Parecidos\", escolha \"ceramic mug\".",
+     "alvo": {
+      "seletor": "[data-ncm-filter=group]"
+     },
+     "acao": "escolher",
+     "valor": "ceramic mug",
+     "rotulo": "Parecidos",
+     "resumo": "Em \"Parecidos\", escolha o grupo",
+     "acao_em": {
+      "apos": "escolha"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Desta vez, marque clicando nas linhas. A caneca de 350 mililitros...",
+     "alvo": {
+      "seletor": "span.font-medium:text-is(\"Ceramic mug 350ml\")",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-MG35"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "GZ-MG35"
+     },
+     "resumo": "Clique na linha do item para marcar",
+     "acao_em": {
+      "apos": "350"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "...e a de 450 mililitros, com tampa.",
+     "alvo": {
+      "seletor": "span.font-medium:text-is(\"Ceramic mug 450ml with lid\")",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-MG45"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "GZ-MG45"
+     },
+     "resumo": "Clique na outra linha",
+     "acao_em": {
+      "apos": "450"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Sem sugestão, você digita o NCM no alto, com os oito dígitos. Neste exemplo, 6912.00.00.",
+     "alvo": {
+      "seletor": "[data-ncm-input]"
+     },
+     "acao": "digitar",
+     "valor": "6912.00.00",
+     "rotulo": "NCM a aplicar",
+     "resumo": "Digite o NCM",
+     "acao_em": {
+      "apos": "dígitos"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Se você ainda não sabe a LI, deixe \"Não mudar\".",
+     "alvo": {
+      "seletor": "[data-ncm-li]"
+     },
+     "acao": "mostrar",
+     "rotulo": "LI (licença de importação)"
+    },
+    {
+     "id": "p7",
+     "fala": "E clique em \"Aplicar aos marcados\".",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar aos marcados",
+     "resumo": "Clique em \"Aplicar aos marcados\"",
+     "espera": {
+      "seletor": "[data-ncm-message=ok]"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "\"NCM gravado em 2 item(ns)\". As canecas estão classificadas.",
+     "alvo": {
+      "seletor": "[data-ncm-message=ok]"
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "ncm-s2",
+   "tarefa": "Digitar o NCM sem sugestão",
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Item sem sugestão",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Item sem sugestão",
+    "itens": [
+     "Filtre o grupo em \"Parecidos\"",
+     "Clique nas linhas dos itens para marcar",
+     "Digite o NCM no alto, com os oito dígitos",
+     "Clique em \"Aplicar aos marcados\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e classifique itens que não têm sugestão."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "O NCM está aplicado",
+    "subtitulo": "Marcar os itens, conferir o código, escolher a LI e aplicar."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: marque os itens que levam o mesmo NCM, pelo \"Marcar os filtrados\" ou clicando nas linhas. Use a sugestão ou digite o código, confira, escolha a LI e clique em \"Aplicar aos marcados\"."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz. No próximo módulo, você confere, corrige e vê o que acontece depois."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m4-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Despachante",
+    "titulo": "Conferir, corrigir e o que vem depois",
+    "subtitulo": "Módulo 4"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste último módulo, você termina a lista, confere o que já foi classificado, corrige um NCM, completa a LI e entende para onde vai o seu trabalho."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Conferir e corrigir",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Conferir e corrigir",
+    "subtitulo": "A situação Com NCM"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Vamos lá: terminar, conferir e corrigir."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-conferir",
+   "tipo": "tela",
+   "capitulo": "1 · Conferir e corrigir",
+   "estado": "ncm-s2",
+   "inicio": {
+    "url": "/app/ncm-items"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Faltam dois itens: a tigela e o copo de vidro, cada um com a sua sugestão.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Tocar na sugestão já marca o item. Toque na sugestão da tigela...",
+     "alvo": {
+      "seletor": "[data-ncm-suggestion]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-BW50"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Sugestão",
+     "rotulo_lado": "esquerda",
+     "resumo": "Toque na sugestão do primeiro item",
+     "acao_em": {
+      "apos": "tigela"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "...e na do copo.",
+     "alvo": {
+      "seletor": "[data-ncm-suggestion]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-CP35"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Sugestão",
+     "rotulo_lado": "esquerda",
+     "resumo": "Toque na sugestão do segundo item",
+     "acao_em": {
+      "apos": "copo"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "\"Marcados: 2\". Clique em \"Aplicar aos marcados\".",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar aos marcados",
+     "resumo": "Clique em \"Aplicar aos marcados\"",
+     "espera": {
+      "seletor": "[data-ncm-message=ok]"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "A lista \"Sem NCM\" ficou vazia, e o número sumiu do menu. Para conferir o que foi feito, escolha \"Com NCM\" em \"Situação\".",
+     "alvo": {
+      "seletor": "[data-ncm-filter=status]"
+     },
+     "acao": "escolher",
+     "valor": "Com NCM",
+     "rotulo": "Situação",
+     "resumo": "Em \"Situação\", escolha \"Com NCM\"",
+     "acao_em": {
+      "apos": "escolha"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Cada item mostra o NCM, quem gravou e quando, e a LI.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "7013.49.00",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-JR15"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM"
+    },
+    {
+     "id": "p7",
+     "fala": "Digamos que, revendo, você conclua que o copo leva outro NCM. Marque a linha do copo.",
+     "alvo": {
+      "seletor": "span.font-medium:text-is(\"Glass cup 350ml\")",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-CP35"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "[data-ncm-row]",
+      "contem": "SZ-CP35"
+     },
+     "resumo": "Marque a linha do item a corrigir",
+     "acao_em": {
+      "apos": "Marque"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Digite o NCM certo no alto. Neste exemplo, 7013.37.00.",
+     "alvo": {
+      "seletor": "[data-ncm-input]"
+     },
+     "acao": "digitar",
+     "valor": "7013.37.00",
+     "rotulo": "NCM a aplicar",
+     "resumo": "Digite o NCM certo",
+     "acao_em": {
+      "apos": "alto"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "E aplique de novo.",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar aos marcados",
+     "resumo": "Clique em \"Aplicar aos marcados\"",
+     "espera": {
+      "seletor": "[data-ncm-message=ok]"
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "O copo agora mostra o NCM novo, 7013.37.00.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "7013.37.00",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "SZ-CP35"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM corrigido",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "ncm-s3",
+   "tarefa": "Conferir e corrigir o NCM",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Conferir e corrigir",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Conferir e corrigir",
+    "itens": [
+     "Classifique os últimos itens pela sugestão",
+     "Em \"Situação\", escolha \"Com NCM\"",
+     "Marque o item a corrigir e digite o NCM certo",
+     "Clique em \"Aplicar aos marcados\" e confira a linha"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo, confira os itens e corrija um NCM."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Completar a LI",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Completar a LI",
+    "subtitulo": "A LI que ficou para depois"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: completar a LI que ficou para depois."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-li",
+   "tipo": "tela",
+   "capitulo": "2 · Completar a LI",
+   "estado": "ncm-s3",
+   "inicio": {
+    "url": "/app/ncm-items"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "As canecas ficaram sem a LI, lembra? Quando você souber, é só completar. Em \"Situação\", escolha \"Com NCM\".",
+     "alvo": {
+      "seletor": "[data-ncm-filter=status]"
+     },
+     "acao": "escolher",
+     "valor": "Com NCM",
+     "rotulo": "Situação",
+     "resumo": "Em \"Situação\", escolha \"Com NCM\"",
+     "acao_em": {
+      "apos": "escolha"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Parecidos\", escolha \"ceramic mug\".",
+     "alvo": {
+      "seletor": "[data-ncm-filter=group]"
+     },
+     "acao": "escolher",
+     "valor": "ceramic mug",
+     "rotulo": "Parecidos",
+     "resumo": "Em \"Parecidos\", escolha o grupo",
+     "acao_em": {
+      "apos": "escolha"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "As duas canecas têm o NCM 6912.00.00, mas nenhuma linha de LI.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "6912.00.00",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-MG35"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM"
+    },
+    {
+     "id": "p4",
+     "fala": "Marque as duas com \"Marcar os filtrados\".",
+     "alvo": {
+      "seletor": "[data-ncm-select-filtered]"
+     },
+     "acao": "clicar",
+     "rotulo": "Marcar os filtrados",
+     "resumo": "Clique em \"Marcar os filtrados\"",
+     "acao_em": {
+      "apos": "Marque"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Depois de cada aplicação, o NCM no alto fica em branco, e o portal só aplica com um NCM. Digite de novo o das canecas: 6912.00.00.",
+     "alvo": {
+      "seletor": "[data-ncm-input]"
+     },
+     "acao": "digitar",
+     "valor": "6912.00.00",
+     "rotulo": "NCM a aplicar",
+     "resumo": "Digite de novo o NCM dos itens",
+     "acao_em": {
+      "apos": "canecas"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Em \"LI\", escolha a resposta. Neste exemplo, \"Sim, antes do embarque\".",
+     "alvo": {
+      "seletor": "[data-ncm-li]"
+     },
+     "acao": "escolher",
+     "valor": "Sim, antes do embarque",
+     "rotulo": "LI (licença de importação)",
+     "resumo": "Em \"LI\", escolha a opção",
+     "acao_em": {
+      "apos": "exemplo"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Clique em \"Aplicar aos marcados\".",
+     "alvo": {
+      "seletor": "[data-ncm-apply]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar aos marcados",
+     "resumo": "Clique em \"Aplicar aos marcados\"",
+     "espera": {
+      "seletor": "[data-ncm-message=ok]"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Agora a linha de cada caneca mostra a LI: \"Sim, antes do embarque\".",
+     "alvo": {
+      "seletor": "[data-ncm-row-li]",
+      "dentro": {
+       "seletor": "[data-ncm-row]",
+       "contem": "GZ-MG35"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "LI",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "ncm-s4",
+   "tarefa": "Completar a LI",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Completar a LI",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Completar a LI",
+    "itens": [
+     "Em \"Situação\", escolha \"Com NCM\"",
+     "Marque os itens que estão sem a LI",
+     "Digite de novo o NCM dos itens",
+     "Escolha a LI e clique em \"Aplicar aos marcados\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e complete a LI de um item."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Para onde vai o seu NCM",
+    "subtitulo": "O book fecha, o produto nasce com o NCM e a LI segue até o pedido."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Com o NCM em todos os itens, a Wellmix pode fechar o book. O NCM segue com o item: vai para a previsão de preço do Sankhya, que calcula os impostos pelo NCM, e para o produto que nasce dele."
+    },
+    {
+     "id": "f2",
+     "fala": "A LI vai para o cadastro do produto e aparece na folha do pedido. Por isso vale conferir em \"Com NCM\" antes de dar o trabalho por encerrado. Responda ao quiz deste módulo e, depois, ao quiz final."
+    }
+   ],
+   "modulo": 4
+  }
+ ]
+}

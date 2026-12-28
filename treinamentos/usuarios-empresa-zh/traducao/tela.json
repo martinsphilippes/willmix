@@ -1,0 +1,10 @@
+{
+ "_como_funciona": "Textos da TELA (portal em chinês) usados como alvo das cenas e os valores que o aluno digita: chave = texto em português do roteiro, valor = o que a tela mostra (ou o que se digita) em zh.",
+ "textos": {
+  "Usuários da empresa": "公司用户",
+  "Master": "主用户",
+  "Marina Souza": "陈华",
+  "marina.souza@comex.com": "chen.hua@china.com"
+ },
+ "seletores": {}
+}

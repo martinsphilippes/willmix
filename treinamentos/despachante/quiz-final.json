@@ -1,0 +1,146 @@
+{
+ "corte": 0.8,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "ordenar",
+   "tema": "O trabalho do começo ao fim",
+   "rever": {
+    "cena": "m3-c1-grupo",
+    "passo": "p1"
+   },
+   "enunciado": "Ponha em ordem o trabalho do despachante com um grupo de itens.",
+   "itens": [
+    "Abrir a pendência \"Classificar NCM\" ou o aviso",
+    "Marcar os itens que levam o mesmo NCM",
+    "Conferir o NCM e escolher a LI",
+    "Aplicar aos marcados",
+    "Conferir em \"Com NCM\" e corrigir, se preciso"
+   ],
+   "feedback": "Da pendência à Mesa, marcar, conferir, aplicar e, por fim, conferir em \"Com NCM\"."
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "De onde vêm os itens",
+   "rever": {
+    "cena": "m1-c1-pendencias",
+    "passo": "p1"
+   },
+   "enunciado": "Por que um item de book vai para a Mesa do NCM?",
+   "alternativas": [
+    "Porque o pedido atrasou",
+    "Porque não achou um produto parecido no cadastro da Wellmix",
+    "Porque não tem foto",
+    "Porque o fornecedor pediu"
+   ],
+   "correta": 1,
+   "feedback": "O portal tenta achar o NCM pelos produtos parecidos do cadastro. O que não acha vai para o despachante."
+  },
+  {
+   "id": "f3",
+   "tipo": "cenario",
+   "tema": "A pendência abre filtrada",
+   "rever": {
+    "cena": "m3-c1-grupo",
+    "passo": "p2"
+   },
+   "enunciado": "Você abriu a pendência \"Classificar NCM: glass jar\". Como a Mesa aparece?",
+   "alternativas": [
+    "Vazia",
+    "Na situação \"Com NCM\"",
+    "Já filtrada pelo grupo \"glass jar\", em \"Parecidos\"",
+    "Com todos os itens de todos os books"
+   ],
+   "correta": 2,
+   "feedback": "A pendência abre a Mesa já filtrada pelo grupo de parecidos."
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "Sugestão não é decisão",
+   "rever": {
+    "cena": "m2-c1-tela",
+    "passo": "p8"
+   },
+   "enunciado": "Uma sugestão mostra 50% de semelhança. O que fazer?",
+   "alternativas": [
+    "Aplicar sem olhar",
+    "Conferir o item (foto, material, medidas) e decidir: usar a sugestão ou digitar outro NCM",
+    "Esperar 100%",
+    "Ignorar o item"
+   ],
+   "correta": 1,
+   "feedback": "A sugestão é um ponto de partida. A decisão do NCM é sua."
+  },
+  {
+   "id": "f5",
+   "tipo": "clique",
+   "tema": "Aplicar",
+   "rever": {
+    "cena": "m3-c1-grupo",
+    "passo": "p8"
+   },
+   "enunciado": "Itens marcados, NCM conferido e LI escolhida. Clique no botão que grava.",
+   "imagem": {
+    "cena": "m3-c1-grupo",
+    "passo": "p8"
+   },
+   "feedback": "\"Aplicar aos marcados\" grava o NCM e a LI em todos os itens marcados."
+  },
+  {
+   "id": "f6",
+   "tipo": "cenario",
+   "tema": "Nada foi gravado",
+   "rever": {
+    "cena": "m3-c1-cuidado",
+    "passo": "p3"
+   },
+   "enunciado": "O portal respondeu \"Marque ao menos um item.\" O que você faz?",
+   "alternativas": [
+    "Digita o NCM de novo",
+    "Marca os itens e aplica de novo",
+    "Muda a LI",
+    "Chama a Wellmix"
+   ],
+   "correta": 1,
+   "feedback": "Sem item marcado, nada é gravado. Marque e aplique."
+  },
+  {
+   "id": "f7",
+   "tipo": "cenario",
+   "tema": "Corrigir depois",
+   "rever": {
+    "cena": "m4-c1-conferir",
+    "passo": "p7"
+   },
+   "enunciado": "Você aplicou um NCM e depois percebeu que estava errado. Ainda dá para corrigir?",
+   "alternativas": [
+    "Só o fornecedor corrige",
+    "Só apagando o book",
+    "Sim: em \"Com NCM\", marque o item, digite o NCM certo e aplique de novo",
+    "Não: o NCM fica para sempre"
+   ],
+   "correta": 2,
+   "feedback": "Em \"Com NCM\" você confere e corrige do mesmo jeito que classifica."
+  },
+  {
+   "id": "f8",
+   "tipo": "cenario",
+   "tema": "Por que não deixar para depois",
+   "rever": {
+    "cena": "m1-c1-pendencias",
+    "passo": "p4"
+   },
+   "enunciado": "As pendências do NCM aparecem sem prazo. Por que tratar logo?",
+   "alternativas": [
+    "Porque o book só fecha com o NCM de todos os itens, e o NCM segue para a previsão de preço e para o produto",
+    "Porque somem em uma hora",
+    "Não há motivo",
+    "Porque o sino para de tocar"
+   ],
+   "correta": 0,
+   "feedback": "O NCM é obrigatório para fechar o book, e o trabalho da Wellmix depende dele."
+  }
+ ]
+}

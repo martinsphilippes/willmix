@@ -1,0 +1,532 @@
+{
+ "papel": "usuarios-empresa",
+ "conta": {
+  "email": "despachante@comex.com",
+  "idioma": "pt"
+ },
+ "titulo": "Usuários da empresa",
+ "nome": "Usuário master",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "Os acessos do seu time"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Usuário master",
+    "titulo": "Usuários da empresa",
+    "subtitulo": "Crie e cuide dos acessos do seu time"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá! Você é o usuário master da sua empresa no Portal Wellmix. Este vídeo é só para você."
+    },
+    {
+     "id": "f2",
+     "fala": "Em poucos minutos, você aprende a criar os acessos do seu time e a cuidar deles."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-master",
+   "tipo": "cartao",
+   "capitulo": "1 · O usuário master",
+   "cartao": {
+    "tipo": "lista",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "O usuário master",
+    "itens": [
+     "O primeiro login da empresa no portal",
+     "Cria os usuários do time",
+     "O time vê as mesmas telas e os mesmos dados",
+     "Só o master cria e gerencia usuários"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O usuário master é o primeiro login da sua empresa no portal. Foi a Wellmix quem criou esse login."
+    },
+    {
+     "id": "f2",
+     "fala": "É o master quem cria os usuários do time: uma pessoa, um login."
+    },
+    {
+     "id": "f3",
+     "fala": "Cada usuário que você cria entra com os mesmos acessos que você: as mesmas telas e os mesmos dados da empresa."
+    },
+    {
+     "id": "f4",
+     "fala": "A diferença é uma só: criar e gerenciar usuários é só do master."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Criar um usuário",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Criar um usuário",
+    "subtitulo": "O menu da sua conta e o quadro Novo usuário"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Vamos criar um usuário. Os dados são de demonstração."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-criar",
+   "tipo": "tela",
+   "capitulo": "2 · Criar um usuário",
+   "estado": "ue-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Os acessos do time ficam no menu da sua conta. Clique no seu nome, aqui no pé do menu.",
+     "alvo": {
+      "seletor": "aside [data-user-menu]"
+     },
+     "acao": "clicar",
+     "rotulo": "Sua conta",
+     "rotulo_lado": "direita",
+     "resumo": "Clique no seu nome, no pé do menu",
+     "destaque_em": {
+      "em": "nome"
+     },
+     "espera": {
+      "seletor": "[data-company-users-link]"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Ao lado de \"Trocar senha\", clique em \"Usuários da empresa\".",
+     "alvo": {
+      "seletor": "[data-company-users-link]"
+     },
+     "acao": "clicar",
+     "rotulo": "Usuários da empresa",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Usuários da empresa\"",
+     "espera": {
+      "url": "/app/company-users",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Esta é a tela \"Usuários da empresa\". No alto, o quadro \"Novo usuário\". Embaixo, a lista dos logins da empresa.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Usuários da empresa"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Por enquanto, a lista só tem você, com o tipo \"Master\".",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "rotulo": "Você",
+     "destaque_em": {
+      "em": "Master"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "No campo \"Nome\", digite o nome da pessoa.",
+     "alvo": {
+      "seletor": "[data-company-user-form] input[name='name']"
+     },
+     "acao": "digitar",
+     "valor": "Marina Souza",
+     "rotulo": "Nome",
+     "resumo": "Digite o nome da pessoa",
+     "acao_em": {
+      "apos": "digite"
+     },
+     "pausa": 0.5
+    },
+    {
+     "id": "p6",
+     "fala": "Em \"Login\", o e-mail dela ou um nome de usuário. É com esse login que ela entra.",
+     "alvo": {
+      "seletor": "[data-company-user-form] input[name='login']"
+     },
+     "acao": "digitar",
+     "valor": "marina.souza@comex.com",
+     "rotulo": "Login",
+     "resumo": "Digite o e-mail ou o nome de usuário",
+     "acao_em": {
+      "apos": "usuário"
+     },
+     "pausa": 0.5
+    },
+    {
+     "id": "p7",
+     "fala": "A senha provisória já vem sugerida. Se quiser, troque por outra, com pelo menos oito caracteres.",
+     "alvo": {
+      "seletor": "[data-company-user-form] input[name='password']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Senha provisória",
+     "destaque_em": {
+      "em": "senha"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Depois, clique em \"Criar usuário\".",
+     "alvo": {
+      "seletor": "[data-company-user-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Criar usuário",
+     "resumo": "Clique em \"Criar usuário\"",
+     "espera": {
+      "seletor": "[data-company-user-done]"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "Pronto, o usuário está criado. A tela mostra o login e a senha provisória. Passe os dois à pessoa.",
+     "alvo": {
+      "seletor": "[data-company-user-done]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Login e senha",
+     "rotulo_lado": "direita",
+     "pausa": 0.6
+    },
+    {
+     "id": "p10",
+     "fala": "O botão \"Copiar login e senha\" copia tudo, com o endereço do portal, para você colar numa mensagem.",
+     "alvo": {
+      "seletor": "[data-company-user-done] button"
+     },
+     "acao": "mostrar",
+     "rotulo": "Copiar",
+     "rotulo_lado": "direita",
+     "destaque_em": {
+      "em": "Copiar"
+     }
+    },
+    {
+     "id": "p11",
+     "fala": "No primeiro acesso, o portal convida a pessoa a escolher uma senha só dela.",
+     "alvo": {
+      "seletor": "[data-company-user-done]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false
+    },
+    {
+     "id": "p12",
+     "fala": "Para criar mais um, use \"Criar outro usuário\".",
+     "alvo": {
+      "seletor": "[data-company-user-another]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Criar outro usuário",
+     "rotulo_lado": "direita",
+     "pausa": 0.5
+    }
+   ],
+   "salvar": "ue-time",
+   "tarefa": "Criar um usuário do time",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Criar um usuário",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Criar um usuário",
+    "itens": [
+     "Clique no seu nome, no pé do menu",
+     "Abra \"Usuários da empresa\"",
+     "Digite o nome e o login da pessoa",
+     "Clique em \"Criar usuário\"",
+     "Passe o login e a senha provisória à pessoa"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo, abra a tela e crie o acesso de uma pessoa do seu time."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Cuidar dos acessos",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Cuidar dos acessos",
+    "subtitulo": "Desativar, reativar, trocar o login e dar uma senha nova"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora, como cuidar dos acessos que você criou."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-gerenciar",
+   "tipo": "tela",
+   "capitulo": "3 · Cuidar dos acessos",
+   "estado": "ue-time",
+   "inicio": {
+    "url": "/app/company-users"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O usuário novo aparece na lista. Na coluna \"Situação\", ele está ativo, ainda com a senha provisória.",
+     "alvo": {
+      "seletor": "tr[data-company-user]",
+      "contem": "marina.souza@comex.com"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Na coluna \"Gerenciar\", ficam as três ações de cada usuário.",
+     "alvo": {
+      "seletor": "[data-company-user-toggle]",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Gerenciar",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "Gerenciar"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A pessoa saiu da empresa? Clique em \"Desativar\" e confirme. Ela deixa de entrar na hora.",
+     "alvo": {
+      "seletor": "[data-company-user-toggle='off']",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Desativar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Desativar\" e confirme",
+     "acao_em": {
+      "apos": "confirme"
+     },
+     "espera": {
+      "seletor": "[data-company-user-toggle='on']",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "O aviso confirma, e a situação passa a \"Desativado\". Nada é apagado: o que a pessoa fez continua no histórico.",
+     "alvo": {
+      "seletor": "[data-company-users-saved]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Login desativado",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p5",
+     "fala": "Para devolver o acesso, clique em \"Reativar\".",
+     "alvo": {
+      "seletor": "[data-company-user-toggle='on']",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Reativar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Reativar\"",
+     "espera": {
+      "seletor": "[data-company-user-toggle='off']",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "O e-mail da pessoa mudou? Clique em \"Trocar login\" e digite o novo. A senha continua a mesma.",
+     "alvo": {
+      "seletor": "[data-company-user-email] summary",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Trocar login",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Trocar login\"",
+     "acao_em": {
+      "apos": "Trocar login"
+     },
+     "espera": {
+      "seletor": "[data-company-user-email] input[name='login']"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "E, se ela esqueceu a senha, clique em \"Nova senha\".",
+     "alvo": {
+      "seletor": "[data-company-user-reset] summary",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Nova senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Nova senha\"",
+     "espera": {
+      "seletor": "[data-company-user-reset] input[name='password']"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "A senha nova já vem sugerida, como na criação.",
+     "alvo": {
+      "seletor": "[data-company-user-reset] input[name='password']",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Senha provisória",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p9",
+     "fala": "Clique em \"Gravar a senha nova\" e confirme.",
+     "alvo": {
+      "seletor": "[data-company-user-reset] button",
+      "dentro": {
+       "seletor": "tr[data-company-user]",
+       "contem": "marina.souza@comex.com"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Gravar a senha nova",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Gravar a senha nova\" e confirme",
+     "espera": {
+      "seletor": "[data-company-user-reset-done]"
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "A tela mostra o login e a senha nova. A senha antiga deixa de valer, e a pessoa escolhe a dela no próximo acesso.",
+     "alvo": {
+      "seletor": "[data-company-user-reset-done]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Senha nova",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    },
+    {
+     "id": "p11",
+     "fala": "Na sua própria linha não há ações. A sua senha você troca em \"Trocar senha\", no menu da sua conta. O seu login, só a Wellmix muda.",
+     "alvo": {
+      "seletor": "tr[data-company-user]",
+      "contem": "Master"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false
+    }
+   ],
+   "tarefa": "Cuidar dos acessos do time",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Cuidar dos acessos",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Cuidar dos acessos",
+    "itens": [
+     "Ache um usuário do time na lista",
+     "Veja a situação dele",
+     "Ache \"Desativar\", \"Trocar login\" e \"Nova senha\"",
+     "Dê uma senha nova e passe à pessoa"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e ache as ações de cada usuário do seu time."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "O time com acesso",
+    "subtitulo": "Uma pessoa, um login. E só você cria e gerencia."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: no menu da sua conta, em \"Usuários da empresa\", você cria o login de cada pessoa do time e passa a ela o login e a senha provisória."
+    },
+    {
+     "id": "f2",
+     "fala": "E, na coluna \"Gerenciar\", você desativa, reativa, troca o login e dá uma senha nova. Agora, responda ao quiz."
+    }
+   ],
+   "modulo": 1
+  }
+ ]
+}

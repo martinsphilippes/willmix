@@ -1,0 +1,146 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem é o master",
+    "rever": {
+     "cena": "m1-c1-master",
+     "passo": "f1"
+    },
+    "enunciado": "Quem é o usuário master de uma empresa no portal?",
+    "alternativas": [
+     "O primeiro login da empresa, criado pela Wellmix",
+     "Qualquer pessoa da empresa",
+     "Um login da equipe da Wellmix",
+     "O login mais novo"
+    ],
+    "correta": 0,
+    "feedback": "O master é o primeiro login da empresa no portal. É ele quem cria e gerencia os usuários do time."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "O que o usuário criado vê",
+    "rever": {
+     "cena": "m1-c1-master",
+     "passo": "f3"
+    },
+    "enunciado": "Você criou o login de um colega. O que ele vê no portal?",
+    "alternativas": [
+     "Nada, até a Wellmix liberar",
+     "Os dados de todas as empresas",
+     "As mesmas telas e os mesmos dados da empresa que você, menos criar e gerenciar usuários",
+     "Só as mensagens"
+    ],
+    "correta": 2,
+    "feedback": "O usuário criado entra com os mesmos acessos do master. Só criar e gerenciar usuários fica com o master."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "Onde ficam os acessos do time",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer criar o login de um colega. Clique onde começa o caminho.",
+    "imagem": {
+     "cena": "m1-c2-criar",
+     "passo": "p1"
+    },
+    "feedback": "O menu da sua conta abre pelo seu nome, no pé do menu. Ali está \"Usuários da empresa\"."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Depois de criar",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p9"
+    },
+    "enunciado": "O usuário foi criado e a tela mostrou o login e a senha provisória. O que você faz?",
+    "alternativas": [
+     "Passa o login e a senha provisória à pessoa",
+     "Pede à Wellmix para liberar",
+     "Cria de novo para conferir",
+     "Nada: o portal avisa a pessoa sozinho"
+    ],
+    "correta": 0,
+    "feedback": "É você quem passa o login e a senha provisória à pessoa. O botão \"Copiar login e senha\" ajuda."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "A senha provisória",
+    "rever": {
+     "cena": "m1-c2-criar",
+     "passo": "p11"
+    },
+    "enunciado": "O que acontece com a senha provisória no primeiro acesso da pessoa?",
+    "alternativas": [
+     "O master precisa trocar por ela",
+     "O portal convida a pessoa a escolher uma senha só dela",
+     "A conta é apagada",
+     "Vale para sempre, sem troca"
+    ],
+    "correta": 1,
+    "feedback": "No primeiro acesso, o portal convida a pessoa a trocar a senha provisória por uma só dela."
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "A pessoa saiu da empresa",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p3"
+    },
+    "enunciado": "Uma pessoa do time saiu da empresa. Clique na ação certa.",
+    "imagem": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p3"
+    },
+    "feedback": "\"Desativar\" tira o acesso na hora. Nada é apagado, e \"Reativar\" devolve o acesso."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Esqueceu a senha",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p7"
+    },
+    "enunciado": "Um colega esqueceu a senha. O que você pode fazer?",
+    "alternativas": [
+     "Criar outro login para ele",
+     "Nada: só a Wellmix resolve",
+     "Em \"Gerenciar\", dar uma \"Nova senha\" e passar a ele",
+     "Desativar o login"
+    ],
+    "correta": 2,
+    "feedback": "\"Nova senha\" grava uma senha provisória nova. A antiga deixa de valer e ele escolhe a dele no próximo acesso."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "A sua própria linha",
+    "rever": {
+     "cena": "m1-c3-gerenciar",
+     "passo": "p11"
+    },
+    "enunciado": "Como o master troca a própria senha?",
+    "alternativas": [
+     "Não troca",
+     "Em \"Gerenciar\", na própria linha",
+     "Criando outro login",
+     "Em \"Trocar senha\", no menu da conta"
+    ],
+    "correta": 3,
+    "feedback": "A sua linha não tem ações. A sua senha você troca em \"Trocar senha\", no menu da sua conta."
+   }
+  ]
+ }
+]
