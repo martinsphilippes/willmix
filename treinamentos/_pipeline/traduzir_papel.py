@@ -168,6 +168,10 @@ def traduzir(origem: Path, destino: Path, rascunho: bool) -> int:
                         d["em"] = {"em": em}
                     else:
                         del d["em"]
+            # Ajuste do passo só na língua traduzida (ex.: {"enter": true} quando o campo de texto
+            # do português vira uma lista com busca na tela traduzida).
+            if anc.get("passo"):
+                p.update(anc["passo"])
         saida["cenas"].append(c)
     quiz = [traduzir_quiz(tr, q) for q in ler(origem / "quiz.json", [])]
     final = ler(origem / "quiz-final.json")

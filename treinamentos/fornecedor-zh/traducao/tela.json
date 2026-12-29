@@ -164,7 +164,8 @@
   "tampa-preta-referencia.jpg": "tampa-preta-referencia.jpg",
   "Confirmar recebimento: pedido #2": "Confirmar recebimento: pedido #2",
   "Escolher fotos": "选择照片",
-  "Tirar foto": "拍照"
+  "Tirar foto": "拍照",
+  "Enviar o vídeo": "上传视频"
  },
  "seletores": {
   "div:has(> div > div:text-is(\"Total\")):has(> div > div:text-is(\"Saldo\"))": "div:has(> div > div:text-is(\"合计\")):has(> div > div:text-is(\"余额\"))",
@@ -182,6 +183,8 @@
   "[data-inspection-product] [data-inspection-add=\"master_dun\"] input[aria-label=\"Escolher fotos\"]": "[data-inspection-product] [data-inspection-add=\"master_dun\"] input[aria-label=\"选择照片\"]",
   "[data-inspection-product] [data-inspection-add=\"inner_dun\"] input[aria-label=\"Escolher fotos\"]": "[data-inspection-product] [data-inspection-add=\"inner_dun\"] input[aria-label=\"选择照片\"]",
   "Foto 1: o produto sem a embalagem, em cima da balança, com o visor legível. Use \"Escolher fotos\". No celular, \"Tirar foto\" abre a câmera. A foto sobe na hora.": "Foto 1: o produto sem a embalagem, em cima da balança, com o visor legível. Use \"选择照片\". No celular, \"拍照\" abre a câmera. A foto sobe na hora.",
-  "Tire uma foto nova da etiqueta, com o código legível, e envie em \"Escolher fotos\". A foto recusada pode sair pela lixeira, no canto dela.": "Tire uma foto nova da etiqueta, com o código legível, e envie em \"选择照片\". A foto recusada pode sair pela lixeira, no canto dela."
+  "Tire uma foto nova da etiqueta, com o código legível, e envie em \"Escolher fotos\". A foto recusada pode sair pela lixeira, no canto dela.": "Tire uma foto nova da etiqueta, com o código legível, e envie em \"选择照片\". A foto recusada pode sair pela lixeira, no canto dela.",
+  "[data-inspection-product] [data-inspection-add=\"video\"] input[aria-label=\"Enviar o vídeo\"]": "[data-inspection-product] [data-inspection-add=\"video\"] input[aria-label=\"上传视频\"]",
+  "[data-order-shipping-form] [data-shipping-origin]": "[data-order-shipping-form] [data-search-select]:has([data-shipping-origin]) [data-search-select-input]"
  }
 }

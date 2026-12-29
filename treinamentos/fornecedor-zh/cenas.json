@@ -6319,7 +6319,7 @@
      "id": "p13",
      "fala": "最后是产品视频：带包装和不带包装，展示产品正常使用。用“上传视频”。",
      "alvo": {
-      "seletor": "[data-inspection-product] [data-inspection-add=\"video\"] input[aria-label=\"Enviar o vídeo\"]"
+      "seletor": "[data-inspection-product] [data-inspection-add=\"video\"] input[aria-label=\"上传视频\"]"
      },
      "acao": "anexar",
      "valor": "{DEMO}/arquivos/producao-video.mp4",
@@ -6826,14 +6826,15 @@
      "id": "p4",
      "fala": "起运港。",
      "alvo": {
-      "seletor": "[data-order-shipping-form] [data-shipping-origin]"
+      "seletor": "[data-order-shipping-form] [data-search-select]:has([data-shipping-origin]) [data-search-select-input]"
      },
      "acao": "digitar",
      "valor": "SHENZHEN",
      "rotulo": "起运港",
      "rotulo_lado": "acima",
      "resumo": "填写起运港",
-     "legenda": "O porto de origem."
+     "legenda": "O porto de origem.",
+     "enter": true
     },
     {
      "id": "p5",
@@ -7519,14 +7520,15 @@
      "id": "p5",
      "fala": "起运港。",
      "alvo": {
-      "seletor": "[data-order-shipping-form] [data-shipping-origin]"
+      "seletor": "[data-order-shipping-form] [data-search-select]:has([data-shipping-origin]) [data-search-select-input]"
      },
      "acao": "digitar",
      "valor": "SHENZHEN",
      "rotulo": "起运港",
      "rotulo_lado": "acima",
      "resumo": "填写起运港",
-     "legenda": "O porto de origem."
+     "legenda": "O porto de origem.",
+     "enter": true
     },
     {
      "id": "p6",
