@@ -1,7 +1,7 @@
 {
  "papel": "boas-vindas-zh",
  "conta": {
-  "email": "operador@wellmix.com",
+  "email": "supplier.a@china.com",
   "idioma": "zh"
  },
  "titulo": "欢迎使用 Wellmix 门户",
@@ -122,7 +122,7 @@
     "titulo": "能为您带来什么",
     "itens": [
      "待办和通知集中在一处",
-     "葡萄牙语、英语和中文",
+     "使用您所在国家的语言",
      "电脑、平板和手机都能用",
      "记录谁在什么时候做了什么"
     ]
@@ -135,8 +135,8 @@
     },
     {
      "id": "f2",
-     "fala": "门户支持葡萄牙语、英语和中文，您可以选择自己的语言。",
-     "legenda": "O portal funciona em português, inglês e chinês, e você escolhe o seu idioma."
+     "fala": "门户会以您所在国家的语言显示：在巴西是葡萄牙语；在中国是中文或英语；在其他国家是英语。",
+     "legenda": "O portal aparece no idioma do seu país: em português no Brasil; em chinês ou inglês na China; e em inglês nos outros países."
     },
     {
      "id": "f3",
@@ -176,14 +176,14 @@
    "id": "m1-c4-entrar",
    "tipo": "tela",
    "capitulo": "4 · 门户快速导览",
-   "estado": "eq-m9-base",
+   "estado": "zh-eq-m9-base",
    "inicio": {
     "url": "/login?intro=off"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "这是门户的登录页。在顶部，您可以选择语言：葡萄牙语、英语或中文。",
+     "fala": "这是门户的登录页。登录后，门户会以您所在国家的语言显示。",
      "alvo": {
       "papel": "button",
       "nome": "Português",
@@ -195,7 +195,7 @@
      "destaque_em": {
       "em": "语言"
      },
-     "legenda": "Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês."
+     "legenda": "Esta é a entrada do portal. Depois de entrar, ele aparece no idioma do seu país."
     },
     {
      "id": "p2",
@@ -204,7 +204,7 @@
       "rotulo": "登录名或邮箱"
      },
      "acao": "digitar",
-     "valor": "operador@wellmix.com",
+     "valor": "supplier.a@china.com",
      "rotulo": "登录名或邮箱",
      "rotulo_lado": "esquerda",
      "resumo": "输入您的登录名",
@@ -268,7 +268,7 @@
      "id": "p7",
      "fala": "菜单项旁边的数字，表示那里有多少事项在等您。",
      "alvo": {
-      "seletor": "aside a[href='/app/tasks']"
+      "seletor": "aside nav a:has-text(\"我的待办\")"
      },
      "acao": "mostrar",
      "rotulo": "我的待办",
@@ -299,7 +299,7 @@
    "id": "m1-c4-avisos",
    "tipo": "tela",
    "capitulo": "4 · 门户快速导览",
-   "estado": "eq-m9-base",
+   "estado": "zh-eq-m9-base",
    "inicio": {
     "url": "/app/tasks"
    },
@@ -390,7 +390,7 @@
     },
     {
      "id": "p7",
-     "fala": "顶部的学士帽图标打开门户培训，您的课程就在那里。",
+     "fala": "顶部的学士帽图标打开门户培训，您的课程就在这里。在您完成课程之前，课程对应的页面在菜单里会带一把锁。",
      "alvo": {
       "seletor": "header a[href='/app/training']"
      },
@@ -405,19 +405,8 @@
       "url": "/app/training",
       "rede": true
      },
-     "legenda": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso."
-    },
-    {
-     "id": "p8",
-     "fala": "您随时可以在顶部这里切换页面语言。",
-     "alvo": {
-      "seletor": "header [data-locale-switcher]"
-     },
-     "acao": "mostrar",
-     "rotulo": "语言",
-     "rotulo_lado": "esquerda",
      "pausa": 0.6,
-     "legenda": "A qualquer momento, você troca o idioma da tela aqui no alto."
+     "legenda": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso. Até você concluir o curso, as telas dele ficam com um cadeado no menu."
     }
    ],
    "tarefa": "待办、通知和消息",

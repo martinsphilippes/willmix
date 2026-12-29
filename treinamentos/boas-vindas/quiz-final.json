@@ -58,17 +58,17 @@
    "tema": "O idioma",
    "rever": {
     "cena": "m1-c4-avisos",
-    "passo": "p8"
+    "passo": "p7"
    },
-   "enunciado": "Um colega prefere ver o portal em chinês. O que ele faz?",
+   "enunciado": "Um colega de uma empresa da China prefere ver o portal em inglês. O que ele faz?",
    "alternativas": [
     "Pede outro login",
-    "Troca o idioma no alto da tela: português, inglês ou chinês",
-    "Não dá: o portal é só em português",
+    "Troca o idioma no alto da tela, entre chinês e inglês",
+    "Não dá: na China o portal é só em chinês",
     "Usa um tradutor fora do portal"
    ],
    "correta": 1,
-   "feedback": "O portal funciona em português, inglês e chinês, e o idioma se troca no alto da tela."
+   "feedback": "O idioma segue o país da empresa: no Brasil, português; na China, chinês ou inglês, trocando no alto da tela; nos outros países, inglês."
   },
   {
    "id": "f5",

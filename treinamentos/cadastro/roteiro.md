@@ -201,11 +201,11 @@ Conta usada na gravação: `compras@wellmix.com` (conta de demonstração, dados
    - C) Para abrir um book novo
    - **D) Para ligar a este produto o mesmo item que veio em outro book** (certa)
    - Retorno: Você busca nos books e marca o item que é o mesmo produto.
-6. *(ordene os passos)* Ponha em ordem os passos para trazer dados de um produto parecido.
-   - 1º Buscar no catálogo e clicar em "Buscar"
-   - 2º Marcar o produto parecido
-   - 3º Clicar em "Associar"
-   - 4º Conferir os campos e clicar em "Trazer os marcados"
+6. *(cenário)* Você achou o produto parecido no catálogo e o marcou. O que vem logo em seguida?
+   - **A) Clicar em "Associar"** (certa)
+   - B) Buscar de novo no catálogo
+   - C) Clicar em "Cadastrar produto"
+   - D) Apagar o rascunho
    - Retorno: Busque, marque, associe e traga só o que serve.
 7. *(cenário)* Quais campos aparecem no quadro "Trazer do produto semelhante"?
    - A) Todos os campos do produto parecido
@@ -315,10 +315,11 @@ Conta usada na gravação: `compras@wellmix.com` (conta de demonstração, dados
    - C) O código do Sankhya
    - D) O nome do fornecedor
    - Retorno: A Descrição B2C é o texto de venda.
-5. *(ordene os passos)* Ponha em ordem como se preenche um campo de lista do Sankhya, como a Sazonalidade.
-   - 1º Clicar no campo
-   - 2º Digitar o começo do nome
-   - 3º Escolher a opção certa na lista
+5. *(cenário)* Num campo de lista do Sankhya, como a Sazonalidade, como você acha a opção certa?
+   - A) Pedindo ao GP que preencha
+   - B) Digitando o nome inteiro e apertando Enter
+   - **C) Clicando no campo, digitando o começo do nome e escolhendo na lista** (certa)
+   - D) Colando o código do Sankhya no campo
    - Retorno: Digite parte do nome e escolha na lista.
 6. *(cenário)* A tela avisa "Sem a lista de grupos do Sankhya agora". O que fazer?
    - A) Deixar o Grupo em branco
@@ -491,11 +492,11 @@ Conta usada na gravação: `compras@wellmix.com` (conta de demonstração, dados
    - **C) Porque o parceiro do book ainda não tem código no Sankhya** (certa)
    - D) Porque o GP apagou
    - Retorno: O Supplier e a Factory vêm do book quando o parceiro tem código no Sankhya.
-8. *(ordene os passos)* Ponha em ordem o fim do cadastro.
-   - 1º Escolher o Layout da embalagem
-   - 2º Conferir o NCM e as Informações adicionais
-   - 3º Escolher o País de origem e o Porto de embarque
-   - 4º Gravar o rascunho
+8. *(cenário)* Depois de preencher a embalagem, o fiscal e a origem, qual é o último passo deste módulo?
+   - A) Apagar os campos que vieram prontos
+   - B) Trocar de Pre-order
+   - C) Pedir a aprovação do Supplier
+   - **D) Gravar o rascunho** (certa)
    - Retorno: Embalagem, fiscal, origem e, por fim, o rascunho.
 
 # Módulo 5 · Conversa com o GP e Cadastrar produto
@@ -602,9 +603,9 @@ Conta usada na gravação: `compras@wellmix.com` (conta de demonstração, dados
    - C) Que o produto foi recusado
    - D) Que falta o GP
    - Retorno: "Falta o Sankhya": o cadastro ficou no portal e ainda não foi ao Sankhya.
-8. *(ordene os passos)* Ponha em ordem o fim do trabalho.
-   - 1º Tirar as dúvidas com o GP
-   - 2º Completar os campos e gravar o rascunho
-   - 3º Clicar em "Cadastrar produto"
-   - 4º Conferir os avisos e a situação
+8. *(cenário)* Você clicou em "Cadastrar produto". O que faz em seguida?
+   - A) Cadastra o mesmo produto de novo, por garantia
+   - B) Fecha a Pre-order
+   - **C) Confere os avisos e a situação do produto** (certa)
+   - D) Apaga o rascunho
    - Retorno: Dúvidas, campos, cadastrar e conferir.

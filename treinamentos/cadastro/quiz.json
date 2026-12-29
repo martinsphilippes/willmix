@@ -245,9 +245,9 @@
     "enunciado": "Você achou o produto parecido no catálogo e o marcou. O que vem logo em seguida?",
     "alternativas": [
      "Clicar em \"Associar\"",
+     "Buscar de novo no catálogo",
      "Clicar em \"Cadastrar produto\"",
-     "Apagar o rascunho",
-     "Buscar de novo no catálogo"
+     "Apagar o rascunho"
     ],
     "correta": 0,
     "feedback": "Busque, marque, associe e traga só o que serve."
@@ -391,12 +391,12 @@
     },
     "enunciado": "Num campo de lista do Sankhya, como a Sazonalidade, como você acha a opção certa?",
     "alternativas": [
+     "Pedindo ao GP que preencha",
      "Digitando o nome inteiro e apertando Enter",
      "Clicando no campo, digitando o começo do nome e escolhendo na lista",
-     "Colando o código do Sankhya no campo",
-     "Pedindo ao GP que preencha"
+     "Colando o código do Sankhya no campo"
     ],
-    "correta": 1,
+    "correta": 2,
     "feedback": "Digite parte do nome e escolha na lista."
    },
    {
@@ -631,12 +631,12 @@
     },
     "enunciado": "Depois de preencher a embalagem, o fiscal e a origem, qual é o último passo deste módulo?",
     "alternativas": [
-     "Pedir a aprovação do Supplier",
+     "Apagar os campos que vieram prontos",
      "Trocar de Pre-order",
-     "Gravar o rascunho",
-     "Apagar os campos que vieram prontos"
+     "Pedir a aprovação do Supplier",
+     "Gravar o rascunho"
     ],
-    "correta": 2,
+    "correta": 3,
     "feedback": "Embalagem, fiscal, origem e, por fim, o rascunho."
    }
   ]
@@ -775,12 +775,12 @@
     },
     "enunciado": "Você clicou em \"Cadastrar produto\". O que faz em seguida?",
     "alternativas": [
-     "Confere os avisos e a situação do produto",
      "Cadastra o mesmo produto de novo, por garantia",
-     "Apaga o rascunho",
-     "Fecha a Pre-order"
+     "Fecha a Pre-order",
+     "Confere os avisos e a situação do produto",
+     "Apaga o rascunho"
     ],
-    "correta": 0,
+    "correta": 2,
     "feedback": "Dúvidas, campos, cadastrar e conferir."
    }
   ]

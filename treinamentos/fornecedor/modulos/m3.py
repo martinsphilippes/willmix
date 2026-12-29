@@ -1,6 +1,6 @@
 # Fornecedor · Módulo 3 · Lançar o próprio book
-# Para os parceiros que lançam o book sem esperar convite: Supplier/Trading, Factory e GP entram
-# com o login de fornecedor e têm a mesma tela "Importar book". Dados:
+# Para os parceiros que lançam o próprio book: Supplier/Trading, Factory e GP entram com o login de
+# fornecedor e têm a tela "Importar book" (o botão do formulário também se chama "Importar book", #1223). Dados:
 # `_demo/e2e/caminho-cotacao.spec.ts` (pontos f2-m12-base, f2-m12-enviado e f2-m12-factory;
 # planilha `_demo/planilhas/book-ningbo-home-trading.xlsx`). Telas de 02/12/2026.
 from roteiro_util import *  # noqa: F401,F403
@@ -22,7 +22,7 @@ def com(conta: dict, cena: dict) -> dict:
 
 cenas = [
     abertura("m3-a0-abertura", "Fornecedor", "Lançar o próprio book", 3, [
-        'Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal.',
+        'Se você é Supplier ou Trading, ou Factory, não precisa esperar a Wellmix: você mesmo lança o seu book no portal, quando quiser.',
         'Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix.',
     ]),
 
@@ -30,7 +30,7 @@ cenas = [
     capitulo("m3-c1-cartao", C1, 1, 2, "Lançar o book", "Da planilha ao envio para a Wellmix",
              "Primeiro: lançar o book."),
     com(TRADING, tela("m3-c1-lancar", C1, "f2-m12-base", salvar="f2-m12-s1", tarefa="Lançar o próprio book", passos=[
-        mostrar("p1", 'Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: "Supplier/Trading". Para a Factory e o GP, a tela é a mesma.',
+        mostrar("p1", 'Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: "Supplier/Trading". Para a Factory, a tela é a mesma. O GP tem uma tela mais curta, só com a planilha e a família, porque o book dele vai sem preço.',
                 {"seletor": "[data-user-role]", "acima": 1}),
         clicar("p2", 'No menu, abra o grupo "Meus books".', MENU_BOOKS, resumo='No menu, abra "Meus books"', espera={"seletor": BOOKS}),
         clicar("p3", 'E clique em "Books".', BOOKS, rotulo="Books", rotulo_lado="direita", resumo='Clique em "Books"',
@@ -51,8 +51,8 @@ cenas = [
                 rotulo_lado="acima", resumo='Digite o "Nº da loja"'),
         digitar("p10", 'Em "Tipo de item", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo.', "[data-book-item-type]",
                 "Utilidades de vidro", rotulo="Tipo de item", rotulo_lado="acima", resumo='Digite o "Tipo de item"'),
-        clicar("p11", 'Clique em "Carregar planilha".', "[data-partner-booking-launch-submit]", rotulo="Carregar planilha", rotulo_lado="acima",
-               resumo='Clique em "Carregar planilha"', espera={"url": "created=1", "rede": True}),
+        clicar("p11", 'E clique no botão "Importar book", embaixo do formulário.', "[data-partner-booking-launch-submit]", rotulo="Importar book", rotulo_lado="acima",
+               resumo='Clique no botão "Importar book" do formulário', espera={"url": "created=1", "rede": True}),
         mostrar("p12", 'A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele.',
                 texto("Planilha carregada.")),
         mostrar("p13", 'O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltaram o pedido mínimo, o MOQ, e a função ou bateria, nas três linhas.',
@@ -81,7 +81,7 @@ cenas = [
     sua_vez("m3-c1-suavez", C1, "Lançar o seu book", [
         'Em "Meus books", "Books", clique em "Importar book"',
         'Escolha a planilha, a condição FOB ou EXW, o nº da loja e o tipo de item',
-        'Clique em "Carregar planilha" e confira os campos',
+        'Clique no botão "Importar book" do formulário e confira os campos',
         'Complete os campos em amarelo (pelo campo acima da coluna, se quiser)',
         'Clique em "Enviar para Wellmix Conferir"',
     ], "Sua vez. Pause o vídeo e lance o seu book."),
@@ -95,7 +95,7 @@ cenas = [
         clicar("p2", 'Clique em "Books".', BOOKS, resumo='Clique em "Books"', espera={"url": "/app/booking$", "rede": True}),
         mostrar("p3", 'Cada book numa linha, com o status. Aqui, "Em conferência na Wellmix".', texto("Em conferência na Wellmix")),
         mostrar("p3b", 'Com muitos books, use a busca: ela procura em qualquer coluna.', texto("Buscar em qualquer coluna"), foco=False),
-        mostrar("p4", 'Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a Pre-order de compra e depois a solicitação, em "Pre-orders" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: Pre-orders e pedidos não chegam para ele.',
+        mostrar("p4", 'Se a Wellmix escolher itens do seu book, eles chegam como Pre-order, em "Pre-orders" e nas pendências: é o Módulo 4. O book do GP é diferente: vai sem preço, os Suppliers da família dão o aceite, como no Módulo 2, e o GP só valida a amostra e a inspeção dos itens dele.',
                 "aside a[href='/app/supplier-requests']", rotulo="Pre-orders", rotulo_lado="direita"),
     ])),
     com(FACTORY, tela("m3-c2-factory", C2, "f2-m12-factory", tarefa="Ver o menu da Factory", passos=[
@@ -105,16 +105,16 @@ cenas = [
                 "main", foco=False, pausa=0.6),
     ])),
     encerramento("m3-z9-resumo", "Book lançado", "Importar, conferir, completar e enviar.", [
-        'Resumindo: em "Meus books", "Books", use "Importar book", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir.',
-        'Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo.',
+        'Resumindo: em "Meus books", "Books", use "Importar book", escolha a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir.',
+        'Depois, os itens escolhidos chegam como Pre-order. Agora responda ao quiz deste módulo.',
     ]),
 ]
 
 L = "m3-c1-lancar"
 perguntas = [
     cenario("q1", "Quem lança o próprio book", (L, "p1"),
-            'Você é um Trading que trabalha com a Wellmix. Precisa esperar um convite para mandar o seu book?',
-            ['Sim, só pelo convite', 'Não: você lança em "Meus books", "Books", "Importar book"', 'Só por e-mail', 'Só a Wellmix pode carregar o book'], 1,
+            'Você é um Trading que trabalha com a Wellmix. Precisa esperar a Wellmix pedir para mandar o seu book?',
+            ['Sim, só quando ela pedir', 'Não: você lança em "Meus books", "Books", "Importar book"', 'Só por e-mail', 'Só a Wellmix pode carregar o book'], 1,
             'Supplier/Trading, Factory e GP lançam o book quando quiserem, em "Importar book".'),
     cenario("q2", "FOB ou EXW", (L, "p8"),
             'Você escolheu FOB na importação, mas a planilha traz EXW em um item. Qual vale?',
@@ -140,15 +140,15 @@ perguntas = [
              'A Pre-order vai sozinha para outro fornecedor', 'Você precisa lançar o book de novo'], 1,
             'A Factory só age (responde, negocia, envia amostra, recebe a Pre-order de compra) com a autorização da Wellmix no book, no item ou no produto.'),
     cenario("q7", "Ordem do lançamento", (L, "p5"),
-            "Você carregou a planilha do seu book. O que faz antes de \"Enviar para Wellmix Conferir\"?",
-            ["Nada: envia na hora", "Confere e completa os campos em amarelo", "Carrega a planilha de novo", "Apaga os itens sem foto"],
+            "Você importou a planilha do seu book. O que faz antes de \"Enviar para Wellmix Conferir\"?",
+            ["Nada: envia na hora", "Confere e completa os campos em amarelo", "Importa a planilha de novo", "Apaga os itens sem foto"],
             1,
-            'Importar, carregar, conferir e completar, e só então enviar.'),
+            'Importar, conferir e completar, e só então enviar.'),
     cenario("q9", "O que o GP faz no portal", ("m3-c2-acompanhar", "p4"),
-            'Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?',
-            ['Você recebe a Pre-order de compra e o pedido', 'Você acompanha o book em "Meus books"; Pre-orders e pedidos vão para o Supplier ou a Trading',
+            'Você entra no portal como GP (parceiro) e lançou o seu book, sem preço. O que acontece depois?',
+            ['Você recebe a Pre-order de compra e o pedido', 'Os Suppliers da família dão o aceite com o preço; o de menor preço segue com a Wellmix, e você valida a amostra e a inspeção',
              'Você aprova os itens no lugar da Wellmix', 'Você precisa lançar o book de novo'], 1,
-            'O GP lança e acompanha os books dele. Pre-orders e pedidos não chegam para ele: vão para o Supplier ou a Trading.'),
+            'O book do GP vai sem preço. Os Suppliers da família dão o aceite, o menor preço vira o Supplier do book, e o GP valida a amostra e a inspeção dos itens dele.'),
 ]
 
 MODULO = {"modulo": {"id": 3, "titulo": "Lançar o próprio book"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

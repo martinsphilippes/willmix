@@ -157,28 +157,8 @@
      }
     },
     {
-     "id": "p7",
-     "fala": "O seu trabalho com o NCM fica no grupo \"Pedidos\". Abra o grupo.",
-     "alvo": {
-      "seletor": "aside button",
-      "contem": "Pedidos"
-     },
-     "acao": "clicar",
-     "rotulo": "Pedidos",
-     "resumo": "Abra o grupo \"Pedidos\"",
-     "destaque_em": {
-      "em": "Pedidos"
-     },
-     "acao_em": {
-      "apos": "Abra"
-     },
-     "espera": {
-      "seletor": "aside a[href='/app/ncm-items']"
-     }
-    },
-    {
      "id": "p8",
-     "fala": "Ali está \"NCM dos books\". O número ao lado diz quantos grupos de itens esperam o NCM.",
+     "fala": "O seu trabalho com o NCM fica em \"NCM dos books\", no menu. O número ao lado diz quantos grupos de itens esperam o NCM.",
      "alvo": {
       "seletor": "aside a[href='/app/ncm-items']"
      },
@@ -238,7 +218,6 @@
     "titulo": "Entrar e se localizar",
     "itens": [
      "Entre com o seu login e a sua senha",
-     "No menu, abra o grupo \"Pedidos\"",
      "Ache \"NCM dos books\" e o número ao lado",
      "Ache o sino dos avisos, no alto"
     ]
@@ -313,12 +292,14 @@
     },
     {
      "id": "p4",
-     "fala": "Essas pendências não têm prazo marcado. Mas a Wellmix só fecha o book quando todos os itens têm NCM, então quanto antes, melhor.",
+     "fala": "Cada pendência tem prazo: dois dias para classificar. Na coluna \"Faltam\", quanto tempo ainda resta. E a Wellmix só fecha o book quando todos os itens têm NCM.",
      "alvo": {
-      "seletor": "main a[data-task-filter='due:none']"
+      "seletor": "main table tbody td",
+      "contem": "vence em"
      },
      "acao": "mostrar",
-     "rotulo": "Sem prazo",
+     "rotulo": "Prazo",
+     "zoom": 1.3,
      "cursor": false
     },
     {
@@ -542,7 +523,8 @@
      "id": "p6",
      "fala": "E o que ajuda a classificar: material, embalagem, quantidade por caixa, capacidade, medidas, pesos e cores.",
      "alvo": {
-      "seletor": "td:text-is(\"glass\")",
+      "texto": "glass",
+      "exato": true,
       "dentro": {
        "seletor": "[data-ncm-row]",
        "contem": "SZ-JR15"
@@ -596,12 +578,12 @@
     },
     {
      "id": "p9",
-     "fala": "No pé da tabela, quantos itens a lista tem, e quantos você quer ver por página.",
+     "fala": "No pé da tabela, quantos itens a lista tem, e quantas linhas você quer ver por página.",
      "alvo": {
-      "seletor": "[data-ncm-page-size]"
+      "seletor": "[data-pager-size]"
      },
      "acao": "mostrar",
-     "rotulo": "Por página",
+     "rotulo": "Linhas por página",
      "rotulo_lado": "esquerda",
      "pausa": 0.6
     }
@@ -973,6 +955,16 @@
      }
     },
     {
+     "id": "p7b",
+     "fala": "E o \"Preço/kg\", em dólares, se você souber: ele vale para todos os produtos do NCM e entra no valor da invoice do container. Se não souber agora, deixe em branco: o portal cria a pendência \"Informar o Preço/kg\" e a tabela \"NCM sem Preço/kg\", no fim da Mesa.",
+     "alvo": {
+      "seletor": "[data-ncm-price-kg]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Preço/kg (USD)",
+     "rotulo_lado": "abaixo"
+    },
+    {
      "id": "p8",
      "fala": "Por fim, clique em \"Aplicar aos marcados\".",
      "alvo": {
@@ -987,7 +979,7 @@
     },
     {
      "id": "p9",
-     "fala": "Pronto: \"NCM gravado em 4 item(ns)\". Os quatro potes saíram da lista \"Sem NCM\".",
+     "fala": "Pronto: \"NCM gravado em 4 item(ns)\". Os quatro potes saíram da lista \"Sem NCM\". Quando a Wellmix trabalha com mais de um despachante, antes de marcar você clica em \"Iniciar trabalho\" no book, para ele ficar com você.",
      "alvo": {
       "seletor": "[data-ncm-message=ok]"
      },

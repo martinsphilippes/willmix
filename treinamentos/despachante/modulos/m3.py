@@ -41,9 +41,11 @@ cenas = [
                 "[data-ncm-input]", rotulo="NCM a aplicar"),
         escolher("p7", 'Ao lado fica a LI, a licença de importação: diga se o item exige a licença, e se antes ou depois do embarque. Neste exemplo, "Não exige".',
                  "[data-ncm-li]", "Não exige", rotulo="LI (licença de importação)", resumo='Em "LI", escolha a opção', acao_em={"apos": "exemplo"}),
+        mostrar("p7b", 'E o "Preço/kg", em dólares, se você souber: ele vale para todos os produtos do NCM e entra no valor da invoice do container. Se não souber agora, deixe em branco: o portal cria a pendência "Informar o Preço/kg" e a tabela "NCM sem Preço/kg", no fim da Mesa.',
+                "[data-ncm-price-kg]", rotulo="Preço/kg (USD)", rotulo_lado="abaixo"),
         clicar("p8", 'Por fim, clique em "Aplicar aos marcados".', "[data-ncm-apply]", rotulo="Aplicar aos marcados",
                resumo='Clique em "Aplicar aos marcados"', espera=OK),
-        mostrar("p9", 'Pronto: "NCM gravado em 4 item(ns)". Os quatro potes saíram da lista "Sem NCM".', "[data-ncm-message=ok]", pausa=0.6),
+        mostrar("p9", 'Pronto: "NCM gravado em 4 item(ns)". Os quatro potes saíram da lista "Sem NCM". Quando a Wellmix trabalha com mais de um despachante, antes de marcar você clica em "Iniciar trabalho" no book, para ele ficar com você.', "[data-ncm-message=ok]", pausa=0.6),
     ]),
     cuidado("m3-c1-cuidado", C1, "ncm-base", inicio="/app/ncm-items?group=glass%20jar", passos=[
         digitar("p1", 'Um ponto de atenção: o NCM só vai para os itens marcados. Veja: o código está digitado, mas nenhum item foi marcado.',

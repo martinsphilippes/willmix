@@ -2,35 +2,35 @@
 # Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = '1 · Responder à solicitação'
+C1 = '1 · Responder à Pre-order'
 C2 = '2 · Aprovar ou recusar pela tabela'
 FORM = "form:has([data-supplier-answer-submit]) "
 OBS = "Tampa preta e caixa com a marca: USD 2,25 por peça."
 MSG = "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência."
-POTE_PEND = "Solicitação nº 1: Glass jar"
+POTE_PEND = "Pre-order nº 1: Glass jar"
 ABRIR_1 = abrir_na_linha(POTE_PEND)
 ROW = lambda nome: f'[data-supplier-table-row]:has-text("{nome}") '  # noqa: E731
 ABRIR_LISTA = "main a[data-supplier-request-open]"
 VAI_PRODUTO = {"url": "view=item", "rede": True}
 
 cenas = [
-    abertura("m4-a0-abertura", "Fornecedor", 'Pre-order: responder à solicitação', 4, [
-        'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em "Pre-orders" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.',
+    abertura("m4-a0-abertura", "Fornecedor", 'Responder à Pre-order', 4, [
+        'Quando a Wellmix escolhe itens do seu book, ela abre uma Pre-order, que aparece em "Pre-orders" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma Pre-order.',
         'Aqui você aprende a responder: pela tela do produto, com preço, pedido mínimo e prazo, ou pelos ícones da tabela, para aprovar ou recusar a oferta.',
     ]),
 
-    # ------------------------------------------------ 1 · Responder à solicitação
-    capitulo("m4-c1-cartao", C1, 1, 2, "Responder à solicitação", "Dizer se faz o item e em que condições",
-             "Primeiro: responder à solicitação."),
-    tela("m4-c1-responder", C1, "f2-m3-base", salvar="f2-m3-s1", tarefa="Responder a uma solicitação", passos=[
-        mostrar("p1", 'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número.',
+    # ------------------------------------------------ 1 · Responder à Pre-order
+    capitulo("m4-c1-cartao", C1, 1, 2, "Responder à Pre-order", "Dizer se faz o item e em que condições",
+             "Primeiro: responder à Pre-order."),
+    tela("m4-c1-responder", C1, "f2-m3-base", salvar="f2-m3-s1", tarefa="Responder a uma Pre-order", passos=[
+        mostrar("p1", 'Quando a Wellmix escolhe itens do seu book, ela abre uma Pre-order. Aqui, a Pre-order número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número.',
                 linha(POTE_PEND)),
         clicar("p2", 'Comece pelo pote. Na linha dele, clique no ícone de abrir, à direita.', ABRIR_1,
                alvo_visual=linha(POTE_PEND), 
-               resumo='Em Pendências, clique no ícone de abrir na linha da solicitação', destaque_em={"em": "linha"},
+               resumo='Em Pendências, clique no ícone de abrir na linha da Pre-order', destaque_em={"em": "linha"},
                espera={"url": "/app/supplier-requests/", "rede": True}),
-        mostrar("p3", 'Esta é a solicitação número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta.',
-                {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
+        mostrar("p3", 'Esta é a Pre-order número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta.',
+                {"papel": "heading", "nome": "Produtos desta Pre-order"}, foco=False),
         mostrar("p4", 'À direita, você vê a situação, que agora é "Aberta", e o prazo para responder.',
                 "main table tbody td:has([data-supplier-table-sla-toggle])", rotulo="Situação e prazo", rotulo_lado="esquerda"),
         fora(clicar("p5", 'O sinal de mais mostra a data e a hora em que o prazo termina.', "[data-supplier-table-sla-toggle]", zoom=1.4)),
@@ -74,7 +74,7 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
         pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
         pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
     ], passos=[
-        mostrar("p1", 'Agora um cuidado. Voltei à solicitação, antes da resposta, para mostrar um erro comum: dizer que faz e não informar o preço.',
+        mostrar("p1", 'Agora um cuidado. Voltei à Pre-order, antes da resposta, para mostrar um erro comum: dizer que faz e não informar o preço.',
                 texto("Responder", exato=True), foco=False),
         escolher("p2", 'Escolho "Sim, faço" e deixo o preço em branco.', "[data-supplier-answer-cando]", "Sim, faço",
                  rotulo="Faz o que foi pedido?", rotulo_lado="esquerda"),
@@ -83,26 +83,26 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
         mostrar("p4", 'O portal avisa que falta o preço por peça. Nada foi gravado. Marque de novo que faz o item, preencha o preço e envie.',
                 texto("Informe o preço por peça para dizer que faz."), pausa=0.6),
     ]),
-    sua_vez("m4-c1-suavez", C1, "Responder a uma solicitação", [
-        'Em Pendências, clique no ícone de abrir na linha da solicitação',
+    sua_vez("m4-c1-suavez", C1, "Responder a uma Pre-order", [
+        'Em Pendências, clique no ícone de abrir na linha da Pre-order',
         'Clique no ícone "Abrir produto"',
         'Escolha "Sim, faço" e preencha preço, pedido mínimo, prazo e o seu código do produto',
         'Clique em "Enviar resposta"',
-    ], "Agora é com você: pause o vídeo e responda a uma solicitação."),
+    ], "Agora é com você: pause o vídeo e responda a uma Pre-order."),
 
     # ------------------------------------------- 2 · Aprovar ou recusar pela tabela
     capitulo("m4-c2-cartao", C2, 2, 2, "Aprovar ou recusar pela tabela", "Os três ícones da coluna Ações",
              "Agora: os três ícones da tabela."),
     tela("m4-c2-icones", C2, "f2-m3-s1", salvar="f2-m3-s2", tarefa="Aprovar ou recusar a oferta pela tabela", passos=[
-        clicar("p1", 'Você também chega às solicitações pelo menu. Abra o grupo "Meus books".', sel("aside button", "Meus books"),
+        clicar("p1", 'Você também chega às Pre-orders pelo menu. Abra o grupo "Meus books".', sel("aside button", "Meus books"),
                rotulo="Meus books", resumo='Abra o grupo "Meus books"', espera={"seletor": "aside a[href='/app/supplier-requests']"}),
         clicar("p2", 'E clique em "Pre-orders".', "aside a[href='/app/supplier-requests']",
                rotulo="Pre-orders", resumo='Clique em "Pre-orders"',
                espera={"url": "/app/supplier-requests$", "rede": True}),
-        mostrar("p3", 'A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
+        mostrar("p3", 'A lista junta as Pre-orders que a Wellmix abriu para você: aqui, a número 1, com o pote e mais dois produtos, e a completude de cada uma. Quando a Wellmix aprova ou recusa todos os produtos, ela passa para a aba "Encerradas".',
                 "main table", foco=False),
-        clicar("p4", 'Abra a solicitação número 1 pelo ícone de abrir, no fim da linha.', ABRIR_LISTA,
-               alvo_visual=linha("Glass jar"), resumo="Abra a solicitação nº 1 pelo ícone de abrir",
+        clicar("p4", 'Abra a Pre-order número 1 pelo ícone de abrir, no fim da linha.', ABRIR_LISTA,
+               alvo_visual=linha("Glass jar"), resumo="Abra a Pre-order nº 1 pelo ícone de abrir",
                destaque_em={"em": "abrir"}, espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
         fora(clicar("p5", 'Agora o copo, na linha 1.2. Na coluna "Ações", o ícone do meio é o "Renegociar". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.',
                     ROW("Glass cup") + "[data-supplier-table-answer-open]", rotulo="Renegociar", rotulo_lado="abaixo", zoom=1.4,
@@ -126,12 +126,12 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
                rotulo_lado="abaixo", resumo='Clique no ícone vermelho, "Recusar oferta"', zoom=1.4, espera={"seletor": "dialog[open]"}),
         clicar("p16", 'E confirme no botão "Recusar oferta".', "dialog[open] [data-supplier-table-refuse-submit]", rotulo="Recusar oferta",
                rotulo_lado="direita", resumo='Confirme no botão "Recusar oferta"', espera={"url": "offer=refused", "rede": True}),
-        mostrar("p17", 'Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma solicitação.',
+        mostrar("p17", 'Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma Pre-order.',
                 texto("Oferta recusada."), pausa=0.6),
     ]),
     sua_vez("m4-c2-suavez", C2, "Aprovar a oferta pela tabela", [
         'Abra "Meus books" e clique em "Pre-orders"',
-        'Abra a solicitação pelo ícone de abrir',
+        'Abra a Pre-order pelo ícone de abrir',
         'Na linha do produto, clique no ícone verde, "Aprovar oferta"',
         'Confira os valores e confirme em "Aprovar oferta"',
     ], "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."),
@@ -144,16 +144,16 @@ acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprov
 
 perguntas = [
     cenario("q1", "Onde responder com o prazo de produção", ("m4-c1-responder", "p7"),
-            'A Wellmix abriu uma solicitação e você quer responder com preço, pedido mínimo e prazo de produção. Onde faz isso?',
+            'A Wellmix abriu uma Pre-order e você quer responder com preço, pedido mínimo e prazo de produção. Onde faz isso?',
             ['No ícone "Renegociar" da tabela', 'Na tela do produto, no quadro "Responder"', 'Em Mensagens, no alto da tela', 'Na "Conta corrente"'], 1,
             'O prazo de produção só aparece na tela do produto: ícone "Abrir produto", quadro "Responder". O "Renegociar" da tabela não tem esse campo.'),
     cenario("q3", "Responder sem preço", ("m4-c1-cuidado", "p4"),
             'Você escolheu "Sim, faço", clicou em "Enviar resposta" e o portal respondeu: "Informe o preço por peça para dizer que faz." O que aconteceu?',
-            ['A resposta foi enviada sem preço', 'Nada foi gravado: falta o preço. Preencha e envie de novo', 'A solicitação foi cancelada', 'O prazo da solicitação venceu'], 1,
+            ['A resposta foi enviada sem preço', 'Nada foi gravado: falta o preço. Preencha e envie de novo', 'A Pre-order foi cancelada', 'O prazo da Pre-order venceu'], 1,
             'Quem diz que faz precisa informar o preço por peça. Enquanto o aviso aparece, nada foi gravado.'),
     cenario("q4", "Corrigir uma resposta já enviada", ("m4-c1-responder", "p19"),
             'Você enviou a resposta e percebeu que digitou o prazo errado. A Wellmix ainda não decidiu. O que dá para fazer?',
-            ['Nada: a resposta não muda mais', 'Abrir o produto, corrigir o valor e enviar a resposta de novo', 'Pedir à Wellmix que cancele a solicitação', 'Recusar a oferta e esperar outra solicitação'], 1,
+            ['Nada: a resposta não muda mais', 'Abrir o produto, corrigir o valor e enviar a resposta de novo', 'Pedir à Wellmix que cancele a Pre-order', 'Recusar a oferta e esperar outra Pre-order'], 1,
             'Você pode mudar a resposta até a Wellmix decidir.'),
     clique("q5", "Aprovar a oferta pela tabela", ("m4-c2-icones", "p8"),
            'Para aprovar a oferta do book do jeito que está, clique no ícone que aprova.',
@@ -163,17 +163,17 @@ perguntas = [
             ['Fechar a caixa no X', 'O botão verde "Aprovar oferta"', 'O botão "Cancelar"', 'Clicar fora da caixa'], 1,
             'Só o botão verde "Aprovar oferta" envia. "Cancelar", o X ou clicar fora fecham sem gravar.'),
     cenario("q7", "Quando você não faz o item", ("m4-c2-icones", "p15"),
-            'A Wellmix pede uma tigela com tampa de bambu e a sua fábrica não faz. O que você faz na solicitação?',
+            'A Wellmix pede uma tigela com tampa de bambu e a sua fábrica não faz. O que você faz na Pre-order?',
             ['Deixa sem resposta', 'Usa o ícone vermelho, "Recusar oferta", e confirma', 'Aprova a oferta e avisa depois', 'Envia o book de novo'], 1,
-            'Recusar avisa a Wellmix de que você não faz o item. Sem resposta, a solicitação fica parada com o prazo correndo.'),
+            'Recusar avisa a Wellmix de que você não faz o item. Sem resposta, a Pre-order fica parada com o prazo correndo.'),
     cenario("q8", "Incoterm e moeda na resposta", ("m4-c1-responder", "p15"),
             'No quadro "Responder", antes de digitar o preço, o que você confere?',
             ['Só o prazo de produção', 'O Incoterm (FOB ou EXW) e a moeda, que vêm antes do preço', 'O número do container', 'A foto do produto'], 1,
             'O Incoterm já vem igual ao do seu book e a moeda fica ao lado. Confira os dois antes de digitar o preço por peça.'),
     cenario("q9", "Itens que entram juntos", ("m4-c1-responder", "p1"),
             'A Wellmix escolheu três itens do seu book, todos da mesma família. Como eles chegam a você?',
-            ['Três solicitações separadas', 'Juntos, na mesma solicitação', 'Só por e-mail', 'Como três convites de book'], 1,
-            'Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.'),
+            ['Três Pre-orders separadas', 'Juntos, na mesma Pre-order', 'Só por e-mail', 'Como três books separados'], 1,
+            'Os itens do mesmo Supplier e da mesma família entram juntos, na mesma Pre-order.'),
 ]
 
-MODULO = {"modulo": {"id": 4, "titulo": 'Pre-order: responder à solicitação'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 4, "titulo": 'Responder à Pre-order'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

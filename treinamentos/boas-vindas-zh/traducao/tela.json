@@ -5,7 +5,10 @@
   "Senha": "密码",
   "Entrar": "登录",
   "Minhas pendências": "我的待办",
-  "Mensagens": "消息"
+  "Mensagens": "消息",
+  "operador@wellmix.com": "supplier.a@china.com"
  },
- "seletores": {}
+ "seletores": {
+  "aside a[href='/app/tasks']": "aside nav a:has-text(\"我的待办\")"
+ }
 }

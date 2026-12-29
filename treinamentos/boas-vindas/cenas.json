@@ -110,7 +110,7 @@
     "titulo": "O que você ganha",
     "itens": [
      "Pendências e avisos num lugar só",
-     "Português, inglês e chinês",
+     "No idioma do seu país",
      "No computador, no tablet e no celular",
      "O histórico de quem fez o quê, e quando"
     ]
@@ -122,7 +122,7 @@
     },
     {
      "id": "f2",
-     "fala": "O portal funciona em português, inglês e chinês, e você escolhe o seu idioma."
+     "fala": "O portal aparece no idioma do seu país: em português no Brasil; em chinês ou inglês na China; e em inglês nos outros países."
     },
     {
      "id": "f3",
@@ -164,7 +164,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês.",
+     "fala": "Esta é a entrada do portal. Depois de entrar, ele aparece no idioma do seu país.",
      "alvo": {
       "papel": "button",
       "nome": "Português",
@@ -356,7 +356,7 @@
     },
     {
      "id": "p7",
-     "fala": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso.",
+     "fala": "E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso. Até você concluir o curso, as telas dele ficam com um cadeado no menu.",
      "alvo": {
       "seletor": "header a[href='/app/training']"
      },
@@ -370,17 +370,7 @@
      "espera": {
       "url": "/app/training",
       "rede": true
-     }
-    },
-    {
-     "id": "p8",
-     "fala": "A qualquer momento, você troca o idioma da tela aqui no alto.",
-     "alvo": {
-      "seletor": "header [data-locale-switcher]"
      },
-     "acao": "mostrar",
-     "rotulo": "Idioma",
-     "rotulo_lado": "esquerda",
      "pausa": 0.6
     }
    ],

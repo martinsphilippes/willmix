@@ -1,4 +1,5 @@
 # Fornecedor · Módulo 8 · Pedido de compra: contrato e Embalagem
+# Revisto em 29/12/2026 (só o aspecto: o histórico do passo e a conversa ficam à direita).
 # Portal de 18/12/2026: o pedido nasce Master control, com a Entrega 1 e os cinco pedidos de amostra;
 # o contrato de cada filho nasce assinado pela Wellmix e vem antes da Embalagem (passo Contrato);
 # a Embalagem do Master control tem a faca, a foto em alta e o prazo de produção na própria tela (o
@@ -87,7 +88,7 @@ cenas = [
                resumo='Confira o prazo e clique em "Enviar"', espera={"seletor": PRAZO + '[data-step-action="done"]', "rede": True}),
         mostrar("p9", 'Tudo o que você envia vai na hora para "Já feito", com a miniatura. Ali, o lápis edita e a lixeira limpa, enquanto a próxima etapa não começou.',
                 {"texto": "Já feito", "exato": False, "acima": 2}, foco=False),
-        mostrar("p10", 'E o "Histórico do passo" registra quem enviou o quê, e quando. Com o die cut, a foto e o prazo de todos os produtos, a agência começa a arte.',
+        mostrar("p10", 'E à direita, o "Histórico do passo" registra quem enviou o quê, e quando; logo abaixo, a conversa com a Wellmix. Com o die cut, a foto e o prazo de todos os produtos, a agência começa a arte.',
                 {"texto": "Histórico do passo", "exato": True, "acima": 2}, pausa=0.6),
     ], cuidados=[
         {"erro": '"Arquivo grande demais (máx. 50 MB). Reduza ou envie em PDF compactado."',

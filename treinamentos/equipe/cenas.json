@@ -100,7 +100,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Esta é a entrada do portal. O idioma da tela fica aqui no alto: português, inglês ou chinês.",
+     "fala": "Esta é a entrada do portal. Depois de entrar, a equipe da Wellmix vê o portal em português.",
      "alvo": {
       "papel": "button",
       "nome": "Português",
@@ -110,7 +110,7 @@
      "rotulo": "Idioma",
      "rotulo_lado": "esquerda",
      "destaque_em": {
-      "em": "idioma"
+      "em": "português"
      }
     },
     {
@@ -235,7 +235,7 @@
     },
     {
      "id": "p12",
-     "fala": "E em \"Cadastrar produto\", o cadastro do produto aprovado. Quem cadastra são as compras e o time de cadastro; o gerente de produto só consulta.",
+     "fala": "E em \"Cadastrar produto\", o cadastro do produto aprovado. Quem cadastra é o analista ou o assistente de compras; o gerente de produto só consulta.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -328,7 +328,7 @@
     },
     {
      "id": "p5",
-     "fala": "Cada aviso diz o que aconteceu: aqui, as respostas do fornecedor e uma mensagem dele na solicitação número 1.",
+     "fala": "Cada aviso diz o que aconteceu: aqui, as respostas do fornecedor e uma mensagem dele na Pre-order número 1.",
      "alvo": {
       "seletor": "main table tbody"
      },
@@ -340,7 +340,7 @@
      "fala": "\"Sua vez\" quer dizer que agora é com a Wellmix. O ícone de abrir leva ao lugar do aviso.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Mensagem na solicitação"
+      "contem": "Mensagem na Pre-order"
      },
      "acao": "mostrar",
      "zoom": 1.2
@@ -375,7 +375,7 @@
     },
     {
      "id": "p9",
-     "fala": "E o capelo, no alto, abre a página do Treinamento do Portal.",
+     "fala": "E o capelo, no alto, abre a página do Treinamento do Portal. Enquanto o seu curso não estiver concluído, as telas dele ficam com um cadeado no menu.",
      "alvo": {
       "seletor": "header a[href='/app/training']"
      },
@@ -459,17 +459,7 @@
       "seletor": "main form"
      },
      "acao": "mostrar",
-     "foco": false
-    },
-    {
-     "id": "p4",
-     "fala": "E, se precisar ver o portal em inglês ou chinês, troque o idioma aqui no alto. Volte para \"PT\" quando quiser.",
-     "alvo": {
-      "seletor": "header [data-locale-switcher]"
-     },
-     "acao": "mostrar",
-     "rotulo": "Idioma",
-     "rotulo_lado": "esquerda",
+     "foco": false,
      "pausa": 0.6
     }
    ],
@@ -517,7 +507,7 @@
     },
     {
      "id": "f2",
-     "fala": "O texto que outra pessoa digitou em outro idioma aparece traduzido para o seu, quando a tradução automática está ligada. Agora responda ao quiz deste módulo."
+     "fala": "O texto que outra pessoa digitou em outro idioma aparece traduzido para o português, quando a tradução automática está ligada. Agora responda ao quiz deste módulo."
     }
    ],
    "modulo": 1
@@ -1925,10 +1915,10 @@
     },
     {
      "id": "p5",
-     "fala": "Quem libera a trava é o seu gestor. E ela sai sozinha quando todos os itens do book estiverem trabalhados, na Seleção.",
+     "fala": "Quem libera a trava é o seu gestor. E ela sai sozinha quando todos os itens do book estiverem trabalhados, na Seleção: a coluna \"Completude\" mostra quanto já foi.",
      "alvo": {
       "seletor": "main table thead th",
-      "contem": "% trabalhado"
+      "contem": "Completude"
      },
      "acao": "mostrar",
      "foco": false
@@ -3409,7 +3399,7 @@
     },
     {
      "id": "p3",
-     "fala": "As abas: \"Em andamento\"; \"Encerradas\", as que já viraram pedido; e \"Convites de book\".",
+     "fala": "As abas: \"Em andamento\" e \"Encerradas\", as que já viraram pedido.",
      "alvo": {
       "seletor": "[data-supplier-request-tab='open']"
      },
@@ -3422,7 +3412,7 @@
     },
     {
      "id": "p4",
-     "fala": "Uma linha por Pre-order: o fornecedor, a família, o book, os itens, as programações, o ETD, os containers, o CBM e o valor total.",
+     "fala": "Uma linha por Pre-order: o fornecedor, a família, o book, os itens, as programações, o prazo de entrega, os containers, o CBM e o valor total.",
      "alvo": {
       "seletor": "main table",
       "acima": 1
@@ -3445,14 +3435,14 @@
      "id": "p6",
      "fala": "Abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-supplier-request-open='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
      "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "8b357010-8b7d-47a1-81ed-e367d234bed4",
+      "url": "e1016c2e-fc22-4c7b-ae56-5ed3da646b8b",
       "rede": true
      }
     },
@@ -3505,7 +3495,7 @@
      "id": "p11",
      "fala": "Em cada linha, o balão manda uma mensagem ao fornecedor",
      "alvo": {
-      "seletor": "[data-supplier-table-message='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-supplier-table-message='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "mostrar",
      "rotulo": "Mensagem",
@@ -3516,7 +3506,7 @@
      "id": "p12",
      "fala": "e a seta abre a tela do produto. Abra o pote.",
      "alvo": {
-      "seletor": "[data-supplier-table-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-supplier-table-open='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -3555,7 +3545,7 @@
    "capitulo": "2 · Conversar e negociar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4?view=item"
+    "url": "/app/supplier-requests/e1016c2e-fc22-4c7b-ae56-5ed3da646b8b?view=item"
    },
    "passos": [
     {
@@ -3729,7 +3719,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/9dbac085-a37e-4308-8831-c82f22a29eb7?view=item"
+    "url": "/app/supplier-requests/998b7c78-6786-4b93-9a54-d34107530967?view=item"
    },
    "passos": [
     {
@@ -3818,7 +3808,7 @@
    "capitulo": "3 · Aprovar ou recusar",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/ff4e031c-abc5-4c5d-b0d2-7d70fa16c7f4?view=item"
+    "url": "/app/supplier-requests/7be8abe0-5cbb-48bc-a4a1-84c7adbad99d?view=item"
    },
    "passos": [
     {
@@ -3852,7 +3842,7 @@
      "id": "p3",
      "fala": "O item foi recusado.",
      "alvo": {
-      "texto": "Solicitação recusada.",
+      "texto": "Pre-order recusada.",
       "exato": true
      },
      "acao": "mostrar",
@@ -3938,7 +3928,7 @@
    "capitulo": "4 · Containers e programações",
    "estado": "eq-m9-base",
    "inicio": {
-    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4"
+    "url": "/app/supplier-requests/e1016c2e-fc22-4c7b-ae56-5ed3da646b8b"
    },
    "passos": [
     {
@@ -3970,7 +3960,7 @@
      "id": "p3",
      "fala": "Cada linha é um produto: as caixas master em cada programação, com as peças e o percentual do container.",
      "alvo": {
-      "seletor": "[data-consulta-containers-row='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-consulta-containers-row='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "mostrar",
      "foco": false
@@ -3979,7 +3969,7 @@
      "id": "p4",
      "fala": "Para encher o container, mude o percentual da linha, que vale igual em todas as programações. O pote vai a 30%.",
      "alvo": {
-      "seletor": "[data-consulta-containers-share='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-consulta-containers-share='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "digitar",
      "valor": "30",
@@ -4095,11 +4085,11 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra."
+     "fala": "Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra sozinha, na hora."
     },
     {
      "id": "f2",
-     "fala": "Neste módulo: quando a Pre-order está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o \"Criar pedido\"."
+     "fala": "Neste módulo: quando o pedido nasce sozinho, o que fazer quando ele não passa, a conferência, a regra dos 98% por container, o rascunho e o \"Criar pedido\"."
     }
    ],
    "modulo": 10
@@ -4133,7 +4123,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Quando a Pre-order fica pronta para o pedido, ela aparece nas Pendências: \"Criar o pedido da Pre-order número 1\". A tarefa vai para quem cria o pedido: o analista ou o assistente de compras.",
+     "fala": "Quando a última coisa fica pronta, a decisão do último item ou o cadastro do último aprovado, o portal cria o pedido sozinho. Se alguma regra impede, como os 98% do container, quem cadastrou recebe o aviso com o motivo, e a tarefa aparece aqui: \"Criar o pedido da Pre-order número 1\".",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "Criar o pedido da Pre-order"
@@ -4166,24 +4156,19 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Pre-order\", quando todos os itens estão decididos, a Pre-order passa para a aba \"Encerradas\". Abra essa aba.",
+     "fala": "A Pre-order que não virou pedido sozinha continua em \"Em andamento\". \"Encerradas\" é só para a que já virou pedido.",
      "alvo": {
-      "seletor": "[data-supplier-request-tab='closed']"
+      "seletor": "[data-supplier-request-tab='open']"
      },
-     "acao": "clicar",
-     "rotulo": "Encerradas",
-     "rotulo_lado": "abaixo",
-     "resumo": "Abra \"Encerradas\"",
-     "espera": {
-      "url": "tab=closed",
-      "rede": true
-     }
+     "acao": "mostrar",
+     "rotulo": "Em andamento",
+     "rotulo_lado": "abaixo"
     },
     {
      "id": "p2",
-     "fala": "Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\".",
+     "fala": "Na linha dela, com quem está: criar o pedido. E o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\", e o portal espera você.",
      "alvo": {
-      "seletor": "[data-request-to-order='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-request-to-order='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "mostrar",
      "rotulo": "Criar pedido",
@@ -4206,14 +4191,14 @@
      "id": "p3",
      "fala": "Antes, abra a Pre-order pelo ícone.",
      "alvo": {
-      "seletor": "[data-supplier-request-open='8b357010-8b7d-47a1-81ed-e367d234bed4']"
+      "seletor": "[data-supplier-request-open='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "clicar",
      "rotulo": "Abrir",
      "rotulo_lado": "esquerda",
      "resumo": "Abra a Pre-order",
      "espera": {
-      "url": "8b357010-8b7d-47a1-81ed-e367d234bed4",
+      "url": "e1016c2e-fc22-4c7b-ae56-5ed3da646b8b",
       "rede": true
      }
     },
@@ -4230,7 +4215,7 @@
     },
     {
      "id": "p5",
-     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em \"Cadastrar produto\". E é ele quem cria o pedido.",
+     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em \"Cadastrar produto\". O pedido nasce em nome dele.",
      "alvo": {
       "seletor": "aside a[href='/app/product-registration']"
      },
@@ -4240,7 +4225,7 @@
     },
     {
      "id": "p6",
-     "fala": "Tudo pronto: clique em \"Criar pedido\".",
+     "fala": "Clique em \"Criar pedido\" para ver o que falta.",
      "alvo": {
       "seletor": "[data-inquiry-order-open]"
      },
@@ -4292,7 +4277,7 @@
    "capitulo": "2 · Conferir e criar o pedido",
    "estado": "eq-m10-base",
    "inicio": {
-    "url": "/app/supplier-requests/8b357010-8b7d-47a1-81ed-e367d234bed4/order"
+    "url": "/app/supplier-requests/e1016c2e-fc22-4c7b-ae56-5ed3da646b8b/order"
    },
    "passos": [
     {
@@ -4319,7 +4304,7 @@
     },
     {
      "id": "p3",
-     "fala": "As datas das entregas saem da programação da Pre-order: o embarque na data de cada entrega, a chegada ao porto 50 dias depois e na Wellmix 10 dias depois. Cada entrega vira um pedido filho.",
+     "fala": "As datas das entregas saem da programação da Pre-order: a chegada ao porto no prazo de entrega de cada uma, o embarque 48 dias antes e a chegada na Wellmix 10 dias depois. Cada entrega vira um pedido filho.",
      "alvo": {
       "texto": "Datas das entregas",
       "exato": true,
@@ -4382,7 +4367,7 @@
      "id": "p8",
      "fala": "Ajuste as quantidades. O pote vai a 9.480 peças na entrega 1",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='8b357010-8b7d-47a1-81ed-e367d234bed4:1']"
+      "seletor": "[data-inquiry-order-round='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b:1']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4394,7 +4379,7 @@
      "id": "p9",
      "fala": "e 9.480 na entrega 2.",
      "alvo": {
-      "seletor": "[data-inquiry-order-round='8b357010-8b7d-47a1-81ed-e367d234bed4:2']"
+      "seletor": "[data-inquiry-order-round='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b:2']"
      },
      "acao": "digitar",
      "valor": "9480",
@@ -4544,7 +4529,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Depois do pedido, a Pre-order continua em \"Encerradas\".",
+     "fala": "Depois do pedido, a Pre-order vai para \"Encerradas\".",
      "alvo": {
       "seletor": "[data-supplier-request-tab='closed']"
      },
@@ -4559,13 +4544,12 @@
     },
     {
      "id": "p2",
-     "fala": "O \"Criar pedido\" da linha virou \"Ver o pedido de compra\".",
+     "fala": "Na coluna \"Pedido\", o \"Criar pedido\" da linha virou \"Ver os pedidos\".",
      "alvo": {
-      "seletor": "main a",
-      "contem": "Ver o pedido de compra"
+      "seletor": "[data-request-orders='e1016c2e-fc22-4c7b-ae56-5ed3da646b8b']"
      },
      "acao": "mostrar",
-     "rotulo": "Ver o pedido de compra",
+     "rotulo": "Ver os pedidos",
      "rotulo_lado": "abaixo",
      "zoom": 1.3
     }
@@ -4583,7 +4567,8 @@
     "tipo": "suavez",
     "titulo": "Pedido da Pre-order",
     "itens": [
-     "Na Pre-order, confira o quadro \"Pedido da Pre-order\"",
+     "Veja se a Pre-order já virou pedido sozinha, em \"Encerradas\"",
+     "Se não virou, confira o aviso e o quadro \"Pedido da Pre-order\"",
      "Clique em \"Criar pedido\" e confira os dados, as datas e os itens",
      "Ajuste as quantidades até cada container chegar a 98%",
      "Salve o rascunho, se for continuar depois",
@@ -4610,7 +4595,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, quem cadastrou clica em \"Criar pedido\"; cada container precisa de 98%; cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra."
+     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, o pedido nasce sozinho. Se uma regra impede, como os 98% de cada container, quem cadastrou ajusta e clica em \"Criar pedido\". Cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra."
     },
     {
      "id": "f2",

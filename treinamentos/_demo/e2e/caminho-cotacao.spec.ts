@@ -5,7 +5,12 @@ import {
   fillQuoteSheet,
   login,
   openPartyTab,
+  openReplenishment,
+  openSettingsTab,
+  openStrategyBlock,
+  pickQuotePort,
   savePartyRecord,
+  sendStrategyBlock,
   setManualFx,
 } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
@@ -24,17 +29,19 @@ test.beforeAll(async () => {
 });
 
 /*
- * Caminho B do treinamento do Fornecedor (portal de 02/12/2026), feito pela
+ * Caminho B do treinamento do Fornecedor (portal de 29/12/2026), feito pela
  * tela como cada papel faria. Pontos de salvamento:
  *
- *  f2-m4-base       a Wellmix convidou o fornecedor A (Shenzhen Supplier A,
- *                   em português) a cotar dois produtos do catálogo que ele
- *                   nunca vendeu (ficha técnica completa); pendência aberta.
- *  f2-m4-contra     A respondeu (preço, moeda, mínimo, prazo, porto, ficha
- *                   com material da lista) e a Wellmix devolveu com
- *                   contraproposta: a pendência volta para ele.
- *  f2-m4-vencedora  A aceitou e reenviou; a Wellmix escolheu a resposta dele
- *                   e aprovou: nasce a solicitação ao fornecedor.
+ *  f2-m4-base       reposição da jarra (UTL-001) pelo Comprador; na Estratégia de
+ *                   compra, o bloco do fornecedor e da família abre a Pre-order de
+ *                   compra para o A e o B (os dois da família, em português); o B já
+ *                   ofertou USD 1,95 FOB e o A (que nunca vendeu o produto: ficha
+ *                   técnica completa) está por responder. Prazo de 240 h.
+ *  f2-m4-contra     o A ofertou USD 2,18 FOB: com as duas ofertas, o portal comparou
+ *                   e devolveu ao A a "Contraproposta da Wellmix" com o preço campeão
+ *                   (FOB USD 1,95); pendência "Contraproposta da Pre-order nº 1".
+ *  f2-m4-vencedora  o A aceitou; os dois aceitaram tudo, o Comprador escolheu o A
+ *                   (container abaixo de 98% confirmado) e nasceu o pedido (#1).
  *  f2-m12-base      cadastro Supplier/Trading "Ningbo Home Trading" com login
  *                   trading@ningbo.com (português): Meus books → Book vazio.
  *  f2-m12-enviado   o Trading lançou um book (3 itens de vidro, USD),
@@ -60,6 +67,7 @@ const ORDEM = [
 const depoisDe = (ponto: string) => ORDEM.indexOf(DE) >= ORDEM.indexOf(ponto);
 
 const FORNECEDOR_A = "supplier.a@china.com";
+const FORNECEDOR_B = "supplier.b@china.com";
 const TRADING = "Ningbo Home Trading";
 const TRADING_LOGIN = "trading@ningbo.com";
 const FACTORY = "Foshan Glass Factory";
@@ -74,12 +82,19 @@ async function salvar(page: Page, nome: string) {
 }
 
 /** Troca o idioma da conta logada pelo seletor do cabeçalho (fica gravado na conta). */
-async function idioma(page: Page, locale: "pt" | "en" | "zh") {
+async function idioma(page: Page, locale: "pt" | "en" | "zh", email: string) {
+  // Idioma pelo país (19/12/2026): o seletor só mostra os idiomas do país da empresa. Nos cursos em
+  // português, a empresa do login passa a ser do Brasil (as variantes em chinês voltam para a China).
   const botao = page.locator(`header [data-locale-switcher] [data-locale="${locale}"]`).first();
-  if ((await botao.getAttribute("aria-pressed")) !== "true") {
-    await botao.click();
-    await expect(botao).toHaveAttribute("aria-pressed", "true");
+  if (await botao.isVisible().catch(() => false)) {
+    if ((await botao.getAttribute("aria-pressed")) !== "true") {
+      await botao.click();
+      await expect(botao).toHaveAttribute("aria-pressed", "true");
+    }
+    return;
   }
+  await lib.paisDosLogins([email], locale === "pt" ? "BR" : "CN", locale);
+  await page.goto(page.url());
 }
 
 /** "Grupo de produto (família)" no cadastro do parceiro: marca a de utilidades.
@@ -87,7 +102,7 @@ async function idioma(page: Page, locale: "pt" | "en" | "zh") {
  *  grava pelo Salvar único; na tela própria do Fornecedor, pelo botão dela. */
 async function marcarFamilia(page: Page, url: string, code = "20000000") {
   await page.goto(url);
-  const ficha = new URL(page.url()).pathname.startsWith("/app/parties/");
+  const ficha = new URL(page.url()).pathname.startsWith("/app/parties/"); // a ficha do Fornecedor em /app/suppliers saiu (D7a)
   if (ficha) await openPartyTab(page, "familias");
   const box = page.locator(`[data-party-family="${code}"]`);
   if (!(await box.isChecked())) {
@@ -108,6 +123,35 @@ async function digitarPreco(form: Locator, productId: string, digits: string) {
   await price.pressSequentially(digits);
 }
 
+/** O fornecedor responde à Pre-order de compra: um produto (a jarra), ficha técnica completa. */
+async function responder(
+  page: Page,
+  email: string,
+  quoteId: string,
+  r: { moeda: string; preco: string; codigo: string; porto: string },
+) {
+  const id = "prod-jarra";
+  await login(page, email);
+  await page.goto(`/app/purchase-quotes/${quoteId}?item=${id}`);
+  const form = page.locator("[data-quote-answer-form]");
+  await expect(form.locator(`[data-quote-item="${id}"]`)).toBeVisible();
+  await form.locator(`[data-quote-currency="${id}"]`).selectOption(r.moeda);
+  const keep = form.locator("[data-fx-keep]");
+  if (await keep.count()) await keep.first().click();
+  await digitarPreco(form, id, r.preco);
+  await fillQuoteSheet(form, id);
+  await form.locator(`[data-sheet-field="${id}.factoryItemCode"]`).fill(r.codigo);
+  await form.locator("[data-quote-lead]").fill("35");
+  // A lista dos portos é a do país do fornecedor (empresa da China); nos cursos em português a
+  // empresa é do Brasil e o campo é de texto.
+  if (await form.locator("[data-quote-ports-list]").count()) await pickQuotePort(form, r.porto);
+  else await form.locator("[data-quote-port]").fill(r.porto);
+  await form.locator("[data-quote-moq]").fill("1200");
+  await form.locator("[data-quote-incoterm]").selectOption("FOB");
+  await form.locator("[data-quote-submit]").click();
+  await page.waitForURL(/[?&]answered=1/);
+}
+
 test("caminho B: cotação de compra (f2-m4) e book do parceiro Trading/Factory (f2-m12)", async ({
   page,
 }) => {
@@ -121,66 +165,47 @@ test("caminho B: cotação de compra (f2-m4) e book do parceiro Trading/Factory 
 
   // ------------------------------------------------------------ f2-m4-base
   if (!depoisDe("f2-m4-base")) {
-    // Fornecedor A em português (a conta demo nasce em chinês).
-    await login(page, FORNECEDOR_A);
-    await idioma(page, "pt");
+    // Fornecedores A e B em português (nos cursos em português, empresas do Brasil).
+    await lib.paisDosLogins([FORNECEDOR_A, FORNECEDOR_B], "BR", "pt");
 
     await login(page, "admin@wellmix.com");
     // Câmbio garantido para as conversões (sem internet no treino).
     await setManualFx(page);
-    // O fornecedor A atende a família das utilidades domésticas.
-    await marcarFamilia(page, "/app/suppliers/fornecedor-a?tab=info");
+    // Prazo das ofertas e da contraproposta: 240 h (o de fábrica, 24 h, venceria antes da gravação).
+    await openSettingsTab(page, "vendas");
+    const horas = page.locator("[data-setting-purchase-quote-hours]");
+    await horas.fill("240");
+    await horas.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
+    await page.waitForURL(/\/app\/settings\?ok=1/);
+    // A e B atendem a família das utilidades domésticas.
+    await marcarFamilia(page, "/app/parties/fornecedor-a");
+    await marcarFamilia(page, "/app/parties/fornecedor-b");
 
     // Reposição pelo Comprador: a jarra de vidro 1,5 L (UTL-001), que o A
-    // nunca vendeu. Um produto só: com dois, o fornecedor não consegue enviar
-    // (o prazo e o mínimo do outro produto se perdem; ver o relatório).
+    // nunca vendeu. Na Estratégia, o bloco do fornecedor e da família abre a
+    // Pre-order de compra para o A e o B (docs/PURCHASE_DEMAND.md, "Reposição em blocos").
     await login(page, "operador@wellmix.com");
-    await page.goto("/app/replenishment");
-    await page.locator("[data-replenishment-add]").click();
-    await page.waitForURL(/\/app\/new-request\/sale\?from=replenishment$/);
-    const produtos: Array<[string, string]> = [["UTL-001", "2400"]];
-    for (const [i, [busca, total]] of produtos.entries()) {
-      if (i > 0) await page.locator("[data-add-request-item]").click();
-      const row = page.locator(`[data-request-item="${i}"]`);
-      const picker = row.locator('[data-product-picker="catalog"]');
-      await picker.locator("[data-product-picker-input]").fill(busca);
-      const option = picker.locator("[data-product-picker-option]").first();
-      await expect(option).toBeVisible();
-      await option.click();
-      await expect(row.locator('[role="status"]').first()).toBeVisible();
-      await row.locator("[data-rounds-generator] [data-generate-total]").fill(total);
-      const pieces = row.locator("[data-selection-quantity]");
-      if (!(await pieces.inputValue())) await pieces.fill(total);
-    }
-    await page.screenshot({ path: `${process.env.SHOTS ?? "/tmp"}/b-reposicao.png`, fullPage: true });
-    await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
-    await page.waitForURL(/\/app\/replenishment\?opened=/);
-    const demandId = new URL(page.url()).searchParams.get("opened")!;
-
-    // Estratégia: cotar com outros fornecedores, só o A convidado.
-    await page.goto("/app/purchase-strategy");
-    const line = page.locator(`[data-strategy-line="${demandId}"]`);
-    await line.locator('[data-strategy-choice="quote"]').check();
-    const boxes = line.locator("input[data-strategy-recipient-box]");
+    await openReplenishment(page, "UTL-001", "2400");
+    await openStrategyBlock(page, "UTL-001");
+    const outros = page.locator("[data-strategy-block-others] summary");
+    if (await outros.count()) await outros.click();
+    const boxes = page.locator("input[data-strategy-recipient-box]");
     for (let i = 0; i < (await boxes.count()); i++) {
       const box = boxes.nth(i);
       const id = await box.getAttribute("data-strategy-recipient-box");
-      if (id === "fornecedor-a") {
+      if (id === "fornecedor-a" || id === "fornecedor-b") {
         if (!(await box.isChecked())) await box.check();
       } else if (await box.isChecked()) await box.uncheck();
     }
-    await expect(line.locator('[data-strategy-recipient-box="fornecedor-a"]')).toBeChecked();
     await page.screenshot({ path: `${process.env.SHOTS ?? "/tmp"}/b-estrategia.png`, fullPage: true });
-    await page.locator(`[data-strategy-confirm="${demandId}"]`).click();
-    await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
-    await expect(page.locator('[data-strategy-send-recipient-status="sent"]')).toHaveCount(1);
-    quoteId = (await page
-      .locator("[data-strategy-send-quote]")
-      .first()
-      .getAttribute("data-strategy-send-quote"))!;
+    quoteId = await sendStrategyBlock(page);
+    await expect(page.locator('[data-strategy-send-recipient-status="sent"]')).toHaveCount(2);
     expect(quoteId).toBeTruthy();
 
-    // O fornecedor A vê a cotação nas Pendências (por responder).
+    // O B responde primeiro, mais barato (USD 1,95 FOB): é o preço campeão.
+    await responder(page, FORNECEDOR_B, quoteId, { moeda: "USD", preco: "195", codigo: "GZ-JR15", porto: "Nansha" });
+
+    // O fornecedor A vê a Pre-order nas Pendências (por responder).
     await login(page, FORNECEDOR_A);
     await page.goto("/app/tasks");
     await expect(page.locator(`a[href="/app/purchase-quotes/${quoteId}"]`).first()).toBeVisible();
@@ -194,104 +219,56 @@ test("caminho B: cotação de compra (f2-m4) e book do parceiro Trading/Factory 
 
   // ---------------------------------------------------------- f2-m4-contra
   if (!depoisDe("f2-m4-contra")) {
-    // O fornecedor A responde pela Pendência: um produto por tela.
-    await login(page, FORNECEDOR_A);
+    // O A responde (USD 2,18 FOB): com as duas ofertas, o portal compara e
+    // devolve ao A a contraproposta com o preço campeão (o do B).
+    await responder(page, FORNECEDOR_A, quoteId, { moeda: "USD", preco: "218", codigo: "SZ-JR15", porto: "Shenzhen" });
     await page.goto(`/app/purchase-quotes/${quoteId}`);
-    const ids = await page
-      .locator("[data-quote-product-row]")
-      .evaluateAll((els) => els.map((el) => el.getAttribute("data-quote-product-row")!));
-    expect(ids).toEqual(["prod-jarra"]);
-    const respostas: Record<string, { preco: string; codigo: string }> = {
-      "prod-jarra": { preco: "218", codigo: "SZ-JR15" },
-    };
-    for (const [n, id] of ids.entries()) {
-      const r = respostas[id];
-      if (n > 0) {
-        await page.locator("a[data-quote-back-to-products]").click();
-        await page.waitForURL(new RegExp(`/app/purchase-quotes/${quoteId}$`));
-      }
-      await page.locator(`[data-quote-product-open="${id}"]`).click();
-      await page.waitForURL(new RegExp(`[?&]item=${id}`));
-      const form = page.locator("[data-quote-answer-form]");
-      await expect(form.locator(`[data-quote-item="${id}"]`)).toBeVisible();
-      if (n === 0) await form.locator(`[data-quote-currency="${id}"]`).selectOption("USD");
-      await digitarPreco(form, id, r.preco);
-      await expect(form.locator(`[data-quote-price="${id}"]`)).toHaveValue(
-        `${r.preco.slice(0, -2)}.${r.preco.slice(-2)}`,
-      );
-      // Ficha técnica completa (nunca vendeu): material escolhido da lista.
-      await fillQuoteSheet(form, id);
-      await form.locator(`[data-sheet-field="${id}.factoryItemCode"]`).fill(r.codigo);
-      await form.locator("[data-quote-lead]").fill("35");
-      if (n === 0) await form.locator("[data-quote-port]").fill("Shenzhen");
-      await form.locator("[data-quote-moq]").fill("1200");
-      await form.locator("[data-quote-incoterm]").selectOption("FOB");
-      await page.screenshot({ path: `${shots}/b-resposta-${id}.png`, fullPage: true });
-    }
-    await page.locator("[data-quote-answer-form] [data-quote-submit]").click();
-    await page.waitForURL(/[?&]answered=1/);
-    await page.screenshot({ path: `${shots}/b-respondida.png`, fullPage: true });
-
-    // A Wellmix (Comprador) devolve com contraproposta no produto do pote.
-    await login(page, "operador@wellmix.com");
-    await page.goto(`/app/supplier-requests/${quoteId}?view=item&product=prod-jarra`);
-    await expect(page.locator("[data-quotation-product]")).toBeVisible();
-    const neg = page.locator("[data-negotiation-propose-form]");
-    await neg.locator("[data-negotiation-price]").fill("2,05");
-    await neg
-      .locator("[data-negotiation-text]")
-      .fill("Para 2.400 peças, conseguem US$ 2,05 por peça, mantendo o mínimo de 1.200?");
-    await page.screenshot({ path: `${shots}/b-contra-wellmix.png`, fullPage: true });
-    // Um fornecedor só no quadro: marca a linha dele e "Enviar aos marcados".
-    await page.locator("[data-quotation-row]", { hasText: "Shenzhen Supplier A" })
-      .locator("[data-quotation-select]").check();
-    await neg.locator("[data-negotiation-propose-submit]").click();
-    await page.waitForURL(/[?&]countered=1/);
-
-    // A pendência volta para o fornecedor A.
-    await login(page, FORNECEDOR_A);
+    await expect(async () => {
+      await page.goto(`/app/purchase-quotes/${quoteId}`);
+      await expect(page.locator("[data-quote-proposal-form]")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 60_000, intervals: [3000] });
+    await page.screenshot({ path: `${shots}/b-contra-auto.png`, fullPage: true });
     await page.goto("/app/tasks");
     await expect(page.locator(`a[href="/app/purchase-quotes/${quoteId}"]`).first()).toBeVisible();
-    await page.goto(`/app/purchase-quotes/${quoteId}`);
-    await expect(
-      page.locator('[data-quote-negotiation] [data-quote-counter="prod-jarra"]'),
-    ).toContainText("US$ 2,05");
-    await page.goto("/app/tasks");
     await salvar(page, "f2-m4-contra");
   }
 
   // ------------------------------------------------------- f2-m4-vencedora
   if (!depoisDe("f2-m4-vencedora")) {
-    // O fornecedor A aceita: corrige o preço do pote para 2,05 e reenvia.
+    // O A aceita o preço campeão; o B já tinha o campeão (mantido). Os dois
+    // aceitaram tudo: o Comprador escolhe o A, e a Pre-order vira pedido.
     await login(page, FORNECEDOR_A);
-    await page.goto(`/app/purchase-quotes/${quoteId}?item=prod-jarra`);
-    const form = page.locator("[data-quote-answer-form]");
-    await expect(form).toBeVisible();
-    await digitarPreco(form, "prod-jarra", "205");
-    await expect(form.locator('[data-quote-price="prod-jarra"]')).toHaveValue("2.05");
-    // O resto vem da resposta enviada (ficha, prazo, mínimo e porto).
-    await expect(form.locator('[data-sheet-field="prod-jarra.factoryItemCode"]')).toHaveValue("SZ-JR15");
-    await expect(form.locator("[data-quote-lead]")).toHaveValue("35");
-    await form.locator("[data-quote-note]").fill("De acordo: US$ 2,05 por peça, mínimo de 1.200.").catch(() => {});
-    await form.locator("[data-quote-submit]").click();
-    await page.waitForURL(/[?&]answered=1/);
+    await page.goto(`/app/purchase-quotes/${quoteId}`);
+    const proposta = page.locator("[data-quote-proposal-form]");
+    await proposta.locator('[data-quote-proposal-option="prod-jarra:accept"]').check();
+    await proposta.locator("[data-quote-proposal-submit]").click();
+    await page.waitForURL(/[?&]proposal=1/);
 
-    // O Comprador escolhe a resposta do A como vencedora.
     await login(page, "operador@wellmix.com");
     await page.goto(`/app/purchase-quotes/${quoteId}`);
+    await page.screenshot({ path: `${shots}/b-escolher.png`, fullPage: true });
     const board = page.locator("[data-quote-choose-form]");
-    await expect(board).toBeVisible();
-    await page.screenshot({ path: `${shots}/b-quadro.png`, fullPage: true });
+    const det = page.locator("details", { has: board }).locator("summary");
+    if ((await det.count()) && !(await board.isVisible())) await det.click();
     await board.locator('[data-quote-winner-option="fornecedor-a"]').check();
+    const curto = board.locator("[data-quote-short-confirm]");
+    if (await curto.count()) await curto.check();
     await board.locator("[data-quote-choose]").click();
-    await page.waitForURL(/[?&]chosen=1/);
-
-    // A Diretoria de compras aprova: nasce a solicitação ao fornecedor.
-    await login(page, "diretoria@wellmix.com");
-    await page.goto(`/app/purchase-quotes/${quoteId}`);
-    await page.locator("[data-quote-approve]").click();
-    await page.waitForURL(/[?&]decided=approve/);
-    await page.screenshot({ path: `${shots}/b-aprovada.png`, fullPage: true });
+    await page.waitForURL(/[?&](placing|chosen)=1|[?&]error=/);
+    if (new URL(page.url()).searchParams.has("error")) {
+      // O container abaixo de 98% pede a confirmação: marca e escolhe de novo.
+      if ((await det.count()) && !(await board.isVisible())) await det.click();
+      await board.locator('[data-quote-winner-option="fornecedor-a"]').check();
+      await board.locator("[data-quote-short-confirm]").check();
+      await board.locator("[data-quote-choose]").click();
+      await page.waitForURL(/[?&]placing=1/);
+    }
+    // O portal cria a Pre-order e o pedido sozinho.
+    await expect(async () => {
+      await page.goto(`/app/purchase-quotes/${quoteId}`);
+      await expect(page.locator('[data-quote-result="fornecedor-a"] [data-quote-order]')).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 120_000, intervals: [3000] });
+    await page.screenshot({ path: `${shots}/b-pedido.png`, fullPage: true });
 
     await login(page, FORNECEDOR_A);
     await page.goto("/app/tasks");
@@ -310,7 +287,7 @@ test("caminho B: cotação de compra (f2-m4) e book do parceiro Trading/Factory 
     });
     // O Trading entra (português) e vê Meus books → Book vazio.
     await login(page, TRADING_LOGIN);
-    await idioma(page, "pt");
+    await idioma(page, "pt", TRADING_LOGIN);
     await page.goto("/app/booking");
     await page.screenshot({ path: `${shots}/b-trading-books.png`, fullPage: true });
     await salvar(page, "f2-m12-base");
@@ -356,7 +333,7 @@ test("caminho B: cotação de compra (f2-m4) e book do parceiro Trading/Factory 
       contato: "Liang Mei",
     });
     await login(page, FACTORY_LOGIN);
-    await idioma(page, "pt");
+    await idioma(page, "pt", FACTORY_LOGIN);
     await page.goto("/app/tasks");
     await salvar(page, "f2-m12-factory");
   }

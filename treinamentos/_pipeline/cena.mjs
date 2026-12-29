@@ -111,7 +111,11 @@ export async function ensaiar(page, cena, pastaQuadros) {
     let loc = null, caixa = null;
     if (passo.alvo) {
       loc = alvo(page, passo.alvo);
-      await loc.waitFor({ state: passo.acao === "anexar" ? "attached" : "visible", timeout: 15000 });
+      try {
+        await loc.waitFor({ state: passo.acao === "anexar" ? "attached" : "visible", timeout: 15000 });
+      } catch (e) {
+        throw new Error(`passo ${passo.id}: alvo ${JSON.stringify(passo.alvo)} não apareceu em ${new URL(page.url()).pathname}`);
+      }
     }
     const visual = ALVO_VISUAL(passo);
     if (visual) {
@@ -154,7 +158,11 @@ export async function gravarPassos(page, cena, tempos, t0) {
     let loc = null, caixa = null, caixaAlvo = null;
     if (passo.alvo) {
       loc = alvo(page, passo.alvo);
-      await loc.waitFor({ state: passo.acao === "anexar" ? "attached" : "visible", timeout: 15000 });
+      try {
+        await loc.waitFor({ state: passo.acao === "anexar" ? "attached" : "visible", timeout: 15000 });
+      } catch (e) {
+        throw new Error(`passo ${passo.id}: alvo ${JSON.stringify(passo.alvo)} não apareceu em ${new URL(page.url()).pathname}`);
+      }
     }
     const visual = ALVO_VISUAL(passo);
     const tDest = momento(passo.destaque_em, tp, 0.25);

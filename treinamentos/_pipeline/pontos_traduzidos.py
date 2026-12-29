@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 PONTOS = Path(__file__).resolve().parent.parent / "_demo" / "snapshots"
+# Logins de fora que são da China na demonstração (os dos caminhos de dados).
+LOGINS_CHINA = {"supplier.a@china.com", "supplier.b@china.com", "supplier.c@china.com", "trading@ningbo.com", "factory@foshan.com"}
 
 
 def main(origem: Path, destino: Path) -> None:
@@ -30,7 +32,9 @@ def main(origem: Path, destino: Path) -> None:
             continue
         alvo = PONTOS / (prefixo + e)
         original = (PONTOS / e / "db.json").read_text(encoding="utf-8")
-        if not (alvo / "db.json").exists() and any(json.dumps(k, ensure_ascii=False)[1:-1] in original for k in textos):
+        # Toda cena do curso traduzido parte de uma variante: além dos textos digitados, a empresa dos
+        # logins da China volta para a China (idioma pelo país, 19/12/2026; ver PAISES abaixo).
+        if not (alvo / "db.json").exists():
             shutil.copytree(PONTOS / e, alvo, dirs_exist_ok=True)
             criados += 1
     trocados = 0
@@ -45,7 +49,24 @@ def main(origem: Path, destino: Path) -> None:
         d.write_text(txt, encoding="utf-8")
         trocados += n
         print(d.parent.name, n)
-    print(f"{criados} variantes criadas, {trocados} textos trocados")
+    # Idioma pelo país (dono, 19/12/2026): nos pontos em português, os fornecedores da demonstração são
+    # empresas do Brasil (`lib.paisDosLogins`); nas variantes do curso traduzido, voltam para a China e o
+    # login fica na língua do curso.
+    paises = 0
+    for d in sorted(PONTOS.glob(prefixo + "*/db.json")):
+        db = json.loads(d.read_text(encoding="utf-8"))
+        empresas = set()
+        for u in db.get("users", []):
+            if str(u.get("email", "")).lower() in LOGINS_CHINA:
+                u["locale"] = lingua
+                if u.get("partyId"):
+                    empresas.add(u["partyId"])
+        for pt in db.get("parties", []):
+            if pt.get("id") in empresas and pt.get("country") != "CN":
+                pt["country"] = "CN"
+                paises += 1
+        d.write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
+    print(f"{criados} variantes criadas, {trocados} textos trocados, {paises} empresas de volta à China")
 
 
 if __name__ == "__main__":

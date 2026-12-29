@@ -7,7 +7,7 @@ C2 = '2 · Responder à contraproposta'
 FORM = "form:has([data-supplier-answer-submit]) "
 OBS = "Tampa preta e caixa com a marca: USD 2,25 por peça."
 MSG = "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência."
-POTE_PEND = "Solicitação nº 1: Glass jar"
+POTE_PEND = "Pre-order nº 1: Glass jar"
 ABRIR_1 = abrir_na_linha(POTE_PEND)
 ROW = lambda nome: f'[data-supplier-table-row]:has-text("{nome}") '  # noqa: E731
 ABRIR_LISTA = "main a[data-supplier-request-open]"
@@ -20,12 +20,12 @@ cenas = [
     ]),
 
     # ----------------------------------------------- 1 · Conversar com a Wellmix
-    capitulo("m5-c1-cartao", C1, 1, 2, "Conversar com a Wellmix", "Mensagem e arquivo dentro da solicitação",
-             "Agora: a conversa dentro da solicitação."),
-    tela("m5-c1-conversa", C1, "f2-m3-s2", salvar="f2-m3-s3", inicio="/app/supplier-requests", tarefa="Mandar mensagem e arquivo na solicitação",
+    capitulo("m5-c1-cartao", C1, 1, 2, "Conversar com a Wellmix", "Mensagem e arquivo dentro da Pre-order",
+             "Agora: a conversa dentro da Pre-order."),
+    tela("m5-c1-conversa", C1, "f2-m3-s2", salvar="f2-m3-s3", inicio="/app/supplier-requests", tarefa="Mandar mensagem e arquivo na Pre-order",
          antes=[pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True})], passos=[
-        mostrar("p1", 'Ficou com dúvida, ou quer combinar um detalhe? Fale com a Wellmix dentro da própria solicitação. Assim a conversa fica junto do produto.',
-                {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
+        mostrar("p1", 'Ficou com dúvida, ou quer combinar um detalhe? Fale com a Wellmix dentro da própria Pre-order. Assim a conversa fica junto do produto.',
+                {"papel": "heading", "nome": "Produtos desta Pre-order"}, foco=False),
         fora(clicar("p2", 'Na tabela, o ícone "Mensagem" abre uma caixa para um recado rápido, só com texto.', "[data-supplier-table-message]",
                     rotulo="Mensagem", rotulo_lado="acima", zoom=1.4, espera={"seletor": "dialog[open]"})),
         fora(clicar("p3", 'Fecho, porque desta vez quero mandar também uma foto.', "dialog[open] button[aria-label='Fechar']",
@@ -37,7 +37,7 @@ cenas = [
         {**digitar("p6", 'Escreva sua mensagem no campo de baixo. Neste exemplo, uma pergunta sobre a tampa, que vai junto com uma foto.', "[data-negotiation-message-text]", MSG, rotulo="Escreva uma mensagem",
                    rotulo_lado="acima", resumo="Escreva a mensagem", acao_em={"apos": "mensagem"}, pausa=0.4), "sim": False},
         anexar("p7", 'Para anexar, use o ícone à esquerda do campo e escolha o arquivo. Vale foto, PDF ou Excel.', "[data-negotiation-message-file]",
-               "tampa-preta-referencia.jpg", alvo_visual="label:has([data-negotiation-message-file])", rotulo="Arquivo (opcional)",
+               "tampa-preta-referencia.jpg", alvo_visual="label:has(+ [data-negotiation-message-text])", rotulo="Arquivo (opcional)",
                rotulo_lado="acima", resumo="Clique no clipe e escolha o arquivo", acao_em="fim", zoom=1.3),
         clicar("p8", 'E clique no botão de enviar, à direita do campo.', "[data-negotiation-message-submit]", rotulo="Enviar", rotulo_lado="acima",
                resumo='Clique em "Enviar"', espera={"url": "negotiation=message", "rede": True}, zoom=1.3),
@@ -53,17 +53,17 @@ cenas = [
     ], passos=[
         mostrar("p1", 'Agora um cuidado. Voltei no tempo: a conversa ainda está vazia. Ela aceita foto, PDF e Excel. Vídeo não entra.', "[data-request-chat]", foco=False),
         anexar("p2", 'Veja o que acontece se eu escolher um vídeo.', "[data-negotiation-message-file]", "amostra-3d-video.mp4",
-               alvo_visual="label:has([data-negotiation-message-file])", acao_em="fim"),
+               alvo_visual="label:has(+ [data-negotiation-message-text])", acao_em="fim"),
         clicar("p3", 'Depois, o botão de enviar.', "[data-negotiation-message-submit]", espera={"texto": "Arquivo não aceito", "rede": True}),
         mostrar("p4", 'O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: o quadro "Amostragem" do produto, que você vê no Módulo 7.',
                 texto("Arquivo não aceito: envie foto, PDF ou Excel."), pausa=0.6),
     ]),
     sua_vez("m5-c1-suavez", C1, "Mandar uma mensagem com arquivo", [
-        'Abra a solicitação e clique no ícone "Abrir produto"',
+        'Abra a Pre-order e clique no ícone "Abrir produto"',
         'À direita, ache a "Conversa", embaixo de "Responder"',
         "Escreva a mensagem e anexe uma foto pelo clipe",
         'Clique em "Enviar"',
-    ], "Agora você. Pause, abra a conversa de uma solicitação e mande uma mensagem."),
+    ], "Agora você. Pause, abra a conversa de uma Pre-order e mande uma mensagem."),
 
     # ---------------------------------------------- 2 · Responder à contraproposta
     capitulo("m5-c2-cartao", C2, 2, 2, "Responder à contraproposta", "Aceitar, propor de novo ou recusar",
@@ -72,7 +72,7 @@ cenas = [
         mostrar("p1", 'A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso.',
                 linha(POTE_PEND)),
         clicar("p2", 'Na linha do pote, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha(POTE_PEND), 
-               resumo='Em Pendências, clique no ícone de abrir na solicitação com a contraproposta', espera={"url": "/app/supplier-requests/", "rede": True}),
+               resumo='Em Pendências, clique no ícone de abrir na Pre-order com a contraproposta', espera={"url": "/app/supplier-requests/", "rede": True}),
         mostrar("p3", 'A tabela confirma: a contraproposta espera você.',
                 texto("Contraproposta esperando você: confirme, renegocie ou recuse."), rotulo="Vez", rotulo_lado="acima"),
         clicar("p4", 'Abra o pote para ver os detalhes.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
@@ -104,7 +104,7 @@ cenas = [
                 texto("Informe o preço por peça"), pausa=0.6),
     ]),
     sua_vez("m5-c2-suavez", C2, "Responder a uma contraproposta", [
-        'Em Pendências, clique no ícone de abrir na solicitação com a contraproposta',
+        'Em Pendências, clique no ícone de abrir na Pre-order com a contraproposta',
         'Clique no ícone "Abrir produto"',
         'Confira os valores em "Responder à contraproposta"',
         'Clique em "Aceitar", "Enviar nova proposta" ou "Recusar"',
@@ -117,13 +117,13 @@ cenas = [
 ]
 
 perguntas = [
-    cenario("q8", "Mandar uma foto dentro da solicitação", ("m5-c1-conversa", "p5"),
-            'Você quer mandar à Wellmix a foto de uma tampa, dentro da solicitação. Por onde?',
-            ['Pelo ícone "Mensagem" da tabela', 'Pela tela do produto: a "Conversa", à direita, com o anexo ao lado do campo', 'Pela "Conta corrente"', 'Por "Convites de book"'], 1,
+    cenario("q8", "Mandar uma foto dentro da Pre-order", ("m5-c1-conversa", "p5"),
+            'Você quer mandar à Wellmix a foto de uma tampa, dentro da Pre-order. Por onde?',
+            ['Pelo ícone "Mensagem" da tabela', 'Pela tela do produto: a "Conversa", à direita, com o anexo ao lado do campo', 'Pela "Conta corrente"', 'Por "Meus books"'], 1,
             'O ícone "Mensagem" da tabela leva só texto. Para anexar foto, PDF ou Excel, abra o produto e use a "Conversa", à direita.'),
     cenario("q9", "Arquivo não aceito na conversa", ("m5-c1-cuidado", "p4"),
             'Você tentou mandar um vídeo pela conversa e apareceu "Arquivo não aceito: envie foto, PDF ou Excel". E agora?',
-            ['Tentar de novo até passar', 'Mandar foto, PDF ou Excel; o vídeo da amostra vai na amostragem', 'Recusar a oferta', 'Abrir outra solicitação'], 1,
+            ['Tentar de novo até passar', 'Mandar foto, PDF ou Excel; o vídeo da amostra vai na amostragem', 'Recusar a oferta', 'Abrir outra Pre-order'], 1,
             'A conversa aceita foto, PDF e Excel. Vídeo da amostra tem lugar próprio: a amostragem.'),
     cenario("q10", "Passos para aceitar a contraproposta", ("m5-c2-contra", "p2"),
             "Você abriu o produto com a contraproposta da Wellmix. O que faz antes de clicar em \"Aceitar\"?",

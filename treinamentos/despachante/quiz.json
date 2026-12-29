@@ -13,28 +13,28 @@
     },
     "enunciado": "No menu do despachante, onde fica a tela em que você classifica o NCM dos itens?",
     "alternativas": [
-     "No grupo \"Pedidos\", em \"NCM dos books\"",
-     "Em \"Documentos de carga\"",
+     "Em \"NCM dos books\", no menu",
+     "Em \"Comex\"",
      "Em \"Presença de carga\"",
      "No sino"
     ],
     "correta": 0,
-    "feedback": "A Mesa do NCM fica no grupo \"Pedidos\" do menu, com o nome \"NCM dos books\". O número ao lado conta os grupos que esperam."
+    "feedback": "A Mesa do NCM fica no menu, com o nome \"NCM dos books\". O número ao lado conta os grupos que esperam."
    },
    {
     "id": "q2",
     "tipo": "clique",
-    "tema": "Abrir o grupo do menu",
+    "tema": "Chegar à Mesa pelo menu",
     "rever": {
      "cena": "m1-t1-entrar",
-     "passo": "p7"
+     "passo": "p8"
     },
-    "enunciado": "Você quer chegar a \"NCM dos books\" pelo menu. Clique no lugar certo para abrir o grupo.",
+    "enunciado": "Você quer chegar à Mesa do NCM pelo menu. Clique no lugar certo.",
     "imagem": {
      "cena": "m1-t1-entrar",
-     "passo": "p7"
+     "passo": "p8"
     },
-    "feedback": "O grupo \"Pedidos\" do menu abre e mostra \"Pedidos\" e \"NCM dos books\"."
+    "feedback": "\"NCM dos books\", no menu, abre a Mesa do NCM."
    },
    {
     "id": "q3",
@@ -93,12 +93,12 @@
    {
     "id": "q6",
     "tipo": "cenario",
-    "tema": "Sem prazo, mas importante",
+    "tema": "O prazo do NCM",
     "rever": {
      "cena": "m1-c1-pendencias",
      "passo": "p4"
     },
-    "enunciado": "As pendências \"Classificar NCM\" aparecem como \"Sem prazo\". Por que não deixar para depois?",
+    "enunciado": "As pendências \"Classificar NCM\" têm prazo de dois dias. Por que o NCM não pode esperar?",
     "alternativas": [
      "Porque o fornecedor vê o atraso",
      "Porque a Wellmix só fecha o book quando todos os itens têm NCM",
@@ -419,11 +419,11 @@
     "enunciado": "Você abriu a pendência \"Classificar NCM\" do grupo. O que faz antes de aplicar o NCM?",
     "alternativas": [
      "Clica em \"Aplicar aos marcados\" sem marcar nada",
-     "Marca os itens que levam o mesmo NCM, confere o NCM no alto e escolhe a LI",
      "Fecha a pendência e classifica depois",
+     "Marca os itens que levam o mesmo NCM, confere o NCM no alto e escolhe a LI",
      "Pede à Wellmix para classificar"
     ],
-    "correta": 1,
+    "correta": 2,
     "feedback": "Encontre os itens, marque, confira o código e a LI, e aplique de uma vez."
    }
   ]
@@ -493,12 +493,12 @@
     },
     "enunciado": "Para corrigir o NCM de um item já classificado, por onde você começa?",
     "alternativas": [
-     "Em \"Situação\", escolher \"Com NCM\"",
+     "Esperar uma pendência nova",
      "Pedir à Wellmix para apagar o item",
-     "Importar o book outra vez",
-     "Esperar uma pendência nova"
+     "Em \"Situação\", escolher \"Com NCM\"",
+     "Importar o book outra vez"
     ],
-    "correta": 0,
+    "correta": 2,
     "feedback": "A correção é o mesmo caminho da classificação, a partir de \"Com NCM\"."
    },
    {

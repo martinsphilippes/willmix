@@ -8,6 +8,7 @@ import { familiaELinha } from "./capa";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
+  paisDosLogins(emails: string[], pais: string, idioma: string): Promise<void>;
   salvarPonto(nome: string): void;
   restaurarPonto(nome: string): Promise<void>;
   zerarDados(): Promise<void>;

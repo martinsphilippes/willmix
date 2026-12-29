@@ -1,199 +1,199 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:03.369
+00:00:00.450 --> 00:00:03.354
 Neste módulo, você tira uma dúvida com o
 gerente de
 
 2
-00:00:03.389 --> 00:00:06.270
+00:00:03.374 --> 00:00:06.240
 produto e, com tudo conferido, cadastra o
 produto.
 
 3
-00:00:07.583 --> 00:00:09.983
+00:00:07.550 --> 00:00:09.920
 Primeiro, como tirar uma dúvida com o GP.
 
 4
-00:00:11.284 --> 00:00:13.964
+00:00:11.220 --> 00:00:13.750
 Na coluna da direita, a Conversa com o GP.
 
 5
-00:00:14.284 --> 00:00:17.254
+00:00:14.070 --> 00:00:17.170
 Ela fica sempre à vista, enquanto você
 preenche o cadastro.
 
 6
-00:00:17.612 --> 00:00:18.702
+00:00:17.523 --> 00:00:18.663
 Escreva a dúvida.
 
 7
-00:00:19.022 --> 00:00:22.112
+00:00:18.983 --> 00:00:22.043
 Por exemplo: "A tampa do pote é de
 plástico ou de metal?
 
 8
-00:00:22.432 --> 00:00:23.712
+00:00:22.363 --> 00:00:23.713
 Preciso para a composição."
 
 9
-00:00:27.217 --> 00:00:28.057
+00:00:31.225 --> 00:00:32.045
 Clique em "Enviar".
 
 10
-00:00:30.984 --> 00:00:35.774
+00:00:35.137 --> 00:00:39.887
 A mensagem fica na conversa, com o seu
 nome, e o GP recebe um aviso no portal.
 
 11
-00:00:37.087 --> 00:00:39.797
+00:00:41.191 --> 00:00:43.921
 Quando o GP responde, o aviso chega no
 sino.
 
 12
-00:00:40.150 --> 00:00:40.950
+00:00:44.274 --> 00:00:45.074
 Abra o sino.
 
 13
-00:00:43.315 --> 00:00:46.464
+00:00:47.450 --> 00:00:50.628
 O aviso diz de que produto é a mensagem e
 quem escreveu:
 
 14
-00:00:46.484 --> 00:00:49.765
+00:00:50.648 --> 00:00:53.960
 "Cadastrar produto número 1: mensagem de
 Otávio Operador".
 
 15
-00:00:50.122 --> 00:00:52.752
+00:00:54.316 --> 00:00:56.866
 "Resolver" abre o cadastro, direto na
 conversa.
 
 16
-00:00:54.698 --> 00:00:58.728
+00:00:59.172 --> 00:01:03.312
 E aqui está a resposta: a tampa é de
 plástico PP, na cor preta.
 
 17
-00:00:59.048 --> 00:01:01.178
+00:01:03.632 --> 00:01:05.732
 Agora você sabe o que pôr na composição.
 
 18
-00:01:02.487 --> 00:01:06.347
+00:01:07.036 --> 00:01:10.956
 Agora é com você: pause o vídeo e tire uma
 dúvida com o GP.
 
 19
-00:01:07.654 --> 00:01:09.714
+00:01:12.269 --> 00:01:14.379
 Por fim, o botão que cria o produto.
 
 20
-00:01:11.021 --> 00:01:14.621
+00:01:15.680 --> 00:01:19.270
 Um ponto de atenção: o portal não cadastra
 sem os obrigatórios.
 
 21
-00:01:14.941 --> 00:01:17.031
+00:01:19.590 --> 00:01:21.800
 Veja este produto, ainda sem o Grupo.
 
 22
-00:01:17.351 --> 00:01:18.791
+00:01:22.120 --> 00:01:23.580
 Clique em "Cadastrar produto".
 
 23
-00:01:21.440 --> 00:01:25.560
+00:01:27.137 --> 00:01:31.477
 O portal avisa: "Confira o valor de:
 Grupo." Nada foi enviado.
 
 24
-00:01:25.880 --> 00:01:29.550
+00:01:31.797 --> 00:01:35.227
 Toque no item do aviso para ir até o
 campo, preencha e tente de novo.
 
 25
-00:01:30.859 --> 00:01:34.449
+00:01:36.547 --> 00:01:40.237
 Este é o pote, com o cadastro completo e o
 rascunho gravado.
 
 26
-00:01:34.805 --> 00:01:38.395
+00:01:40.596 --> 00:01:44.186
 Com tudo conferido, clique em "Cadastrar
 produto", na barra de baixo.
 
 27
-00:01:40.939 --> 00:01:44.109
+00:01:46.314 --> 00:01:49.462
 "Produto cadastrado no portal." Em
 produção, este botão
 
 28
-00:01:44.129 --> 00:01:47.356
+00:01:49.482 --> 00:01:52.687
 também envia o produto ao Sankhya, e o
 Sankhya devolve o
 
 29
-00:01:47.376 --> 00:01:49.869
+00:01:52.707 --> 00:01:55.184
 código do produto, que aparece no
 cadastro.
 
 30
-00:01:50.232 --> 00:01:54.352
+00:01:55.536 --> 00:01:59.626
 Aqui, no ambiente de treino, a integração
 com o Sankhya está desligada.
 
 31
-00:01:54.672 --> 00:01:57.032
+00:01:59.946 --> 00:02:02.376
 Por isso a tela avisa: "Não foi ao
 Sankhya".
 
 32
-00:01:57.352 --> 00:01:59.502
+00:02:02.696 --> 00:02:04.716
 O cadastro ficou gravado no portal.
 
 33
-00:01:59.860 --> 00:02:03.050
+00:02:05.068 --> 00:02:08.288
 No cabeçalho, a situação mudou para "Falta
 o Sankhya".
 
 34
-00:02:03.370 --> 00:02:06.650
+00:02:08.608 --> 00:02:11.738
 E o produto fica fora da vitrine do
 cliente até ser liberado.
 
 35
-00:02:07.002 --> 00:02:09.842
+00:02:12.091 --> 00:02:14.921
 Volte para a lista: no menu, "Cadastrar
 produto".
 
 36
-00:02:11.458 --> 00:02:14.049
+00:02:16.381 --> 00:02:19.078
 O cartão "Falta o Sankhya" conta o produto
 cadastrado
 
 37
-00:02:14.069 --> 00:02:16.138
+00:02:19.098 --> 00:02:21.251
 no portal que ainda não chegou ao Sankhya.
 
 38
-00:02:17.459 --> 00:02:21.219
+00:02:22.555 --> 00:02:26.365
 Agora é com você: pause o vídeo e cadastre
 um produto completo.
 
 39
-00:02:22.525 --> 00:02:27.095
+00:02:27.665 --> 00:02:32.385
 Resumindo: as dúvidas vão ao GP pela
 conversa, e a resposta chega no sino.
 
 40
-00:02:27.415 --> 00:02:30.268
+00:02:32.705 --> 00:02:35.448
 Com os obrigatórios preenchidos,
 "Cadastrar produto"
 
 41
-00:02:30.288 --> 00:02:32.885
+00:02:35.468 --> 00:02:37.965
 cria o produto, e em produção envia ao
 Sankhya.
 
 42
-00:02:33.235 --> 00:02:37.275
+00:02:38.315 --> 00:02:42.365
 Responda ao quiz deste módulo e, depois,
 ao quiz final do treinamento.

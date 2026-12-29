@@ -1,159 +1,140 @@
 # Fornecedor · Módulo 10 · Produção e ETD
-# Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
+# Portal de 29/12/2026 (refeito): a Pré-produção é automática (docs/PRODUCTION.md, "Pré-produção
+# automática"): com o sinal pago, o início da produção (sinal + 1), o ETD (início + prazo de
+# produção da Embalagem) e o prazo da inspeção nascem sozinhos; o fornecedor só dá ciência na linha
+# do pedido ("Ciente: a produção começou"). Mudar o ETD é um pedido no cartão "ETD do pedido", só com
+# o pedido no passo Produção (depois da Inspeção e da Amostra), aprovado pela Diretoria de compras.
+# Dados: `_demo/e2e/caminho-pedido.spec.ts`, pontos f2-m10-ciente e f2-m12-amostra (inspeção aprovada).
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = '1 · Produção e ETD'
-C2 = '2 · Mudar o ETD'
-PLANO = "[data-production-plan] "
-ABRIR_PEDIDO = abrir_na_linha("Pedido #2: Inspeção")
-ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
-ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
-NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
-NA_INSPECAO = {"url": "/app/flow/production/inspection/", "rede": True}
-AVISO_PRODUCAO = sel("[data-notification-open]", "produção liberada")
-ABA_OPERACAO = 'button[data-tab="order-tab-operation"]'
-PELA_LISTA = [pre("clicar", sel("aside button", "Pedido"), {"seletor": "aside a[href='/app/flow/order/orders']"}),
-              pre("clicar", "aside a[href='/app/flow/order/orders']", {"url": "/app/flow/order/orders", "rede": True}),
-              pre("clicar", "main a[data-flow-orders-list]", {"url": "/app/orders$", "rede": True}),
-              pre("clicar", sel("main table tbody tr a", n=0), {"url": "/purchase-order", "rede": True}),
-              pre("clicar", sel("main a", "Etapas e pendências do pedido"), NO_PEDIDO),
-              pre("clicar", 'button[data-tab="order-tab-operation"]', {"seletor": "[data-production-plan]"})]
-ATE_O_CARTAO = [pre("clicar", "header a[href='/app/notifications']", {"url": "/app/notifications", "rede": True}),
-                pre("clicar", AVISO_PRODUCAO, NO_PEDIDO), pre("clicar", ABA_OPERACAO, {"seletor": "[data-production-plan]"})]
-LINHA = "[data-inspection-sheet-row] "
-VIDEO = 'li[data-flow-order-requirement="production_video"] '
-DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
-NO_PASSO = {"url": "/app/flow/production/production/[^/?#]+", "seletor": "main [data-production-etd]", "rede": True}
+C1 = '1 · O início da produção'
+C2 = '2 · Pedir a mudança do ETD'
+LINHA_PRE = linha("Pré-produção do pedido #2")
+ENTREGA = "tr:has([data-pre-production-ack])"
+CELULA = lambda chave: sel(f'[data-pre-production="{chave}"]', dentro=sel(ENTREGA))  # noqa: E731
+PEDIR = "[data-etd-request] "
+NO_PASSO = {"url": "/app/flow/production/production/[^/?#]+", "seletor": "[data-etd-change]", "rede": True}
 MOTIVO = "Atraso na entrega do vidro."
-
-
-def foto(id, fala, slot, arquivo, rotulo, **kw):
-    """Uma foto do relatório: o "+" do grupo; o envio é na hora e a miniatura aparece."""
-    return anexar(id, fala, f'{LINHA}[data-inspection-add="{slot}"] input[type=file]', arquivo,
-                  alvo_visual=f'{LINHA}[data-inspection-add="{slot}"]', rotulo=rotulo, rotulo_lado="acima", acao_em="fim",
-                  espera={"seletor": f'{LINHA}[data-inspection-slot="{slot}"] [data-inspection-photo]', "rede": True}, **kw)
-
-
-def campo(nome):
-    return f'{LINHA}input[name^="{nome}_"]'
 
 cenas = [
     abertura("m10-a0-abertura", "Fornecedor", 'Produção e ETD', 10, [
-        'Sinal confirmado, a produção começa. Aqui você aprende a informar a produção e a data de saída da carga, o ETD, e a mantê-la em dia.',
+        'Sinal confirmado, a produção começa. O portal calcula sozinho o início da produção e a data de saída da carga, o ETD: você só dá ciência.',
+        'Aqui você aprende a conferir essas datas, a dar ciência do início e a pedir uma mudança de ETD quando precisar.',
         'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
-    # ---------------------------------------------------------- 1 · Produção e ETD
-    capitulo("m10-c1-cartao", C1, 1, 2, "Produção e ETD", "A data prevista de saída da carga",
-             "Para começar: a produção e a data de saída."),
-    tela("m10-c1-producao", C1, "f2-m7-base", salvar="f2-m7-s1", tarefa="Informar a produção e o ETD", passos=[
-        mostrar("p1", 'Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino.',
+    # ------------------------------------------------------ 1 · O início da produção
+    capitulo("m10-c1-cartao", C1, 1, 2, "O início da produção", "As datas calculadas pelo portal e a sua ciência",
+             "Para começar: o início da produção."),
+    tela("m10-c1-producao", C1, "f2-m10-ciente", inicio="/app/tasks", salvar="f2-m10-s1", tarefa="Dar ciência do início da produção", passos=[
+        mostrar("p1", 'Com o sinal pago, chega a pendência "Pré-produção do pedido número 2". Ninguém digita a produção: o portal já calculou tudo.',
+                LINHA_PRE),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', abrir_na_linha("Pré-produção do pedido #2"), alvo_visual=LINHA_PRE,
+               resumo='Em Pendências, clique no ícone de abrir na linha "Pré-produção"', espera={"url": "/app/flow/production/pre-production", "rede": True}),
+        mostrar("p3", 'A tela "Pré-produção" mostra o Master control, o pedido pai, e embaixo dele a Entrega 1, com as datas que o portal calculou.',
+                ENTREGA, foco=False),
+        mostrar("p4", 'O pagamento do sinal: o dia em que a Wellmix pagou.', CELULA("paid"), rotulo="Pagamento do sinal", rotulo_lado="abaixo"),
+        mostrar("p5", 'O início da produção: o dia seguinte ao pagamento do sinal.', CELULA("start"), rotulo="Início da produção", rotulo_lado="abaixo"),
+        mostrar("p6", 'O ETD, a saída prevista da carga: o início mais o prazo de produção que você confirmou na Embalagem, aqui trinta e cinco dias.',
+                CELULA("etd"), rotulo="ETD", rotulo_lado="abaixo"),
+        mostrar("p7", 'O prazo da inspeção: até quando a Wellmix espera o seu relatório de inspeção.', CELULA("inspection"), rotulo="Prazo da inspeção",
+                rotulo_lado="abaixo"),
+        mostrar("p8", 'O prazo de entrega é a data prometida e não muda. E o ETA, a chegada prevista, acompanha o ETD.', CELULA("due"),
+                rotulo="Prazo de entrega", rotulo_lado="abaixo"),
+        clicar("p9", 'Confira as datas e clique em "Ciente: a produção começou".', CELULA("ack"), rotulo="Ciente: a produção começou", rotulo_lado="abaixo",
+               resumo='Clique em "Ciente: a produção começou"', espera={"url": "saved=1", "rede": True}),
+        mostrar("p10", 'Pronto: a ciência fica registrada e a pendência sai da lista. Mesmo com a ciência atrasada, o início não muda: a Wellmix vê as duas datas. Agora a inspeção abre para você, no próximo módulo.',
+                "aside a[href='/app/flow/production/inspection']", rotulo="Inspeção", rotulo_lado="direita", pausa=0.6),
+    ], cuidados=[
+        {"erro": 'O ETD aparece em branco',
+         "solucao": 'O ETD sai do prazo de produção que você confirmou na Embalagem. Sem esse prazo, fale com a Wellmix pela conversa do pedido.'},
+        {"erro": 'Não acho a pendência da Pré-produção',
+         "solucao": 'No menu, abra "Produção" e clique em "Pré-produção": o botão "Ciente" fica na linha do pedido.'},
+    ]),
+    sua_vez("m10-c1-suavez", C1, "Dar ciência do início da produção", [
+        'Em Pendências, abra a linha "Pré-produção do pedido"',
+        'Confira o início da produção, o ETD e o prazo da inspeção',
+        'Clique em "Ciente: a produção começou"',
+    ], "Agora é com você: pause o vídeo e dê ciência do início da produção de um pedido."),
+
+    # ------------------------------------------------------ 2 · Pedir a mudança do ETD
+    capitulo("m10-c2-cartao", C2, 2, 2, "Pedir a mudança do ETD", "Com o motivo, para a Diretoria de compras aprovar",
+             "Agora: quando o ETD precisa mudar."),
+    tela("m10-c2-mudar", C2, "f2-m12-amostra", tarefa="Pedir a mudança do ETD", passos=[
+        mostrar("p0", 'O ETD só muda com o pedido no passo Produção, que vem depois da inspeção aprovada. Aqui, a Entrega 1 já passou da inspeção, que você aprende no próximo módulo.',
                 "main", foco=False),
-        clicar("p2", 'Clique no sino, no alto.', "header a[href='/app/notifications']", rotulo="Avisos", rotulo_lado="esquerda",
-               resumo="Clique no sino", espera={"url": "/app/notifications", "rede": True}),
-        mostrar("p2b", 'O aviso "Pedido de compra número 2: produção liberada" diz que o sinal foi pago e a produção pode começar.',
-                sel("main tr", "produção liberada")),
-        clicar("p2c", 'Na linha dele, clique em "Resolver".', AVISO_PRODUCAO, rotulo="Resolver", rotulo_lado="esquerda",
-               resumo='No aviso "produção liberada", clique em "Resolver"', espera=NO_PEDIDO),
-        clicar("p3", 'O pedido abre. As abas organizam o pedido: o cartão "Produção" fica em "Operação".', ABA_OPERACAO, rotulo="Operação",
-               rotulo_lado="abaixo", resumo='Clique na aba "Operação"', espera={"seletor": PLANO.strip()}),
-        mostrar("p4", 'Aqui fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.', PLANO.strip(), foco=False),
-        escolher("p5", 'Em "Fornecedor é", diga se você é a fábrica ou uma revenda. Sendo revenda, informe também a fábrica e o endereço dela, porque a inspeção acontece lá.',
-                 PLANO + 'select[name="mode"]', "Fábrica", rotulo="Fornecedor é", rotulo_lado="acima", resumo='Em "Fornecedor é", escolha "Fábrica" ou "Trade (revenda)"',
-                 acao_em={"apos": "revenda."}),
-        mostrar("p6", 'O início da produção entra sozinho: é o dia do contrato assinado.', PLANO + 'input[name="productionStartAt"]',
-                rotulo="Início da produção", rotulo_lado="acima"),
-        data("p7", 'No campo do ETD, informe a saída prevista.', PLANO + "[data-production-etd]", 35, rotulo="ETD (saída prevista)", rotulo_lado="acima",
-             resumo="Informe o ETD, a saída prevista da carga"),
-        clicar("p8", 'E clique em "Salvar produção".', PLANO + "[data-production-save]", rotulo="Salvar produção", rotulo_lado="acima",
-               resumo='Clique em "Salvar produção"', espera={"url": "production=saved", "rede": True}),
-        mostrar("p9", 'Produção salva. Mantenha essa data em dia: se o ETD mudar, corrija a data com o motivo, como você vê no próximo capítulo.',
-                PLANO + "[data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima", pausa=0.6),
-    ], cuidados=[
-        {"erro": '"Informe o motivo da mudança do ETD."',
-         "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
-    ]),
-    sua_vez("m10-c1-suavez", C1, "Informar o ETD", [
-        'No sino, ache o aviso "produção liberada" e clique em "Resolver"',
-        'No pedido, abra a aba "Operação" e ache o cartão "Produção"',
-        'Escolha "Fábrica" ou "Trade" e informe o ETD',
-        'Clique em "Salvar produção"',
-    ], "Agora é com você: pause o vídeo e informe o ETD de um pedido."),
-
-    # ---------------------------------------------------------- 2 · Mudar o ETD
-    capitulo("m10-c2-cartao", C2, 2, 2, "Mudar o ETD", "A nova data, sempre com o motivo",
-             "Agora: quando o ETD muda."),
-    tela("m10-c2-mudar", C2, "f2-m7-s1", tarefa="Mudar o ETD com o motivo", passos=[
-        clicar("p1", 'A produção atrasou e a carga vai sair depois. Volte ao cartão "Produção" pelo menu: abra o grupo "Produção".', sel("aside button", "Produção"),
-               resumo='No menu, abra o grupo "Produção"', espera={"seletor": "aside a[href='/app/flow/production/production']"}),
+        clicar("p1", 'No menu, abra o grupo "Produção".', sel("aside button", "Produção"), rotulo="Produção", resumo='No menu, abra o grupo "Produção"',
+               espera={"seletor": "aside a[href='/app/flow/production/production']"}),
         clicar("p2", 'E clique em "Produção".', "aside a[href='/app/flow/production/production']", rotulo="Produção", rotulo_lado="direita",
-               resumo='Clique em "Produção"', espera={"url": "/app/flow/production/production$", "rede": True}),
-        clicar("p3", 'Sem pendência, a lista começa vazia. Clique em "Todos no passo": ali estão os seus pedidos em produção.', 'main a[data-flow-tab="all"]',
-               rotulo="Todos no passo", rotulo_lado="abaixo", resumo='Clique em "Todos no passo"', espera={"url": "tab=all", "rede": True}),
-        clicar("p4a", 'A linha é do Master control, o pedido pai. Clique em "1 entrega no passo" para abrir a entrega embaixo dele.', "[data-children-toggle]",
+               resumo='Clique em "Produção"', espera={"seletor": "[data-children-toggle]", "rede": True}),
+        mostrar("p3", 'Sem pendência, a tela abre em "Todos no passo": os seus pedidos em produção.', 'main a[data-flow-tab="all"]',
+                rotulo="Todos no passo", rotulo_lado="abaixo"),
+        clicar("p4", 'A linha é do Master control. Clique em "1 entrega no passo" para abrir a entrega embaixo dele.', "[data-children-toggle]",
                rotulo="1 entrega no passo", rotulo_lado="direita", resumo="Abra a entrega embaixo do Master control", espera={"seletor": "tr[data-child-row]"}),
-        clicar("p4", 'Na linha da Entrega 1, clique no ícone de abrir.', "tr[data-child-row] a[data-flow-all-view]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
-               resumo='Na linha da entrega, clique no ícone de abrir', espera=NO_PASSO),
-        mostrar("p5", 'É o mesmo formulário do cartão "Produção", com o ETD que está valendo.', "main [data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima"),
-        data("p6", 'Informe a nova data de saída.', "main [data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima",
-             resumo="Informe o novo ETD"),
-        digitar("p7", 'Em "Motivo da mudança do ETD", escreva por que a data mudou. Ele é obrigatório sempre que o ETD muda.', 'main input[name="etdReason"]', MOTIVO,
-                rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", resumo='Escreva o motivo em "Motivo da mudança do ETD"'),
-        clicar("p8", 'E clique em "Salvar produção".', "main [data-production-save]", rotulo="Salvar produção", rotulo_lado="acima",
-               resumo='Clique em "Salvar produção"', espera={"texto": "Mudanças do ETD (2)", "rede": True}),
-        mostrar("p9", 'Salvo. A mudança fica registrada em "Mudanças do ETD", e a Wellmix é avisada a cada mudança.', texto("Mudanças do ETD (2)"), pausa=0.6),
+        clicar("p5", 'Na linha da Entrega 1, clique no ícone de abrir.', "tr[data-child-row] a[data-flow-all-view]", rotulo="Abrir o pedido no passo",
+               rotulo_lado="esquerda", resumo='Na linha da entrega, clique no ícone de abrir', espera=NO_PASSO),
+        mostrar("p6", 'O cartão "ETD do pedido" mostra o ETD que vale para o pedido inteiro, com todas as inspeções. É por ele que vencem as suas parcelas.',
+                "[data-etd-change]"),
+        data("p7", 'Em "Novo ETD", escolha a nova data de saída.', PEDIR + 'input[name="etd"]', 40, rotulo="Novo ETD", rotulo_lado="acima",
+             resumo='Em "Novo ETD", escolha a nova data'),
+        digitar("p8", 'Em "Motivo da mudança", explique por que a data mudou. O motivo é obrigatório.', PEDIR + 'input[name="etdReason"]', MOTIVO,
+                rotulo="Motivo da mudança", rotulo_lado="acima", resumo='Escreva o motivo em "Motivo da mudança"'),
+        clicar("p9", 'E clique em "Pedir mudança do ETD".', PEDIR + "button[type=submit]", rotulo="Pedir mudança do ETD", rotulo_lado="direita",
+               resumo='Clique em "Pedir mudança do ETD"', espera={"seletor": "[data-etd-pending]", "rede": True}),
+        mostrar("p10", 'O pedido fica aguardando a Diretoria de compras. O ETD só muda quando ela aprovar, e vale para o pedido inteiro. Se ela recusar, o motivo aparece aqui. É um pedido de mudança por vez.',
+                "[data-etd-pending]", pausa=0.6),
     ], cuidados=[
-        {"erro": '"Informe o motivo da mudança do ETD."',
-         "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
+        {"erro": '"O ETD só muda com o pedido no passo Produção, depois da inspeção."',
+         "solucao": 'Antes da inspeção aprovada, o ETD fica travado. Espere o pedido chegar ao passo Produção.'},
+        {"erro": '"Já há uma mudança do ETD à espera da Diretoria de compras."',
+         "solucao": 'Espere a resposta da Diretoria antes de pedir outra mudança.'},
     ]),
-    cuidado("m10-c2-cuidado", C2, "f2-m7-s1", inicio="/app/flow/production/production?tab=all", antes=[pre("clicar", "[data-children-toggle]", {"seletor": "tr[data-child-row]"}), pre("clicar", "tr[data-child-row] a[data-flow-all-view]", NO_PASSO)], passos=[
-        mostrar("p1", 'Agora um cuidado. Voltei para antes da mudança, para mostrar o que acontece sem o motivo.', "main [data-production-etd]", foco=False),
-        data("p2", 'Veja: mudo o ETD para cinco dias depois.', "main " + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
-        clicar("p3", 'E salvo sem escrever o motivo.', "main " + "[data-production-save]", espera={"url": "error=etd_reason_required", "rede": True}),
-        mostrar("p4", 'Repare: o ETD voltou para a data anterior. Sem o motivo, nada foi gravado.', "main " + "[data-production-etd]",
-                rotulo="ETD (saída prevista)", rotulo_lado="acima"),
-        mostrar("p4b", 'E "Mudanças do ETD" continua com uma mudança só.', sel("main summary", "Mudanças do ETD"), rotulo="Mudanças do ETD", rotulo_lado="acima"),
-        mostrar("p5", 'O motivo vai no campo "Motivo da mudança do ETD", logo abaixo da data. Informe a data de novo, escreva o motivo e salve.',
-                "main " + 'input[name="etdReason"]', rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", pausa=0.6),
-    ]),
-    sua_vez("m10-c2-suavez", C2, "Mudar o ETD", [
+    sua_vez("m10-c2-suavez", C2, "Pedir a mudança do ETD", [
         'No menu, abra "Produção" e clique em "Produção"',
-        'Clique em "Todos no passo", abra a entrega embaixo do Master control e clique no ícone de abrir',
-        'Informe o novo ETD e escreva o motivo',
-        'Clique em "Salvar produção"',
-    ], "Sua vez. Pause o vídeo e mude o ETD de um pedido, com o motivo."),
+        'Em "Todos no passo", abra a entrega e clique no ícone de abrir',
+        'No cartão "ETD do pedido", escolha o novo ETD e escreva o motivo',
+        'Clique em "Pedir mudança do ETD"',
+    ], "Sua vez. Pause o vídeo e peça a mudança do ETD de um pedido, com o motivo."),
 
-    encerramento("m10-z9-resumo", 'ETD em dia', 'Informar a produção, o ETD e cada mudança com o motivo.', [
-        'Resumindo: você informa a produção e o ETD no cartão "Produção", e toda mudança da data vai com o motivo.',
-        'Agora responda ao quiz deste módulo. No próximo, o relatório de inspeção.',
+    encerramento("m10-z9-resumo", 'Produção em dia', 'A ciência do início e o pedido de mudança do ETD.', [
+        'Resumindo: com o sinal pago, o portal calcula o início, o ETD e o prazo da inspeção, e você dá ciência. Mudar o ETD é um pedido, com o motivo, no passo Produção, aprovado pela Diretoria de compras.',
+        'Às vezes a Wellmix pergunta se você consegue adiantar a produção para completar um container. A pendência abre uma tela com Sim, e a nova data de inspeção, ou Não. Você tem dois dias para responder.',
+        'Agora responda ao quiz deste módulo. No próximo, a inspeção.',
     ]),
 ]
 
+P, M = "m10-c1-producao", "m10-c2-mudar"
 perguntas = [
-    cenario("q1", "O que é o ETD", ("m10-c1-producao", "p4"),
-            'No cartão "Produção", o que você informa no campo ETD?',
-            ['A data em que o contrato foi assinado', 'A data prevista de saída da carga', 'A data do pagamento do sinal', 'A data da inspeção da Wellmix'], 1,
-            'ETD é a saída prevista da carga. A Wellmix acompanha a produção por essa data.'),
-    cenario("q2", "Fábrica ou revenda", ("m10-c1-producao", "p5"),
-            'A sua empresa revende e o produto é feito em outra fábrica. O que muda no cartão "Produção"?',
-            ['Nada', 'Você escolhe "Trade (revenda)" e informa a fábrica e o endereço dela', 'Você não preenche o ETD', 'A inspeção deixa de existir'], 1,
-            'A inspeção acontece onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão.'),
-    cenario("q12", "Mudar o ETD", ("m10-c2-cuidado", "p4"),
-            'Você mudou o ETD, salvou sem o motivo, e o ETD voltou para a data anterior. O que fazer?',
-            ['Deixar assim: a data nova foi gravada', 'Informar a data de novo, escrever o motivo em "Motivo da mudança do ETD" e salvar', 'Mandar o motivo só por mensagem', 'Esperar a Wellmix mudar a data'], 1,
-            'Toda mudança do ETD pede o motivo. Sem ele, nada é gravado e a data volta para a anterior.'),
-    cenario("q13", "Voltar ao cartão Produção", ("m10-c2-mudar", "p4"),
-            "O ETD mudou e não há pendência. Como você acha o pedido para atualizar a produção?",
-            ["No menu, \"Produção\" → \"Produção\" → \"Todos no passo\" e abrir a entrega", "Esperar aparecer uma pendência", "Pedir à Wellmix por e-mail", "Abrir o contrato do pedido"],
-            0,
-            'Sem pendência, a lista do passo começa vazia: "Todos no passo" mostra os seus pedidos em produção.'),
-    clique("q14", "Onde vai o motivo", ("m10-c2-mudar", "p7"),
-           'Você já informou o novo ETD. Clique no campo onde vai o motivo da mudança.',
-           'O motivo vai em "Motivo da mudança do ETD", logo abaixo da data. Sem ele, nada é gravado.'),
-    cenario("q15", "Quem fica sabendo", ("m10-c2-mudar", "p9"),
-            'Você salvou um ETD novo, com o motivo. O que acontece?',
-            ['Nada: a Wellmix só vê no embarque', 'A mudança fica registrada em "Mudanças do ETD" e a Wellmix é avisada', 'O pedido volta para o contrato', 'O sinal é devolvido'], 1,
-            'Cada mudança fica no histórico do pedido, e a Wellmix é avisada.'),
+    cenario("q1", "Quem informa a produção", (P, "p1"),
+            'O sinal do pedido foi pago. Quem informa o início da produção e o ETD?',
+            ['Você, digitando as duas datas', 'O portal calcula sozinho; você só dá ciência', 'O despachante', 'A agência de arte'], 1,
+            'Com o sinal pago, o portal calcula o início, o ETD e o prazo da inspeção. Você confere e clica em "Ciente".'),
+    cenario("q2", "O início da produção", (P, "p5"),
+            'O sinal foi pago no dia 10. Qual é o início da produção?',
+            ['O dia do contrato assinado', 'O dia 11, o seguinte ao pagamento do sinal', 'O dia em que você der ciência', 'O dia da inspeção'], 1,
+            'O início é o dia seguinte ao pagamento do sinal.'),
+    cenario("q3", "De onde vem o ETD", (P, "p6"),
+            'Como o portal calcula o ETD?',
+            ['É sempre 30 dias depois do contrato', 'O início da produção mais o prazo de produção que você confirmou na Embalagem', 'A Wellmix digita', 'É a data da inspeção'], 1,
+            'O ETD é o início mais o prazo de produção confirmado na Embalagem.'),
+    clique("q4", "Dar ciência", (P, "p9"),
+           'Você conferiu as datas. Clique no botão que registra que a produção começou.',
+           '"Ciente: a produção começou" fica na linha do pedido, na tela Pré-produção.'),
+    cenario("q5", "Ciência atrasada", (P, "p10"),
+            'Você só deu ciência dois dias depois. O que acontece com o início da produção?',
+            ['Passa a ser o dia da ciência', 'Não muda: a Wellmix vê as duas datas', 'O pedido é cancelado', 'O ETD é apagado'], 1,
+            'A ciência não muda o início. A Wellmix vê o início e a data da sua ciência.'),
+    cenario("q6", "Quando pedir a mudança do ETD", (M, "p0"),
+            'A produção vai atrasar. Quando você pode pedir a mudança do ETD?',
+            ['A qualquer momento, no cartão do contrato', 'Com o pedido no passo Produção, depois da inspeção aprovada', 'Só depois do embarque', 'Nunca'], 1,
+            'O ETD fica travado antes da inspeção. A mudança se pede com o pedido no passo Produção.'),
+    clique("q7", "O motivo da mudança", (M, "p8"),
+           'Você já escolheu o novo ETD. Clique no campo onde vai o motivo.',
+           'O motivo vai em "Motivo da mudança". Sem ele, o pedido não é enviado.'),
+    cenario("q8", "Depois de pedir", (M, "p10"),
+            'Você pediu a mudança do ETD. O ETD do pedido já mudou?',
+            ['Sim, na hora', 'Não: muda só quando a Diretoria de compras aprovar', 'Só muda depois do embarque', 'Muda só na entrega que você abriu'], 1,
+            'O pedido espera a Diretoria de compras. Aprovado, o novo ETD vale para o pedido inteiro.'),
 ]
 
 MODULO = {"modulo": {"id": 10, "titulo": 'Produção e ETD'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

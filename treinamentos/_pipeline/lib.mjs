@@ -91,6 +91,26 @@ export async function restaurarPonto(nome) {
   await subirServidor();
 }
 
+/**
+ * País da empresa de logins de fora (dono, 19/12/2026: o idioma segue o país; a empresa da China
+ * só vê chinês ou inglês, a do Brasil só português). Os cursos em português gravam o fornecedor
+ * como empresa do Brasil; as variantes em chinês (`pontos_traduzidos.py`) voltam para a China.
+ * Para o servidor, troca o país da empresa de cada login e o idioma gravado, e sobe de novo.
+ */
+export async function paisDosLogins(emails, pais, idioma) {
+  pararServidor();
+  await dormir(400);
+  const arq = path.join(DADOS, "db.json");
+  const db = JSON.parse(fs.readFileSync(arq, "utf8"));
+  const alvo = new Set(emails.map((e) => e.toLowerCase()));
+  const empresas = new Set();
+  for (const u of db.users ?? [])
+    if (alvo.has(String(u.email ?? "").toLowerCase())) { u.locale = idioma; if (u.partyId) empresas.add(u.partyId); }
+  for (const p of db.parties ?? []) if (empresas.has(p.id)) p.country = pais;
+  fs.writeFileSync(arq, JSON.stringify(db));
+  await subirServidor();
+}
+
 /** Banco vazio: a carga inicial de demonstração nasce na primeira visita ao /login. */
 export async function zerarDados() {
   pararServidor();

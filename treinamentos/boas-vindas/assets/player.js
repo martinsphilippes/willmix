@@ -513,7 +513,9 @@
   function acertou(q, r) {
     if (r === true || r === false) return r; // tentativa gravada pela versão anterior do player
     if (r == null) return false;
-    if (q.tipo === "cenario") return r === q.correta;
+    // Pergunta que era de ordenar e virou de escolha (dono, 22/12/2026): a resposta gravada antes, uma
+    // ordem, segue corrigida pela regra antiga.
+    if (q.tipo === "cenario") return Array.isArray(r) ? r.every(function (ix, pos) { return ix === pos; }) : r === q.correta;
     if (q.tipo === "ordenar") return r.length === q.itens.length && r.every(function (ix, pos) { return ix === pos; });
     if (q.tipo === "clique") { var cx = q.caixa, f = 14; return r.x >= cx.x - f && r.x <= cx.x + cx.w + f && r.y >= cx.y - f && r.y <= cx.y + cx.h + f; }
     return false;

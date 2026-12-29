@@ -42,12 +42,12 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 **Cartão (lista):** O que você ganha
 
 - Pendências e avisos num lugar só
-- Português, inglês e chinês
+- No idioma do seu país
 - No computador, no tablet e no celular
 - O histórico de quem fez o quê, e quando
 
 - *(fala)* O que você ganha com isso? As suas pendências e os seus avisos ficam num lugar só, com o prazo de cada um.
-- *(fala)* O portal funciona em português, inglês e chinês, e você escolhe o seu idioma.
+- *(fala)* O portal aparece no idioma do seu país: em português no Brasil; em chinês ou inglês na China; e em inglês nos outros países.
 - *(fala)* Ele abre no computador, no tablet e no celular, e pode ser instalado como aplicativo.
 - *(fala)* E tudo o que é feito fica registrado: quem fez, o quê e quando.
 
@@ -57,7 +57,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(fala)* Agora, um passeio rápido pelas telas de todo dia. Os dados são de demonstração.
 
-- *(mostra na tela)* Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês.
+- *(mostra na tela)* Esta é a entrada do portal. Depois de entrar, ele aparece no idioma do seu país.
 - **Passo 1** (digita: `operador@wellmix.com`) Digite o seu login ou e-mail,
 - **Passo 2** (digita: `wellmix123`) a sua senha,
 - **Passo 3** (clica) e clique em "Entrar".
@@ -72,8 +72,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* Cada aviso diz o que aconteceu e de quem é a vez. "Sua vez" quer dizer que agora depende de você.
 - **Passo 2** (clica) Ao lado do sino, o balão abre as mensagens.
 - *(mostra na tela)* Cada conversa é só entre você e a outra pessoa. Quem é de fora conversa sempre com o responsável da Wellmix.
-- **Passo 3** (clica) E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso.
-- *(mostra na tela)* A qualquer momento, você troca o idioma da tela aqui no alto.
+- **Passo 3** (clica) E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso. Até você concluir o curso, as telas dele ficam com um cadeado no menu.
 
 **Cartão (suavez):** Se localizar no portal
 

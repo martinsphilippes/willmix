@@ -11,12 +11,12 @@
    },
    "enunciado": "Das tarefas do fornecedor abaixo, qual vem primeiro?",
    "alternativas": [
+    "Registrar a inspeção do produto",
     "Assinar o contrato do pedido",
     "Responder à solicitação da Wellmix",
-    "Registrar a inspeção do produto",
     "Registrar o container vazio na fábrica"
    ],
-   "correta": 1,
+   "correta": 2,
    "feedback": "Primeiro a negociação (solicitação e amostragem). Depois o pedido (contrato e embalagem), a produção com a inspeção e, por fim, o container."
   },
   {
@@ -50,7 +50,7 @@
     "cena": "m9-c1-sinal",
     "passo": "p6"
    },
-   "feedback": "\"Confirmar recebimento\" quita o sinal. Com isso, a produção fica liberada e a inspeção abre para você."
+   "feedback": "\"Confirmar recebimento\" quita o sinal. Com o sinal aprovado, o portal calcula o início da produção e o ETD."
   },
   {
    "id": "f7",
@@ -63,7 +63,7 @@
    "enunciado": "Em que tela você confirma o recebimento de um pagamento?",
    "alternativas": [
     "Nos documentos do embarque",
-    "No cartão \"Produção\"",
+    "Na Pré-produção",
     "Na Conta corrente",
     "Em \"Pre-orders\""
    ],
@@ -75,54 +75,54 @@
    "tipo": "cenario",
    "tema": "Mudança de data",
    "rever": {
-    "cena": "m10-c2-cuidado",
-    "passo": "p4"
+    "cena": "m10-c2-mudar",
+    "passo": "p10"
    },
-   "enunciado": "A produção atrasou e o ETD vai mudar. O que o portal exige para gravar a nova data?",
+   "enunciado": "A produção atrasou e o ETD vai mudar. Como a nova data passa a valer?",
    "alternativas": [
-    "Uma foto da fábrica",
-    "O motivo da mudança, escrito no campo ao lado",
-    "Nada: é só trocar a data",
-    "Um novo contrato"
+    "Você troca a data no cartão do contrato",
+    "Você pede a mudança no cartão \"ETD do pedido\", com o motivo, e a Diretoria de compras aprova",
+    "Você manda um e-mail ao despachante",
+    "A data muda sozinha"
    ],
    "correta": 1,
-   "feedback": "Depois do primeiro ETD, toda mudança de data pede o motivo. Sem ele, nada é gravado e a data volta para a anterior. A Wellmix é avisada a cada mudança."
+   "feedback": "Com o pedido no passo Produção, você pede o novo ETD com o motivo. Só com a aprovação da Diretoria de compras ele vale, para o pedido inteiro."
   },
   {
    "id": "f9",
    "tipo": "cenario",
-   "tema": "Linha incompleta no relatório de inspeção",
+   "tema": "Valor fora dos 5%",
    "rever": {
-    "cena": "m11-c1-cuidado",
-    "passo": "p4"
+    "cena": "m11-c2-dados",
+    "passo": "p7"
    },
-   "enunciado": "Você mandou o relatório de inspeção só com a foto da frente, e o portal disse que nenhuma linha está completa. O que aconteceu?",
+   "enunciado": "Na inspeção, você digitou o peso bruto e o campo ficou vermelho. O que fazer?",
    "alternativas": [
-    "Tudo se perdeu; comece de novo",
-    "O produto foi reprovado",
-    "A Wellmix recebeu a linha pela metade",
-    "Nada foi para a Wellmix, mas o que você digitou ficou gravado: complete o que está em amarelo e envie de novo"
+    "Ignorar: o portal corrige sozinho",
+    "Apagar o produto do relatório",
+    "Mandar o peso por mensagem",
+    "Conferir o produto e corrigir; se o que você mediu está certo, usar \"Enviar assim mesmo\", que leva um alerta à Wellmix"
    ],
    "correta": 3,
-   "feedback": "Só vai para a Wellmix a linha completa: todas as fotos obrigatórias e todos os dados. O que falta fica em amarelo."
+   "feedback": "O portal compara na hora com o que ele tem. Fora dos 5%, confira: o envio assim mesmo vai com alerta."
   },
   {
    "id": "f10",
    "tipo": "cenario",
-   "tema": "O que trava o carregamento",
+   "tema": "Amostra e carregamento",
    "rever": {
-    "cena": "m12-c2-devolucao",
-    "passo": "p6"
+    "cena": "m12-c2-caixas",
+    "passo": "p19"
    },
-   "enunciado": "O container vazio já está na fábrica, mas a amostra que foi para a agência de marketing ainda não voltou. O que isso muda?",
+   "enunciado": "A amostra do pedido ainda está no passo Amostra. O carregamento da entrega precisa esperar?",
    "alternativas": [
     "O contrato precisa ser assinado de novo",
-    "O container só pode ser carregado depois que essa amostra volta e você valida a devolução",
-    "A invoice é cancelada",
-    "Nada: o carregamento não depende da amostra"
+    "Não: a entrega não espera a amostra; a amostra validada segue pela Solicitação de Container",
+    "Sim: a invoice só sai com a amostra",
+    "Sim: a entrega só carrega com a amostra devolvida"
    ],
    "correta": 1,
-   "feedback": "A devolução da amostra é validada por você. O container só pode ser carregado depois disso."
+   "feedback": "A entrega e a amostra andam separadas. Validada, a amostra vai direto para a Solicitação de Container."
   },
   {
    "id": "f11",
@@ -135,12 +135,12 @@
    "enunciado": "Os documentos do embarque são quatro, em ordem. Qual é o último?",
    "alternativas": [
     "Check list de carga",
-    "Packing list",
     "Invoice",
-    "O documento preenchido pela companhia marítima"
+    "O BL, feito pelo agente de carga",
+    "Packing list"
    ],
-   "correta": 3,
-   "feedback": "O check list conta as caixas, o packing list sai dele, a invoice é conferida com o packing list e o último documento é da companhia marítima."
+   "correta": 2,
+   "feedback": "O check list conta as caixas, o packing list sai dele, a invoice é conferida com o packing list e o BL é do agente de carga."
   },
   {
    "id": "f12",
@@ -171,12 +171,12 @@
    "enunciado": "Qual destas tarefas NÃO é feita pelo fornecedor?",
    "alternativas": [
     "Enviar o packing list",
-    "Declarar que o produto está conforme o pedido",
+    "Enviar as fotos e o vídeo da inspeção",
     "Registrar o lacre do container",
-    "Preencher o último documento do embarque"
+    "Fazer o BL"
    ],
    "correta": 3,
-   "feedback": "O último documento do embarque é preenchido pela companhia marítima. O fornecedor só acompanha."
+   "feedback": "O BL é do agente de carga, que também reserva o navio. O fornecedor só acompanha."
   },
   {
    "id": "f14",
@@ -191,10 +191,10 @@
     "Enviando o book de novo",
     "Só perguntando por mensagem",
     "Não dá para ver",
-    "No menu \"Pedido\", \"Pedidos\", em \"Lista de todos os pedidos\": abra o pedido e veja os marcos"
+    "No menu \"Pedido\", \"Pedidos\", na aba \"Todos os pedidos\": abra o pedido e veja os marcos"
    ],
    "correta": 3,
-   "feedback": "Em \"Lista de todos os pedidos\" estão todos os seus pedidos, com a etapa. Dentro do pedido, os marcos mostram onde ele está."
+   "feedback": "Em \"Todos os pedidos\" estão todos os seus pedidos, com a situação, o prazo e a completude. Dentro do pedido, os marcos mostram onde ele está e com quem."
   },
   {
    "id": "f15",
@@ -204,7 +204,7 @@
     "cena": "m16-c2-origem",
     "passo": "p3"
    },
-   "enunciado": "Num pedido EXW, o cartão \"Container na origem\" tem três passos antes do container vazio. Quais são?",
+   "enunciado": "Num pedido EXW, o passo Carregamento tem três registros antes do container vazio. Quais são?",
    "alternativas": [
     "Check list, packing list e invoice",
     "Retirada, envio ao Brasil e envio à China",
@@ -258,7 +258,7 @@
     "cena": "m3-c1-lancar",
     "passo": "p5"
    },
-   "enunciado": "Você quer oferecer à Wellmix produtos novos da sua fábrica, sem esperar um convite. Como faz?",
+   "enunciado": "Você quer oferecer à Wellmix produtos novos da sua fábrica, sem esperar que ela peça. Como faz?",
    "alternativas": [
     "Em \"Meus books\", \"Books\", usa \"Importar book\", confere e clica em \"Enviar para Wellmix Conferir\"",
     "Abre uma Pre-order de compra",
@@ -285,6 +285,42 @@
    ],
    "correta": 1,
    "feedback": "Quem não tem o produto responde \"Não vou cotar\". Assim a Wellmix sabe e não fica esperando."
+  },
+  {
+   "id": "f20",
+   "tipo": "cenario",
+   "tema": "Book do GP",
+   "rever": {
+    "cena": "c2-convite",
+    "passo": "p13"
+   },
+   "enunciado": "Chegou a pendência \"Dar o aceite no book do GP\". O que você precisa informar para o aceite valer?",
+   "alternativas": [
+    "A planilha do seu book",
+    "Só a declaração",
+    "O contrato assinado",
+    "O Incoterm, a moeda, o preço de todos os itens e a declaração de que pode fabricar"
+   ],
+   "correta": 3,
+   "feedback": "O aceite só vale com todos os itens com preço e a declaração marcada. No fim do prazo, o menor preço vira o Supplier do book."
+  },
+  {
+   "id": "f21",
+   "tipo": "cenario",
+   "tema": "Contraproposta da Pre-order de compra",
+   "rever": {
+    "cena": "m6-c2-contra",
+    "passo": "p5"
+   },
+   "enunciado": "Na \"Contraproposta da Wellmix\", o preço proposto é menor que o seu e você não consegue chegar nele. O que pode fazer?",
+   "alternativas": [
+    "Pedir o nome do outro fornecedor",
+    "Pôr um \"Novo preço\" até o valor que já ofereceu, ou \"Recusar\" e manter a oferta original",
+    "Nada: a Pre-order é cancelada",
+    "Pôr um \"Novo preço\" maior que a sua oferta"
+   ],
+   "correta": 1,
+   "feedback": "O \"Novo preço\" pode ir até o que você já ofereceu; \"Recusar\" mantém a sua oferta original."
   }
  ]
 }

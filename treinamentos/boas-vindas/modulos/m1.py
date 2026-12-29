@@ -58,12 +58,12 @@ cenas = [
     # ------------------------------------------------------------ 3 · O que você ganha
     lista("m1-c3-beneficios", C3, 3, 4, "O que você ganha", [
         'Pendências e avisos num lugar só',
-        'Português, inglês e chinês',
+        'No idioma do seu país',
         'No computador, no tablet e no celular',
         'O histórico de quem fez o quê, e quando',
     ], [
         'O que você ganha com isso? As suas pendências e os seus avisos ficam num lugar só, com o prazo de cada um.',
-        'O portal funciona em português, inglês e chinês, e você escolhe o seu idioma.',
+        'O portal aparece no idioma do seu país: em português no Brasil; em chinês ou inglês na China; e em inglês nos outros países.',
         'Ele abre no computador, no tablet e no celular, e pode ser instalado como aplicativo.',
         'E tudo o que é feito fica registrado: quem fez, o quê e quando.',
     ]),
@@ -72,7 +72,7 @@ cenas = [
     capitulo("m1-c4-cartao", C4, 4, 4, "Um passeio pelo portal", "A entrada, as pendências, o menu, os avisos e as mensagens",
              "Agora, um passeio rápido pelas telas de todo dia. Os dados são de demonstração."),
     {**tela("m1-c4-entrar", C4, "eq-m9-base", inicio="/login?intro=off", tarefa="Entrar e se localizar", passos=[
-        mostrar("p1", 'Esta é a entrada do portal. No alto, você escolhe o idioma: português, inglês ou chinês.',
+        mostrar("p1", 'Esta é a entrada do portal. Depois de entrar, ele aparece no idioma do seu país.',
                 {"papel": "button", "nome": "Português", "acima": 1}, rotulo="Idioma", rotulo_lado="esquerda", destaque_em={"em": "idioma"}),
         digitar("p2", 'Digite o seu login ou e-mail,', {"rotulo": "Login ou e-mail"}, "operador@wellmix.com",
                 rotulo="Login ou e-mail", rotulo_lado="esquerda", resumo="Digite o seu login", pausa=0.4),
@@ -104,11 +104,9 @@ cenas = [
                espera={"url": "/app/messages", "rede": True}),
         mostrar("p6", 'Cada conversa é só entre você e a outra pessoa. Quem é de fora conversa sempre com o responsável da Wellmix.',
                 titulo("Mensagens"), foco=False),
-        clicar("p7", 'E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso.', "header a[href='/app/training']",
+        clicar("p7", 'E o capelo, no alto, abre o Treinamento do Portal, onde fica o seu curso. Até você concluir o curso, as telas dele ficam com um cadeado no menu.', "header a[href='/app/training']",
                rotulo="Treinamento", rotulo_lado="esquerda", resumo="Clique no capelo", destaque_em={"em": "capelo"},
-               espera={"url": "/app/training", "rede": True}),
-        mostrar("p8", 'A qualquer momento, você troca o idioma da tela aqui no alto.', "header [data-locale-switcher]",
-                rotulo="Idioma", rotulo_lado="esquerda", pausa=0.6),
+               espera={"url": "/app/training", "rede": True}, pausa=0.6),
     ]),
     sua_vez("m1-c4-suavez", C4, "Se localizar no portal", [
         'Entre com o seu login e a sua senha',

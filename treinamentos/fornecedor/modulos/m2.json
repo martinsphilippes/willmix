@@ -1,7 +1,7 @@
 {
  "modulo": {
   "id": 2,
-  "titulo": "O book: o convite e Meus books"
+  "titulo": "O book: o aceite do GP e Meus books"
  },
  "cenas": [
   {
@@ -11,212 +11,241 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "O book: o convite e Meus books",
+    "titulo": "O book: o aceite do GP e Meus books",
     "subtitulo": "Módulo 2"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "O book é a sua planilha de produtos, com fotos, preços e medidas. É por ele que a Wellmix escolhe o que vai comprar."
+     "fala": "O book é a planilha de produtos, com fotos, especificação e preços. É por ele que a Wellmix escolhe o que vai comprar."
     },
     {
      "id": "f2",
-     "fala": "Neste módulo, você envia o seu book quando a Wellmix convida e acompanha em Meus books o que ela fez com cada item."
+     "fala": "Neste módulo, você dá o aceite num book criado por um GP, com o preço de cada item, e acompanha em Meus books o que a Wellmix fez com cada item do seu book."
     }
    ]
   },
   {
    "id": "c2-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · Enviar o book de um convite",
+   "capitulo": "1 · Dar o aceite no book do GP",
    "cartao": {
     "tipo": "capitulo",
     "sobretitulo": "Parte 1 de 2",
-    "titulo": "Enviar o book de um convite",
-    "subtitulo": "Quando a Wellmix procura um produto e chama você"
+    "titulo": "Dar o aceite no book do GP",
+    "subtitulo": "Quando um GP cria o book e a Wellmix chama você"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: enviar o book de um convite."
+     "fala": "Primeiro: dar o aceite no book de um GP."
     }
    ]
   },
   {
    "id": "c2-convite",
    "tipo": "tela",
-   "capitulo": "1 · Enviar o book de um convite",
+   "capitulo": "1 · Dar o aceite no book do GP",
    "estado": "f2-m1-base",
-   "salvar": "f2-m1-s2",
    "inicio": {
     "url": "/app"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "De vez em quando, a equipe da Wellmix procura um produto e convida você a mandar o seu book: a planilha com o item e o seu preço. Ele concorre com o de outros fornecedores. Por isso o nome: book concorrente."
+     "fala": "Um GP é um parceiro da Wellmix que desenha produtos. Ele sobe um book com a foto, a arte e a especificação de cada item, sem preço. A Wellmix convida os Suppliers da família do book a dizer se fazem e por quanto."
     },
     {
      "id": "p2",
-     "fala": "O convite chega nas pendências, com o nome \"Enviar book concorrente\". Na linha dele, clique no ícone de abrir.",
+     "fala": "O convite chega nas pendências, na etapa \"Analisar o Book\", com o nome \"Dar o aceite no book do GP\" e o número do book.",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "Enviar book concorrente"
-      }
-     },
-     "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Enviar book concorrente"
-     },
-     "rotulo": "Abrir",
-     "rotulo_lado": "acima",
-     "resumo": "Abra a pendência \"Enviar book concorrente\"",
-     "acao": "clicar",
-     "destaque_em": {
-      "em": "nome"
-     },
-     "espera": {
-      "url": "/app/supplier-requests/invites/",
-      "rede": true
-     }
-    },
-    {
-     "id": "p3",
-     "fala": "O convite abriu. À esquerda está o que a Wellmix procura: o item, a quantidade, as medidas e o prazo para você responder.",
-     "alvo": {
-      "papel": "heading",
-      "nome": "O que a Wellmix procura"
-     },
-     "acao": "mostrar",
-     "foco": false
-    },
-    {
-     "id": "p4",
-     "fala": "Mais abaixo, o que a Wellmix precisa, nas palavras dela.",
-     "alvo": {
-      "texto": "Copo de 300 ml com alça, em caixa colorida.",
-      "exato": false
+      "contem": "Dar o aceite no book do GP"
      },
      "acao": "mostrar"
     },
     {
-     "id": "p5",
-     "fala": "À direita, em \"Enviar o book\", vai a sua planilha. O modelo é o do book de sempre: as colunas estão listadas ali.",
+     "id": "p3",
+     "fala": "Na linha dele, clique no ícone de abrir, à direita.",
      "alvo": {
-      "texto": "Suba a planilha do seu book",
-      "exato": false
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Dar o aceite no book do GP"
+      }
      },
-     "acao": "mostrar",
-     "destaque_em": {
-      "em": "Enviar"
-     }
-    },
-    {
-     "id": "p9",
-     "fala": "Em \"Arquivo\", use o botão \"Escolher arquivo\" e escolha a planilha do seu book.",
-     "alvo": {
-      "seletor": "[data-booking-invite-answer-form] input[type=file]"
-     },
-     "rotulo": "Arquivo",
-     "rotulo_lado": "acima",
-     "resumo": "Escolha a planilha do seu book",
-     "acao": "anexar",
-     "valor": "{DEMO}/planilhas/book-convite-copo-com-alca.xlsx",
-     "destaque_em": {
-      "em": "Arquivo"
-     },
-     "acao_em": "fim",
-     "zoom": 1.25
-    },
-    {
-     "id": "p10",
-     "fala": "No campo \"Moeda quando a planilha não diz\", confira a moeda dos seus preços e troque, se for outra.",
-     "alvo": {
-      "rotulo": "Moeda quando a planilha não diz"
-     },
-     "acao": "mostrar",
-     "destaque_em": {
-      "em": "Moeda"
-     }
-    },
-    {
-     "id": "p11",
-     "fala": "E clique em \"Enviar book\".",
-     "alvo": {
-      "seletor": "[data-booking-invite-answer-submit]"
-     },
-     "rotulo": "Enviar book",
-     "rotulo_lado": "direita",
-     "resumo": "Clique em \"Enviar book\"",
      "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Dar o aceite no book do GP"
+     },
+     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Dar o aceite no book do GP\"",
      "espera": {
-      "url": "answered=1",
+      "url": "/app/booking/gp/",
       "rede": true
      }
     },
     {
-     "id": "p12",
-     "fala": "Pronto: book enviado. A Wellmix foi avisada e vai avaliar. Se ela escolher o seu item, você recebe uma solicitação.",
+     "id": "p4",
+     "fala": "No alto, a situação do book, a família e o prazo para responder. No fim do prazo, o portal escolhe o Supplier de menor preço.",
      "alvo": {
-      "texto": "Book enviado. A Wellmix foi avisada e vai avaliar.",
+      "texto": "No fim do prazo, o portal escolhe o menor preço.",
       "exato": false
      },
      "acao": "mostrar",
      "foco": false
     },
     {
-     "id": "p13",
-     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Pre-orders\".",
+     "id": "p5",
+     "fala": "Em \"Seu aceite\", os itens do book: a foto, a arte, a especificação e a quantidade. Você não vê quem é o GP, e ele não vê o nome da sua empresa.",
      "alvo": {
-      "seletor": "aside a[href='/app/supplier-requests']"
+      "seletor": "[data-gp-offer-form] table"
      },
-     "rotulo": "Pre-orders",
      "acao": "mostrar",
-     "destaque_em": {
-      "em": "menu"
-     }
+     "foco": false
     },
     {
-     "id": "p14",
-     "fala": "Agora volte para \"Pendências\".",
+     "id": "p6",
+     "fala": "Em \"Ver a arte\", você abre a arte que o GP criou para o item.",
      "alvo": {
-      "seletor": "aside a[href='/app']"
+      "seletor": "[data-gp-offer-form] a",
+      "contem": "Ver a arte"
      },
-     "rotulo": "Pendências",
-     "resumo": "Volte às Pendências",
+     "acao": "passar",
+     "rotulo": "Ver a arte",
+     "rotulo_lado": "direita",
+     "resumo": "Se quiser, abra a arte em \"Ver a arte\""
+    },
+    {
+     "id": "p7",
+     "fala": "Em \"Incoterm\", escolha a condição de entrega dos seus preços: FOB ou EXW.",
+     "alvo": {
+      "seletor": "[data-gp-offer-form] select[name=incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "FOB",
+     "rotulo": "Incoterm",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Incoterm\", escolha FOB ou EXW"
+    },
+    {
+     "id": "p8",
+     "fala": "Em \"Moeda\", a moeda dos preços. Aqui, dólar.",
+     "alvo": {
+      "seletor": "[data-gp-offer-form] select[name=currency]"
+     },
+     "acao": "escolher",
+     "valor": "USD",
+     "rotulo": "Moeda",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Moeda\", escolha a moeda"
+    },
+    {
+     "id": "p9",
+     "fala": "Na coluna \"Preço unitário\", o seu preço de cada item. O pote de dois litros: dois dólares e quarenta.",
+     "alvo": {
+      "seletor": "[data-gp-price]",
+      "n": 0
+     },
+     "acao": "digitar",
+     "valor": "2,40",
+     "rotulo": "Preço unitário",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o preço unitário do primeiro item"
+    },
+    {
+     "id": "p10",
+     "fala": "A caneca: um dólar e trinta e cinco.",
+     "alvo": {
+      "seletor": "[data-gp-price]",
+      "n": 1
+     },
+     "acao": "digitar",
+     "valor": "1,35",
+     "rotulo": "Preço unitário",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o preço unitário do segundo item"
+    },
+    {
+     "id": "p11",
+     "fala": "Em \"Observação\", o que a Wellmix e o GP precisam saber. É opcional.",
+     "alvo": {
+      "seletor": "[data-gp-offer-form] textarea[name=note]"
+     },
+     "acao": "digitar",
+     "valor": "Preço com a caixa colorida e a arte do GP.",
+     "rotulo": "Observação (opcional)",
+     "rotulo_lado": "acima",
+     "resumo": "Se quiser, escreva uma observação",
+     "pausa": 0.4,
+     "sim": false
+    },
+    {
+     "id": "p12",
+     "fala": "Marque a declaração: você confirma que pode fabricar todos os itens, com a arte e a especificação mostradas, pelos preços informados.",
+     "alvo": {
+      "seletor": "[data-gp-declare]"
+     },
+     "acao": "marcar",
+     "rotulo": "Declaro que posso fabricar",
+     "rotulo_lado": "direita",
+     "resumo": "Marque a declaração"
+    },
+    {
+     "id": "p13",
+     "fala": "E clique em \"Dar o aceite\".",
+     "alvo": {
+      "seletor": "[data-gp-accept]"
+     },
      "acao": "clicar",
+     "rotulo": "Dar o aceite",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Dar o aceite\"",
      "espera": {
-      "url": "/app$",
+      "url": "saved=accept",
       "rede": true
      }
     },
     {
-     "id": "p15",
-     "fala": "O convite saiu da lista. Ficou só o que ainda depende de você.",
+     "id": "p14",
+     "fala": "Pronto: aceite enviado. Até o fim do prazo, você ainda pode corrigir os preços e dar o aceite de novo.",
      "alvo": {
-      "seletor": "main table tbody"
+      "seletor": "[data-gp-offer-status=\"accepted\"]"
      },
      "acao": "mostrar",
-     "foco": false,
+     "rotulo": "Sua resposta",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p15",
+     "fala": "Se a sua fábrica não faz os itens, o caminho é \"Não vou fazer\". Assim a Wellmix não fica esperando por você.",
+     "alvo": {
+      "seletor": "[data-gp-decline]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Não vou fazer",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p16",
+     "fala": "Fechado o prazo, o menor preço vira o Supplier do book. Se for você, o book passa a aparecer em Books, como qualquer book seu, e segue o caminho normal até a Pre-order.",
      "pausa": 0.6
     }
    ],
-   "tarefa": "Enviar o book de um convite",
+   "salvar": "f2-m2-s1",
+   "tarefa": "Dar o aceite no book de um GP",
    "cuidados": [
     {
-     "erro": "\"Não achei o cabeçalho da ficha (DATE, SUPPLIER NAME, SKU, PRICE, QTY/BOX…). Confira se é o modelo.\"",
-     "solucao": "A planilha está fora do modelo e nada foi enviado. Use as mesmas colunas do book de sempre e envie de novo."
+     "erro": "\"Informe o preço de todos os itens (acima de zero).\"",
+     "solucao": "O aceite só vale com todos os itens com preço. Nada foi gravado: preencha o que falta e clique de novo em \"Dar o aceite\"."
     }
    ]
   },
   {
    "id": "c2-cuidado",
    "tipo": "tela",
-   "capitulo": "1 · Enviar o book de um convite",
+   "capitulo": "1 · Dar o aceite no book do GP",
    "estado": "f2-m1-base",
-   "sim": false,
    "inicio": {
     "url": "/app",
     "antes": [
@@ -226,11 +255,11 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Enviar book concorrente"
+        "contem": "Dar o aceite no book do GP"
        }
       },
       "espera": {
-       "url": "/app/supplier-requests/invites/",
+       "url": "/app/booking/gp/",
        "rede": true
       }
      }
@@ -239,73 +268,173 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Agora um cuidado. Voltei ao convite, antes do envio, para mostrar um erro comum: a planilha fora do modelo.",
+     "fala": "Agora um cuidado. Voltei ao book, antes do aceite, para mostrar um erro comum: dar o aceite sem o preço de todos os itens.",
      "alvo": {
-      "texto": "Suba a planilha do seu book",
-      "exato": false
+      "seletor": "[data-gp-offer-form] table"
      },
      "acao": "mostrar",
-     "conta_passo": false
+     "foco": false,
+     "conta_passo": false,
+     "sim": false
     },
     {
      "id": "p2",
-     "fala": "Vou escolher uma planilha que não está no modelo.",
+     "fala": "Ponho o preço só do primeiro item.",
      "alvo": {
-      "seletor": "[data-booking-invite-answer-form] input[type=file]"
+      "seletor": "[data-gp-price]",
+      "n": 0
      },
-     "rotulo": "Arquivo",
-     "rotulo_lado": "acima",
-     "acao": "anexar",
-     "valor": "{DEMO}/planilhas/planilha-fora-do-modelo.xlsx",
+     "acao": "digitar",
+     "valor": "2,40",
      "conta_passo": false,
-     "acao_em": "fim"
+     "sim": false
     },
     {
      "id": "p3",
-     "fala": "E clico em \"Enviar book\".",
+     "fala": "Marco a declaração.",
      "alvo": {
-      "seletor": "[data-booking-invite-answer-submit]"
+      "seletor": "[data-gp-declare]"
+     },
+     "acao": "marcar",
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p4",
+     "fala": "E clico em \"Dar o aceite\".",
+     "alvo": {
+      "seletor": "[data-gp-accept]"
      },
      "acao": "clicar",
-     "conta_passo": false,
      "espera": {
-      "url": "error=no_header",
+      "texto": "Informe o preço de todos os itens",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p5",
+     "fala": "O portal avisa que falta o preço de algum item. Nada foi gravado. Preencha todos os preços e envie de novo.",
+     "alvo": {
+      "texto": "Informe o preço de todos os itens",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false
+    }
+   ],
+   "sim": false
+  },
+  {
+   "id": "c2-conversa",
+   "tipo": "tela",
+   "capitulo": "1 · Dar o aceite no book do GP",
+   "estado": "f2-m2-aceite",
+   "inicio": {
+    "url": "/app/booking"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em \"Meus books\", \"Books\", o quadro \"Books de GP para responder\" mostra os books de GP em que você foi convidado, com o prazo e a sua situação.",
+     "alvo": {
+      "seletor": "[data-gp-offers]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Para voltar a um deles, clique em \"Responder\".",
+     "alvo": {
+      "seletor": "[data-gp-offers] a",
+      "contem": "Responder"
+     },
+     "acao": "clicar",
+     "rotulo": "Responder",
+     "rotulo_lado": "esquerda",
+     "resumo": "No quadro \"Books de GP para responder\", clique em \"Responder\"",
+     "espera": {
+      "url": "/app/booking/gp/",
       "rede": true
      }
     },
     {
-     "id": "p4",
-     "fala": "O portal avisa que não achou o cabeçalho da ficha. Nada foi enviado. É só corrigir a planilha e enviar de novo.",
+     "id": "p3",
+     "fala": "No fim da tela fica a \"Conversa\" com o GP. Para ele, você aparece só como \"Fornecedor\". Para você, ele é o \"GP\".",
      "alvo": {
-      "texto": "Não achei o cabeçalho da ficha",
+      "texto": "Você fala com o GP que criou o book",
       "exato": false
      },
      "acao": "mostrar",
-     "conta_passo": false,
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Ficou com dúvida sobre um item? Escreva aqui.",
+     "alvo": {
+      "seletor": "main textarea[name=body]"
+     },
+     "acao": "digitar",
+     "valor": "Bom dia! A tampa de bambu do pote pode vir com anel de silicone?",
+     "rotulo": "Escreva a mensagem",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva a mensagem",
+     "pausa": 0.4,
+     "sim": false
+    },
+    {
+     "id": "p5",
+     "fala": "E clique em \"Enviar mensagem\".",
+     "alvo": {
+      "seletor": "main button",
+      "contem": "Enviar mensagem"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar mensagem",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Enviar mensagem\"",
+     "espera": {
+      "texto": "Bom dia! A tampa de bambu do pote pode vir com anel de silicone?",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "A mensagem fica na conversa, e o GP recebe o aviso. A Wellmix também acompanha.",
+     "alvo": {
+      "texto": "Bom dia! A tampa de bambu do pote pode vir com anel de silicone?",
+      "exato": false
+     },
+     "acao": "mostrar",
      "pausa": 0.6
     }
-   ]
+   ],
+   "tarefa": "Conversar com o GP no book"
   },
   {
    "id": "c2-suavez",
    "tipo": "cartao",
-   "capitulo": "1 · Enviar o book de um convite",
+   "capitulo": "1 · Dar o aceite no book do GP",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Enviar o book de um convite",
+    "titulo": "Dar o aceite no book do GP",
     "itens": [
-     "Em Pendências, clique no ícone de abrir na linha \"Enviar book concorrente\"",
-     "Leia o que a Wellmix procura e o que ela precisa",
-     "Em \"Arquivo\", escolha a planilha do seu book, no modelo",
-     "Confira a moeda e clique em \"Enviar book\""
+     "Em Pendências, abra \"Dar o aceite no book do GP\"",
+     "Veja os itens, a arte e a especificação",
+     "Escolha o Incoterm e a moeda e digite o preço de cada item",
+     "Marque a declaração e clique em \"Dar o aceite\""
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e envie o book de um convite."
+     "fala": "Sua vez. Pause o vídeo e dê o aceite num book de GP."
     }
    ]
   },
@@ -355,9 +484,7 @@
       "seletor": "aside a[href='/app/booking']"
      },
      "acao": "clicar",
-     "rotulo": "Books",
-     "rotulo_lado": "direita",
-     "resumo": "No menu, em \"Meus books\", clique em \"Books\"",
+     "resumo": "Clique em \"Books\"",
      "espera": {
       "url": "/app/booking$",
       "rede": true
@@ -367,16 +494,17 @@
      "id": "p2",
      "fala": "Aqui estão os books da sua empresa, os que você lançou e os que a Wellmix carregou em seu nome, numa tabela com busca.",
      "alvo": {
-      "seletor": "main table"
+      "seletor": "main table:not([data-gp-offers] table)"
      },
-     "acao": "mostrar"
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p3",
-     "fala": "A coluna \"% trabalhado\" diz quanto do book a Wellmix já analisou.",
+     "fala": "A coluna \"Completude\" diz quanto do book a Wellmix já analisou.",
      "alvo": {
-      "seletor": "main table thead th",
-      "contem": "% trabalhado"
+      "seletor": "main table:not([data-gp-offers] table) thead th",
+      "contem": "Completude"
      },
      "acao": "mostrar"
     },
@@ -422,16 +550,15 @@
     },
     {
      "id": "p8",
-     "fala": "O book é só para consultar. As respostas você dá nas pendências, em cada solicitação.",
+     "fala": "O book é só para consultar. As respostas você dá nas pendências, em cada Pre-order.",
      "alvo": {
       "seletor": "main"
      },
      "acao": "mostrar",
-     "foco": false,
-     "pausa": 0.6
+     "foco": false
     }
    ],
-   "tarefa": "Ver o que a Wellmix escolheu do seu book"
+   "tarefa": "Acompanhar o seu book"
   },
   {
    "id": "m2-c3-suavez",
@@ -444,6 +571,7 @@
     "titulo": "Acompanhar o seu book",
     "itens": [
      "No menu, em \"Meus books\", clique em \"Books\"",
+     "Veja a coluna \"Completude\"",
      "Clique no número do book",
      "Veja a coluna \"Seleção\": Selecionado ou Recusado"
     ]
@@ -461,17 +589,17 @@
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Book enviado e acompanhado",
-    "subtitulo": "O convite, o envio e Meus books."
+    "titulo": "Book do GP e Meus books",
+    "subtitulo": "O aceite com os preços e o acompanhamento do seu book."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: o convite de book chega pelas pendências. Você abre, escolhe a planilha no modelo e envia."
+     "fala": "Resumindo: o book de um GP chega pelas pendências. Você confere os itens, informa o preço de cada um, marca a declaração e dá o aceite. Se não faz, \"Não vou fazer\"."
     },
     {
      "id": "f2",
-     "fala": "Em \"Meus books\", \"Books\", você acompanha o que a Wellmix escolheu. Agora responda ao quiz deste módulo."
+     "fala": "Em \"Meus books\", \"Books\", você acompanha o que a Wellmix escolheu do seu book. Agora responda ao quiz deste módulo."
     }
    ]
   }
@@ -482,71 +610,122 @@
    {
     "id": "q4",
     "tipo": "cenario",
-    "tema": "O que é o convite de book",
+    "tema": "O que é o book do GP",
     "rever": {
      "cena": "c2-convite",
      "passo": "p1"
     },
-    "enunciado": "Apareceu nas suas pendências a linha \"Enviar book concorrente\". O que a Wellmix está pedindo?",
+    "enunciado": "Apareceu nas suas pendências a linha \"Dar o aceite no book do GP\". O que a Wellmix está pedindo?",
     "alternativas": [
      "Que você aprove o preço de outro fornecedor",
-     "Que você mande a planilha do seu book, com o item e o seu preço",
+     "Que você diga se faz os itens do book e o preço de cada um",
      "Que você assine o contrato do pedido",
      "Que você envie fotos da amostra"
     ],
     "correta": 1,
-    "feedback": "No convite, a Wellmix procura um produto e pede o seu book: a planilha com o item e o seu preço."
+    "feedback": "Um GP criou o book, sem preço. A Wellmix convida os Suppliers da família a dar o aceite, com o preço de cada item."
    },
    {
     "id": "q5",
     "tipo": "cenario",
-    "tema": "Passos para enviar o book de um convite",
+    "tema": "Quem vence o book do GP",
     "rever": {
      "cena": "c2-convite",
-     "passo": "p2"
+     "passo": "p4"
     },
-    "enunciado": "Você recebeu um convite para enviar book. Qual é o primeiro passo?",
+    "enunciado": "Três Suppliers deram o aceite no mesmo book do GP. Quem fica com o book?",
     "alternativas": [
-     "Em Pendências, clicar no ícone de abrir na linha \"Enviar book concorrente\"",
-     "Escolher a planilha em \"Arquivo\"",
-     "Clicar em \"Enviar book\"",
-     "Conferir a moeda"
+     "Quem respondeu primeiro",
+     "Quem tem o menor preço, quando o prazo fecha",
+     "Quem o GP escolher pelo nome",
+     "Os três dividem os itens"
     ],
-    "correta": 0,
-    "feedback": "Primeiro abra o convite e leia o pedido; depois escolha a planilha, confira a moeda e envie."
+    "correta": 1,
+    "feedback": "No fim do prazo, o portal escolhe o menor preço. O book inteiro vai para um Supplier só."
    },
    {
     "id": "q6",
     "tipo": "cenario",
-    "tema": "Planilha fora do modelo",
+    "tema": "Aceite sem todos os preços",
     "rever": {
      "cena": "c2-cuidado",
-     "passo": "p4"
+     "passo": "p5"
     },
-    "enunciado": "Você clicou em \"Enviar book\" e o portal respondeu: \"Não achei o cabeçalho da ficha… Confira se é o modelo.\" O que aconteceu e o que você faz?",
+    "enunciado": "Você clicou em \"Dar o aceite\" e o portal respondeu: \"Informe o preço de todos os itens (acima de zero).\" O que aconteceu?",
     "alternativas": [
-     "O book foi enviado; não precisa fazer nada",
-     "O convite foi cancelado; peça outro à Wellmix",
-     "Nada foi enviado: a planilha está fora do modelo. Corrija e envie de novo",
-     "O portal saiu do ar; tente amanhã"
+     "O aceite foi enviado assim mesmo",
+     "Nada foi gravado: falta o preço de algum item. Preencha e envie de novo",
+     "O book foi cancelado",
+     "O prazo venceu"
     ],
-    "correta": 2,
-    "feedback": "Esse aviso quer dizer que a planilha não está no modelo de book. Nada foi enviado: é só corrigir a planilha e enviar de novo."
+    "correta": 1,
+    "feedback": "O aceite só vale com todos os itens com preço. Enquanto o aviso aparece, nada foi gravado."
    },
    {
     "id": "q7",
     "tipo": "clique",
-    "tema": "Onde escolher a planilha no convite",
+    "tema": "Onde digitar o preço",
     "rever": {
      "cena": "c2-convite",
      "passo": "p9"
     },
-    "enunciado": "O convite está aberto. Clique onde você escolhe a planilha do seu book.",
+    "enunciado": "O book do GP está aberto. Clique onde você digita o preço do primeiro item.",
     "imagem": {
      "cena": "c2-convite",
      "passo": "p9"
     },
-    "feedback": "A planilha vai no campo \"Arquivo\", dentro de \"Enviar o book\", à direita."
+    "feedback": "O preço de cada item vai na coluna \"Preço unitário\", dentro de \"Seu aceite\"."
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "Dar o aceite",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "enunciado": "Os preços estão digitados e a declaração está marcada. Clique no botão que envia o aceite.",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "feedback": "\"Dar o aceite\" envia os seus preços. Até o fim do prazo, dá para corrigir e enviar de novo."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Quando não faz os itens",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p15"
+    },
+    "enunciado": "Você abriu o book do GP e a sua fábrica não faz esses itens. O que fazer?",
+    "alternativas": [
+     "Deixar sem resposta até o prazo",
+     "Clicar em \"Não vou fazer\"",
+     "Dar o aceite com preço zero",
+     "Lançar outro book"
+    ],
+    "correta": 1,
+    "feedback": "\"Não vou fazer\" avisa a Wellmix de que você não vai participar desse book."
+   },
+   {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "Quem aparece na conversa",
+    "rever": {
+     "cena": "c2-conversa",
+     "passo": "p3"
+    },
+    "enunciado": "Você manda uma mensagem na conversa do book do GP. Como você aparece para o GP?",
+    "alternativas": [
+     "Com o nome da sua empresa",
+     "Só como \"Fornecedor\"",
+     "Com o seu e-mail",
+     "Com o nome da sua fábrica"
+    ],
+    "correta": 1,
+    "feedback": "Na conversa, o GP vê só \"Fornecedor\" e você vê só \"GP\". Nenhum dos lados vê o nome do outro."
    },
    {
     "id": "q8",

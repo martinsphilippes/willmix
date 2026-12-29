@@ -11,12 +11,12 @@
    },
    "enunciado": "No caminho do book ao pedido, o que vem logo depois de negociar e decidir na Pre-order?",
    "alternativas": [
+    "Cadastrar o produto aprovado",
     "Importar o book",
     "Escolher o item na Seleção",
-    "Cadastrar o produto aprovado",
     "Trabalhar e fechar o book"
    ],
-   "correta": 2,
+   "correta": 0,
    "feedback": "O book entra, é trabalhado e fechado; a Seleção escolhe; a Pre-order negocia e decide; o aprovado é cadastrado; e a Pre-order vira pedido."
   },
   {

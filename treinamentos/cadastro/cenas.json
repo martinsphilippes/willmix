@@ -593,7 +593,7 @@
    "capitulo": "1 · O cabeçalho do produto",
    "estado": "cad-livre",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -756,7 +756,7 @@
    "capitulo": "2 · É semelhante a algum do catálogo?",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -980,7 +980,7 @@
    "capitulo": "1 · Identificação",
    "estado": "cad-s1",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -1224,7 +1224,7 @@
    "capitulo": "2 · Medidas e pesos",
    "estado": "cad-s1b",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -1404,7 +1404,7 @@
    "capitulo": "1 · Características",
    "estado": "cad-s2",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -1625,7 +1625,7 @@
    "capitulo": "2 · Certificações",
    "estado": "cad-s2b",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -1781,7 +1781,7 @@
    "capitulo": "3 · Embalagem, fiscal e fornecedor",
    "estado": "cad-s2c",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -2035,7 +2035,7 @@
    "capitulo": "1 · Conversa com o GP",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -2220,7 +2220,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-base",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {
@@ -2264,7 +2264,7 @@
    "capitulo": "2 · Cadastrar o produto",
    "estado": "cad-s3",
    "inicio": {
-    "url": "/app/product-registration/c7339088-ff37-421a-b022-aad019dec73b"
+    "url": "/app/product-registration/e1a25354-bcba-46aa-8bb7-80917399242e"
    },
    "passos": [
     {

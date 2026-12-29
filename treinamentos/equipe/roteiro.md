@@ -17,7 +17,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(fala)* Primeiro: entrar e se localizar.
 
-- *(mostra na tela)* Esta é a entrada do portal. O idioma da tela fica aqui no alto: português, inglês ou chinês.
+- *(mostra na tela)* Esta é a entrada do portal. Depois de entrar, a equipe da Wellmix vê o portal em português.
 - **Passo 1** (digita: `operador@wellmix.com`) Digite o seu e-mail da Wellmix em "Login ou e-mail".
 - **Passo 2** (digita: `wellmix123`) Em "Senha", a sua senha.
 - **Passo 3** (clica) E clique em "Entrar".
@@ -28,7 +28,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* "Compras" traz os books: é por onde os itens chegam.
 - *(mostra na tela)* Em "Seleção de itens", você compara os itens e escolhe o que vai ser comprado. O número ao lado conta os itens à sua espera.
 - *(mostra na tela)* Em "Pre-order", a negociação com o fornecedor, item por item, até o pedido.
-- *(mostra na tela)* E em "Cadastrar produto", o cadastro do produto aprovado. Quem cadastra são as compras e o time de cadastro; o gerente de produto só consulta.
+- *(mostra na tela)* E em "Cadastrar produto", o cadastro do produto aprovado. Quem cadastra é o analista ou o assistente de compras; o gerente de produto só consulta.
 
 ## 2 · Pendências e avisos
 
@@ -40,11 +40,11 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - *(mostra na tela)* As tarefas vêm em ordem de prazo, as mais urgentes primeiro. Na coluna "Faltam", quanto tempo ainda resta.
 - *(mostra na tela)* Para ir direto ao lugar da tarefa, use o ícone de abrir, no fim da linha.
 - **Passo 1** (clica) Os avisos ficam no sino, no alto da tela. O número mostra quantos esperam por você.
-- *(mostra na tela)* Cada aviso diz o que aconteceu: aqui, as respostas do fornecedor e uma mensagem dele na solicitação número 1.
+- *(mostra na tela)* Cada aviso diz o que aconteceu: aqui, as respostas do fornecedor e uma mensagem dele na Pre-order número 1.
 - *(mostra na tela)* "Sua vez" quer dizer que agora é com a Wellmix. O ícone de abrir leva ao lugar do aviso.
 - **Passo 2** (clica) As conversas com as pessoas de fora ficam no balão de mensagens.
 - *(mostra na tela)* Em "Nova conversa", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria Pre-order.
-- **Passo 3** (clica) E o capelo, no alto, abre a página do Treinamento do Portal.
+- **Passo 3** (clica) E o capelo, no alto, abre a página do Treinamento do Portal. Enquanto o seu curso não estiver concluído, as telas dele ficam com um cadeado no menu.
 
 ## 3 · A sua conta
 
@@ -55,7 +55,6 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - **Passo 1** (clica) O seu nome fica no pé do menu. Clique nele para abrir a sua conta.
 - **Passo 2** (clica) Para trocar a senha, clique em "Trocar senha". Aqui também fica o "Sair".
 - *(mostra na tela)* Informe a senha atual e duas vezes a senha nova, com pelo menos oito caracteres, diferente da atual. Depois, "Salvar senha nova".
-- *(mostra na tela)* E, se precisar ver o portal em inglês ou chinês, troque o idioma aqui no alto. Volte para "PT" quando quiser.
 
 **Cartão (suavez):** Entrar e se localizar
 
@@ -72,7 +71,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 **Cartão (encerramento):** Primeiros passos · Login, menu, pendências, avisos e a sua conta.
 
 - *(fala)* Resumindo: as tarefas ficam em "Minhas pendências", com o prazo; os avisos, no sino; as conversas, no balão. O seu trabalho fica no grupo "Backlog" do menu.
-- *(fala)* O texto que outra pessoa digitou em outro idioma aparece traduzido para o seu, quando a tradução automática está ligada. Agora responda ao quiz deste módulo.
+- *(fala)* O texto que outra pessoa digitou em outro idioma aparece traduzido para o português, quando a tradução automática está ligada. Agora responda ao quiz deste módulo.
 
 ## Quiz do módulo 1 (7 perguntas, nota mínima 80%)
 
@@ -100,15 +99,15 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - Retorno: O grupo "Backlog" reúne o Overview, Compras com os books, a Seleção de itens, a Pre-order e o Cadastrar produto.
 6. *(cenário)* O item foi aprovado na Pre-order. Quem faz o cadastro em "Cadastrar produto"?
    - A) O fornecedor
-   - **B) Compras e o time de cadastro; o gerente de produto só consulta** (certa)
+   - **B) O analista ou o assistente de compras; o gerente de produto só consulta** (certa)
    - C) Só o gerente de produto
    - D) Ninguém: é automático
-   - Retorno: O cadastro é de compras e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro.
-7. *(ordene os passos)* Ponha em ordem os passos para trocar a senha.
-   - 1º Clicar no seu nome, no pé do menu
-   - 2º Clicar em "Trocar senha"
-   - 3º Informar a senha atual e duas vezes a nova
-   - 4º Clicar em "Salvar senha nova"
+   - Retorno: Quem cadastra é o analista ou o assistente de compras. O gerente de produto trabalha o book e só consulta o cadastro.
+7. *(cenário)* Onde você começa para trocar a senha?
+   - A) Nas Pendências
+   - B) No Treinamento
+   - **C) Clicando no seu nome, no pé do menu** (certa)
+   - D) No sino de avisos
    - Retorno: O seu nome, no pé do menu, abre a conta; "Trocar senha" pede a atual e duas vezes a nova.
 
 # Módulo 2 · Overview do Backlog
@@ -265,12 +264,11 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - C) Apagar o book da lista
    - D) Fechar o book assim mesmo
    - Retorno: "Cancelar a importação para refazer" desfaz o book; importe de novo com o nº certo.
-7. *(ordene os passos)* Ponha em ordem os passos para importar um book.
-   - 1º Clicar em "Importar book" na lista dos books
-   - 2º Escolher a planilha em "Arquivo"
-   - 3º Preencher FOB ou EXW, nº da loja, Supplier e tipo de item
-   - 4º Clicar em "Importar book" no formulário
-   - 5º Conferir os avisos do book
+7. *(cenário)* Você preencheu o formulário e clicou em "Importar book". O que faz em seguida?
+   - A) Apaga o book e começa outro
+   - B) Importa a mesma planilha de novo
+   - C) Fecha o book na hora
+   - **D) Confere os avisos do book** (certa)
    - Retorno: Planilha, campos, importar e conferir.
 
 # Módulo 4 · Trabalhar o book
@@ -426,7 +424,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 - **Passo 1** (escolhe) Dá para travar um book, na linha dele, ou todos os books de um tipo de item. Escolha o tipo:
 - **Passo 2** (clica) e clique em "Travar o tipo".
 - *(mostra na tela)* Os dois books de vidro ficaram com você. Na coluna "Prazo", quanto falta: são três horas por book.
-- *(mostra na tela)* Quem libera a trava é o seu gestor. E ela sai sozinha quando todos os itens do book estiverem trabalhados, na Seleção.
+- *(mostra na tela)* Quem libera a trava é o seu gestor. E ela sai sozinha quando todos os itens do book estiverem trabalhados, na Seleção: a coluna "Completude" mostra quanto já foi.
 - **Passo 3** (clica) Abra o book número 2.
 - *(mostra na tela)* Quem age do lado do fornecedor é o Supplier. A fábrica, mesmo com login, só consulta, a menos que a Wellmix a autorize aqui.
 - *(mostra na tela)* Quem pode autorizar é o administrador e o analista que travou o book: agora, você. Só autorize quando a Wellmix combinou tratar direto com a fábrica.
@@ -579,12 +577,11 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - C) Não: a carga para
    - **D) Sim: a carga roda no servidor, um book por vez** (certa)
    - Retorno: A carga roda no servidor. Pode fechar a tela.
-7. *(ordene os passos)* Ponha em ordem os passos da carga de vários books.
-   - 1º Clicar em "Importar vários books"
-   - 2º Escolher a origem (pasta do Drive ou .zip)
-   - 3º Conferir o molde e as regras
-   - 4º Clicar em "Ler a origem e montar o plano"
-   - 5º Conferir o plano e clicar em "Começar a carga"
+7. *(cenário)* Na carga de vários books, o que acontece antes de "Começar a carga"?
+   - A) Nada: a carga começa ao escolher a pasta
+   - **B) O portal lê a origem e monta o plano, e você confere o plano** (certa)
+   - C) O Supplier aprova cada book
+   - D) Você importa cada book à mão
    - Retorno: Origem, regras, plano e, por último, a carga.
 
 # Módulo 7 · Seleção de itens
@@ -820,8 +817,8 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - **Passo 1** (clica) No menu, abra "Backlog".
 - **Passo 2** (clica) O número ao lado de "Pre-order" conta os itens que esperam pela Wellmix. Clique nele para abrir.
-- *(mostra na tela)* As abas: "Em andamento"; "Encerradas", as que já viraram pedido; e "Convites de book".
-- *(mostra na tela)* Uma linha por Pre-order: o fornecedor, a família, o book, os itens, as programações, o ETD, os containers, o CBM e o valor total.
+- *(mostra na tela)* As abas: "Em andamento" e "Encerradas", as que já viraram pedido.
+- *(mostra na tela)* Uma linha por Pre-order: o fornecedor, a família, o book, os itens, as programações, o prazo de entrega, os containers, o CBM e o valor total.
 - *(mostra na tela)* A situação diz com quem está: aqui, "Aguardando Wellmix".
 - **Passo 3** (clica) Abra a Pre-order pelo ícone.
 - *(mostra na tela)* No alto, a linha do tempo: do Backlog à Entrega. Em "Pre-order", quantos itens já estão decididos.
@@ -948,8 +945,8 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 **Cartão (abertura):** Pedido da Pre-order · Módulo 10
 
-- *(fala)* Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra.
-- *(fala)* Neste módulo: quando a Pre-order está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o "Criar pedido".
+- *(fala)* Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra sozinha, na hora.
+- *(fala)* Neste módulo: quando o pedido nasce sozinho, o que fazer quando ele não passa, a conferência, a regra dos 98% por container, o rascunho e o "Criar pedido".
 
 ## 1 · Pronta para o pedido
 
@@ -957,15 +954,15 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(fala)* Primeiro: quando a Pre-order pode virar pedido.
 
-- *(mostra na tela)* Quando a Pre-order fica pronta para o pedido, ela aparece nas Pendências: "Criar o pedido da Pre-order número 1". A tarefa vai para quem cria o pedido: o analista ou o assistente de compras.
+- *(mostra na tela)* Quando a última coisa fica pronta, a decisão do último item ou o cadastro do último aprovado, o portal cria o pedido sozinho. Se alguma regra impede, como os 98% do container, quem cadastrou recebe o aviso com o motivo, e a tarefa aparece aqui: "Criar o pedido da Pre-order número 1".
 - *(mostra na tela)* No detalhe, o Supplier e quantos itens estão prontos: aprovados, cadastrados e com a amostra aprovada.
 
-- **Passo 1** (clica) Em "Pre-order", quando todos os itens estão decididos, a Pre-order passa para a aba "Encerradas". Abra essa aba.
-- *(mostra na tela)* Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido".
-- **Passo 2** (clica) Antes, abra a Pre-order pelo ícone.
+- *(mostra na tela)* A Pre-order que não virou pedido sozinha continua em "Em andamento". "Encerradas" é só para a que já virou pedido.
+- *(mostra na tela)* Na linha dela, com quem está: criar o pedido. E o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido", e o portal espera você.
+- **Passo 1** (clica) Antes, abra a Pre-order pelo ícone.
 - *(mostra na tela)* Na linha do tempo, o quadro "Pedido da Pre-order": 3 itens, 3 aprovados, 3 cadastrados.
-- *(mostra na tela)* O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em "Cadastrar produto". E é ele quem cria o pedido.
-- **Passo 3** (clica) Tudo pronto: clique em "Criar pedido".
+- *(mostra na tela)* O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em "Cadastrar produto". O pedido nasce em nome dele.
+- **Passo 2** (clica) Clique em "Criar pedido" para ver o que falta.
 - *(mostra na tela)* Abre a página de conferência. Nada é criado ainda.
 
 ## 2 · Conferir e criar o pedido
@@ -976,7 +973,7 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(mostra na tela)* Em "Fornecedor e condições", o Supplier, o importador, o Incoterm, a moeda e a TOP do pedido, 1100. O importador segue o despachante: com o despachante padrão, é a filial da Wellmix em Santa Catarina, com o código embaixo. A condição de pagamento, o porto e o despachante já vêm prontos, cada um com a origem.
 - *(mostra na tela)* Em "Dados do pedido", nada se digita. O analista de compras é quem cadastrou os produtos da Pre-order. A "Origem de Compra" mostra se veio de Book, Encomenda ou Reposição. A comissão e o plus charge só aparecem quando o pedido é EXW.
-- *(mostra na tela)* As datas das entregas saem da programação da Pre-order: o embarque na data de cada entrega, a chegada ao porto 50 dias depois e na Wellmix 10 dias depois. Cada entrega vira um pedido filho.
+- *(mostra na tela)* As datas das entregas saem da programação da Pre-order: a chegada ao porto no prazo de entrega de cada uma, o embarque 48 dias antes e a chegada na Wellmix 10 dias depois. Cada entrega vira um pedido filho.
 - *(mostra na tela)* O quadro "Itens do pedido" traz o que foi combinado na Pre-order. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.
 - *(mostra na tela)* E a Composição de containers: cada container está com 28%.
 - **Passo 1** (clica) Veja o que acontece ao clicar em "Criar pedido" assim.
@@ -997,12 +994,13 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 - *(fala)* Por fim: onde a Pre-order fica depois do pedido.
 
-- **Passo 1** (clica) Depois do pedido, a Pre-order continua em "Encerradas".
-- *(mostra na tela)* O "Criar pedido" da linha virou "Ver o pedido de compra".
+- **Passo 1** (clica) Depois do pedido, a Pre-order vai para "Encerradas".
+- *(mostra na tela)* Na coluna "Pedido", o "Criar pedido" da linha virou "Ver os pedidos".
 
 **Cartão (suavez):** Pedido da Pre-order
 
-- Na Pre-order, confira o quadro "Pedido da Pre-order"
+- Veja se a Pre-order já virou pedido sozinha, em "Encerradas"
+- Se não virou, confira o aviso e o quadro "Pedido da Pre-order"
 - Clique em "Criar pedido" e confira os dados, as datas e os itens
 - Ajuste as quantidades até cada container chegar a 98%
 - Salve o rascunho, se for continuar depois
@@ -1014,10 +1012,10 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
 
 **Cartão (encerramento):** Pedido criado · Da Pre-order ao pedido de compra.
 
-- *(fala)* Resumindo: com todos os itens decididos e os aprovados cadastrados, quem cadastrou clica em "Criar pedido"; cada container precisa de 98%; cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra.
+- *(fala)* Resumindo: com todos os itens decididos e os aprovados cadastrados, o pedido nasce sozinho. Se uma regra impede, como os 98% de cada container, quem cadastrou ajusta e clica em "Criar pedido". Cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra.
 - *(fala)* Agora responda ao quiz deste módulo e, depois, à prova final.
 
-## Quiz do módulo 10 (8 perguntas, nota mínima 80%)
+## Quiz do módulo 10 (9 perguntas, nota mínima 80%)
 
 1. *(cenário)* A Pre-order tem 3 itens: 2 aprovados e cadastrados, 1 sem decisão. Dá para criar o pedido?
    - A) Sim, com os 2 prontos
@@ -1057,7 +1055,13 @@ Conta usada na gravação: `operador@wellmix.com` (conta de demonstração, dado
    - C) O porto e o despachante
    - D) As datas das entregas
    - Retorno: Nada se digita: analista, origem, condição, porto, despachante, moeda e datas vêm prontos.
-8. *(cenário)* Com o Sankhya ligado, quem inclui o pedido no Sankhya?
+8. *(cenário)* O último item aprovado da Pre-order acabou de ser cadastrado e os containers estão com 98%. O que acontece?
+   - A) O fornecedor cria o pedido
+   - B) Você precisa abrir "Encerradas" e clicar em "Criar pedido"
+   - C) O pedido espera a Diretoria
+   - **D) O portal cria o pedido sozinho, na hora** (certa)
+   - Retorno: Com a última coisa pronta e as regras atendidas, a Pre-order vira pedido sozinha. Só quando uma regra impede é que o "Criar pedido" fica com você.
+9. *(cenário)* Com o Sankhya ligado, quem inclui o pedido no Sankhya?
    - **A) O portal, sozinho, ao criar o pedido** (certa)
    - B) Você, digitando no Sankhya
    - C) Ninguém

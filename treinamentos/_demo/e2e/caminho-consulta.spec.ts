@@ -5,7 +5,6 @@ import {
   chooseItem,
   login,
   openSettingsTab,
-  setBookFamily,
   setManualFx,
 } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
@@ -14,6 +13,7 @@ import { familiaELinha } from "./capa";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
+  paisDosLogins(emails: string[], pais: string, idioma: string): Promise<void>;
   salvarPonto(nome: string): void;
   restaurarPonto(nome: string): Promise<void>;
   zerarDados(): Promise<void>;
@@ -30,7 +30,9 @@ test.beforeAll(async () => {
  * amostragem, tudo pela tela, como cada papel faria (portal de hoje, modo
  * memória). Salva os pontos de salvamento das cenas:
  *
- *   f2-m1-base       convite de book concorrente (GZ-C300) + consulta nº 1 só com o pote
+ *   f2-m1-base       book do GP (Casa Bella Design, 2 itens, prazo de 30 dias) com o aceite
+ *                    de Supplier A pendente + consulta nº 1 só com o pote
+ *   f2-m2-aceite     Supplier A deu o aceite no book do GP (preços dos dois itens)
  *   f2-m3-base       consulta conjunta nº 1 (Supplier A, mesma família) com o pote (1.1),
  *                    o copo (1.2) e a tigela (1.3) a responder
  *   f2-m3-contra     pote respondido e devolvido com contraproposta; copo aprovado e
@@ -80,10 +82,12 @@ const H = {
   },
   tigela: { codigo: "SZ-BW50", precisa: "Tigela com tampa de bambu." },
   recusado: { codigo: "SZ-VS80" },
-  convite: {
-    codigo: "GZ-C300",
-    parceiro: "fornecedor-a",
-    mensagem: "Copo de 300 ml com alça, em caixa colorida. Mande o book do seu modelo.",
+  /** O book do GP (docs/GP_BOOK.md): o GP sobe o book sem preço; os Suppliers dão o aceite. */
+  gp: {
+    nome: "Casa Bella Design",
+    login: "gp@casabella.com",
+    contato: "Marina Costa",
+    arte: "arte-wellmix-pote-1500ml.png",
   },
 };
 
@@ -140,12 +144,13 @@ const bookA = () =>
       "1.60", "12", "4", "0.85", "0.95", "0.08", "12", "12", "26", "800", "brown box", "glass", "1000", "1200"],
   ]);
 
-const bookB = () =>
-  planilha("book-guangzhou-supplier-b.xlsx", [
-    ["book-gz-j150-pote-bambu.jpg", "Guangzhou", "Guangzhou Supplier B", "GZ-J150", "Glass jar 1.5L with bamboo lid", "FOB",
-      "USD", "2.35", "12", "6", "0.65", "0.74", "0.072", "12", "12", "26", "1500", "color box", "glass", "1000", "2400"],
-    ["book-gz-c300-copo-com-alca.jpg", "Guangzhou", "Guangzhou Supplier B", "GZ-C300", "Glass cup 300ml with handle", "FOB",
-      "USD", "1.40", "48", "12", "0.32", "0.37", "0.13", "9", "8", "11", "300", "color box", "glass", "1000", "2880"],
+/** Book do GP: foto, especificação e quantidade, sem preço, Supplier nem loja. */
+const bookGp = () =>
+  planilha("book-casa-bella-gp.xlsx", [
+    ["book-sz-jr20-pote-bambu.jpg", "", "", "CB-JR20", "Glass jar 2L with bamboo lid", "", "",
+      "", "12", "4", "0.85", "0.98", "0.075", "13", "13", "28", "2000", "color box", "glass", "800", "2400"],
+    ["book-gz-mg35-caneca.jpg", "", "", "CB-MG35", "Glass mug 350ml with handle", "", "",
+      "", "24", "6", "0.30", "0.36", "0.06", "10", "8", "11", "350", "color box", "glass", "1000", "3000"],
   ]);
 
 // ---------------------------------------------------------- utilitários --
@@ -206,20 +211,17 @@ async function configurar(page: Page) {
   await openSettingsTab(page, "book");
   const sla = page.locator('input[name="supplierRequestSlaMinutes"]');
   await sla.fill("2880");
+  // Prazo do aceite do book do GP: 30 dias (o de fábrica, 1 dia, fecharia o book antes da gravação).
+  await page.locator("[data-setting-booking-invite-sla]").fill("30");
   await sla.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
   await page.waitForURL(/\/app\/settings\?ok=1/);
 }
 
 /** O fornecedor A passa a usar o portal em português (gravado na conta dele). */
 async function fornecedorEmPortugues(page: Page) {
+  // Idioma pelo país (19/12/2026): nos cursos em português, a empresa dele é do Brasil.
+  await lib.paisDosLogins([FORNECEDOR], "BR", "pt");
   await login(page, FORNECEDOR);
-  const pt = page.locator('header [data-locale-switcher] button[data-locale="pt"]').first();
-  await pt.click();
-  await expect(page.locator('header [data-locale-switcher="pt"]').first()).toBeVisible();
-  await page.waitForLoadState("networkidle").catch(() => {});
-  // Entra de novo, sem o cookie: o idioma vem da conta.
-  await login(page, FORNECEDOR);
-  await expect(page.locator('header [data-locale-switcher="pt"]').first()).toBeVisible();
 }
 
 /** Importa a planilha, preenche os dados do book, o NCM e a família e fecha o book. */
@@ -295,22 +297,59 @@ async function numeroDaConsulta(page: Page, url: string) {
   return Number(m[1]);
 }
 
-/** Convite de book concorrente: a tela do convite (só pelo endereço desde 26/11/2026). */
-async function convidarParaBook(page: Page) {
-  await page.goto(`/app/booking/selection?q=${encodeURIComponent(H.convite.codigo)}`);
-  const item = page.locator("[data-selection-item]", { hasText: H.convite.codigo });
-  await expect(item).toHaveCount(1);
-  const itemId = await item.locator("[data-selection-invite]").getAttribute("data-selection-invite");
-  await page.goto(`/app/booking/invite/${itemId}`);
-  const form = page.locator("[data-booking-invite-form]");
-  await form.locator(`[data-booking-invite-partner="${H.convite.parceiro}"] input`).check();
-  await form.locator("textarea[name=message]").fill(H.convite.mensagem);
-  await concluir(page, /invited=1/, "convidar para o book", () => page.click("[data-booking-invite-submit]"));
+/** Novo parceiro do tipo GP com login (Equipe Acessos e Parceiros → Parceiros → Novo parceiro). */
+async function criarGp(page: Page) {
+  const gp = H.gp;
+  await page.goto("/app/parties/new");
+  await page.locator("[data-party-type]").selectOption("gp");
+  await page.fill('input[name="name"]', gp.nome);
+  await page.fill('input[name="email"]', gp.login);
+  await page.fill('input[name="country"]', "Brasil");
+  await page.getByRole("button", { name: "Salvar" }).first().click();
+  await page.waitForURL((u) => /^\/app\/parties\/[^/]+$/.test(u.pathname) && !u.pathname.endsWith("/new"));
+  const partyUrl = new URL(page.url()).pathname;
+  await page.locator("[data-party-login-jump]").click();
+  const access = page.locator("[data-party-access]");
+  await access.locator('input[name="name"]').fill(gp.contato);
+  await access.locator('input[name="login"]').fill(gp.login);
+  const locale = access.locator('select[name="locale"]');
+  if (await locale.count()) await locale.selectOption("pt").catch(() => {});
+  await access.locator('input[name="password"]').fill("wellmix123");
+  await access.locator("[data-party-access-create]").click();
+  await page.waitForURL(/saved=user/);
+  return partyUrl;
+}
+
+/**
+ * O GP sobe o book (sem preço), põe a arte de um item, indica o Supplier A
+ * (ele não é Supplier/Trading da família no cadastro de demonstração) e envia:
+ * o Supplier A é convidado a dar o aceite (docs/GP_BOOK.md).
+ */
+async function gpLancaBook(page: Page) {
+  await login(page, H.gp.login);
+  await page.goto("/app/booking/import");
+  await page.locator("[data-partner-booking-launch-form] input[type=file]").setInputFiles(bookGp());
+  await page.locator("select[data-gp-family]").selectOption("20000000");
+  await page.locator("[data-partner-booking-launch-submit]").click();
+  await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
+  const lote = page.url().split("?")[0];
+  // A arte do pote (a 1ª linha).
+  const arte = page.locator("[data-gp-art] form").first();
+  await arte.locator('input[type=file][name="art"]').setInputFiles(arquivo(H.gp.arte));
+  await concluir(page, /#arte$/, "arte do item do GP", () => arte.locator("button[type=submit]").click());
+  await expect(page.locator("[data-gp-art-file]").first()).toBeVisible();
+  const ind = page.locator("[data-gp-indication] form");
+  await ind.locator('input[name="supplierName"]').fill("Shenzhen Supplier A");
+  await ind.locator('input[name="supplierEmail"]').fill(FORNECEDOR);
+  await concluir(page, /indication=saved/, "indicação do GP", () => ind.locator("[data-gp-indication-save]").click());
+  page.once("dialog", (d) => d.accept());
+  await concluir(page, /sent=1/, "enviar o book do GP", () => page.locator('[data-partner-booking-send="top"]').click());
+  return lote;
 }
 
 // ----------------------------------------------------------------- caminho --
 
-const ORDEM = ["zero", "f2-m1-base", "f2-m3-base", "f2-m3-contra", "f2-m5-base", "f2-m5-reprovada"];
+const ORDEM = ["zero", "f2-m1-base", "f2-m2-aceite", "f2-m3-base", "f2-m3-contra", "f2-m5-base", "f2-m5-reprovada"];
 const DESDE = process.env.DESDE ?? "zero";
 const roda = (etapa: string) => ORDEM.indexOf(etapa) > ORDEM.indexOf(DESDE);
 
@@ -321,23 +360,47 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     lerEnderecos();
   }
 
-  // 1. f2-m1-base: books fechados, consulta nº 1 do pote e o convite do copo com alça.
+  // 1. f2-m1-base: book do A fechado, consulta nº 1 do pote e o book do GP esperando o aceite do A.
   if (roda("f2-m1-base")) {
     await configurar(page);
+    const gp = await criarGp(page);
+    CONSULTAS.gpParty = gp;
     await fornecedorEmPortugues(page);
     await login(page, WELLMIX);
-    await importarEFechar(page, bookB(), "B 208114", "Guangzhou Supplier B");
     const loteA = await importarEFechar(page, bookA(), "A 154678", "Shenzhen Supplier A");
     await travarBook(page, "book-shenzhen-supplier-a");
     await recusarItem(page, loteA, H.recusado.codigo);
     const pote = await abrirConsulta(page, H.pote.codigo, H.pote.precisa);
     expect(await numeroDaConsulta(page, pote)).toBe(1);
     CONSULTAS.pote = new URL(pote).pathname;
-    // O convite: o administrador (o operador só enxerga na Seleção os books travados para ele).
-    await login(page, ADMIN);
-    await convidarParaBook(page);
+    // O book do GP: o Supplier A recebe o convite para dar o aceite.
+    const loteGp = await gpLancaBook(page);
+    const idGp = loteGp.split("/").pop()!;
+    CONSULTAS.gp = `/app/booking/gp/${idGp}`;
+    await login(page, FORNECEDOR);
+    await page.goto("/app/booking");
+    await expect(page.locator("[data-gp-offers]")).toBeVisible();
+    await page.goto(CONSULTAS.gp);
+    await expect(page.locator("[data-gp-offer-form]")).toBeVisible();
+    await page.goto("/app");
     gravarEnderecos();
     await salvar(page, "f2-m1-base");
+  }
+
+  // 1b. f2-m2-aceite: o Supplier A dá o aceite no book do GP (o que o M2 mostra).
+  if (roda("f2-m2-aceite")) {
+    await login(page, FORNECEDOR);
+    await page.goto(CONSULTAS.gp);
+    const form = page.locator("[data-gp-offer-form]");
+    await form.locator('select[name="incoterm"]').selectOption("FOB");
+    await form.locator('select[name="currency"]').selectOption("USD");
+    const precos = form.locator("[data-gp-price]");
+    const valores = ["2.40", "1.35"];
+    for (let i = 0; i < (await precos.count()); i++) await precos.nth(i).fill(valores[i] ?? "1.00");
+    await form.locator("[data-gp-declare]").check();
+    await concluir(page, /[?&]saved=/, "aceite do book do GP", () => form.locator("[data-gp-accept]").click());
+    await expect(page.locator('[data-gp-offer-status="accepted"]')).toBeVisible();
+    await salvar(page, "f2-m2-aceite");
   }
 
   // 2. f2-m3-base: o copo e a tigela do mesmo Supplier e da mesma família entram
@@ -349,7 +412,7 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
       expect(await numeroDaConsulta(page, url)).toBe(1);
       CONSULTAS[chave] = new URL(url).pathname;
     }
-    expect(Object.keys(CONSULTAS).sort()).toEqual(["copo", "pote", "tigela"]);
+    expect(["copo", "pote", "tigela"].every((k) => CONSULTAS[k])).toBe(true);
     gravarEnderecos();
     await salvar(page, "f2-m3-base");
   }

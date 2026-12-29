@@ -11,9 +11,9 @@
    },
    "enunciado": "Qual destes é o último passo do cadastro de um produto?",
    "alternativas": [
+    "Completar os blocos e gravar o rascunho",
     "Abrir \"Cadastrar produto\" e a Pre-order",
     "Trazer o que serve do semelhante",
-    "Completar os blocos e gravar o rascunho",
     "Clicar em \"Cadastrar produto\""
    ],
    "correta": 3,

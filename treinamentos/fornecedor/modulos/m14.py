@@ -1,6 +1,8 @@
 # Fornecedor · Módulo 14 · Documentos de carga
 # Tarefa T14 do levantamento: check list de carga, packing list e invoice, conferidos linha a
-# linha pelo portal. Dados: ponto f2-m9-base (container vazio já registrado).
+# linha pelo portal. Revisto em 29/12/2026: o passo virou "Comex" (docs/SHIPPING_DOCS.md) e o BL é
+# do agente de carga (a companhia marítima saiu do portal). Dados: ponto f2-m14-comex (container
+# vazio já registrado no passo Carregamento).
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Check list de carga"
@@ -18,7 +20,7 @@ ABRIR_INVOICE = abrir_na_linha("Invoice: pedido #2")
 
 cenas = [
     abertura("m14-a0-abertura", "Fornecedor", "Documentos de carga", 14, [
-        'Este é o último módulo do caminho do pedido. Aqui você aprende a fazer os documentos do embarque: o check list de carga, o packing list e a invoice.',
+        'Este é o último módulo do caminho do pedido. Aqui você aprende a fazer os documentos do embarque, no passo Comex: o check list de carga, o packing list e a invoice.',
         'Eles andam junto com o carregamento. Por isso, voltamos ao momento em que o container vazio já está na fábrica.',
         'O portal confere cada documento com o anterior, linha a linha. Número errado volta para ser refeito.',
         'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
@@ -27,8 +29,8 @@ cenas = [
     # ------------------------------------------------------- 1 · Check list de carga
     capitulo("m14-c1-cartao", C1, 1, 3, "Check list de carga", "A contagem das caixas que subiram no container",
              "Primeiro: o check list de carga."),
-    tela("m14-c1-checklist", C1, "f2-m9-base", salvar="f2-m9-s1", tarefa="Fazer o check list de carga", passos=[
-        mostrar("p1", 'Com o container vazio registrado, abrem os documentos do embarque. São quatro, em ordem. A pendência do primeiro é o check list de carga. A linha de cima, do carregamento, continua aberta enquanto você faz os documentos.',
+    tela("m14-c1-checklist", C1, "f2-m14-comex", salvar="f2-m14-s1", tarefa="Fazer o check list de carga", passos=[
+        mostrar("p1", 'Com o container vazio registrado, abrem os documentos do embarque, que contam no passo Comex. São quatro, em ordem. A pendência do primeiro é o check list de carga. A linha de cima, do carregamento, continua aberta enquanto você faz os documentos.',
                 linha("Check list de carga")),
         clicar("p2", 'Na linha do check list, clique no ícone de abrir, à direita.', abrir_na_linha("Check list de carga"), alvo_visual=linha("Check list de carga"), 
                resumo='Em Pendências, clique no ícone de abrir na linha "Check list de carga"', espera=NOS_DOCS),
@@ -56,7 +58,7 @@ cenas = [
     # ------------------------------------------------------------- 2 · Packing list
     capitulo("m14-c2-cartao", C2, 2, 3, "Packing list", "Caixas, peças e pesos de cada item",
              "Agora: o packing list."),
-    tela("m14-c2-packing", C2, "f2-m9-s1", salvar="f2-m9-s2", tarefa="Enviar o packing list", passos=[
+    tela("m14-c2-packing", C2, "f2-m14-s1", salvar="f2-m14-s2", tarefa="Enviar o packing list", passos=[
         mostrar("p1", 'Com a carga completa, a pendência passa a ser o packing list.', linha("Packing list: pedido #2")),
         clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PACKING, alvo_visual=linha("Packing list: pedido #2"), 
                resumo='Em Pendências, clique no ícone de abrir na linha "Packing list"', espera=NOS_DOCS),
@@ -79,7 +81,7 @@ cenas = [
     # ------------------------------------------------------------------ 3 · Invoice
     capitulo("m14-c3-cartao", C3, 3, 3, "Invoice", "A fatura comercial, conferida com o packing list",
              "Por fim: a invoice."),
-    tela("m14-c3-invoice", C3, "f2-m9-s2", salvar="f2-m9-s3", tarefa="Enviar a invoice", passos=[
+    tela("m14-c3-invoice", C3, "f2-m14-s2", salvar="f2-m14-s3", tarefa="Enviar a invoice", passos=[
         mostrar("p1", 'Com o packing list conferido, chega a pendência da invoice. A linha do packing list continua na lista até a invoice ser enviada, mas ele já está conferido.', linha("Invoice: pedido #2")),
         clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_INVOICE, alvo_visual=linha("Invoice: pedido #2"), 
                resumo='Em Pendências, clique no ícone de abrir na linha "Invoice"', espera=NOS_DOCS),
@@ -91,16 +93,16 @@ cenas = [
                rotulo="Arquivo do documento", rotulo_lado="acima", resumo="Escolha o arquivo da invoice", acao_em="fim"),
         clicar("p7", 'Depois, clique em "Enviar a invoice".', INV + "button[type=submit]", rotulo="Enviar a invoice", rotulo_lado="direita",
                resumo='Clique em "Enviar a invoice"', espera={"seletor": DOC("invoice") + ' [data-shipping-status="accepted"]', "rede": True}),
-        mostrar("p8", 'A invoice bateu com o packing list e ficou conferida. A companhia marítima é avisada para fazer o último documento.',
+        mostrar("p8", 'A invoice bateu com o packing list e ficou conferida. O agente de carga é avisado para fazer o último documento.',
                 DOC("invoice") + " [data-shipping-status]"),
-        mostrar("p9", 'O último documento, o BL, não é seu: quem preenche é a companhia marítima. Você só acompanha.', DOC("bl"), pausa=0.6),
+        mostrar("p9", 'O último documento, o BL, não é seu: quem faz é o agente de carga, e o portal confere com a invoice. Você só acompanha.', DOC("bl"), pausa=0.6),
     ], cuidados=[
         {"erro": '"Não bateu: refazer", com o quadro "Diferenças encontradas".',
          "solucao": "Um número da invoice não bate com o packing list. O quadro mostra o item, o campo, o valor esperado e o informado. Corrija e envie de novo."},
         {"erro": '"Informe o número do documento." ou "Envie o arquivo do documento."',
          "solucao": "Na invoice, o número e o arquivo são obrigatórios."},
     ]),
-    cuidado("m14-c3-cuidado", C3, "f2-m9-s2", antes=[pre("clicar", ABRIR_INVOICE, NOS_DOCS)], passos=[
+    cuidado("m14-c3-cuidado", C3, "f2-m14-s2", antes=[pre("clicar", ABRIR_INVOICE, NOS_DOCS)], passos=[
         mostrar("p1", 'Atenção a este cuidado. Voltei para antes do envio da invoice. Se algum número da invoice não bate com o packing list, o portal devolve o documento.', DOC("invoice"), foco=False),
         digitar("p2", 'Veja: por engano, digito cem peças a menos.', INV + '[data-doc-line] input[name^="pieces_"]', "11600", rotulo="Peças", rotulo_lado="acima"),
         digitar("p3", 'Depois, o número da invoice.', INV + "input[name=number]", "INV-2026-0115", pausa=0.2),
@@ -117,7 +119,7 @@ cenas = [
     ], "Agora você. Pause o vídeo e envie a invoice de um pedido."),
 
     encerramento("m14-z9-resumo", "Documentos conferidos", "Check list de carga, packing list e invoice.", [
-        'Resumindo: você conta as caixas no check list, confere e envia o packing list, e fecha com a invoice, que tem de bater com ele.',
+        'Resumindo: no passo Comex, você conta as caixas no check list, confere e envia o packing list, e fecha com a invoice, que tem de bater com ele. O BL é do agente de carga.',
         'Agora responda ao quiz deste módulo. Depois dele, você aprende a acompanhar os pedidos e a registrar certificações.',
     ]),
 ]
@@ -126,7 +128,7 @@ CK, PK, IV, CU = "m14-c1-checklist", "m14-c2-packing", "m14-c3-invoice", "m14-c3
 perguntas = [
     cenario("q1", "Ordem dos documentos do embarque", (CK, "p3"),
             "Qual documento do embarque é feito primeiro?",
-            ["Invoice", "BL, pela companhia marítima", "Check list de carga", "Packing list"],
+            ["Invoice", "BL, pelo agente de carga", "Check list de carga", "Packing list"],
             2,
             'Cada documento só abre depois do anterior, e o portal confere um com o outro.'),
     cenario("q2", "Quando os documentos abrem", (CK, "p1"),
@@ -138,7 +140,7 @@ perguntas = [
            'O campo "Subiram agora" recebe as caixas de cada lançamento. O pedido vai sendo abatido até terminar.'),
     cenario("q4", "Check list em partes", (CK, "p7"),
             'Você lançou 600 das 975 caixas e o carregamento parou por hoje. O que acontece?',
-            ['O check list é recusado', 'Ele fica em andamento, com 80 caixas faltando, e você lança o resto depois', 'O packing list abre assim mesmo', 'O pedido é cancelado'], 1,
+            ['O check list é recusado', 'Ele fica em andamento, com 375 caixas faltando, e você lança o resto depois', 'O packing list abre assim mesmo', 'O pedido é cancelado'], 1,
             'O check list aceita vários lançamentos. Os outros documentos só abrem com a carga completa.'),
     cenario("q5", "De onde vêm as caixas do packing list", (PK, "p3"),
             'No packing list, o número de caixas de cada item já aparece preenchido. De onde ele vem?',
@@ -157,8 +159,8 @@ perguntas = [
             'O quadro "Diferenças encontradas" diz o item e o campo. A invoice tem de bater com o packing list, linha a linha.'),
     cenario("q9", "Quem faz o BL", (IV, "p9"),
             'Depois da invoice conferida, quem preenche o BL?',
-            ['Você, na mesma tela', 'A companhia marítima; você só acompanha', 'A agência de marketing', 'A certificadora'], 1,
-            'O BL é da companhia marítima. Com a invoice conferida, ela é avisada para fazer o documento.'),
+            ['Você, na mesma tela', 'O agente de carga; você só acompanha', 'A agência de marketing', 'A certificadora'], 1,
+            'O BL é do agente de carga. Com a invoice conferida, ele é avisado para fazer o documento.'),
     clique("q10", "Número da invoice", (IV, "p5"),
            'Clique no campo onde vai o número da invoice.',
            'O campo "Nº da invoice" fica abaixo da tabela, ao lado do arquivo do documento.'),

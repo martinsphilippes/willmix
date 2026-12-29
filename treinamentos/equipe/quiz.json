@@ -98,12 +98,12 @@
     "enunciado": "O item foi aprovado na Pre-order. Quem faz o cadastro em \"Cadastrar produto\"?",
     "alternativas": [
      "O fornecedor",
-     "Compras e o time de cadastro; o gerente de produto só consulta",
+     "O analista ou o assistente de compras; o gerente de produto só consulta",
      "Só o gerente de produto",
      "Ninguém: é automático"
     ],
     "correta": 1,
-    "feedback": "O cadastro é de compras e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro."
+    "feedback": "Quem cadastra é o analista ou o assistente de compras. O gerente de produto trabalha o book e só consulta o cadastro."
    },
    {
     "id": "q7",
@@ -116,11 +116,11 @@
     "enunciado": "Onde você começa para trocar a senha?",
     "alternativas": [
      "Nas Pendências",
+     "No Treinamento",
      "Clicando no seu nome, no pé do menu",
-     "No sino de avisos",
-     "No Treinamento"
+     "No sino de avisos"
     ],
-    "correta": 1,
+    "correta": 2,
     "feedback": "O seu nome, no pé do menu, abre a conta; \"Trocar senha\" pede a atual e duas vezes a nova."
    }
   ]
@@ -337,12 +337,12 @@
     },
     "enunciado": "Você preencheu o formulário e clicou em \"Importar book\". O que faz em seguida?",
     "alternativas": [
-     "Confere os avisos do book",
+     "Apaga o book e começa outro",
      "Importa a mesma planilha de novo",
      "Fecha o book na hora",
-     "Apaga o book e começa outro"
+     "Confere os avisos do book"
     ],
-    "correta": 0,
+    "correta": 3,
     "feedback": "Planilha, campos, importar e conferir."
    }
   ]
@@ -740,11 +740,11 @@
     "enunciado": "Na carga de vários books, o que acontece antes de \"Começar a carga\"?",
     "alternativas": [
      "Nada: a carga começa ao escolher a pasta",
-     "O Supplier aprova cada book",
      "O portal lê a origem e monta o plano, e você confere o plano",
+     "O Supplier aprova cada book",
      "Você importa cada book à mão"
     ],
-    "correta": 2,
+    "correta": 1,
     "feedback": "Origem, regras, plano e, por último, a carga."
    }
   ]
@@ -1262,6 +1262,24 @@
     ],
     "correta": 0,
     "feedback": "Nada se digita: analista, origem, condição, porto, despachante, moeda e datas vêm prontos."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "O pedido sozinho",
+    "rever": {
+     "cena": "m10-c1-pendencia",
+     "passo": "p1"
+    },
+    "enunciado": "O último item aprovado da Pre-order acabou de ser cadastrado e os containers estão com 98%. O que acontece?",
+    "alternativas": [
+     "O fornecedor cria o pedido",
+     "Você precisa abrir \"Encerradas\" e clicar em \"Criar pedido\"",
+     "O pedido espera a Diretoria",
+     "O portal cria o pedido sozinho, na hora"
+    ],
+    "correta": 3,
+    "feedback": "Com a última coisa pronta e as regras atendidas, a Pre-order vira pedido sozinha. Só quando uma regra impede é que o \"Criar pedido\" fica com você."
    },
    {
     "id": "q6",

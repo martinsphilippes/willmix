@@ -1,6 +1,8 @@
 # Fornecedor · Módulo 15 · Acompanhar pedidos e certificações
 # Tarefas T15 (acompanhar pedidos e documentos) e T19 (certificações da fábrica).
-# Dados: ponto f2-fim (pedido com tudo do fornecedor feito até o embarque).
+# Dados: ponto f2-fim (pedido com tudo do fornecedor feito até o embarque). Revisto em 29/12/2026: a
+# Ficha de compra saiu da página do pedido, o BL e o embarque são do agente de carga (a companhia
+# marítima saiu do portal) e as listas têm completude, com quem está e prazo.
 from roteiro_util import *  # noqa: F401,F403
 
 PARTES = 2
@@ -30,7 +32,7 @@ cenas = [
                espera={"url": "/app/flow/order/orders", "rede": True}),
         clicar("p3b", 'Para ver todos os seus pedidos, abra a aba "Todos os pedidos".', "[data-flow-tab='list']", rotulo="Todos os pedidos",
                rotulo_lado="abaixo", resumo='Abra a aba "Todos os pedidos"', espera={"url": "tab=list", "rede": True}),
-        mostrar("p4", 'A lista mostra todos os seus pedidos, em andamento, concluídos e cancelados. Cada linha é um Master control, o pedido pai, com o marco atual, a situação e o prazo.',
+        mostrar("p4", 'A lista mostra todos os seus pedidos, em andamento, concluídos e cancelados. Cada linha é um Master control, o pedido pai, com o status, a situação, o prazo e a completude.',
                 "main table tbody tr", foco=False),
         mostrar("p5", 'Com muitos pedidos, busque pelo número ou pelo produto, e filtre pelo marco, por com quem está e pela situação.',
                 "main form", rotulo="Busca e filtros", rotulo_lado="abaixo", foco=False),
@@ -46,12 +48,10 @@ cenas = [
         clicar("p9", 'O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em "Marcos".',
                'button[data-tab="order-tab-milestones"]', rotulo="Marcos", rotulo_lado="abaixo", resumo='Clique na aba "Marcos"',
                espera={"seletor": "[data-milestone]"}),
-        mostrar("p9b", 'A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima.',
+        mostrar("p9b", 'A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com o agente de carga.',
                 sel("[data-milestone]", "Embarque")),
         mostrar("p10", 'A página do pedido só acompanha. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.',
                 "a[data-milestone-step-href]", rotulo="Abrir o passo", rotulo_lado="esquerda"),
-        mostrar("p10b", 'Logo abaixo ficam as partes do pedido com tela própria, cada uma com "Abrir": a Ficha de compra, o documento do pedido e a produção.',
-                '[data-order-part-open="sheet"]', rotulo="Abrir", rotulo_lado="esquerda"),
         clicar("p11", 'Os arquivos do pedido ficam na aba "Documentos".', 'button[data-tab="order-tab-documents"]', rotulo="Documentos",
                rotulo_lado="abaixo", resumo='Clique na aba "Documentos"', espera={"seletor": "main a[href^='/api/files/']"}),
         mostrar("p11b", 'A lista mostra os arquivos do pedido, com a data de envio e se já foram vistos e confirmados.', sel("main table", "packing-list")),

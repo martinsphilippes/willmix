@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 
 /** O pipeline é ESM (.mjs) e o teste roda como CommonJS: importa na hora. */
 type Lib = {
+  paisDosLogins(emails: string[], pais: string, idioma: string): Promise<void>;
   salvarPonto(nome: string): void;
   restaurarPonto(nome: string): Promise<void>;
   zerarDados(): Promise<void>;
@@ -177,10 +178,10 @@ async function configurar(page: Page) {
     await page.locator(`[data-phase-area="${area}"]`).check();
   await page.locator("[data-phase-save]").click();
   await expect(page.locator('[data-phase-state="on"]')).toBeVisible();
-  // O fornecedor A usa o portal em português (as respostas dele aparecem nos vídeos).
+  // O fornecedor A usa o portal em português (as respostas dele aparecem nos vídeos): pela regra
+  // do idioma pelo país (19/12/2026), a empresa dele é do Brasil nos cursos em português.
+  await lib.paisDosLogins([FORNECEDOR_A], "BR", "pt");
   await entrar(page, FORNECEDOR_A);
-  await page.locator('header [data-locale="pt"]').first().click();
-  await page.waitForLoadState("networkidle");
 }
 
 /** Importa uma planilha pelo "Importar book" (FOB), com loja, tipo e Supplier. Devolve o endereço do book. */

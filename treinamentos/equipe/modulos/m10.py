@@ -3,7 +3,8 @@
 # `/app/supplier-requests/<id>/order` (Fornecedor e condições, Dados do pedido, Datas das entregas,
 # Itens do pedido, Composição de containers), a trava dos 98% por container, "Salvar rascunho",
 # "Criar pedido" (pedido pai e um filho por entrega; o envio ao Sankhya é do portal) e a aba
-# Encerradas. Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m10-base: os três itens da
+# Encerradas; desde 28/12 a Pre-order confirmada vira pedido sozinha (docs/INQUIRY_ORDER.md, seção 20), e o
+# vídeo mostra o caso que não passa (98%). Dados: `_demo/e2e/caminho-equipe.spec.ts` (ponto eq-m10-base: os três itens da
 # Pre-order nº 1 aprovados e cadastrados pelo operador, que iniciou o cadastro). Sankhya desligado neste
 # ambiente. Telas de 18/12/2026 (importador, Origem de Compra, cinco pedidos de amostra).
 from roteiro_util import *  # noqa: F401,F403
@@ -21,33 +22,32 @@ URL = f"/app/supplier-requests/{POTE}"
 
 cenas = [
     abertura("m10-a0-abertura", "Equipe Wellmix", "Pedido da Pre-order", 10, [
-        'Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra.',
-        'Neste módulo: quando a Pre-order está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o "Criar pedido".',
+        'Com todos os itens decididos e os aprovados cadastrados, a Pre-order vira pedido de compra sozinha, na hora.',
+        'Neste módulo: quando o pedido nasce sozinho, o que fazer quando ele não passa, a conferência, a regra dos 98% por container, o rascunho e o "Criar pedido".',
     ]),
 
     # ---------------------------------------------------------------- 1 · Pronta para o pedido
     capitulo("m10-c1-cartao", C1, 1, 3, "Pronta para o pedido", "Decididos e cadastrados",
              "Primeiro: quando a Pre-order pode virar pedido."),
     tela("m10-c1-pendencia", C1, "eq-m10-base", inicio="/app/tasks", tarefa="Achar o pedido a criar", passos=[
-        mostrar("p1", 'Quando a Pre-order fica pronta para o pedido, ela aparece nas Pendências: "Criar o pedido da Pre-order número 1". A tarefa vai para quem cria o pedido: o analista ou o assistente de compras.',
+        mostrar("p1", 'Quando a última coisa fica pronta, a decisão do último item ou o cadastro do último aprovado, o portal cria o pedido sozinho. Se alguma regra impede, como os 98% do container, quem cadastrou recebe o aviso com o motivo, e a tarefa aparece aqui: "Criar o pedido da Pre-order número 1".',
                 sel("main table tbody tr", "Criar o pedido da Pre-order"), foco=False),
         mostrar("p2", 'No detalhe, o Supplier e quantos itens estão prontos: aprovados, cadastrados e com a amostra aprovada.',
                 sel("main table tbody td", "itens prontos"), zoom=1.3),
     ]),
     tela("m10-c1-pronta", C1, "eq-m10-base", inicio="/app/supplier-requests", tarefa="Ver se a Pre-order está pronta", passos=[
-        clicar("p1", 'Em "Pre-order", quando todos os itens estão decididos, a Pre-order passa para a aba "Encerradas". Abra essa aba.',
-               "[data-supplier-request-tab='closed']", rotulo="Encerradas", rotulo_lado="abaixo", resumo='Abra "Encerradas"',
-               espera={"url": "tab=closed", "rede": True}),
-        mostrar("p2", 'Na linha dela, logo abaixo do prazo, com quem está: criar o pedido. E o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido".',
+        mostrar("p1", 'A Pre-order que não virou pedido sozinha continua em "Em andamento". "Encerradas" é só para a que já virou pedido.',
+                "[data-supplier-request-tab='open']", rotulo="Em andamento", rotulo_lado="abaixo"),
+        mostrar("p2", 'Na linha dela, com quem está: criar o pedido. E o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido", e o portal espera você.',
                 f"[data-request-to-order='{POTE}']", rotulo="Criar pedido", rotulo_lado="abaixo", zoom=1.3,
                 destaques=[{"alvo": {"texto": "Com quem está: criar o pedido", "exato": False}, "rotulo": "Com quem está", "em": {"em": "com quem"}}]),
         clicar("p3", 'Antes, abra a Pre-order pelo ícone.', f"[data-supplier-request-open='{POTE}']", rotulo="Abrir", rotulo_lado="esquerda",
                resumo="Abra a Pre-order", espera={"url": POTE, "rede": True}),
         mostrar("p4", 'Na linha do tempo, o quadro "Pedido da Pre-order": 3 itens, 3 aprovados, 3 cadastrados.',
                 {"texto": "Pedido da Pre-order", "exato": True, "acima": 1}, zoom=1.4),
-        mostrar("p5", 'O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em "Cadastrar produto". E é ele quem cria o pedido.',
+        mostrar("p5", 'O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. Quem cadastra é o analista ou o assistente de compras que inicia o cadastro da Pre-order, em "Cadastrar produto". O pedido nasce em nome dele.',
                 "aside a[href='/app/product-registration']", rotulo="Cadastrar produto", rotulo_lado="direita"),
-        clicar("p6", 'Tudo pronto: clique em "Criar pedido".', "[data-inquiry-order-open]", rotulo="Criar pedido", rotulo_lado="direita",
+        clicar("p6", 'Clique em "Criar pedido" para ver o que falta.', "[data-inquiry-order-open]", rotulo="Criar pedido", rotulo_lado="direita",
                resumo='Clique em "Criar pedido"', espera={"url": "/order", "rede": True}),
         mostrar("p7", 'Abre a página de conferência. Nada é criado ainda.', texto("Confirmar o pedido da Pre-order nº 1", exato=True),
                 zoom=1.3, foco=False),
@@ -61,7 +61,7 @@ cenas = [
                 {"texto": "Fornecedor e condições", "exato": True, "acima": 2}, foco=False),
         mostrar("p2", 'Em "Dados do pedido", nada se digita. O analista de compras é quem cadastrou os produtos da Pre-order. A "Origem de Compra" mostra se veio de Book, Encomenda ou Reposição. A comissão e o plus charge só aparecem quando o pedido é EXW.',
                 {"texto": "Dados do pedido", "exato": True, "acima": 2}, foco=False),
-        mostrar("p3", 'As datas das entregas saem da programação da Pre-order: o embarque na data de cada entrega, a chegada ao porto 50 dias depois e na Wellmix 10 dias depois. Cada entrega vira um pedido filho.',
+        mostrar("p3", 'As datas das entregas saem da programação da Pre-order: a chegada ao porto no prazo de entrega de cada uma, o embarque 48 dias antes e a chegada na Wellmix 10 dias depois. Cada entrega vira um pedido filho.',
                 {"texto": "Datas das entregas", "exato": True, "acima": 2}, foco=False),
         mostrar("p4", 'O quadro "Itens do pedido" traz o que foi combinado na Pre-order. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.',
                 {"texto": "Itens do pedido", "exato": True, "acima": 2}, foco=False),
@@ -104,20 +104,21 @@ cenas = [
     capitulo("m10-c3-cartao", C3, 3, 3, "Depois do pedido", "A Pre-order encerrada",
              "Por fim: onde a Pre-order fica depois do pedido."),
     tela("m10-c3-encerradas", C3, "eq-m10-s1", inicio="/app/supplier-requests", tarefa="Achar a Pre-order encerrada", passos=[
-        clicar("p1", 'Depois do pedido, a Pre-order continua em "Encerradas".', "[data-supplier-request-tab='closed']",
+        clicar("p1", 'Depois do pedido, a Pre-order vai para "Encerradas".', "[data-supplier-request-tab='closed']",
                rotulo="Encerradas", rotulo_lado="abaixo", resumo='Abra "Encerradas"', espera={"url": "tab=closed", "rede": True}),
-        mostrar("p2", 'O "Criar pedido" da linha virou "Ver o pedido de compra".', sel("main a", "Ver o pedido de compra"),
-                rotulo="Ver o pedido de compra", rotulo_lado="abaixo", zoom=1.3),
+        mostrar("p2", 'Na coluna "Pedido", o "Criar pedido" da linha virou "Ver os pedidos".', f"[data-request-orders='{POTE}']",
+                rotulo="Ver os pedidos", rotulo_lado="abaixo", zoom=1.3),
     ]),
     sua_vez("m10-c3-suavez", C3, "Pedido da Pre-order", [
-        'Na Pre-order, confira o quadro "Pedido da Pre-order"',
+        'Veja se a Pre-order já virou pedido sozinha, em "Encerradas"',
+        'Se não virou, confira o aviso e o quadro "Pedido da Pre-order"',
         'Clique em "Criar pedido" e confira os dados, as datas e os itens',
         'Ajuste as quantidades até cada container chegar a 98%',
         'Salve o rascunho, se for continuar depois',
         'Clique em "Criar pedido"',
     ], "Sua vez. Pause o vídeo e crie o pedido de uma Pre-order pronta."),
     encerramento("m10-z9-resumo", "Pedido criado", "Da Pre-order ao pedido de compra.", [
-        'Resumindo: com todos os itens decididos e os aprovados cadastrados, quem cadastrou clica em "Criar pedido"; cada container precisa de 98%; cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra.',
+        'Resumindo: com todos os itens decididos e os aprovados cadastrados, o pedido nasce sozinho. Se uma regra impede, como os 98% de cada container, quem cadastrou ajusta e clica em "Criar pedido". Cada entrega vira um pedido filho, e o pedido de book ganha cinco pedidos de amostra.',
         'Agora responda ao quiz deste módulo e, depois, à prova final.',
     ]),
 ]
@@ -152,6 +153,10 @@ perguntas = [
             'O que você digita em "Dados do pedido"?',
             ['O analista e a condição de pagamento', 'Nada: tudo vem da Pre-order, das Configurações e do Sankhya', 'O porto e o despachante', 'As datas das entregas'], 1,
             'Nada se digita: analista, origem, condição, porto, despachante, moeda e datas vêm prontos.'),
+    cenario("q9", "O pedido sozinho", ("m10-c1-pendencia", "p1"),
+            'O último item aprovado da Pre-order acabou de ser cadastrado e os containers estão com 98%. O que acontece?',
+            ['Você precisa abrir "Encerradas" e clicar em "Criar pedido"', 'O portal cria o pedido sozinho, na hora', 'O fornecedor cria o pedido', 'O pedido espera a Diretoria'], 1,
+            'Com a última coisa pronta e as regras atendidas, a Pre-order vira pedido sozinha. Só quando uma regra impede é que o "Criar pedido" fica com você.'),
     cenario("q6", "O Sankhya", (K, "p14"),
             'Com o Sankhya ligado, quem inclui o pedido no Sankhya?',
             ['Você, digitando no Sankhya', 'O portal, sozinho, ao criar o pedido', 'O fornecedor', 'Ninguém'], 1,

@@ -131,7 +131,7 @@ for (const cena of papel.cenas) {
     try {
       if (!SEM_ENSAIO) { await ensaio(cena); console.log(`ensaio ok · ${cena.id}`); }
       if (!SO_ENSAIO) {
-        display ??= await subirDisplay(99, L, A);
+        display ??= await subirDisplay(Number(process.env.TREINO_DISPLAY ?? 99), L, A);
         const r = await gravacao(cena, display);
         console.log(`gravada · ${cena.id} · ${r.duracao.toFixed(1)} s`);
       }
