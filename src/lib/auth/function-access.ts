@@ -46,8 +46,8 @@ export const ACTION_GROUPS = [
       // lançar a encomenda em nome do cliente (B14) e abrir a reposição (B10).
       "demand.createForCustomer",
       "replenishment.open",
-      // Estratégia de compra (mapa B10?): o Comprador escolhe, a Diretoria
-      // de compras aprova.
+      // Estratégia de compra (mapa B10?): o Comprador e a Diretoria de
+      // compras escolhem e enviam; a Diretoria aprova.
       "purchaseStrategy.choose",
       "purchaseStrategy.approve",
       // Pre-order de compra (mapa B13): o Comprador decide com quem seguir e
@@ -182,8 +182,9 @@ function defaultHolders(action: ActionKey): readonly WellmixFunction[] {
     // Reposição aberta à mão (mapa B10): o Planner.
     case "replenishment.open":
       return ["planner"];
+    // A Diretoria de compras também envia (dono, 29/12/2026).
     case "purchaseStrategy.choose":
-      return ["buyer"];
+      return ["buyer", "purchasing_director"];
     case "purchaseStrategy.approve":
       return ["purchasing_director"];
     case "purchaseQuote.choose":

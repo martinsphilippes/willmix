@@ -274,6 +274,68 @@ describe("do bloco à Pre-order", () => {
     expect(pre.schedule?.items.map((i) => i.quantity)).toEqual([full, full]);
   });
 
+  it("lista só os parceiros cadastrados na Família e a Diretoria de compras envia", async () => {
+    const store = getStore();
+    const { setPartyFamilies } =
+      await import("@/lib/services/product-families");
+    const { PARTY_EXTRA_DEFAULTS, PRODUCT_EXTRA_DEFAULTS } =
+      await import("@/lib/db/schema");
+    const partner = async (name: string) =>
+      (
+        await store.create("parties", {
+          ...PARTY_EXTRA_DEFAULTS,
+          type: "trading",
+          name,
+          country: "CN",
+          email: null,
+          phone: null,
+          taxId: null,
+          notes: null,
+          active: true,
+        } as never)
+      ).id;
+    const registered = await partner("Trading cadastrada na família");
+    const seller = await partner("Trading que só vendeu produto da família");
+    await setPartyFamilies(admin, registered, ["20000000"]);
+    const panela = (await store.get("products", "prod-panela"))!;
+    await store.create("products", {
+      ...PRODUCT_EXTRA_DEFAULTS,
+      lineId: panela.lineId,
+      name: "Outra panela",
+      sku: "UTL-900",
+      specification: null,
+      active: true,
+      source: "manual",
+      supplierId: seller,
+      cbm: null,
+    } as never);
+    const demand = await reposicao("prod-panela", 100, D1);
+    const block = await theBlock("prod-panela");
+    const { otherIds } = await blocks.blockRecipients(block, t);
+    expect(otherIds).toContain(registered);
+    expect(otherIds).not.toContain(seller);
+
+    const director: User = {
+      ...buyer,
+      functions: ["purchasing_director"],
+    } as User;
+    expect(strategy.canChooseStrategy(director)).toBe(true);
+    const full = await fullContainer("prod-panela");
+    const send = await blocks.sendStrategyBlock(
+      director,
+      {
+        key: block.key,
+        demandIds: [demand.id],
+        columns: [{ from: D1, to: D1 }],
+        rows: [{ productId: "prod-panela", pieces: [full] }],
+        recipientIds: ["fornecedor-a"],
+        note: null,
+      },
+      t,
+    );
+    expect(send.status).toBe("ok");
+  });
+
   it("a reposição com duas entregas não vai pela metade", async () => {
     const two = await reposicao("prod-panela", 200, D1, {
       schedule: {

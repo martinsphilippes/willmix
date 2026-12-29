@@ -269,6 +269,23 @@ describe("ação nova numa função já gravada (15/11/2026)", () => {
     ]);
   });
 
+  it("a Diretoria de compras gravada em produção abre a Estratégia e envia (29/12/2026)", () => {
+    // Gravada antes de knownActions, com a tela Cotação e sem a Estratégia.
+    const defs = resolveFunctions({
+      functions: [
+        {
+          key: "purchasing_director",
+          screens: ["requests", "quotes", "orders"],
+          actions: ["contract.sign", "approve.purchasingDirector"],
+        },
+      ],
+    });
+    const director = defs.find((d) => d.key === "purchasing_director")!;
+    expect(director.screens).toContain("purchaseStrategy");
+    expect(director.actions).toContain("purchaseStrategy.choose");
+    expect(director.actions).toContain("purchaseStrategy.approve");
+  });
+
   it("Vendas lança encomenda em nome do cliente e abre Encomendas por padrão", () => {
     const defs = resolveFunctions(null);
     expect(can(op(["sales"]), "demand.createForCustomer", defs)).toBe(true);

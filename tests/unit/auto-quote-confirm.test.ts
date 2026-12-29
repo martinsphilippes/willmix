@@ -273,6 +273,7 @@ describe("cliente confirma: a cotação sai sozinha", () => {
       supplierId: lonely,
       cbm: null,
     } as never);
+    await productFamilies.setPartyFamilies(admin, lonely, ["160000000"]);
     const [r] = await sale(["prod-vaso"], {
       key: "160000000",
       name: "Cerâmica",

@@ -227,11 +227,11 @@ export interface StrategyOrigin {
 /**
  * Os fornecedores do País × Família da solicitação (dono, 18/11/2026), a
  * lista que a tela mostra marcada para "cotar com outros fornecedores",
- * cada um uma vez só:
- * - quem marcou a família no cadastro (aba Famílias,
- *   `party_families`; docs/PARTNER_FAMILIES.md);
- * - o fornecedor principal dos produtos ativos da família e os ligados aos
- *   produtos da solicitação (`product_suppliers`).
+ * cada um uma vez só: quem está cadastrado na Família (Cadastros → Famílias
+ * ou a aba Famílias da ficha, `party_families`; docs/PARTNER_FAMILIES.md).
+ * Ter vendido produto da família não põe ninguém na lista (dono,
+ * 29/12/2026). Só o produto sem Família, que não tem cadastro a seguir, usa
+ * o fornecedor dos produtos da linha e os ligados aos da solicitação.
  * Só os ativos dos quatro tipos (Fornecedor, Trading, Supplier e Factory) e
  * do país de origem. País e família vêm das condições do pedido
  * (`orderTerms`); sem elas (reposição, antigas), do produto do catálogo.
@@ -281,13 +281,13 @@ export async function strategySuppliers(
       .catch(() => []);
     for (const l of links) ids.add(l.partyId);
   }
-  if (lineIds.length) {
+  if (!codes.size && lineIds.length) {
     const ofFamily = await listColumns(store, "products", ["supplierId"], {
       filter: { lineId: lineIds, active: true },
     }).catch(() => []);
     for (const p of ofFamily) if (p.supplierId) ids.add(p.supplierId);
   }
-  if (productIds.length) {
+  if (!codes.size && productIds.length) {
     const links = await store
       .list("product_suppliers", { filter: { productId: productIds } })
       .catch(() => []);
