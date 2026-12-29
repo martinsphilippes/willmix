@@ -553,7 +553,7 @@ Pedido do dono: em vez de ver por reposição, ver como na Seleção de itens, p
 4. **Data que já passou**: a programação vem desmarcada e só entra com data nova; o servidor recusa.
 5. **98% por container**: a mesma conta da Pre-order (`assertScheduleOccupancy`), já no envio da cotação. O produto sem caixa master ou CBM fica fora da conta, com o aviso na linha.
 6. **Reposição com mais de uma entrega** vai inteira: todas as datas dela marcadas, ou o produto com zero. A que fica de fora continua na fila.
-7. **Quem recebe**: o fornecedor do bloco vem marcado quando está apto; os outros parceiros cadastrados na Família (Cadastros → Famílias) ficam na lista, desmarcados, e há a busca.
+7. **Quem recebe**: o fornecedor do bloco vem marcado quando está apto; os outros parceiros cadastrados na Família (Cadastros → Famílias) ficam na lista, desmarcados, e há a busca. **Marcar todos** e **Desmarcar todos** ficam no alto do quadro (dono, 28/12/2026); quem não tem login ativo pode ser marcado, mas só os aptos recebem.
 8. **O ajuste** vale para a cotação, a Pre-order e o pedido; a reposição original não muda. Fica no envio (`StrategySendLine.plan`) e na cotação (`PurchaseQuoteItem.planned`), e as programações chegam à Pre-order. O que foi digitado e não enviado não fica guardado ao sair da tela.
 9. **Pendências**: uma por bloco (`strategy.task.block.*`), com o endereço do bloco.
 10. **Depois**: ofertas (24 h) → contraproposta com o preço campeão → Pre-order de cada fornecedor → pedido (seção "Preço campeão e contraproposta automática"). Como a origem não é book, o produto já está no catálogo (não passa por Cadastrar produto), o pedido nasce sem as amostras do book e a amostragem só acontece quando marcada.

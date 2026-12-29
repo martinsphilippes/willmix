@@ -793,9 +793,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // 6. Pedido de compra (docs/PURCHASE_ORDER.md): o produto aprovado vira o
   // pedido do fornecedor, que já abre as três raias na Preparação.
   await login(page, "admin@wellmix.com");
-  // Encerrada (dono, 18/11/2026): sai de "Em negociação" e vai para a aba
-  // "Encerradas", com "Gerar pedido".
-  await page.goto("/app/supplier-requests?tab=closed");
+  // Confirmada, com o container incompleto: o portal não força o pedido, e
+  // ela segue em "Em andamento", com "Criar pedido" (dono, 28/12/2026).
+  await page.goto("/app/supplier-requests");
   // Lista: produtos distintos e a finalização (aprovada) com o SLA.
   await expect(page.locator("[data-supplier-request-count]")).toBeVisible();
   await expect(
@@ -804,7 +804,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).not.toHaveText("—");
   const requestId = requestUrl.split("/").pop()!;
-  // A linha encerrada ainda oferece o "Gerar pedido" de sempre.
+  // A linha oferece o "Criar pedido".
   await expect(
     page.locator(`[data-request-to-order="${requestId}"]`),
   ).toBeVisible();
@@ -871,7 +871,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-inquiry-order-save-draft]");
   await page.waitForURL(/[?&]draft=saved/);
   await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
-  await page.goto("/app/supplier-requests?tab=closed");
+  await page.goto("/app/supplier-requests");
   const draftButton = page.locator(`[data-request-to-order="${requestId}"]`);
   await expect(draftButton).toHaveAttribute("data-request-order-draft", "1");
   await expect(draftButton).toHaveText("Abrir rascunho do pedido");

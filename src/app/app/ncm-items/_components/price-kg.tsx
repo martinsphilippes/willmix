@@ -10,13 +10,13 @@ import {
   formatDate,
   intlOf,
 } from "@/components/ui";
+import { formatNcm } from "@/lib/fiscal";
 import type { PriceKgRow } from "@/lib/services/product-price-kg";
 import { savePricesPerKgAction } from "../../actions/booking-ncm";
 
 /*
- * Preço/kg dos produtos (dono, 24/12/2026; docs/FREIGHT_BOOKING.md, seção
- * 9): os que já estão num pedido de compra aberto e ainda não têm o valor no
- * cadastro. O despachante preenche os que souber e salva de uma vez.
+ * Preço/kg por NCM (dono, 28/12/2026; docs/FREIGHT_BOOKING.md, seção 9): os
+ * NCM dos produtos já pedidos e dos itens de book que ainda não têm o valor. O despachante preenche os que souber e salva de uma vez.
  */
 export function PriceKg({ t, rows }: { t: Translate; rows: PriceKgRow[] }) {
   return (
@@ -29,33 +29,46 @@ export function PriceKg({ t, rows }: { t: Translate; rows: PriceKgRow[] }) {
           <Table dense searchable={false}>
             <thead>
               <tr>
-                <Th>{t("priceKg.col.product")}</Th>
                 <Th>{t("bookingNcm.desk.colNcm")}</Th>
-                <Th className="text-right">{t("priceKg.col.netUnit")}</Th>
+                <Th>{t("priceKg.col.product")}</Th>
+                <Th className="text-right">{t("priceKg.col.count")}</Th>
+                <Th>{t("priceKg.col.where")}</Th>
                 <Th>{t("priceKg.col.since")}</Th>
                 <Th>{t("priceKg.col.price")}</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.productId} data-price-kg-row={r.productId}>
+                <tr key={r.key} data-price-kg-row={r.key}>
+                  <Td>
+                    {r.ncm ? (
+                      <ItemName
+                        name={formatNcm(r.ncm)}
+                        code={r.description ?? undefined}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
                   <Td>
                     <ItemName name={r.name} code={r.code} />
                   </Td>
-                  <Td className="tabular-nums">{r.ncm ?? "—"}</Td>
                   <Td className="text-right tabular-nums">
-                    {r.netWeightKg?.toLocaleString(intlOf(t), {
-                      maximumFractionDigits: 3,
-                    }) ?? "—"}
+                    {r.count.toLocaleString(intlOf(t))}
+                  </Td>
+                  <Td>
+                    {t(
+                      r.ordered ? "priceKg.where.order" : "priceKg.where.book",
+                    )}
                   </Td>
                   <Td>{formatDate(r.sinceAt, t)}</Td>
                   <Td>
                     <Input
-                      name={`price:${r.productId}`}
+                      name={`price:${r.key}`}
                       inputMode="decimal"
                       maxLength={12}
                       className="w-28"
-                      aria-label={`${t("priceKg.col.price")}: ${r.code ?? r.name}`}
+                      aria-label={`${t("priceKg.col.price")}: ${r.ncm ?? r.code ?? r.name}`}
                       data-price-kg-input
                     />
                   </Td>

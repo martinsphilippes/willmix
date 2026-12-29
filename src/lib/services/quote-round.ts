@@ -922,7 +922,8 @@ async function startPlacing(
 /* ------------------------------------------------------------------------ */
 
 /** O login em nome de quem o pedido nasce, com o acesso das funções dele. */
-async function actorOf(userId: string | null): Promise<User | null> {
+/** Em nome de quem o portal age: ativo, da Wellmix, com os acessos dele. */
+export async function actorOf(userId: string | null): Promise<User | null> {
   if (!userId) return null;
   const user = await getStore()
     .get("users", userId)

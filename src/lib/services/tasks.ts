@@ -2163,11 +2163,11 @@ export async function pendingTasksFor(
       );
     }
   }
-  // Preço/kg que falta no cadastro dos produtos já pedidos (dono,
-  // 24/12/2026): uma pendência só, com a tabela para preencher.
+  // Preço/kg que falta no NCM dos produtos já pedidos e dos itens de book
+  // (dono, 28/12/2026): uma pendência só, com a tabela para preencher.
   if (user.role === "broker" && user.partyId) {
-    const { productsWithoutPriceKg } = await import("./product-price-kg");
-    const missing = await productsWithoutPriceKg(user);
+    const { missingPricesPerKg } = await import("./product-price-kg");
+    const missing = await missingPricesPerKg(user);
     if (missing.length) {
       const values = { n: missing.length };
       const ptText = translator("pt");
@@ -2633,9 +2633,10 @@ async function supplierRequestDecideTasks(now: Date): Promise<Task[]> {
 
 /**
  * "Criar o pedido da consulta" (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
- * "Criar pedido nas Pendências"): a consulta encerrada com os aprovados
+ * "Criar pedido nas Pendências"): a consulta decidida com os aprovados
  * cadastrados e a amostra aprovada (`requestOrderState` = pronta, o mesmo
- * botão "Criar pedido" da aba Encerradas). Para quem cria o pedido da
+ * botão "Criar pedido" da lista) que o portal não transformou em pedido
+ * sozinho (`inquiry-auto-order.ts`, dono, 28/12/2026). Para quem cria o pedido da
  * consulta (`canOrderInquiry`); some quando o pedido nasce.
  */
 async function inquiryOrderTasks(user: User, now: Date): Promise<Task[]> {
@@ -2662,14 +2663,14 @@ async function inquiryOrderTasks(user: User, now: Date): Promise<Task[]> {
     ? await store.list("supplier_requests", { filter: { batchId: batchIds } })
     : [];
   const { groupRequests } = await import("@/lib/supplier-requests");
-  const { requestClosed, requestOrderState } =
+  const { requestDecided, requestOrderState } =
     await import("@/lib/supplier-request-closing");
   const byId = new Map(
     [...all, ...free.filter((r) => !r.batchId)].map((r) => [r.id, r]),
   );
   const groups = groupRequests([...byId.values()]).filter(
     (products) =>
-      requestClosed(products) && requestOrderState(products).kind === "ready",
+      requestDecided(products) && requestOrderState(products).kind === "ready",
   );
   if (!groups.length) return [];
   const supplierIds = [

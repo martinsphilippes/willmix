@@ -105,6 +105,13 @@ export async function registrationAction(form: FormData) {
       const sent = await svc.sendRegistration(user, id, values);
       target = withParams(back, { erp: sent });
     }
+    // Cadastrado o último aprovado: a Pre-order vira pedido (dono,
+    // 28/12/2026; docs/INQUIRY_ORDER.md, seção 20).
+    if (intent === "register" || intent === "send") {
+      const { autoOrderAfterResponse } =
+        await import("@/lib/services/inquiry-auto-order");
+      await autoOrderAfterResponse(id);
+    }
   } catch (error) {
     const { ProductRegistrationError } =
       await import("@/lib/services/product-registration");

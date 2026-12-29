@@ -194,6 +194,8 @@ export async function packingOf(
     productsWithBattery(productIds),
   ]);
   const productOf = new Map(products.map((p) => [p.id, p]));
+  const { productPricesPerKg } = await import("./product-price-kg");
+  const priceOf = await productPricesPerKg(products);
   const out: FreightPackingRow[] = [];
   for (const order of orders.toSorted(
     (a, b) =>
@@ -223,7 +225,7 @@ export async function packingOf(
         photoId: item.commercialPhotoIds?.at(-1) ?? photoOf(item.productId),
         ...load,
         battery: battery.has(item.productId),
-        pricePerKg: product?.pricePerKg ?? null,
+        pricePerKg: (product && priceOf.get(product.id)) ?? null,
       });
     }
   }
@@ -243,7 +245,8 @@ export async function withCurrentPrices(
   ];
   if (!ids.length) return [...rows];
   const products = await getStore().list("products", { filter: { id: ids } });
-  const priceOf = new Map(products.map((p) => [p.id, p.pricePerKg ?? null]));
+  const { productPricesPerKg } = await import("./product-price-kg");
+  const priceOf = await productPricesPerKg(products);
   return rows.map((r) =>
     r.pricePerKg === null && r.productId
       ? { ...r, pricePerKg: priceOf.get(r.productId) ?? null }

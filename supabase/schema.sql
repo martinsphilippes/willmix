@@ -2596,6 +2596,21 @@ create index if not exists "materials_created" on public."materials" ("createdAt
 create index if not exists "materials_created_id" on public."materials" ("createdAt", "id");
 create index if not exists "materials_name_id" on public."materials" ("name", "id");
 
+create table if not exists public."ncm_prices" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."ncm_prices" enable row level security;
+alter table public."ncm_prices" add column if not exists "ncm" text;
+alter table public."ncm_prices" add column if not exists "pricePerKg" double precision;
+alter table public."ncm_prices" add column if not exists "pricedAt" timestamptz;
+alter table public."ncm_prices" add column if not exists "pricedByUserId" text;
+alter table public."ncm_prices" add column if not exists "requestedAt" timestamptz;
+create unique index if not exists "ncm_prices_by_ncm" on public."ncm_prices" ("ncm");
+create index if not exists "ncm_prices_created" on public."ncm_prices" ("createdAt");
+create index if not exists "ncm_prices_created_id" on public."ncm_prices" ("createdAt", "id");
+
 create table if not exists public."product_families" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

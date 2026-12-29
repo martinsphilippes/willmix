@@ -4697,7 +4697,7 @@ export interface BookingItem extends BaseRow {
    * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
    */
   importLicense?: ImportLicense | null;
-  /** Preço/kg (USD) dito com o NCM; vai para o produto no cadastro. */
+  /** Sem uso desde 28/12/2026: o Preço/kg é do NCM (`ncm_prices`). */
   pricePerKg?: number | null;
   /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
@@ -5333,6 +5333,20 @@ export interface Material extends BaseRow {
   name?: string | null;
   /** Última vez que veio do Sankhya. */
   syncedAt?: string | null;
+}
+
+/**
+ * Preço/kg (USD) do NCM (dono, 28/12/2026; docs/FREIGHT_BOOKING.md, seção 9),
+ * dado pelo despachante. Uma linha por NCM; sem valor, foi só pedido.
+ */
+export interface NcmPrice extends BaseRow {
+  /** 8 dígitos, sem pontos. */
+  ncm: string;
+  pricePerKg: number | null;
+  pricedAt: string | null;
+  pricedByUserId: string | null;
+  /** O despachante foi avisado de que falta. */
+  requestedAt: string | null;
 }
 
 /**
@@ -6375,6 +6389,7 @@ export interface Tables {
   supplier_lines: SupplierLine;
   materials: Material;
   product_families: ProductFamilyRow;
+  ncm_prices: NcmPrice;
   families: Family;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
@@ -8923,6 +8938,17 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_name_key", type: "unique", columns: ["nameKey"] },
       { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
     ],
+  },
+  ncm_prices: {
+    label: "Preço/kg por NCM",
+    columns: {
+      ncm: str(20, true),
+      pricePerKg: float(),
+      pricedAt: datetime(),
+      pricedByUserId: id(false),
+      requestedAt: datetime(),
+    },
+    indexes: [{ key: "by_ncm", type: "unique", columns: ["ncm"] }],
   },
   product_families: {
     label: "Categorias do grupo (Sankhya)",

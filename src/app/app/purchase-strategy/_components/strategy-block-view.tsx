@@ -316,6 +316,8 @@ export async function StrategyBlockPage({
     outside: t("strategyBlock.outside"),
     recipientsTitle: t("strategyBlock.recipientsTitle"),
     supplierBadge: t("strategyBlock.supplierBadge"),
+    markAll: t("strategyBlock.markAll", { n: "{n}" }),
+    unmarkAll: t("strategy.recipients.clear"),
     noSupplier: t("strategyBlock.noSupplierHint"),
     others: t("strategyBlock.others", { n: "{n}" }),
     added: t("strategy.recipients.added"),

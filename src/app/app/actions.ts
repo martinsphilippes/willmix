@@ -1547,6 +1547,12 @@ export async function saveSettingsAction(form: FormData) {
         const text = String(raw).trim();
         if (text.length > 4000) throw new Error("invalid_input");
         value = text;
+      } else if (key === "destinationPorts") {
+        // Portos de destino, um por linha, sem repetir (dono, 28/12/2026).
+        const text = String(raw);
+        if (text.length > 20_000) throw new Error("invalid_input");
+        const { parsePortList } = await import("@/lib/ports");
+        value = parsePortList(text).join("\n");
       } else if (
         key === "inquiryBrokerMatchCode" ||
         key === "inquiryBrokerDefaultCode" ||

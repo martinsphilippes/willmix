@@ -136,6 +136,8 @@ export interface ShippingView {
   ports: string[];
   /** O porto prioritário do Supplier (o preferencial do Sankhya). */
   defaultPort: string | null;
+  /** Os portos de destino cadastrados nas Configurações. */
+  destinationPorts: string[];
   /** O porto de destino do pedido (ou o que a Wellmix pôs). */
   destinationPort: string | null;
   /** Pedido de compra: cada produto com as caixas e os dados da conta. */
@@ -294,6 +296,11 @@ export async function orderShippingView(
     addresses.find((a) => a.owner === "factory")?.address ?? null;
   const { supplierPortOptions } = await import("./ports");
   const ports = await supplierPortOptions(supplier?.country ?? null);
+  const { getSettings } = await import("@/lib/settings");
+  const { parsePortList } = await import("@/lib/ports");
+  const destinationPorts = parsePortList(
+    (await getSettings()).destinationPorts,
+  );
   // O porto prioritário: o marcado preferencial no Sankhya para o Supplier
   // (dono, 21/12/2026, resposta 3).
   const links = supplier
@@ -467,6 +474,7 @@ export async function orderShippingView(
     contacts,
     contact,
     ports,
+    destinationPorts,
     defaultPort,
     destinationPort,
     cartonLines,

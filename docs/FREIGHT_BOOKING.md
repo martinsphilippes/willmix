@@ -20,7 +20,7 @@
 
 - **O Supplier também vê** (dono, 24/12/2026): as solicitações enviadas com a carga dele, com a ficha, o packing list, a resposta do agente e os documentos, pelo item do menu. Só acompanha, não age; recebe um aviso no envio e outro com o booking.
 
-- **Packing list e valor da invoice** (dono, 24/12/2026, seção 9): a carga é o espelho do packing list, uma linha por produto e variação, e sai em Excel. O valor da invoice é o **Preço/kg do cadastro × o peso líquido**; quem informa o Preço/kg é o despachante. O preço de compra nunca aparece aqui.
+- **Packing list e valor da invoice** (dono, 24/12/2026, seção 9): a carga é o espelho do packing list, uma linha por produto e variação, e sai em Excel. O valor da invoice é o **Preço/kg do NCM × o peso líquido**; quem informa o Preço/kg é o despachante (por NCM desde 28/12/2026). O preço de compra nunca aparece aqui.
 
 - **É um passo próprio** (dono, 23/12/2026): item do menu entre Produção e Booking, com esta tela. O pedido fica nela até a solicitação ser enviada e só então entra no Booking (`bookingHeldIds`); devolvida pelo agente ou cancelada, ele volta. O balão conta o que a Wellmix precisa fazer (`freight_booking`): o grupo cheio a que falta dado e a solicitação sem agente ou devolvida. O agente de carga segue respondendo no item Booking dele.
 
@@ -165,5 +165,9 @@ O caso que pediu a regra: o #10000024 tinha três inspeções com 407 m³, 6 con
 - **Exportar**: "Exportar o packing list (Excel)", no bloco Carga, em inglês e com as fotos (`/api/freight-bookings/<id>/packing-list`), para quem vê a solicitação.
 - **Gravado no envio** (`freight_bookings.packing`): o que mudar depois no cadastro não muda o que o agente recebeu. Só o Preço/kg que faltava é lido do cadastro depois (`withCurrentPrices`).
 - **Valor da invoice** = Preço/kg (USD) × peso líquido. Falta o de algum produto: o portal não mostra um total parcial, diz quais produtos faltam.
-- **Preço/kg** (`products.pricePerKg`): o **despachante** informa. No produto ainda no book, com o NCM, na Mesa do NCM (`booking_items.pricePerKg`, que vai para o produto no cadastro). No produto já num pedido de compra aberto, na tabela "Produtos sem Preço/kg" da mesma tela, com uma pendência só. A Wellmix também pode, ali ou na ficha do produto. Não vai ao Sankhya.
+- **Preço/kg é do NCM** (`ncm_prices`; dono, 28/12/2026): o **despachante** informa uma vez e vale para todos os produtos do NCM (`src/lib/services/product-price-kg.ts`).
+  - **Produto existente**, já num pedido de compra aberto, cujo NCM não tem o valor: pendência do despachante, na tabela "NCM sem Preço/kg" da Mesa do NCM.
+  - **Produto novo do book**: assim que o NCM entra no item (digitado ou reconhecido pelo portal), sem valor gravado, o despachante recebe o aviso na hora, uma vez por NCM (`requestNcmPrices`), e a pendência fica até ele informar. Também dá para informar junto com o NCM, na própria Mesa.
+  - O valor gravado no próprio produto (`products.pricePerKg`, ficha do produto) vale na frente do valor do NCM. É onde entra o do Sankhya; **o campo do Sankhya com o Preço/kg ainda não é conhecido**, então hoje nada vem de lá.
+  - O produto pedido e ainda sem NCM aparece sozinho na tabela, e o valor fica nele. A Wellmix também pode informar.
 - **Carga perigosa**: só pela pilha ou bateria do cadastro do produto (`productsWithBattery`). A pergunta saiu da Inspeção; a coluna `order_shipping.dangerousGoods` ficou no banco, sem uso.

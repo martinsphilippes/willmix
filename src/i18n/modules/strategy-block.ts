@@ -40,6 +40,7 @@ export const pt = {
   "strategyBlock.outside": "Sem reposição inteira nas programações marcadas",
   "strategyBlock.recipientsTitle": "Quem recebe a Pre-order",
   "strategyBlock.supplierBadge": "Fornecedor do bloco",
+  "strategyBlock.markAll": "Marcar todos ({n})",
   "strategyBlock.noSupplierHint":
     "As reposições deste bloco não têm fornecedor no cadastro: escolha quem recebe na busca.",
   "strategyBlock.others": "Outros parceiros da família ({n})",
@@ -104,6 +105,7 @@ export const en = {
   "strategyBlock.outside": "No whole replenishment in the ticked schedules",
   "strategyBlock.recipientsTitle": "Who receives the Pre-order",
   "strategyBlock.supplierBadge": "Block supplier",
+  "strategyBlock.markAll": "Tick all ({n})",
   "strategyBlock.noSupplierHint":
     "The replenishments in this block have no registered supplier: use the search to choose who receives it.",
   "strategyBlock.others": "Other partners of the family ({n})",
@@ -167,6 +169,7 @@ export const zh = {
   "strategyBlock.outside": "已勾选的计划中没有该产品的完整补货",
   "strategyBlock.recipientsTitle": "Pre-order 接收方",
   "strategyBlock.supplierBadge": "本块供应商",
+  "strategyBlock.markAll": "全部勾选（{n}）",
   "strategyBlock.noSupplierHint":
     "本块的补货没有登记的供应商：请通过搜索选择接收方。",
   "strategyBlock.others": "该品类的其他合作伙伴（{n}）",

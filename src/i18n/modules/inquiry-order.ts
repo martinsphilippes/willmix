@@ -218,6 +218,11 @@ export const pt = {
   "inquiryOrder.error.inquiry_order_terms":
     "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, incoterm (EXW, FOB ou FCA), as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
   "inquiryOrder.list.create": "Criar pedido",
+  "inquiryOrder.auto.failed.subject":
+    "Pre-order nº {n}: o portal não criou o pedido sozinho",
+  "inquiryOrder.auto.failed.body": "{reason} Confira e crie o pedido.",
+  "inquiryOrder.error.inquiry_order_interrupted":
+    "A criação automática do pedido foi interrompida.",
   "inquiryOrder.task.title": "Criar o pedido da Pre-order nº {n}",
   "inquiryOrder.task.detail":
     "{supplier}: {items} itens prontos, cadastrados e com a amostra aprovada",
@@ -455,6 +460,11 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "Order data for Sankhya is missing: buyer, negotiation type, broker, port, incoterm, the rates and the dates of each delivery (arrival after shipment, expected date after arrival).",
   "inquiryOrder.list.create": "Create order",
+  "inquiryOrder.auto.failed.subject":
+    "Pre-order no. {n}: the portal could not create the order by itself",
+  "inquiryOrder.auto.failed.body": "{reason} Check it and create the order.",
+  "inquiryOrder.error.inquiry_order_interrupted":
+    "The automatic creation of the order was interrupted.",
   "inquiryOrder.task.title": "Create the order for Pre-order no. {n}",
   "inquiryOrder.task.detail":
     "{supplier}: {items} items ready, registered and with the sample approved",
@@ -682,6 +692,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "缺少发送到 Sankhya 的订单信息：采购员、交易类型、报关行、港口、贸易术语、汇率以及每批的日期（到港晚于装运，预计到达晚于到港）。",
   "inquiryOrder.list.create": "创建订单",
+  "inquiryOrder.auto.failed.subject": "Pre-order {n}：门户未能自动创建订单",
+  "inquiryOrder.auto.failed.body": "{reason} 请检查并创建订单。",
+  "inquiryOrder.error.inquiry_order_interrupted": "自动创建订单已中断。",
   "inquiryOrder.task.title": "为 Pre-order {n} 创建订单",
   "inquiryOrder.task.detail":
     "{supplier}：{items} 个商品已就绪、已登记且样品已批准",

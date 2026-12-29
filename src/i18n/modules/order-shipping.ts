@@ -78,6 +78,9 @@ export const pt = {
   "orderShipping.missing.boxes": "montar as caixas",
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
+  "orderShipping.settings.ports": "Portos de destino",
+  "orderShipping.settings.portsHint":
+    "Um por linha. É a lista de busca do porto de destino na Inspeção e na Amostra. Vazia, o porto segue digitado.",
   "orderShipping.reviewHint":
     "Marque Sim ou Não nas caixas de cada produto; o Não pede o motivo. Todos Sim: aprovado. Algum Não: volta ao Supplier. O porto de destino que estiver acima é o que vale.",
   "orderShipping.boxPhoto": "Foto da caixa fechada",
@@ -253,6 +256,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.boxes": "packing the cartons",
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
+  "orderShipping.settings.ports": "Destination ports",
+  "orderShipping.settings.portsHint":
+    "One per line. It is the search list of the destination port in Inspection and Sample. When empty, the port is typed.",
   "orderShipping.reviewHint":
     "Mark Yes or No on the cartons of each product; a No asks for the reason. All Yes: approved. Any No: back to the Supplier. The destination port shown above is the one that counts.",
   "orderShipping.boxPhoto": "Photo of the closed carton",
@@ -425,6 +431,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.boxes": "装箱",
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",
+  "orderShipping.settings.ports": "目的港",
+  "orderShipping.settings.portsHint":
+    "每行一个。用作验货和样品中目的港的搜索列表。为空时仍手动输入。",
   "orderShipping.reviewHint":
     "请对每个产品的箱数选择是或否；选否需填写原因。全部为是：批准。有任一为否：退回供应商。以上方填写的目的港为准。",
   "orderShipping.boxPhoto": "封箱后的照片",

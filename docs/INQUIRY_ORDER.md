@@ -6,6 +6,7 @@
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
+- **A Pre-order confirmada vira pedido na hora** (dono, 28/12/2026; seção 20): com todos os itens decididos e os aprovados cadastrados, o portal cria o pedido e o envia ao Sankhya, sem passar pela aba Encerradas nem pelo "Criar pedido". O que as regras não deixam (container abaixo de 98%, comprador, dados do Sankhya) fica em "Em andamento", com o "Criar pedido" e o aviso do motivo.
 - **Pedido da Pre-order de compra** (dono, 23/12/2026; docs/PURCHASE_DEMAND.md, "Preço campeão e contraproposta automática"): nasce sozinho, um por fornecedor, com as datas diferentes no mesmo pedido e o plus charge da oferta vezes os containers. Na **reposição**, "Criar pedido" aceita container abaixo de 98% com a confirmação; nas outras origens a trava continua.
 - **A Pre-order 1100 original é cancelada** (seção 19; dono, 23/12/2026): quando o pedido que nasceu de uma reposição do Sankhya já está no Sankhya, o portal cancela lá a nota 1100 de origem, com a observação dizendo para qual pedido ela foi. Só quando todos os produtos da nota já foram para um pedido (`src/lib/services/pre-order-redirect.ts`).
 - **TOP 1100 e a carga pausada** (seção 15 e docs/SANKHYA_INTEGRACAO.md, 9.8; dono e técnico do Sankhya, 15/12/2026; vale por cima do que fala da 1101 e da carga dos pedidos): o Sankhya não marca mais a etapa pela TOP; o pedido de importação vai na **TOP 1100** (pai e filhos pelo `AD_NUNOTAPAI`, também as amostras, com `AD_TIPOIMPORTACAO` = A; `IMPORT_ORDER_FIXED.top`), e os pedidos da carga do Sankhya (`snk-…`) ficam ocultos no portal, sem apagar, com a carga dos pedidos pausada até o de-para da situação nova (`sankhyaLoadOrdersHidden`, `src/lib/sankhya-origin.ts`; regra na `CachedStore`; `SANKHYA_LOAD_ORDERS=on` volta).
@@ -457,3 +458,12 @@ Dono: "Cancela a original do Sankhya com observação apontando para qual pedido
 6. **Não volta sozinha:** cancelar depois o pedido do portal não reabre a Pre-order original.
 
 O cancelamento usa `CACSP.cancelarNota`, e a observação, `DatasetSP.save` em `CabecalhoNota`. Os dois foram testados só com o Sankhya simulado; o primeiro pedido real confirma se o Sankhya aceita alterar a observação de uma 1100. Teste: `tests/unit/pre-order-redirect.test.ts`. Sem mudança de esquema.
+
+## 20. A Pre-order confirmada vira pedido na hora (dono, 28/12/2026)
+
+Pedido do dono: "Pre-order que foi confirmada já deve virar de imediato pedido, sem figurar em encerrada para depois se clicar ainda em criar pedido".
+
+- **Quando:** na última coisa que faltava, a decisão do último item ou o cadastro do último aprovado (`autoOrderAfterResponse`, chamado pelas ações). O produto que ainda espera o código do Sankhya entra na passada de 15 minutos (`autoOrderWaiting`, `/api/jobs/purchase-quotes`).
+- **Como:** `autoOrderInquiry` (`src/lib/services/inquiry-auto-order.ts`) chama a mesma `confirmInquiryOrder` da tela, com as quantidades combinadas, um pedido por programação e em nome de quem cadastrou os produtos (sem ele, de quem aprovou). Valem todas as travas da tela, inclusive os 98% do container, e o envio ao Sankhya é o mesmo.
+- **Quando não passa:** nada é forçado. Quem cadastrou recebe o aviso com o motivo, e o "Criar pedido" segue na linha e nas Pendências. É uma tentativa por conjunto de itens (`audit_log`, `io-…`), para não repetir o aviso. Com um rascunho do pedido gravado, o portal espera a pessoa.
+- **Abas:** "Encerradas" só tem a que já virou pedido ou a toda recusada ou cancelada (`requestClosed`). A confirmada que ainda não virou fica em "Em andamento", com o que falta na coluna Pedido (`requestDecided`, `requestOrderState`).

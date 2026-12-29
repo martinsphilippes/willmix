@@ -626,14 +626,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.waitForURL(/[?&]product=created/);
   await login(page, "admin@wellmix.com");
 
-  // 5. Gerar pedido (dono, 18/11/2026): a solicitação encerrada fica na aba
-  // "Encerradas", com o botão quando todos os produtos estão cadastrados.
-  await page.goto("/app/supplier-requests");
+  // 5. Criar pedido (dono, 28/12/2026): a confirmada vira pedido na hora; com
+  // o container incompleto, segue em "Em andamento", com o botão.
+  await page.goto("/app/supplier-requests?tab=closed");
   await expect(
     page.locator(`[data-supplier-request-row="${requestId}"]`),
   ).toHaveCount(0);
-  await page.locator('[data-supplier-request-tab="closed"]').click();
-  await page.waitForURL(/[?&]tab=closed/);
+  await page.goto("/app/supplier-requests");
   // O pedido só nasce pela tela de criação do pedido (dono, 01/12/2026;
   // docs/INQUIRY_ORDER.md, seção 8): o botão da linha leva até ela.
   await page.locator(`[data-request-to-order="${requestId}"]`).click();

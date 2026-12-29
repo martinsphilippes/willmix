@@ -20,6 +20,7 @@ import {
   cx,
   Input,
   Table,
+  linkClass,
   Td,
   Textarea,
   Th,
@@ -92,6 +93,9 @@ export interface StrategyBlockTexts extends RecipientTexts {
   outside: string;
   recipientsTitle: string;
   supplierBadge: string;
+  /** Marcar e desmarcar todos (dono, 28/12/2026). */
+  markAll: string;
+  unmarkAll: string;
   noSupplier: string;
   others: string;
   added: string;
@@ -303,6 +307,11 @@ export function StrategyBlockEditor({
       }
     />
   );
+
+  /** Os que a lista mostra: o do bloco, os da busca e os da Família. */
+  const everyone = [
+    ...new Set([...(supplierId ? [supplierId] : []), ...extra, ...otherIds]),
+  ];
 
   const problem = !planned.length
     ? texts.nothing
@@ -616,6 +625,26 @@ export function StrategyBlockEditor({
 
         <Card title={texts.recipientsTitle}>
           <div data-strategy-recipients>
+            {canChoose && everyone.length > 1 ? (
+              <div className="mb-2 flex flex-wrap gap-3 text-xs">
+                <button
+                  type="button"
+                  className={linkClass}
+                  onClick={() => setRecipients(everyone)}
+                  data-strategy-block-mark-all
+                >
+                  {fill(texts.markAll, { n: everyone.length })}
+                </button>
+                <button
+                  type="button"
+                  className={linkClass}
+                  onClick={() => setRecipients([])}
+                  data-strategy-block-unmark-all
+                >
+                  {texts.unmarkAll}
+                </button>
+              </div>
+            ) : null}
             {supplierId ? (
               <ul>{recipient(supplierId)}</ul>
             ) : (
