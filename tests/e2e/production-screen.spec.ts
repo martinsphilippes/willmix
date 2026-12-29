@@ -52,8 +52,9 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   await page.waitForURL(/\/app\/production$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Produção");
   await expect(page.locator("[data-production-page]")).toBeVisible();
-  // Com a Solicitação de Container, entre Produção e Booking (dono, 23/12/2026).
-  await expect(page.locator("[data-flow-timeline-step]")).toHaveCount(10);
+  // Com a Solicitação de Container, entre Produção e Booking (dono,
+  // 23/12/2026), e sem a Logística da Produção (dono, 28/12/2026).
+  await expect(page.locator("[data-flow-timeline-step]")).toHaveCount(9);
   await expect(
     page.locator("[data-flow-timeline-step]").first(),
   ).toHaveAttribute("data-flow-timeline-step", "pre-production");
