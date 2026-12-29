@@ -221,8 +221,8 @@ describe("Solicitação de Container", () => {
       loadingAddress: "Rua 1, Ningbo",
       contactName: "Li Wei",
       contactEmail: "li@fabrica.test",
-      originPort: "NINGBO",
-      destinationPort: "SANTOS",
+      originPort: "NINGBO, China",
+      destinationPort: "Porto de Santos, Brazil",
       containers: 1,
       dangerousGoods: false,
     });

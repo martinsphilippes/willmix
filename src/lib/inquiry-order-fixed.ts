@@ -1,3 +1,5 @@
+import { portKey } from "@/lib/ports";
+
 /*
  * Campos fixos do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
  * seção 17): condição de pagamento, porto de embarque e despachante não são
@@ -78,9 +80,9 @@ export function portFromAnswer(
     .map((p) => p.trim())
     .find(Boolean);
   if (!first) return null;
-  const key = foldText(first);
+  const key = portKey(first);
   return (
-    options.find((o) => foldText(o.name) === key) ??
+    options.find((o) => portKey(o.name) === key) ??
     options.find((o) => o.code === first) ??
     null
   );

@@ -19,6 +19,7 @@ import { FxNoteLine, loadFx, prefetchFx } from "@/components/fx-conversion";
 import { convertAmount, convertedText, sameCurrency } from "@/lib/fx-convert";
 import { CURRENCY_SYMBOL } from "@/lib/workflow/money";
 import { parseNumberInput } from "@/lib/number-input";
+import { portKey } from "@/lib/ports";
 import {
   formatMoneyDigits,
   moneyDigitsOfValue,
@@ -532,13 +533,11 @@ export function QuoteAnswerForm({
   // mais de um; vão juntos no mesmo campo, separados por " / ".
   const [ports, setPorts] = useState<string[]>(() => {
     const list = splitPorts(pick("port", commercial.port));
-    // Com a lista do país, vale a grafia dela ("Ningbo" → "NINGBO"); o que
+    // Com a lista do país, vale a grafia dela ("Ningbo" → "NINGBO, China"); o que
     // não é da lista sai.
     const known = portOptions.length
       ? list.flatMap((name) => {
-          const match = portOptions.find(
-            (o) => o.toLocaleLowerCase() === name.toLocaleLowerCase(),
-          );
+          const match = portOptions.find((o) => portKey(o) === portKey(name));
           return match ? [match] : [];
         })
       : list;

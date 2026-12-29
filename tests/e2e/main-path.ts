@@ -446,7 +446,8 @@ async function completeSamplePickup(page: Page, sample: SampleOrderRef) {
   const yes = page.locator("[data-shipping-yes]");
   for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
   const destination = page.locator("[data-shipping-destination-input]");
-  if (await destination.count()) await destination.fill("SANTOS");
+  if (await destination.count())
+    await destination.selectOption("Porto de Santos, Brazil");
   await page.locator("[data-shipping-review-save]").first().click();
   await page.waitForURL(/shippingDone=approved/);
 }

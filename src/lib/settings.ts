@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+  DEFAULT_DESTINATION_PORTS,
+  DEFAULT_ORIGIN_PORTS,
+} from "@/lib/port-lists";
 import { getStore } from "@/lib/db";
 import {
   AI_CREDENTIALS_KEY,
@@ -314,7 +318,12 @@ export const DEFAULT_SETTINGS = {
    * Portos de destino, um por linha (dono, 28/12/2026): a lista de busca da
    * validação da Inspeção. Vazia: o porto segue digitado.
    */
-  destinationPorts: "",
+  destinationPorts: DEFAULT_DESTINATION_PORTS,
+  /**
+   * Portos de embarque, um por linha com o país ("NINGBO, China"; dono,
+   * 29/12/2026). O país fora da lista usa os portos do Sankhya.
+   */
+  originPorts: DEFAULT_ORIGIN_PORTS,
   /**
    * Prazo de entrega sem programação: a Pre-order + estes dias; e a margem
    * somada ao trânsito no ETA (dono, 22/12/2026; docs/PRODUCTION.md).

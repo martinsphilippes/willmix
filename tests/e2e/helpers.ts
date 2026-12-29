@@ -1684,7 +1684,8 @@ export async function approveInspectionSheet(page: Page, orderUrl: string) {
     for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
     await expect(note).toHaveCount(0);
     const destination = page.locator("[data-shipping-destination-input]");
-    if (await destination.count()) await destination.fill("SANTOS");
+    if (await destination.count())
+      await destination.selectOption("Porto de Santos, Brazil");
     await page.locator("[data-shipping-review-save]").click();
     await page.waitForURL(/shippingDone=approved/);
   }

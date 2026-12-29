@@ -51,6 +51,7 @@ import {
 } from "@/lib/delivery-dates";
 import { addDaysIso, inspectionDueOf } from "@/lib/pre-production";
 import type { StepEventData, StepEventKind } from "@/lib/step-events";
+import { listedPort, parsePortList } from "@/lib/ports";
 import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
 import { audit } from "./audit";
 import { familyIndex } from "./families";
@@ -259,7 +260,8 @@ async function orderFacts(orders: readonly Order[]) {
   const rates = needsFx
     ? ((await getFxRates().catch(() => null))?.rates ?? {})
     : {};
-  const dateRules = deliveryRulesOf(await getSettings());
+  const settings = await getSettings();
+  const dateRules = deliveryRulesOf(settings);
   const ids = orders.map((o) => o.id);
   const parentIds = [
     ...new Set(
@@ -305,6 +307,9 @@ async function orderFacts(orders: readonly Order[]) {
   );
   const productOf = new Map(products.map((p) => [p.id, p]));
   const parentOf = new Map(parents.map((p) => [p.id, p]));
+  // O mesmo porto em duas grafias ("SANTOS" e o nome da lista) junta a carga.
+  const destinationList = parsePortList(settings.destinationPorts);
+  const originList = parsePortList(settings.originPorts);
   const out = new Map<string, OrderFacts>();
   for (const order of orders) {
     const mine = items
@@ -332,7 +337,10 @@ async function orderFacts(orders: readonly Order[]) {
     const grossTotal = shipping?.totals?.grossKg ?? null;
     out.set(order.id, {
       loadingAddress: shipping?.address?.trim() || null,
-      destinationPort: destinationPortOf(order, shipping),
+      destinationPort: listedPort(
+        destinationPortOf(order, shipping),
+        destinationList,
+      ),
       family: registry.familyOf(categoryCode),
       incoterm: order.incoterm ?? terms?.incoterm ?? null,
       datesWith: (trackEtd) =>
@@ -344,10 +352,12 @@ async function orderFacts(orders: readonly Order[]) {
         ),
       valueUsd: usdOf(value, order.fobCurrency ?? null, rates as never),
       shipping,
-      originPort:
+      originPort: listedPort(
         shipping?.originPort?.trim() ||
-        (terms as { portCode?: string } | null)?.portCode?.trim() ||
-        null,
+          (terms as { portCode?: string } | null)?.portCode?.trim() ||
+          null,
+        originList,
+      ),
       // Com os totais da Inspeção (as caixas informadas pelo Supplier e a
       // caixa master medida e aprovada), o pedido entra por eles: uma linha
       // com todas as caixas e a caixa média.
