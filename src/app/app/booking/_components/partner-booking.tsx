@@ -90,6 +90,8 @@ import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { stepTouchPlain } from "@/components/step-touch-cells";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ItemLayout } from "@/components/item-layout";
+import { partyChatCard } from "@/components/item-side";
 
 /*
  * Tela Booking para o login externo (Trading, Factory, Supplier, GP; dono,
@@ -603,44 +605,51 @@ export async function PartnerBookingLotView({
           </span>
         }
       />
-      {errorText ? (
-        <div className="mb-3">
-          <ActionError t={t}>{errorText}</ActionError>
-        </div>
-      ) : null}
-      {sent ? (
-        <div className="mb-3" data-partner-booking-sent>
-          <Alert tone="success">
-            {t("bookingLots.partner.sent", { n: lot.number })}
-          </Alert>
-        </div>
-      ) : null}
-      {preparing && lot.gp === "owner" ? (
-        <>
-          <GpIndicationCard
+      <ItemLayout
+        name="partnerBook"
+        side={
+          <>
+            <StepTouchHistoryCard t={t} entries={touchHistory} />
+            {await partyChatCard({ t, user, partyId: null })}
+          </>
+        }
+      >
+        {errorText ? (
+          <div className="mb-3">
+            <ActionError t={t}>{errorText}</ActionError>
+          </div>
+        ) : null}
+        {sent ? (
+          <div className="mb-3" data-partner-booking-sent>
+            <Alert tone="success">
+              {t("bookingLots.partner.sent", { n: lot.number })}
+            </Alert>
+          </div>
+        ) : null}
+        {preparing && lot.gp === "owner" ? (
+          <>
+            <GpIndicationCard
+              t={t}
+              lotId={lot.id}
+              indication={await gpIndicationOf(user, lot.id)}
+              saved={indicationSaved}
+            />
+            <GpArtCard t={t} lotId={lot.id} items={items} />
+          </>
+        ) : null}
+        {preparing ? (
+          <PreparingItems
             t={t}
-            lotId={lot.id}
-            indication={await gpIndicationOf(user, lot.id)}
-            saved={indicationSaved}
+            lot={lot}
+            items={items}
+            created={created}
+            manufacturer={manufacturer}
+            videoRequired={videoRequired}
           />
-          <GpArtCard t={t} lotId={lot.id} items={items} />
-        </>
-      ) : null}
-      {preparing ? (
-        <PreparingItems
-          t={t}
-          lot={lot}
-          items={items}
-          created={created}
-          manufacturer={manufacturer}
-          videoRequired={videoRequired}
-        />
-      ) : (
-        <SentItems t={t} items={items} worked={lot.worked} />
-      )}
-      <div className="mt-4">
-        <StepTouchHistoryCard t={t} entries={touchHistory} />
-      </div>
+        ) : (
+          <SentItems t={t} items={items} worked={lot.worked} />
+        )}
+      </ItemLayout>
     </>
   );
 }

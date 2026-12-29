@@ -30,6 +30,7 @@ Todos em `docs/ARQUITETURA.md`, um por seção, com a peça a usar. O teste ao l
 | Tabela com as peças padrão                                             | `Table` (`dense` nas pequenas), `Th`, `FilterTh`, `Td`                | `table-cells-rule`     |
 | Ações presas à direita, nome que leva ao item, código em cinza embaixo | `ActionsTd`/`ActionsTh`, `ItemName`                                   | `table-parts-rule`     |
 | Conversa do produto na linha dele                                      | `ChatOpenButton` com `orderItemId`                                    |                        |
+| Tela de um item: histórico e conversa à direita                        | `ItemLayout`, `orderItemSide`, `partyChatCard`                        | `item-side-rule`       |
 | Uma busca só por tela                                                  | `searchable={false}` na tabela                                        | observador do E2E      |
 | Paginação igual, 15, 25 ou 50                                          | `Pager`, `ServerPager`, `currentPageSize`                             | `pager-rule`           |
 | Abas num desenho só                                                    | `LinkTabs` (endereço), `TabBar` (formulário)                          | `link-tabs-rule`       |

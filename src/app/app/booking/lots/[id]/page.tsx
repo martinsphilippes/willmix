@@ -134,6 +134,7 @@ import {
   type PendingItemView,
 } from "@/components/booking-pending-list";
 import { CellText } from "@/components/cell-text";
+import { partyChatCard } from "@/components/item-side";
 
 /*
  * Detalhamento de um booking (docs/BOOKING.md, "Booking por planilha"):
@@ -1514,7 +1515,7 @@ export default async function BookingLotPage({
           </form>
         </Card>
 
-        <div className="space-y-4">
+        <div className="space-y-4" data-item-side="book">
           {/* Com quem está o book (trava): o analista pega para si e libera;
               quem supervisiona vê há quanto tempo e libera de qualquer um. */}
           <Card title={t("bookWork.lock.title")} dense>
@@ -1739,6 +1740,7 @@ export default async function BookingLotPage({
           {/* Histórico do passo: 1º acesso e 1º download de cada login
               (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
           <StepTouchHistoryCard t={t} entries={touchHistory} />
+          {await partyChatCard({ t, user, partyId: lot.partnerId ?? null })}
         </div>
       </div>
 

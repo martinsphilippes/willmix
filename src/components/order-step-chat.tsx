@@ -1,7 +1,4 @@
-import type { Translate } from "@/i18n";
-import { isWellmix } from "@/lib/auth/permissions";
-import { getStore, type Order, type PartyType, type User } from "@/lib/db";
-import { ChatButtons } from "./chat-buttons";
+import type { Order, PartyType } from "@/lib/db";
 
 /*
  * Conversa na tela de trabalho do passo (dono, 04/12/2026, card H05: "em cada
@@ -81,66 +78,3 @@ export const partyOfOrder = (type: PartyType, o: Order): string | null => {
   const field = PARTY_FIELD[type];
   return field ? ((o[field] as string | null | undefined) ?? null) : null;
 };
-
-/** Nomes das empresas do passo, lidos antes (o quadro é síncrono). */
-export async function orderStepChatNames(
-  user: User,
-  order: Order,
-  roles: PartyType[],
-): Promise<Map<string, string>> {
-  if (!isWellmix(user)) return new Map();
-  const ids = roles.flatMap((type) => {
-    const id = partyOfOrder(type, order);
-    return id ? [id] : [];
-  });
-  if (!ids.length) return new Map();
-  const parties = await getStore()
-    .list("parties", { filter: { id: ids } })
-    .catch(() => []);
-  return new Map(parties.map((p) => [p.id, p.name]));
-}
-
-export function OrderStepChat({
-  user,
-  order,
-  roles,
-  names,
-  back,
-  t,
-}: {
-  user: User;
-  order: Order;
-  roles: PartyType[];
-  /** De orderStepChatNames (só o título de cada botão). */
-  names?: Map<string, string>;
-  /** Tela de volta em caso de erro (a própria tela do passo). */
-  back: string;
-  t: Translate;
-}) {
-  if (!isWellmix(user))
-    return (
-      <ChatButtons
-        back={back}
-        orderId={order.id}
-        targets={[{ label: t("messages.chatWellmix"), floating: true }]}
-      />
-    );
-  const wanted = roles.flatMap((type) => {
-    const id = partyOfOrder(type, order);
-    return id ? [{ type, id }] : [];
-  });
-  if (!wanted.length) return null;
-  return (
-    <ChatButtons
-      back={back}
-      orderId={order.id}
-      prefix={t("messages.chatWith")}
-      targets={wanted.map((w) => ({
-        partyId: w.id,
-        label: t(`messages.type.${w.type}`),
-        title: names?.get(w.id) ?? undefined,
-        floating: true,
-      }))}
-    />
-  );
-}

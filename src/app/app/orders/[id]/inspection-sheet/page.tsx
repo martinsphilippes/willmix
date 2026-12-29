@@ -6,6 +6,8 @@ import { inspectionSheetView } from "@/lib/services/inspection-sheet";
 import { PageHeader } from "@/components/ui";
 import { InspectionSheetCard } from "@/components/inspection-sheet-card";
 import { InspectionProductCard } from "@/components/inspection-product-card";
+import { ItemLayout } from "@/components/item-layout";
+import { orderItemSide } from "@/components/item-side";
 
 /*
  * Relatório de inspeção por produto do pedido (docs/INSPECTION_SHEET.md): a
@@ -39,25 +41,41 @@ export default async function InspectionSheetPage({
         title={t("inspectionSheet.title", { n: String(view.order.number) })}
         subtitle={t("inspectionSheet.subtitle")}
       />
-      {line ? (
-        <InspectionProductCard
-          t={t}
-          view={view}
-          line={line}
-          hrefOf={hrefOf}
-          allHref={page}
-          error={typeof error === "string" ? error : null}
-          done={typeof done === "string" ? done : null}
-        />
-      ) : (
-        <InspectionSheetCard
-          t={t}
-          view={view}
-          error={typeof error === "string" ? error : null}
-          done={typeof done === "string" ? done : null}
-          hrefOf={hrefOf}
-        />
-      )}
+      <ItemLayout
+        name="inspectionSheet"
+        side={await orderItemSide({
+          t,
+          user,
+          order: view.order,
+          screen: "inspection",
+          stepId: "production/inspection",
+          stepLabel: t("inspectionSheet.title", {
+            n: String(view.order.number),
+          }),
+          itemId: line?.item.id ?? null,
+          returnTo: `${page}`,
+        })}
+      >
+        {line ? (
+          <InspectionProductCard
+            t={t}
+            view={view}
+            line={line}
+            hrefOf={hrefOf}
+            allHref={page}
+            error={typeof error === "string" ? error : null}
+            done={typeof done === "string" ? done : null}
+          />
+        ) : (
+          <InspectionSheetCard
+            t={t}
+            view={view}
+            error={typeof error === "string" ? error : null}
+            done={typeof done === "string" ? done : null}
+            hrefOf={hrefOf}
+          />
+        )}
+      </ItemLayout>
     </>
   );
 }

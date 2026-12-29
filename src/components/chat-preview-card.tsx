@@ -1,8 +1,13 @@
+import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { ChatPreview } from "@/lib/services/request-chat-preview";
 import type { ChatTargetDetail } from "@/lib/chat-target";
 import { ChatOpenButton } from "./chat-open-button";
 import { Card, cx, formatDate } from "./ui";
+
+/** O botão da conversa: quebra a linha em vez de sair do quadro. */
+export const chatButtonClass =
+  "inline-flex max-w-full items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-left text-sm font-medium text-zinc-800 hover:bg-zinc-50";
 
 /*
  * A conversa à vista na coluna da direita (dono, 05/12/2026: a tela do
@@ -18,6 +23,7 @@ export function ChatPreviewCard({
   note,
   empty,
   title,
+  action,
 }: {
   /** Título do quadro (padrão: "Conversa"). */
   title?: string;
@@ -33,6 +39,8 @@ export function ChatPreviewCard({
   label?: string;
   /** O aviso no lugar do botão, quando não há com quem conversar. */
   unavailable?: string;
+  /** No lugar do botão do painel (a conversa sem pedido abre em Mensagens). */
+  action?: ReactNode;
 }) {
   const text = label ?? t("stepProducts.chat");
   return (
@@ -82,10 +90,12 @@ export function ChatPreviewCard({
             <ChatOpenButton
               target={target}
               label={text}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+              className={chatButtonClass}
             >
               {text}
             </ChatOpenButton>
+          ) : action ? (
+            action
           ) : unavailable ? (
             <p
               className="text-xs font-medium text-amber-700"

@@ -5,6 +5,7 @@ import { WELLMIX_ROLES } from "@/lib/auth/permissions";
 import type { StepHistoryEntry } from "@/lib/services/step-history";
 import type { StepHistoryKind } from "@/lib/step-history";
 import type { StepTouchEntry } from "@/lib/services/step-touch";
+import type { ItemHistoryEntry } from "@/lib/services/item-history";
 import type { StepEventEntry } from "@/lib/services/step-events";
 import { stepEventSummary } from "@/lib/step-events";
 import { StepEventBody, stepEventDot } from "./step-event-item";
@@ -37,13 +38,15 @@ const DOT: Record<StepHistoryKind, string> = {
 type Row =
   | { type: "item"; at: string; e: StepHistoryEntry }
   | { type: "touch"; at: string; e: StepTouchEntry }
-  | { type: "event"; at: string; e: StepEventEntry };
+  | { type: "event"; at: string; e: StepEventEntry }
+  | { type: "action"; at: string; e: ItemHistoryEntry };
 
 export function StepHistoryCard({
   t,
   entries,
   touches = [],
   events = [],
+  actions = [],
   itemNames,
   product = false,
   title,
@@ -60,6 +63,8 @@ export function StepHistoryCard({
    * saíram, os envios e as rodadas de validação (src/lib/step-events.ts).
    */
   events?: StepEventEntry[];
+  /** As ações da tela que não é de um passo (src/lib/item-history.ts). */
+  actions?: ItemHistoryEntry[];
   /** Nome do produto de cada item (a 1ª vez na tela de um produto). */
   itemNames?: ReadonlyMap<string, string>;
   /** Produto aberto: o histórico só dele (o título diz). */
@@ -86,6 +91,7 @@ export function StepHistoryCard({
     ...entries.map((e) => ({ type: "item" as const, at: e.at, e })),
     ...touches.map((e) => ({ type: "touch" as const, at: e.at, e })),
     ...events.map((e) => ({ type: "event" as const, at: e.at, e })),
+    ...actions.map((e) => ({ type: "action" as const, at: e.at, e })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const summary = stepEventSummary(events);
   const sideOf = (actor: { role: string } | null) =>
@@ -195,6 +201,24 @@ export function StepHistoryCard({
                 </li>
               );
             }
+            if (row.type === "action")
+              return (
+                <li
+                  key={row.e.id}
+                  className="relative pb-4 pl-5 last:pb-0"
+                  data-step-history-entry="action"
+                  data-step-history-action={row.e.action}
+                >
+                  <span
+                    aria-hidden
+                    className="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-sky-500 ring-4 ring-white"
+                  />
+                  {header(row.e.at, row.e.actor)}
+                  <p className="mt-0.5 text-sm font-semibold text-zinc-900">
+                    {t(`itemHistory.action.${row.e.action}` as DictionaryKey)}
+                  </p>
+                </li>
+              );
             const e = row.e;
             const value = shown(e, e.value);
             const previous = shown(e, e.previous);

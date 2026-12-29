@@ -1,9 +1,9 @@
-import { ownsUser } from "@/lib/auth/profile-view";
+import { ownsUser, userFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import type { User } from "@/lib/db/schema";
-import { canOpenTopic } from "./messages";
+import { batchAnchor, canOpenTopic } from "./messages";
 
 /*
  * Prévia da conversa de uma solicitação (dono, 23/11/2026): as últimas
@@ -69,9 +69,46 @@ export async function orderChatPreview(
   return topicsPreview(user, { orderId }, limit, partyId);
 }
 
+/** A conversa do pedido inteiro da encomenda, presa à primeira do lote. */
+export async function batchChatPreview(
+  user: User,
+  requestId: string,
+  limit = 6,
+): Promise<ChatPreview> {
+  const request = await getStore().get("requests", requestId);
+  if (!request) return { total: 0, messages: [] };
+  const anchor = await batchAnchor(request);
+  return topicsPreview(user, { requestId: anchor.id, kind: "batch" }, limit);
+}
+
+/**
+ * A conversa geral com uma empresa (dono, 28/12/2026; docs/ARQUITETURA.md,
+ * "Histórico e conversa à direita"), para a tela que não é de um pedido. Sem
+ * empresa: as conversas de quem é de fora com a Wellmix.
+ */
+export async function partyChatPreview(
+  user: User,
+  partyId: string | null,
+  limit = 6,
+): Promise<ChatPreview> {
+  const conversations = await getStore().list("conversations", {
+    filter: partyId ? { partyId } : { externalUserId: userFilter(user) },
+  });
+  if (!conversations.length) return { total: 0, messages: [] };
+  return topicsPreview(
+    user,
+    { conversationId: conversations.map((c) => c.id), kind: "general" },
+    limit,
+  );
+}
+
 async function topicsPreview(
   user: User,
-  filter: { requestId: string } | { orderItemId: string } | { orderId: string },
+  filter:
+    | { requestId: string; kind?: "batch" }
+    | { orderItemId: string }
+    | { orderId: string }
+    | { conversationId: string[]; kind: "general" },
   limit: number,
   partyId?: string,
 ): Promise<ChatPreview> {

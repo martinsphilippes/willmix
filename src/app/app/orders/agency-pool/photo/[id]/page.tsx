@@ -37,6 +37,8 @@ import {
   PHOTO_STATUS_TONE,
   PhotoSankhyaState,
 } from "../../../../products/_components/commercial-photo-request-card";
+import { ItemLayout } from "@/components/item-layout";
+import { itemHistoryCard, partyChatCard } from "@/components/item-side";
 
 /*
  * Foto comercial sem pedido (dono, 22/12/2026; docs/AGENCY_POOL.md): o
@@ -105,139 +107,163 @@ export default async function PhotoRequestPage({
           ) : undefined
         }
       />
-      {errorText ? <ActionError t={t}>{errorText}</ActionError> : null}
-      <Card
-        title={t("photoRequest.pool.brief")}
-        actions={
-          <Badge tone={PHOTO_STATUS_TONE[request.status]}>
-            {t(`photoRequest.status.${request.status}` as DictionaryKey)}
-          </Badge>
+      <ItemLayout
+        name="photoRequest"
+        side={
+          <>
+            {await itemHistoryCard({
+              t,
+              user,
+              screen: "photoRequest",
+              entity: "product",
+              entityIds: [product.id],
+              since: request.createdAt,
+            })}
+            {await partyChatCard({ t, user, partyId: request.agencyId })}
+          </>
         }
       >
-        <div className="space-y-2">
-          <p className="whitespace-pre-line text-sm text-zinc-900">
-            {request.brief}
-          </p>
-          <p className="text-xs text-zinc-500">
-            {t("photoRequest.by", {
-              name: row.requesterName,
-              d: formatDate(request.createdAt),
-            })}
-            {request.status === "in_progress" && request.dueAt
-              ? ` · ${t("photoRequest.with", {
-                  name: [row.workerName, row.agencyName]
-                    .filter(Boolean)
-                    .join(" · "),
-                  d: lockDueText(request.dueAt, 0),
-                })}`
-              : ""}
-          </p>
-          {request.status === "in_progress" && request.decisionNote ? (
-            <Alert tone="warning">
-              {t("photoRequest.page.returned", { note: request.decisionNote })}
-            </Alert>
-          ) : null}
-          {canStart ? (
-            <form action={startPhotoRequestAction}>
-              {hidden}
-              <SubmitButton>{t("photoRequest.start")}</SubmitButton>
-            </form>
-          ) : null}
-          {isWellmix(user) ? (
-            <PhotoSankhyaState
-              t={t}
-              request={request}
-              hasCode={!!product.sankhyaCode}
-            />
-          ) : null}
-        </div>
-      </Card>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
-        {/* Depois de aprovada, a de hoje é a nova: um quadro só. */}
-        {request.status === "approved" ? null : (
-          <Card title={t("photoRequest.page.current")}>
-            {product.primaryPhotoDocumentId ? (
-              <Photo id={product.primaryPhotoDocumentId} alt={product.name} />
-            ) : (
-              <p className="text-sm text-zinc-500">
-                {t("photoRequest.page.noCurrent")}
-              </p>
-            )}
-          </Card>
-        )}
-        <Card title={t("photoRequest.page.new")}>
-          <div className="space-y-3">
-            {request.documentId && (isWellmix(user) || row.mine) ? (
-              <Photo id={request.documentId} alt={t("photoRequest.page.new")} />
-            ) : (
-              <p className="text-sm text-zinc-500">
-                {t("photoRequest.page.none")}
-              </p>
-            )}
-            {canSend ? (
-              <form action={submitPhotoRequestAction} className="max-w-xs">
+        {errorText ? <ActionError t={t}>{errorText}</ActionError> : null}
+        <Card
+          title={t("photoRequest.pool.brief")}
+          actions={
+            <Badge tone={PHOTO_STATUS_TONE[request.status]}>
+              {t(`photoRequest.status.${request.status}` as DictionaryKey)}
+            </Badge>
+          }
+        >
+          <div className="space-y-2">
+            <p className="whitespace-pre-line text-sm text-zinc-900">
+              {request.brief}
+            </p>
+            <p className="text-xs text-zinc-500">
+              {t("photoRequest.by", {
+                name: row.requesterName,
+                d: formatDate(request.createdAt),
+              })}
+              {request.status === "in_progress" && request.dueAt
+                ? ` · ${t("photoRequest.with", {
+                    name: [row.workerName, row.agencyName]
+                      .filter(Boolean)
+                      .join(" · "),
+                    d: lockDueText(request.dueAt, 0),
+                  })}`
+                : ""}
+            </p>
+            {request.status === "in_progress" && request.decisionNote ? (
+              <Alert tone="warning">
+                {t("photoRequest.page.returned", {
+                  note: request.decisionNote,
+                })}
+              </Alert>
+            ) : null}
+            {canStart ? (
+              <form action={startPhotoRequestAction}>
                 {hidden}
-                <PhotoInput
-                  name="photo"
-                  multiple={false}
-                  autoSubmit
-                  direct
-                  compact
-                  maxDimension={3000}
-                  quality={0.92}
-                  className="min-h-11 w-full"
-                  label={t("photoRequest.page.upload")}
-                  hint={t("photoRequest.page.uploadHint")}
-                  pendingLabel={t("requirement.sending")}
-                  uploadingLabel={t("photo.uploading")}
-                  failedLabel={t("photo.failed")}
-                />
+                <SubmitButton>{t("photoRequest.start")}</SubmitButton>
               </form>
             ) : null}
-            {decides ? (
-              <>
-                <form action={decidePhotoRequestAction} className="space-y-1">
-                  {hidden}
-                  <input type="hidden" name="decision" value="approve" />
-                  <SubmitButton>{t("photoRequest.page.approve")}</SubmitButton>
-                  <p className="text-xs text-zinc-500">
-                    {t("photoRequest.page.approveHint")}
-                  </p>
-                </form>
-                <form action={decidePhotoRequestAction} className="space-y-2">
-                  {hidden}
-                  <input type="hidden" name="decision" value="return" />
-                  <Field label={t("photoRequest.page.note")}>
-                    <Textarea
-                      name="note"
-                      rows={2}
-                      minLength={10}
-                      maxLength={1000}
-                      required
-                    />
-                  </Field>
-                  <SubmitButton variant="secondary">
-                    {t("photoRequest.page.return")}
-                  </SubmitButton>
-                </form>
-              </>
+            {isWellmix(user) ? (
+              <PhotoSankhyaState
+                t={t}
+                request={request}
+                hasCode={!!product.sankhyaCode}
+              />
             ) : null}
           </div>
         </Card>
-      </div>
-      {/* Com o trabalho iniciado, os dados e as fotos do produto. */}
-      {full ? (
-        <div className="mt-3">
-          <ProductWorkMaterial
-            t={t}
-            product={full}
-            media={await productWorkMedia(full, {
-              kind: "photo",
-              id: request.id,
-            })}
-          />
+        <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
+          {/* Depois de aprovada, a de hoje é a nova: um quadro só. */}
+          {request.status === "approved" ? null : (
+            <Card title={t("photoRequest.page.current")}>
+              {product.primaryPhotoDocumentId ? (
+                <Photo id={product.primaryPhotoDocumentId} alt={product.name} />
+              ) : (
+                <p className="text-sm text-zinc-500">
+                  {t("photoRequest.page.noCurrent")}
+                </p>
+              )}
+            </Card>
+          )}
+          <Card title={t("photoRequest.page.new")}>
+            <div className="space-y-3">
+              {request.documentId && (isWellmix(user) || row.mine) ? (
+                <Photo
+                  id={request.documentId}
+                  alt={t("photoRequest.page.new")}
+                />
+              ) : (
+                <p className="text-sm text-zinc-500">
+                  {t("photoRequest.page.none")}
+                </p>
+              )}
+              {canSend ? (
+                <form action={submitPhotoRequestAction} className="max-w-xs">
+                  {hidden}
+                  <PhotoInput
+                    name="photo"
+                    multiple={false}
+                    autoSubmit
+                    direct
+                    compact
+                    maxDimension={3000}
+                    quality={0.92}
+                    className="min-h-11 w-full"
+                    label={t("photoRequest.page.upload")}
+                    hint={t("photoRequest.page.uploadHint")}
+                    pendingLabel={t("requirement.sending")}
+                    uploadingLabel={t("photo.uploading")}
+                    failedLabel={t("photo.failed")}
+                  />
+                </form>
+              ) : null}
+              {decides ? (
+                <>
+                  <form action={decidePhotoRequestAction} className="space-y-1">
+                    {hidden}
+                    <input type="hidden" name="decision" value="approve" />
+                    <SubmitButton>
+                      {t("photoRequest.page.approve")}
+                    </SubmitButton>
+                    <p className="text-xs text-zinc-500">
+                      {t("photoRequest.page.approveHint")}
+                    </p>
+                  </form>
+                  <form action={decidePhotoRequestAction} className="space-y-2">
+                    {hidden}
+                    <input type="hidden" name="decision" value="return" />
+                    <Field label={t("photoRequest.page.note")}>
+                      <Textarea
+                        name="note"
+                        rows={2}
+                        minLength={10}
+                        maxLength={1000}
+                        required
+                      />
+                    </Field>
+                    <SubmitButton variant="secondary">
+                      {t("photoRequest.page.return")}
+                    </SubmitButton>
+                  </form>
+                </>
+              ) : null}
+            </div>
+          </Card>
         </div>
-      ) : null}
+        {/* Com o trabalho iniciado, os dados e as fotos do produto. */}
+        {full ? (
+          <div className="mt-3">
+            <ProductWorkMaterial
+              t={t}
+              product={full}
+              media={await productWorkMedia(full, {
+                kind: "photo",
+                id: request.id,
+              })}
+            />
+          </div>
+        ) : null}
+      </ItemLayout>
     </div>
   );
 }
