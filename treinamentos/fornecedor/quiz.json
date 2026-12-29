@@ -1,0 +1,2519 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Por onde começar o dia",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p1"
+    },
+    "enunciado": "Você entra no portal de manhã e quer saber o que a Wellmix espera de você hoje. Por onde começa?",
+    "alternativas": [
+     "Por \"Minhas pendências\", a tela que abre quando você entra",
+     "Pelo menu \"Pedido\", abrindo pedido por pedido",
+     "Mandando uma mensagem para a Wellmix e esperando a resposta",
+     "Pela \"Conta corrente\""
+    ],
+    "correta": 0,
+    "feedback": "\"Minhas pendências\" junta tudo o que depende de você, do book até a invoice, com o mais urgente primeiro."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Filtrar as pendências por etapa",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer ver só as pendências da etapa \"Responder a Pre-order\". Clique no lugar certo.",
+    "imagem": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "feedback": "Clicar numa etapa da faixa filtra a lista e mostra só as pendências dela."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Voltar a ver todas as pendências",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p6"
+    },
+    "enunciado": "Você filtrou por uma etapa e a lista ficou com uma linha só. Agora quer ver tudo de novo. O que faz?",
+    "alternativas": [
+     "Escolhe \"Todas as etapas\"",
+     "Sai do portal e entra de novo",
+     "Abre \"Meus books\"",
+     "Clica no sino de avisos"
+    ],
+    "correta": 0,
+    "feedback": "\"Todas as etapas\" tira o filtro e a lista volta inteira."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "O que quer dizer \"Sua vez\" num aviso",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p2"
+    },
+    "enunciado": "Você abriu o sino e um aviso está marcado com \"Sua vez\". O que isso quer dizer?",
+    "alternativas": [
+     "Que o prazo já venceu",
+     "Que a Wellmix está resolvendo e você só espera",
+     "Que o aviso é só para leitura",
+     "Que depende de você agir"
+    ],
+    "correta": 3,
+    "feedback": "\"Sua vez\" quer dizer que a próxima ação é sua. O botão \"Resolver\" leva para a tela certa."
+   },
+   {
+    "id": "q9",
+    "tipo": "clique",
+    "tema": "Onde ficam as mensagens",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer falar com a Wellmix. Clique no lugar certo.",
+    "imagem": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "feedback": "O balão de mensagens fica no alto, à direita, ao lado do sino."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "O idioma do portal",
+    "rever": {
+     "cena": "t1-entrar",
+     "passo": "p5b"
+    },
+    "enunciado": "Um colega da sua empresa, que é do Brasil, quer usar o portal em inglês. O que acontece?",
+    "alternativas": [
+     "Ele troca nos botões de idioma, no alto da tela",
+     "Ele troca na Conta corrente",
+     "Ele pede à Wellmix por mensagem",
+     "O portal aparece em português: o idioma segue o país da empresa"
+    ],
+    "correta": 3,
+    "feedback": "O portal aparece no idioma do país da empresa: português para o Brasil; chinês ou inglês para a China."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Telas com cadeado",
+    "rever": {
+     "cena": "t1-entrar",
+     "passo": "p9b"
+    },
+    "enunciado": "Um item do menu aparece apagado, com um cadeado. O que isso quer dizer?",
+    "alternativas": [
+     "Que o prazo venceu",
+     "Que a tela abre quando você concluir o treinamento",
+     "Que a Wellmix bloqueou a sua empresa",
+     "Que a tela saiu do portal"
+    ],
+    "correta": 1,
+    "feedback": "Com o treinamento obrigatório ligado, as telas ficam com o cadeado até você concluir o curso. As Pendências, as mensagens e os avisos ficam sempre abertos."
+   }
+  ]
+ },
+ {
+  "modulo": 2,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "O que é o book do GP",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p1"
+    },
+    "enunciado": "Apareceu nas suas pendências a linha \"Dar o aceite no book do GP\". O que a Wellmix está pedindo?",
+    "alternativas": [
+     "Que você assine o contrato do pedido",
+     "Que você aprove o preço de outro fornecedor",
+     "Que você envie fotos da amostra",
+     "Que você diga se faz os itens do book e o preço de cada um"
+    ],
+    "correta": 3,
+    "feedback": "Um GP criou o book, sem preço. A Wellmix convida os Suppliers da família a dar o aceite, com o preço de cada item."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Quem vence o book do GP",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p4"
+    },
+    "enunciado": "Três Suppliers deram o aceite no mesmo book do GP. Quem fica com o book?",
+    "alternativas": [
+     "Quem respondeu primeiro",
+     "Os três dividem os itens",
+     "Quem tem o menor preço, quando o prazo fecha",
+     "Quem o GP escolher pelo nome"
+    ],
+    "correta": 2,
+    "feedback": "No fim do prazo, o portal escolhe o menor preço. O book inteiro vai para um Supplier só."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Aceite sem todos os preços",
+    "rever": {
+     "cena": "c2-cuidado",
+     "passo": "p5"
+    },
+    "enunciado": "Você clicou em \"Dar o aceite\" e o portal respondeu: \"Informe o preço de todos os itens (acima de zero).\" O que aconteceu?",
+    "alternativas": [
+     "O aceite foi enviado assim mesmo",
+     "O prazo venceu",
+     "O book foi cancelado",
+     "Nada foi gravado: falta o preço de algum item. Preencha e envie de novo"
+    ],
+    "correta": 3,
+    "feedback": "O aceite só vale com todos os itens com preço. Enquanto o aviso aparece, nada foi gravado."
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "Onde digitar o preço",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "enunciado": "O book do GP está aberto. Clique onde você digita o preço do primeiro item.",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "feedback": "O preço de cada item vai na coluna \"Preço unitário\", dentro de \"Seu aceite\"."
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "Dar o aceite",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "enunciado": "Os preços estão digitados e a declaração está marcada. Clique no botão que envia o aceite.",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "feedback": "\"Dar o aceite\" envia os seus preços. Até o fim do prazo, dá para corrigir e enviar de novo."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Quando não faz os itens",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p15"
+    },
+    "enunciado": "Você abriu o book do GP e a sua fábrica não faz esses itens. O que fazer?",
+    "alternativas": [
+     "Clicar em \"Não vou fazer\"",
+     "Lançar outro book",
+     "Deixar sem resposta até o prazo",
+     "Dar o aceite com preço zero"
+    ],
+    "correta": 0,
+    "feedback": "\"Não vou fazer\" avisa a Wellmix de que você não vai participar desse book."
+   },
+   {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "Quem aparece na conversa",
+    "rever": {
+     "cena": "c2-conversa",
+     "passo": "p3"
+    },
+    "enunciado": "Você manda uma mensagem na conversa do book do GP. Como você aparece para o GP?",
+    "alternativas": [
+     "Só como \"Fornecedor\"",
+     "Com o seu e-mail",
+     "Com o nome da sua empresa",
+     "Com o nome da sua fábrica"
+    ],
+    "correta": 0,
+    "feedback": "Na conversa, o GP vê só \"Fornecedor\" e você vê só \"GP\". Nenhum dos lados vê o nome do outro."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Onde ver os seus books",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer ver o que a Wellmix escolheu do seu book. Onde fica?",
+    "alternativas": [
+     "Em \"Meus books\", \"Books\"",
+     "No sino de avisos",
+     "Em Produção, Inspeção",
+     "Em Pedido, Contrato"
+    ],
+    "correta": 0,
+    "feedback": "Em \"Meus books\", \"Books\", ficam os books da sua empresa, com a decisão da Wellmix em cada item."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Item selecionado",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p6"
+    },
+    "enunciado": "Um item do seu book aparece como \"Selecionado\". O que acontece agora?",
+    "alternativas": [
+     "Nada, é só informação",
+     "Você precisa mandar o book de novo",
+     "O pedido de compra já está fechado",
+     "A Wellmix quer o item, e ele entra numa Pre-order nas suas pendências"
+    ],
+    "correta": 3,
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa Pre-order, junto com os itens da mesma família, e chega às suas pendências."
+   }
+  ]
+ },
+ {
+  "modulo": 3,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem lança o próprio book",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p1"
+    },
+    "enunciado": "Você é um Trading que trabalha com a Wellmix. Precisa esperar a Wellmix pedir para mandar o seu book?",
+    "alternativas": [
+     "Só por e-mail",
+     "Só a Wellmix pode carregar o book",
+     "Sim, só quando ela pedir",
+     "Não: você lança em \"Meus books\", \"Books\", \"Importar book\""
+    ],
+    "correta": 3,
+    "feedback": "Supplier/Trading, Factory e GP lançam o book quando quiserem, em \"Importar book\"."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "FOB ou EXW",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p8"
+    },
+    "enunciado": "Você escolheu FOB na importação, mas a planilha traz EXW em um item. Qual vale?",
+    "alternativas": [
+     "O da planilha, item a item",
+     "Nenhum dos dois",
+     "O escolhido na importação, para todos os itens",
+     "A Wellmix decide"
+    ],
+    "correta": 2,
+    "feedback": "O FOB ou EXW escolhido na importação vale para todos os itens do book."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Campos em amarelo",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p13"
+    },
+    "enunciado": "Depois de carregar a planilha, alguns campos ficaram em amarelo. O que isso quer dizer?",
+    "alternativas": [
+     "Que são obrigatórios e estão em branco",
+     "Que são opcionais",
+     "Que estão errados e serão apagados",
+     "Que a Wellmix já aprovou"
+    ],
+    "correta": 0,
+    "feedback": "Amarelo é campo obrigatório em branco. Preencha antes de enviar."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Preencher várias linhas",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p14"
+    },
+    "enunciado": "O MOQ é o mesmo nas três linhas. Clique onde você digita o valor uma vez só para todas.",
+    "imagem": {
+     "cena": "m3-c1-lancar",
+     "passo": "p14"
+    },
+    "feedback": "O campo acima da coluna preenche várias linhas de uma vez, com o botão \"Carregar\"."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Linhas marcadas",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p15"
+    },
+    "enunciado": "Você marcou só a linha 2 e usou o campo acima da coluna com \"Carregar\". Quais linhas recebem o valor?",
+    "alternativas": [
+     "Todas",
+     "Só a linha 1",
+     "Nenhuma",
+     "Só a linha 2"
+    ],
+    "correta": 3,
+    "feedback": "Com linhas marcadas, o valor vai só para elas. Sem nenhuma marcada, vai para todas."
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "Enviar o book",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p17"
+    },
+    "enunciado": "O book está conferido. Clique no lugar certo para mandar para a Wellmix.",
+    "imagem": {
+     "cena": "m3-c1-lancar",
+     "passo": "p17"
+    },
+    "feedback": "\"Enviar para Wellmix Conferir\" manda o book. Antes disso, a Wellmix não recebe nada."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "O que a Factory pode fazer",
+    "rever": {
+     "cena": "m3-c2-factory",
+     "passo": "p3"
+    },
+    "enunciado": "Você entra como Factory. Chegou uma Pre-order da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?",
+    "alternativas": [
+     "Você responde normalmente",
+     "A Pre-order vai sozinha para outro fornecedor",
+     "A resposta não é aceita: sem a autorização da Wellmix, quem responde é o Supplier ou a Trading",
+     "Você precisa lançar o book de novo"
+    ],
+    "correta": 2,
+    "feedback": "A Factory só age (responde, negocia, envia amostra, recebe a Pre-order de compra) com a autorização da Wellmix no book, no item ou no produto."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Ordem do lançamento",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p5"
+    },
+    "enunciado": "Você importou a planilha do seu book. O que faz antes de \"Enviar para Wellmix Conferir\"?",
+    "alternativas": [
+     "Apaga os itens sem foto",
+     "Confere e completa os campos em amarelo",
+     "Importa a planilha de novo",
+     "Nada: envia na hora"
+    ],
+    "correta": 1,
+    "feedback": "Importar, conferir e completar, e só então enviar."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "O que o GP faz no portal",
+    "rever": {
+     "cena": "m3-c2-acompanhar",
+     "passo": "p4"
+    },
+    "enunciado": "Você entra no portal como GP (parceiro) e lançou o seu book, sem preço. O que acontece depois?",
+    "alternativas": [
+     "Você aprova os itens no lugar da Wellmix",
+     "Você recebe a Pre-order de compra e o pedido",
+     "Os Suppliers da família dão o aceite com o preço; o de menor preço segue com a Wellmix, e você valida a amostra e a inspeção",
+     "Você precisa lançar o book de novo"
+    ],
+    "correta": 2,
+    "feedback": "O book do GP vai sem preço. Os Suppliers da família dão o aceite, o menor preço vira o Supplier do book, e o GP valida a amostra e a inspeção dos itens dele."
+   }
+  ]
+ },
+ {
+  "modulo": 4,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Onde responder com o prazo de produção",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p7"
+    },
+    "enunciado": "A Wellmix abriu uma Pre-order e você quer responder com preço, pedido mínimo e prazo de produção. Onde faz isso?",
+    "alternativas": [
+     "No ícone \"Renegociar\" da tabela",
+     "Em Mensagens, no alto da tela",
+     "Na tela do produto, no quadro \"Responder\"",
+     "Na \"Conta corrente\""
+    ],
+    "correta": 2,
+    "feedback": "O prazo de produção só aparece na tela do produto: ícone \"Abrir produto\", quadro \"Responder\". O \"Renegociar\" da tabela não tem esse campo."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Responder sem preço",
+    "rever": {
+     "cena": "m4-c1-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "Você escolheu \"Sim, faço\", clicou em \"Enviar resposta\" e o portal respondeu: \"Informe o preço por peça para dizer que faz.\" O que aconteceu?",
+    "alternativas": [
+     "O prazo da Pre-order venceu",
+     "Nada foi gravado: falta o preço. Preencha e envie de novo",
+     "A Pre-order foi cancelada",
+     "A resposta foi enviada sem preço"
+    ],
+    "correta": 1,
+    "feedback": "Quem diz que faz precisa informar o preço por peça. Enquanto o aviso aparece, nada foi gravado."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Corrigir uma resposta já enviada",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p19"
+    },
+    "enunciado": "Você enviou a resposta e percebeu que digitou o prazo errado. A Wellmix ainda não decidiu. O que dá para fazer?",
+    "alternativas": [
+     "Recusar a oferta e esperar outra Pre-order",
+     "Abrir o produto, corrigir o valor e enviar a resposta de novo",
+     "Nada: a resposta não muda mais",
+     "Pedir à Wellmix que cancele a Pre-order"
+    ],
+    "correta": 1,
+    "feedback": "Você pode mudar a resposta até a Wellmix decidir."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Aprovar a oferta pela tabela",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p8"
+    },
+    "enunciado": "Para aprovar a oferta do book do jeito que está, clique no ícone que aprova.",
+    "imagem": {
+     "cena": "m4-c2-icones",
+     "passo": "p8"
+    },
+    "feedback": "O ícone verde, \"Aprovar oferta\", aceita a oferta em vigor: preço, moeda, pedido mínimo e entrega."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O que envia a aprovação",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p10"
+    },
+    "enunciado": "Você clicou no ícone verde e abriu a caixa \"Aprovar oferta\". O que envia a aprovação?",
+    "alternativas": [
+     "O botão verde \"Aprovar oferta\"",
+     "Clicar fora da caixa",
+     "Fechar a caixa no X",
+     "O botão \"Cancelar\""
+    ],
+    "correta": 0,
+    "feedback": "Só o botão verde \"Aprovar oferta\" envia. \"Cancelar\", o X ou clicar fora fecham sem gravar."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quando você não faz o item",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p15"
+    },
+    "enunciado": "A Wellmix pede uma tigela com tampa de bambu e a sua fábrica não faz. O que você faz na Pre-order?",
+    "alternativas": [
+     "Aprova a oferta e avisa depois",
+     "Deixa sem resposta",
+     "Usa o ícone vermelho, \"Recusar oferta\", e confirma",
+     "Envia o book de novo"
+    ],
+    "correta": 2,
+    "feedback": "Recusar avisa a Wellmix de que você não faz o item. Sem resposta, a Pre-order fica parada com o prazo correndo."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Incoterm e moeda na resposta",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p15"
+    },
+    "enunciado": "No quadro \"Responder\", antes de digitar o preço, o que você confere?",
+    "alternativas": [
+     "A foto do produto",
+     "O Incoterm (FOB ou EXW) e a moeda, que vêm antes do preço",
+     "Só o prazo de produção",
+     "O número do container"
+    ],
+    "correta": 1,
+    "feedback": "O Incoterm já vem igual ao do seu book e a moeda fica ao lado. Confira os dois antes de digitar o preço por peça."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Itens que entram juntos",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p1"
+    },
+    "enunciado": "A Wellmix escolheu três itens do seu book, todos da mesma família. Como eles chegam a você?",
+    "alternativas": [
+     "Juntos, na mesma Pre-order",
+     "Como três books separados",
+     "Só por e-mail",
+     "Três Pre-orders separadas"
+    ],
+    "correta": 0,
+    "feedback": "Os itens do mesmo Supplier e da mesma família entram juntos, na mesma Pre-order."
+   }
+  ]
+ },
+ {
+  "modulo": 5,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Mandar uma foto dentro da Pre-order",
+    "rever": {
+     "cena": "m5-c1-conversa",
+     "passo": "p5"
+    },
+    "enunciado": "Você quer mandar à Wellmix a foto de uma tampa, dentro da Pre-order. Por onde?",
+    "alternativas": [
+     "Pela tela do produto: a \"Conversa\", à direita, com o anexo ao lado do campo",
+     "Por \"Meus books\"",
+     "Pelo ícone \"Mensagem\" da tabela",
+     "Pela \"Conta corrente\""
+    ],
+    "correta": 0,
+    "feedback": "O ícone \"Mensagem\" da tabela leva só texto. Para anexar foto, PDF ou Excel, abra o produto e use a \"Conversa\", à direita."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Arquivo não aceito na conversa",
+    "rever": {
+     "cena": "m5-c1-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "Você tentou mandar um vídeo pela conversa e apareceu \"Arquivo não aceito: envie foto, PDF ou Excel\". E agora?",
+    "alternativas": [
+     "Mandar foto, PDF ou Excel; o vídeo da amostra vai na amostragem",
+     "Abrir outra Pre-order",
+     "Recusar a oferta",
+     "Tentar de novo até passar"
+    ],
+    "correta": 0,
+    "feedback": "A conversa aceita foto, PDF e Excel. Vídeo da amostra tem lugar próprio: a amostragem."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "Passos para aceitar a contraproposta",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p2"
+    },
+    "enunciado": "Você abriu o produto com a contraproposta da Wellmix. O que faz antes de clicar em \"Aceitar\"?",
+    "alternativas": [
+     "Pede a amostra",
+     "Confere os valores que a Wellmix propôs",
+     "Nada: aceita sem olhar",
+     "Envia uma nova planilha do book"
+    ],
+    "correta": 1,
+    "feedback": "A pendência leva à tabela; o produto mostra os valores propostos; depois de conferir, \"Aceitar\"."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Aceitar, propor de novo ou recusar",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p8"
+    },
+    "enunciado": "A Wellmix propôs USD 2,18 (cerca de RMB 14,54) e você só consegue fazer por USD 2,20 (cerca de RMB 14,68). O que fazer na resposta à contraproposta?",
+    "alternativas": [
+     "Não responder",
+     "Mudar o preço para USD 2,20 (cerca de RMB 14,68) e clicar em \"Enviar nova proposta\"",
+     "\"Recusar\"",
+     "\"Aceitar\""
+    ],
+    "correta": 1,
+    "feedback": "\"Enviar nova proposta\" devolve os valores que você escrever. \"Aceitar\" fecha nos valores da Wellmix e \"Recusar\" mantém a sua resposta anterior."
+   },
+   {
+    "id": "q12",
+    "tipo": "clique",
+    "tema": "Fechar nos valores da Wellmix",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p9"
+    },
+    "enunciado": "A contraproposta serve. Clique no botão que fecha nos valores da Wellmix.",
+    "imagem": {
+     "cena": "m5-c2-contra",
+     "passo": "p9"
+    },
+    "feedback": "\"Aceitar\" faz os valores propostos virarem a sua resposta. Depois disso, a vez é da Wellmix."
+   },
+   {
+    "id": "q13",
+    "tipo": "cenario",
+    "tema": "Onde a contraproposta aparece",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p5"
+    },
+    "enunciado": "A pendência avisa que a Wellmix fez uma contraproposta. Dentro do produto, onde você vê o valor e o comentário dela?",
+    "alternativas": [
+     "Na conversa do book",
+     "Só no e-mail",
+     "Em \"Meus books\"",
+     "Na última linha do \"Histórico de interações\""
+    ],
+    "correta": 3,
+    "feedback": "A contraproposta é a última linha do \"Histórico de interações\" do produto, com o valor e o comentário da Wellmix."
+   },
+   {
+    "id": "q14",
+    "tipo": "cenario",
+    "tema": "Recusar a contraproposta",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p8"
+    },
+    "enunciado": "Você clicou em \"Recusar\" na contraproposta. O que fica valendo?",
+    "alternativas": [
+     "Os valores da Wellmix",
+     "A sua resposta anterior",
+     "Nada: o item é cancelado",
+     "Um preço médio entre os dois"
+    ],
+    "correta": 1,
+    "feedback": "\"Recusar\" mantém a sua resposta anterior. Depois, a decisão volta para a Wellmix."
+   }
+  ]
+ },
+ {
+  "modulo": 6,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "De onde vem a Pre-order de compra",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p1"
+    },
+    "enunciado": "Chegou uma \"Pre-order de compra\" para um produto que você nunca vendeu à Wellmix. Por que ela chegou para você?",
+    "alternativas": [
+     "Por engano",
+     "Porque você atende a família desse produto, e a Wellmix convida quem atende",
+     "Porque outro fornecedor desistiu",
+     "Porque você mandou um book com esse produto"
+    ],
+    "correta": 1,
+    "feedback": "A Wellmix convida os Suppliers cadastrados na família do produto. Por isso a Pre-order chega mesmo sem book."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Digitar o preço",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p8"
+    },
+    "enunciado": "O preço é USD 2,18 por peça. O que você digita em \"Preço unitário\"?",
+    "alternativas": [
+     "218",
+     "USD 2,18",
+     "2.18",
+     "0218"
+    ],
+    "correta": 0,
+    "feedback": "Digite só os números: 218 vira 2,18. A moeda fica no campo ao lado."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "EXW",
+    "rever": {
+     "cena": "m6-c1-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "A sua condição de entrega é EXW. O que mais o portal pede?",
+    "alternativas": [
+     "Nada a mais",
+     "O número do container",
+     "A foto da fábrica",
+     "O plus charge por container, zero se não houver"
+    ],
+    "correta": 3,
+    "feedback": "No EXW, o plus charge por container é obrigatório. Sem ele, a resposta não sai."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Escolher o material",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p21"
+    },
+    "enunciado": "Você digitou \"Vidro\" no material. Clique onde se escolhe o material certo.",
+    "imagem": {
+     "cena": "m6-c1-responder",
+     "passo": "p21"
+    },
+    "feedback": "O material vem de uma lista: depois de digitar o começo, escolha a opção da lista."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Sem o produto",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p23"
+    },
+    "enunciado": "A Wellmix convidou você, mas a sua fábrica não faz esse produto. O que fazer?",
+    "alternativas": [
+     "Mandar mensagem e não fazer nada",
+     "Enviar com preço zero",
+     "Ignorar até o prazo vencer",
+     "Usar \"Não vou cotar\""
+    ],
+    "correta": 3,
+    "feedback": "\"Não vou cotar\" avisa a Wellmix na hora, e a Pre-order sai das suas pendências."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "O que é a contraproposta",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p1"
+    },
+    "enunciado": "Depois das ofertas, chegou o quadro \"Contraproposta da Wellmix\". De onde vem o preço proposto?",
+    "alternativas": [
+     "É um desconto fixo da Wellmix",
+     "É o preço do seu último pedido",
+     "É o melhor preço de cada produto entre as ofertas, comparado num container cheio, na sua moeda e no seu Incoterm",
+     "É o preço do book"
+    ],
+    "correta": 2,
+    "feedback": "O portal compara as ofertas supondo um container cheio e devolve a cada um o melhor preço, sem dizer de quem é."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Aceitar o preço proposto",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p7"
+    },
+    "enunciado": "O preço proposto serve para você. Clique onde você aceita o preço deste produto.",
+    "imagem": {
+     "cena": "m6-c2-contra",
+     "passo": "p7"
+    },
+    "feedback": "\"Aceitar\" fica com o preço proposto. Depois, \"Enviar a resposta\"."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Novo preço",
+    "rever": {
+     "cena": "m6-c2-cuidado",
+     "passo": "p5"
+    },
+    "enunciado": "Você ofereceu USD 2,18 e o preço proposto é USD 1,95. Você consegue fazer por USD 2,05. O que faz?",
+    "alternativas": [
+     "Digita 2,50",
+     "Marca \"Novo preço\", digita 2,05 e envia a resposta",
+     "Aceita e cobra a diferença depois",
+     "Recusa e espera"
+    ],
+    "correta": 1,
+    "feedback": "O \"Novo preço\" pode ser qualquer valor até o que você já ofereceu. Acima dele, o portal recusa."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "Sem resposta à contraproposta",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p9"
+    },
+    "enunciado": "O prazo da contraproposta acabou e você não respondeu. O que vale?",
+    "alternativas": [
+     "A oferta que você já tinha enviado",
+     "O preço proposto",
+     "Nada: você sai da Pre-order",
+     "A Wellmix escolhe um preço"
+    ],
+    "correta": 0,
+    "feedback": "Recusou ou não respondeu: vale a sua oferta original."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Quando vira pedido",
+    "rever": {
+     "cena": "m6-c3-vencedora",
+     "passo": "p3"
+    },
+    "enunciado": "Você aceitou tudo na contraproposta e nenhum outro fornecedor aceitou tudo. O que acontece?",
+    "alternativas": [
+     "Nada, até a Wellmix ligar",
+     "A Wellmix abre outra Pre-order",
+     "A Pre-order vira pedido com você, sozinha",
+     "Você precisa mandar o book"
+    ],
+    "correta": 2,
+    "feedback": "Quem aceita tudo, sozinho, fica com o pedido. Com mais de um, a Wellmix escolhe; sem nenhum, cada produto vai ao menor preço, um pedido por fornecedor."
+   }
+  ]
+ },
+ {
+  "modulo": 7,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Onde a amostragem aparece",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p3"
+    },
+    "enunciado": "A Wellmix quer ver uma amostra do pote antes de decidir. Onde você encontra esse pedido?",
+    "alternativas": [
+     "No pedido de compra",
+     "Na tela do produto da Pre-order, no quadro \"Amostragem\"",
+     "Na Conta corrente",
+     "Numa linha própria das Pendências"
+    ],
+    "correta": 1,
+    "feedback": "A amostragem corre durante a Pre-order: o quadro \"Amostragem\" aparece na tela do produto. Hoje ele não gera pendência."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Esperar a decisão?",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p4"
+    },
+    "enunciado": "O quadro \"Amostragem\" apareceu no pote, que você já respondeu. Precisa esperar a Wellmix aprovar o item para enviar a amostra?",
+    "alternativas": [
+     "Sim, só depois da aprovação",
+     "Não: envie já; a amostragem corre enquanto a Pre-order está em negociação",
+     "Só depois do sinal",
+     "Só depois do contrato"
+    ],
+    "correta": 1,
+    "feedback": "Envie sem esperar. Quando a Wellmix aprova o item, a amostragem se encerra."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "Quem valida a amostra do book do GP",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p12"
+    },
+    "enunciado": "O pote veio do book de um GP e você enviou a amostragem. Quem pode validar essa amostra?",
+    "alternativas": [
+     "A Wellmix ou o próprio GP do book",
+     "Só a Wellmix",
+     "Ninguém: ela é aprovada sozinha",
+     "Outro fornecedor"
+    ],
+    "correta": 0,
+    "feedback": "No book do GP, o GP valida a amostra dos itens dele, e a Wellmix continua podendo validar."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "O que é a amostragem",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p4"
+    },
+    "enunciado": "O que você envia na amostragem?",
+    "alternativas": [
+     "Fotos e vídeos da amostra do item, pelo portal",
+     "A amostra física, pelo correio",
+     "A planilha do book",
+     "O contrato assinado"
+    ],
+    "correta": 0,
+    "feedback": "Você envia fotos e vídeos da amostra feita em impressora 3D. A amostra física não é enviada."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "Adicionar um arquivo à rodada",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p5"
+    },
+    "enunciado": "Você está no quadro \"Amostragem\" e quer subir a primeira foto. Clique no lugar certo.",
+    "imagem": {
+     "cena": "m7-c1-enviar",
+     "passo": "p5"
+    },
+    "feedback": "O botão \"Adicionar foto ou vídeo\" sobe um arquivo de cada vez; cada um aparece na lista da rodada."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Passos para enviar a amostragem",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p2d"
+    },
+    "enunciado": "Como você sobe as fotos e o vídeo da amostragem?",
+    "alternativas": [
+     "Por e-mail à Wellmix",
+     "Um arquivo de cada vez e, no fim, clica em \"Enviar para a validação\"",
+     "Todos juntos num .zip",
+     "No chat do produto"
+    ],
+    "correta": 1,
+    "feedback": "Abra a Pre-order e o produto, suba os arquivos um a um no quadro \"Amostragem\" e só então envie para a validação."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Arquivo recusado na amostragem",
+    "rever": {
+     "cena": "m7-c1-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "Você escolheu um PDF na amostragem e o portal respondeu: \"Envie uma foto (JPG, PNG, HEIC) ou um vídeo (MP4, MOV)\". O que fazer?",
+    "alternativas": [
+     "Mandar o PDF pela Conta corrente",
+     "Esperar a Wellmix liberar",
+     "Enviar para a validação assim mesmo",
+     "Escolher uma foto ou um vídeo: o PDF não entrou na lista"
+    ],
+    "correta": 3,
+    "feedback": "A amostragem só aceita foto e vídeo, com até 50 MB por arquivo. O que é recusado não entra na lista."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Amostra reprovada",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p4"
+    },
+    "enunciado": "Chegou no sino o aviso \"amostra reprovada, envie de novo\". Qual é o primeiro passo?",
+    "alternativas": [
+     "Esperar a Wellmix abrir outra Pre-order",
+     "Recusar a Pre-order",
+     "Abrir o aviso e ler o motivo escrito no quadro \"Amostragem\"",
+     "Enviar as mesmas fotos de novo"
+    ],
+    "correta": 2,
+    "feedback": "O motivo da reprovação vem escrito no quadro. É ele que diz o que falta na nova rodada."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Arquivos da rodada anterior",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p5b"
+    },
+    "enunciado": "O portal abriu a rodada 2 da amostra. O que aconteceu com os arquivos da rodada 1?",
+    "alternativas": [
+     "Ficam guardados em \"Rodadas anteriores\"",
+     "Foram apagados",
+     "Foram enviados de novo sozinhos",
+     "Voltaram para o book"
+    ],
+    "correta": 0,
+    "feedback": "Cada rodada guarda os seus arquivos. Os das rodadas anteriores ficam em \"Rodadas anteriores\", para consulta."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Enviar a nova rodada",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p7"
+    },
+    "enunciado": "As fotos que faltavam já estão na lista da rodada 2. Clique no botão que manda a rodada para a Wellmix.",
+    "imagem": {
+     "cena": "m7-c2-rodada",
+     "passo": "p7"
+    },
+    "feedback": "\"Enviar para a validação\" manda a rodada. O selo passa a \"Esperando a validação da Wellmix\"."
+   }
+  ]
+ },
+ {
+  "modulo": 8,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem assina primeiro",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p4"
+    },
+    "enunciado": "Você abriu o passo \"Contrato\". Quem assina o contrato primeiro?",
+    "alternativas": [
+     "Ninguém: o contrato não é assinado",
+     "Você, e depois a Wellmix",
+     "A Wellmix: o contrato já nasce assinado por ela, e a vez é sua",
+     "O despachante"
+    ],
+    "correta": 2,
+    "feedback": "O contrato nasce com a assinatura da Wellmix. Você baixa, assina, carimba e envia."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Os pedidos filhos",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p3"
+    },
+    "enunciado": "Por que a lista do passo \"Contrato\" tem seis contratos para um pedido só?",
+    "alternativas": [
+     "O pedido pai tem um filho por entrega e cinco pedidos de amostra, e cada filho tem o seu contrato",
+     "Cada produto tem um contrato",
+     "É um erro do portal",
+     "São seis fornecedores"
+    ],
+    "correta": 0,
+    "feedback": "O Master control tem os pedidos filhos: as entregas e as amostras. Cada um tem o seu contrato."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que registra a assinatura",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p10"
+    },
+    "enunciado": "No documento do pedido, o que registra a sua assinatura?",
+    "alternativas": [
+     "Clicar em \"Baixar o documento em PDF\"",
+     "Escolher o arquivo assinado em \"Enviar o documento assinado\"",
+     "Abrir o contrato",
+     "Digitar o nome de quem assinou"
+    ],
+    "correta": 1,
+    "feedback": "Escolher o arquivo já registra a assinatura, com o arquivo guardado no pedido. Confira antes de escolher."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Enviar a faca em PDF",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
+    },
+    "enunciado": "Você tem a faca da caixa em PDF. Clique no botão certo para enviar.",
+    "imagem": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
+    },
+    "feedback": "Na \"Faca (die cut)\", \"Escolher arquivo\" aceita PDF. \"Tirar ou escolher foto\" é para imagem."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "O prazo de produção",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p8"
+    },
+    "enunciado": "O prazo de produção veio com 35 dias, mas a fábrica precisa de 40. O que fazer?",
+    "alternativas": [
+     "Enviar 35 e avisar depois",
+     "Recusar o pedido",
+     "Corrigir para 40 e clicar em \"Enviar\"",
+     "Deixar em branco"
+    ],
+    "correta": 2,
+    "feedback": "O campo vem com o combinado. Se mudou, corrija antes de enviar: é ele que vale para o pedido."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Muitos produtos",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p4"
+    },
+    "enunciado": "O pedido tem 18 produtos com a mesma faca. Qual é o jeito mais rápido?",
+    "alternativas": [
+     "Mandar por e-mail",
+     "Enviar produto por produto",
+     "Pedir à Wellmix",
+     "Marcar os produtos na tabela e usar \"Preencher\" no alto da coluna"
+    ],
+    "correta": 3,
+    "feedback": "\"Preencher\" leva o mesmo arquivo ou número para todos os produtos marcados."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quando a arte começa",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p10"
+    },
+    "enunciado": "Quando a agência começa a arte?",
+    "alternativas": [
+     "Depois do embarque",
+     "Quando todos os produtos do pedido têm o die cut, a foto em alta e o prazo",
+     "Quando o sinal é pago",
+     "Logo depois do contrato"
+    ],
+    "correta": 1,
+    "feedback": "A arte espera a Embalagem completa de todos os produtos do pedido."
+   }
+  ]
+ },
+ {
+  "modulo": 9,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quando confirmar o recebimento",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p5"
+    },
+    "enunciado": "Apareceu a pendência \"Confirmar recebimento: pedido #2\". Quando você clica em \"Confirmar recebimento\"?",
+    "alternativas": [
+     "Assim que a pendência aparece",
+     "Depois de conferir no banco que o dinheiro chegou",
+     "Nunca: quem confirma é a Wellmix",
+     "Só depois do embarque"
+    ],
+    "correta": 1,
+    "feedback": "A confirmação é um registro seu de que o dinheiro chegou. Confira no banco antes."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "A condição de pagamento",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p4"
+    },
+    "enunciado": "Na previsão das parcelas, a condição é \"30% na data do pedido + 70% 90 dias após a entrega ao cliente\". O que é o sinal?",
+    "alternativas": [
+     "A primeira parcela, de 30%",
+     "A comissão",
+     "Os 70% finais",
+     "O valor do frete"
+    ],
+    "correta": 0,
+    "feedback": "O sinal é a primeira parcela da condição combinada."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Passos para confirmar o sinal",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p2"
+    },
+    "enunciado": "Quando você clica em \"Confirmar recebimento\" do sinal?",
+    "alternativas": [
+     "Só depois de conferir no banco que o dinheiro chegou",
+     "Antes de assinar o contrato",
+     "Quando a Wellmix pedir pelo chat",
+     "Assim que a pendência aparece"
+    ],
+    "correta": 0,
+    "feedback": "Primeiro a pendência e a Conta corrente, depois o banco, e só então a confirmação."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Depois de confirmar",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p7"
+    },
+    "enunciado": "Você confirmou o recebimento do sinal. O que vem depois?",
+    "alternativas": [
+     "A Diretoria de compras aprova o sinal, e o portal calcula o início da produção e o ETD",
+     "Você digita o início da produção e o ETD",
+     "A Embalagem volta para você",
+     "O pedido é encerrado"
+    ],
+    "correta": 0,
+    "feedback": "Com o sinal aprovado, a Pré-produção é automática: o portal calcula o início e o ETD, e você só dá ciência."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "O botão da confirmação",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p6"
+    },
+    "enunciado": "Você conferiu no banco e o sinal chegou. Clique no botão que registra o recebimento.",
+    "imagem": {
+     "cena": "m9-c1-sinal",
+     "passo": "p6"
+    },
+    "feedback": "\"Confirmar recebimento\" fica na linha do pagamento que a Wellmix registrou."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O sinal dos pedidos filhos",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p1"
+    },
+    "enunciado": "O pedido tem a Entrega 1 e cinco pedidos de amostra. Como fica o sinal?",
+    "alternativas": [
+     "O sinal é pago pelo despachante",
+     "Um sinal só, no Master control",
+     "Só a entrega tem sinal",
+     "Cada pedido filho tem o seu sinal, e você confirma cada um do mesmo jeito"
+    ],
+    "correta": 3,
+    "feedback": "Cada pedido filho tem contrato e sinal próprios. A confirmação é igual: confira no banco e clique em \"Confirmar recebimento\"."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Total, recebido e saldo",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p3"
+    },
+    "enunciado": "Onde você vê quanto já recebeu da Wellmix e quanto falta receber?",
+    "alternativas": [
+     "No contrato",
+     "No sino de avisos",
+     "Na Embalagem",
+     "No alto da Conta corrente: o total, o recebido e o saldo"
+    ],
+    "correta": 3,
+    "feedback": "A Conta corrente mostra o total dos pedidos, o que você já recebeu e o saldo, e a previsão das parcelas."
+   }
+  ]
+ },
+ {
+  "modulo": 10,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem informa a produção",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p1"
+    },
+    "enunciado": "O sinal do pedido foi pago. Quem informa o início da produção e o ETD?",
+    "alternativas": [
+     "Você, digitando as duas datas",
+     "O despachante",
+     "A agência de arte",
+     "O portal calcula sozinho; você só dá ciência"
+    ],
+    "correta": 3,
+    "feedback": "Com o sinal pago, o portal calcula o início, o ETD e o prazo da inspeção. Você confere e clica em \"Ciente\"."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "O início da produção",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p5"
+    },
+    "enunciado": "O sinal foi pago no dia 10. Qual é o início da produção?",
+    "alternativas": [
+     "O dia em que você der ciência",
+     "O dia da inspeção",
+     "O dia 11, o seguinte ao pagamento do sinal",
+     "O dia do contrato assinado"
+    ],
+    "correta": 2,
+    "feedback": "O início é o dia seguinte ao pagamento do sinal."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "De onde vem o ETD",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p6"
+    },
+    "enunciado": "Como o portal calcula o ETD?",
+    "alternativas": [
+     "É sempre 30 dias depois do contrato",
+     "É a data da inspeção",
+     "O início da produção mais o prazo de produção que você confirmou na Embalagem",
+     "A Wellmix digita"
+    ],
+    "correta": 2,
+    "feedback": "O ETD é o início mais o prazo de produção confirmado na Embalagem."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Dar ciência",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p9"
+    },
+    "enunciado": "Você conferiu as datas. Clique no botão que registra que a produção começou.",
+    "imagem": {
+     "cena": "m10-c1-producao",
+     "passo": "p9"
+    },
+    "feedback": "\"Ciente: a produção começou\" fica na linha do pedido, na tela Pré-produção."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Ciência atrasada",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p10"
+    },
+    "enunciado": "Você só deu ciência dois dias depois. O que acontece com o início da produção?",
+    "alternativas": [
+     "O pedido é cancelado",
+     "Passa a ser o dia da ciência",
+     "Não muda: a Wellmix vê as duas datas",
+     "O ETD é apagado"
+    ],
+    "correta": 2,
+    "feedback": "A ciência não muda o início. A Wellmix vê o início e a data da sua ciência."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Quando pedir a mudança do ETD",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p0"
+    },
+    "enunciado": "A produção vai atrasar. Quando você pode pedir a mudança do ETD?",
+    "alternativas": [
+     "Com o pedido no passo Produção, depois da inspeção aprovada",
+     "A qualquer momento, no cartão do contrato",
+     "Nunca",
+     "Só depois do embarque"
+    ],
+    "correta": 0,
+    "feedback": "O ETD fica travado antes da inspeção. A mudança se pede com o pedido no passo Produção."
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "O motivo da mudança",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p8"
+    },
+    "enunciado": "Você já escolheu o novo ETD. Clique no campo onde vai o motivo.",
+    "imagem": {
+     "cena": "m10-c2-mudar",
+     "passo": "p8"
+    },
+    "feedback": "O motivo vai em \"Motivo da mudança\". Sem ele, o pedido não é enviado."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Depois de pedir",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p10"
+    },
+    "enunciado": "Você pediu a mudança do ETD. O ETD do pedido já mudou?",
+    "alternativas": [
+     "Não: muda só quando a Diretoria de compras aprovar",
+     "Sim, na hora",
+     "Só muda depois do embarque",
+     "Muda só na entrega que você abriu"
+    ],
+    "correta": 0,
+    "feedback": "O pedido espera a Diretoria de compras. Aprovado, o novo ETD vale para o pedido inteiro."
+   }
+  ]
+ },
+ {
+  "modulo": 11,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "A foto 3",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p8"
+    },
+    "enunciado": "Na tela do produto não aparece a foto 3, das cores misturadas. Por quê?",
+    "alternativas": [
+     "Ela só é pedida quando o produto tem variações",
+     "É um erro do portal",
+     "Ela vem depois do embarque",
+     "Ela foi enviada pela Wellmix"
+    ],
+    "correta": 0,
+    "feedback": "A foto 3 mostra todas as cores juntas. Produto sem variações não tem essa foto."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Enviar o vídeo",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p13"
+    },
+    "enunciado": "Você gravou o vídeo do produto funcionando. Clique no botão certo para enviar.",
+    "imagem": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p13"
+    },
+    "feedback": "\"Enviar o vídeo\" aceita só arquivo de vídeo. Ele sobe na hora."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "A foto 7",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p12"
+    },
+    "enunciado": "Quem envia a foto 7, a foto comercial?",
+    "alternativas": [
+     "A certificadora",
+     "A agência, no passo Artwork; na inspeção ela só aparece para a Wellmix conferir",
+     "Você, na inspeção",
+     "O despachante"
+    ],
+    "correta": 1,
+    "feedback": "A foto comercial vem da agência. Na inspeção, ela serve para conferir se é o mesmo produto."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Campo vermelho",
+    "rever": {
+     "cena": "m11-c2-dados",
+     "passo": "p7"
+    },
+    "enunciado": "Você digitou o peso bruto e o campo ficou vermelho. O que isso quer dizer?",
+    "alternativas": [
+     "Que o produto foi reprovado",
+     "Que o valor está mais de 5% longe do que o portal tem: confira e corrija, ou envie assim mesmo com alerta",
+     "Que o campo é opcional",
+     "Que a foto está escura"
+    ],
+    "correta": 1,
+    "feedback": "A conferência é cega e na hora. Fora dos 5%, confira; se o que você mediu está certo, \"Enviar assim mesmo\" leva um alerta à Wellmix."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Enviar o produto",
+    "rever": {
+     "cena": "m11-c2-dados",
+     "passo": "p16"
+    },
+    "enunciado": "Fotos, vídeo e dados prontos. Clique no botão que envia o produto para a Wellmix validar.",
+    "imagem": {
+     "cena": "m11-c2-dados",
+     "passo": "p16"
+    },
+    "feedback": "\"Salvar e enviar este produto\" manda o produto completo. \"Salvar\" só guarda o que já está feito."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Dados do pedido para o booking",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p2"
+    },
+    "enunciado": "O que você informa no quadro \"Dados do pedido para o booking\"?",
+    "alternativas": [
+     "O preço e o pedido mínimo",
+     "O número do BL",
+     "O rastreio das amostras",
+     "O local de envio do container, o porto de origem, o contato e as caixas de cada produto"
+    ],
+    "correta": 3,
+    "feedback": "São os dados que o agente de carga precisa. A inspeção só conclui com eles aprovados."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Inspeção parcial",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p7"
+    },
+    "enunciado": "Só 600 das 975 caixas estão prontas. O que fazer?",
+    "alternativas": [
+     "Cancelar o pedido",
+     "Informar 975 assim mesmo",
+     "Informar 600 caixas: a inspeção fica parcial e o que falta volta para a Pré-produção, de onde você abre a nova inspeção depois",
+     "Esperar tudo ficar pronto para enviar qualquer coisa"
+    ],
+    "correta": 2,
+    "feedback": "A inspeção pode ser parcial. Na próxima, você só informa as caixas: o relatório aprovado vale de novo."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Evidência recusada",
+    "rever": {
+     "cena": "m11-c3-reprovado",
+     "passo": "p4"
+    },
+    "enunciado": "A Wellmix recusou só a foto 4, a etiqueta. O que você faz?",
+    "alternativas": [
+     "Abre outra inspeção",
+     "Espera a Wellmix trocar",
+     "Troca só a foto 4 e envia o produto de novo",
+     "Envia de novo todas as fotos e todos os dados"
+    ],
+    "correta": 2,
+    "feedback": "\"O que a Wellmix recusou\" lista só o que voltou. O que teve Sim não pode ser trocado."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Quem valida",
+    "rever": {
+     "cena": "m11-c3-reprovado",
+     "passo": "p1"
+    },
+    "enunciado": "Quem valida a inspeção de cada produto?",
+    "alternativas": [
+     "A Wellmix, ou o gerente de produto do book, com Sim ou Não em cada foto, no vídeo e em cada dado",
+     "O agente de carga",
+     "Ninguém: vale o que você enviou",
+     "O despachante"
+    ],
+    "correta": 0,
+    "feedback": "Cada evidência recebe Sim ou Não. Todas Sim: o produto está aprovado."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "Depois da inspeção",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p9"
+    },
+    "enunciado": "Os produtos e os dados do pedido foram aprovados. O que acontece?",
+    "alternativas": [
+     "Você assina o contrato de novo",
+     "O pedido é encerrado",
+     "A inspeção conclui e o pedido segue para a Produção e para a Solicitação de Container",
+     "O sinal é devolvido"
+    ],
+    "correta": 2,
+    "feedback": "Com a inspeção concluída, a Produção e a Solicitação de Container andam ao mesmo tempo, e as amostras abrem."
+   }
+  ]
+ },
+ {
+  "modulo": 12,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quando a amostra abre",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p1"
+    },
+    "enunciado": "Quando os pedidos de amostra entram no passo Amostra?",
+    "alternativas": [
+     "Quando a primeira inspeção da entrega é aprovada",
+     "Depois do embarque",
+     "Quando o cliente pede",
+     "Logo depois do contrato"
+    ],
+    "correta": 0,
+    "feedback": "A primeira inspeção aprovada da entrega abre a Amostra nos pedidos de amostra."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "O que a amostra pede",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p8"
+    },
+    "enunciado": "Quais itens de cada produto a amostra pede?",
+    "alternativas": [
+     "A foto na balança, a foto da embalagem e o vídeo; a da balança com água é opcional",
+     "O contrato assinado",
+     "O packing list",
+     "Só o rastreio do correio"
+    ],
+    "correta": 0,
+    "feedback": "De cada produto: balança, embalagem e vídeo. A balança com água serve para validar os mililitros."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Amostra reprovada",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p12"
+    },
+    "enunciado": "A Wellmix reprovou a amostra de um produto. O que fazer?",
+    "alternativas": [
+     "Ler o motivo, refazer as fotos ou o vídeo e enviar de novo",
+     "Nada: a amostra segue assim mesmo",
+     "Cancelar o pedido de amostra",
+     "Montar a caixa sem esse produto"
+    ],
+    "correta": 0,
+    "feedback": "As fotos voltam com o motivo. Reenviadas, a aprovação volta a esperar."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Montar a caixa",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p8"
+    },
+    "enunciado": "Os dados estão salvos. Clique no botão que abre a montagem de uma caixa.",
+    "imagem": {
+     "cena": "m12-c2-caixas",
+     "passo": "p8"
+    },
+    "feedback": "\"Montar caixa\" abre a janela com as quantidades, as medidas, a etiqueta, a foto e o vídeo da caixa."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "O que a caixa pede",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p9"
+    },
+    "enunciado": "Na janela \"Montar caixa\", o que você informa?",
+    "alternativas": [
+     "O número do container",
+     "As peças de cada produto, as medidas, o código da etiqueta, a foto e o vídeo da caixa",
+     "Só o peso",
+     "O preço"
+    ],
+    "correta": 1,
+    "feedback": "Cada caixa tem as peças, as medidas, a etiqueta, a foto da caixa fechada e o vídeo."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Produto sem aprovação",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p15"
+    },
+    "enunciado": "Um produto ainda não teve a amostra aprovada. Ele entra na caixa?",
+    "alternativas": [
+     "Não: só o produto com a amostra aprovada entra na caixa",
+     "Sim, normalmente",
+     "Sim, se você pedir",
+     "Só na entrega"
+    ],
+    "correta": 0,
+    "feedback": "O portal só aceita na caixa o produto com a amostra aprovada."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Como a amostra viaja",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p19"
+    },
+    "enunciado": "A Wellmix validou os dados e as caixas da amostra. Como ela é enviada?",
+    "alternativas": [
+     "Você manda pelo correio e informa o rastreio",
+     "Fica na fábrica",
+     "Vai junto com a invoice",
+     "Vai direto para a Solicitação de Container e segue pelo booking do agente de carga"
+    ],
+    "correta": 3,
+    "feedback": "O rastreio à mão saiu. A amostra validada entra na Solicitação de Container."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Entrega e amostra",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p19"
+    },
+    "enunciado": "A amostra ainda não foi validada. A entrega do pedido pode seguir para o carregamento?",
+    "alternativas": [
+     "Só com a amostra devolvida",
+     "Não: espera a amostra",
+     "Só com a aprovação do despachante",
+     "Sim: a entrega não espera a amostra"
+    ],
+    "correta": 3,
+    "feedback": "A entrega e a amostra seguem separadas."
+   }
+  ]
+ },
+ {
+  "modulo": 13,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quem reserva o navio",
+    "rever": {
+     "cena": "m13-c1-solicitacao",
+     "passo": "p6"
+    },
+    "enunciado": "Depois da inspeção aprovada, quem faz a reserva do navio, o booking?",
+    "alternativas": [
+     "O despachante",
+     "Você, pelo portal",
+     "O agente de carga, pela Solicitação de Container que a Wellmix envia",
+     "A companhia marítima, direto com você"
+    ],
+    "correta": 2,
+    "feedback": "A Wellmix junta as cargas em containers cheios e envia a solicitação ao agente de carga, que responde o booking."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "A data de carregamento",
+    "rever": {
+     "cena": "m13-c1-solicitacao",
+     "passo": "p5"
+    },
+    "enunciado": "O que é a data de carregamento que o agente informa no booking?",
+    "alternativas": [
+     "O dia em que o container chega ao seu local de carga",
+     "A data da inspeção",
+     "A data do pagamento",
+     "A data de chegada ao Brasil"
+    ],
+    "correta": 0,
+    "feedback": "É o dia em que o container vai até você. A data do container vazio já vem preenchida com ela."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "A data do container vazio",
+    "rever": {
+     "cena": "m13-c1-vazio",
+     "passo": "p4"
+    },
+    "enunciado": "A data do container vazio já veio preenchida, mas o container chegou um dia depois. O que fazer?",
+    "alternativas": [
+     "Esperar a Wellmix corrigir",
+     "Corrigir a data antes de clicar em \"Enviar\"",
+     "Enviar assim mesmo",
+     "Pular para o carregamento"
+    ],
+    "correta": 1,
+    "feedback": "A data vem do booking. Se o container chegou em outro dia, corrija antes de enviar."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Arquivo do container vazio",
+    "rever": {
+     "cena": "m13-c1-vazio",
+     "passo": "p8"
+    },
+    "enunciado": "Você já enviou a foto do container vazio e quer mandar um vídeo pelo \"Enviar de novo\". O que acontece?",
+    "alternativas": [
+     "O passo volta a pendente",
+     "Os dois arquivos ficam guardados",
+     "O portal recusa o vídeo",
+     "O vídeo substitui a foto: o registro guarda um arquivo só"
+    ],
+    "correta": 3,
+    "feedback": "O registro do container vazio guarda um único arquivo. Enviar de novo troca o anterior."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Check de carga",
+    "rever": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p3"
+    },
+    "enunciado": "Você vai registrar o carregamento. Clique no campo onde escreve o resumo: caixas, avarias e observações.",
+    "imagem": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p3"
+    },
+    "feedback": "O campo do check de carga fica na linha do carregamento, junto do arquivo e do botão \"Enviar\"."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Carregamento recusado",
+    "rever": {
+     "cena": "m13-c2-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "A linha do carregamento mostra \"Recusado: Foto escura\". O que fazer?",
+    "alternativas": [
+     "Pular para o lacre",
+     "Refazer a foto, escolher o arquivo novo e usar \"Enviar de novo\"",
+     "Esperar a Wellmix validar",
+     "Abrir outro pedido"
+    ],
+    "correta": 1,
+    "feedback": "O motivo aparece na linha. Corrija e reenvie: o lacre só abre com o carregamento validado."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quem valida o quê",
+    "rever": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p6"
+    },
+    "enunciado": "Dos registros do container, qual a Wellmix precisa validar?",
+    "alternativas": [
+     "A data do container vazio",
+     "A chegada ao porto",
+     "O carregamento",
+     "O lacre"
+    ],
+    "correta": 2,
+    "feedback": "Só o carregamento é validado pela Wellmix. Os outros ficam concluídos quando você envia."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Onde fica a chegada ao porto",
+    "rever": {
+     "cena": "m13-c2-lacre",
+     "passo": "p6"
+    },
+    "enunciado": "O container foi lacrado. Onde você informa a data em que ele chegou ao porto?",
+    "alternativas": [
+     "No passo Embarque, pela pendência do container no porto",
+     "No BL",
+     "No passo Carregamento, junto com o lacre",
+     "Na Conta corrente"
+    ],
+    "correta": 0,
+    "feedback": "O lacre fecha o Carregamento. A chegada ao porto fica no passo Embarque."
+   }
+  ]
+ },
+ {
+  "modulo": 14,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Ordem dos documentos do embarque",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p3"
+    },
+    "enunciado": "Qual documento do embarque é feito primeiro?",
+    "alternativas": [
+     "Packing list",
+     "BL, pelo agente de carga",
+     "Invoice",
+     "Check list de carga"
+    ],
+    "correta": 3,
+    "feedback": "Cada documento só abre depois do anterior, e o portal confere um com o outro."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Quando os documentos abrem",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p1"
+    },
+    "enunciado": "A partir de que momento você consegue fazer o check list de carga?",
+    "alternativas": [
+     "Só depois do lacre",
+     "Assim que o contrato é assinado",
+     "Depois de registrar o container vazio na fábrica, com as fotos",
+     "Só depois do BL"
+    ],
+    "correta": 2,
+    "feedback": "Os documentos do embarque abrem quando o container vazio está registrado, com as fotos."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "Lançar as caixas carregadas",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p5"
+    },
+    "enunciado": "Subiram 120 caixas no container. Clique no campo onde você lança esse número.",
+    "imagem": {
+     "cena": "m14-c1-checklist",
+     "passo": "p5"
+    },
+    "feedback": "O campo \"Subiram agora\" recebe as caixas de cada lançamento. O pedido vai sendo abatido até terminar."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Check list em partes",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p7"
+    },
+    "enunciado": "Você lançou 600 das 975 caixas e o carregamento parou por hoje. O que acontece?",
+    "alternativas": [
+     "O pedido é cancelado",
+     "O check list é recusado",
+     "O packing list abre assim mesmo",
+     "Ele fica em andamento, com 375 caixas faltando, e você lança o resto depois"
+    ],
+    "correta": 3,
+    "feedback": "O check list aceita vários lançamentos. Os outros documentos só abrem com a carga completa."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "De onde vêm as caixas do packing list",
+    "rever": {
+     "cena": "m14-c2-packing",
+     "passo": "p3"
+    },
+    "enunciado": "No packing list, o número de caixas de cada item já aparece preenchido. De onde ele vem?",
+    "alternativas": [
+     "Da invoice",
+     "Do check list de carga",
+     "Do book",
+     "Do contrato"
+    ],
+    "correta": 1,
+    "feedback": "As caixas do packing list vêm do check list. Você confere peças, peso líquido e peso bruto."
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "Enviar o packing list",
+    "rever": {
+     "cena": "m14-c2-packing",
+     "passo": "p6"
+    },
+    "enunciado": "Os números do packing list estão conferidos. Clique no botão que envia o documento.",
+    "imagem": {
+     "cena": "m14-c2-packing",
+     "passo": "p6"
+    },
+    "feedback": "\"Enviar o packing list\" manda o documento para a conferência com o check list."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "O que é obrigatório na invoice",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p6"
+    },
+    "enunciado": "Na invoice, além dos números da tabela, o que você precisa informar?",
+    "alternativas": [
+     "Nada mais",
+     "O número da invoice e o arquivo do documento",
+     "Só a foto do lacre",
+     "O rastreio das amostras"
+    ],
+    "correta": 1,
+    "feedback": "Na invoice, o número e o arquivo são obrigatórios. No packing list, o arquivo é opcional."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Invoice que não bate",
+    "rever": {
+     "cena": "m14-c3-cuidado",
+     "passo": "p6"
+    },
+    "enunciado": "Você enviou a invoice e o selo ficou \"Não bateu: refazer\", com a linha \"peças esperado 11700, informado 11600\". O que fazer?",
+    "alternativas": [
+     "Enviar o packing list de novo",
+     "Esperar a Wellmix aceitar",
+     "Corrigir as peças na invoice para bater com o packing list e enviar de novo",
+     "Refazer o check list"
+    ],
+    "correta": 2,
+    "feedback": "O quadro \"Diferenças encontradas\" diz o item e o campo. A invoice tem de bater com o packing list, linha a linha."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Quem faz o BL",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p9"
+    },
+    "enunciado": "Depois da invoice conferida, quem preenche o BL?",
+    "alternativas": [
+     "Você, na mesma tela",
+     "A agência de marketing",
+     "O agente de carga; você só acompanha",
+     "A certificadora"
+    ],
+    "correta": 2,
+    "feedback": "O BL é do agente de carga. Com a invoice conferida, ele é avisado para fazer o documento."
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "Número da invoice",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p5"
+    },
+    "enunciado": "Clique no campo onde vai o número da invoice.",
+    "imagem": {
+     "cena": "m14-c3-invoice",
+     "passo": "p5"
+    },
+    "feedback": "O campo \"Nº da invoice\" fica abaixo da tabela, ao lado do arquivo do documento."
+   }
+  ]
+ },
+ {
+  "modulo": 15,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Acompanhar sem pendência",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p1"
+    },
+    "enunciado": "A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #2. Por onde vai?",
+    "alternativas": [
+     "Pelo menu \"Pedido\", em \"Pedidos\"",
+     "Pelo sino de avisos",
+     "Não dá: sem pendência, o pedido some",
+     "Pela tela de login"
+    ],
+    "correta": 0,
+    "feedback": "Pendências mostra só o que depende de você. Em \"Pedido\", \"Pedidos\", a aba \"Todos os pedidos\" mostra todos, com o marco e o prazo."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Abrir a lista de pedidos",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p3"
+    },
+    "enunciado": "Você quer ver os seus pedidos. Clique no item certo do menu.",
+    "imagem": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p3"
+    },
+    "feedback": "Em \"Pedido\", \"Pedidos\" leva aos pedidos; de lá, a aba \"Todos os pedidos\" mostra todos."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Pai e filhos na lista",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p6"
+    },
+    "enunciado": "Na aba \"Todos os pedidos\", você só vê o Master control. Onde estão as entregas e as amostras?",
+    "alternativas": [
+     "Na Conta corrente",
+     "Sumiram",
+     "Em outra aba",
+     "Embaixo do pai: o botão com o número de entregas abre os pedidos filhos"
+    ],
+    "correta": 3,
+    "feedback": "Os filhos abrem embaixo do pai. Cada um abre pelo ícone no fim da linha."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Ver o pedido inteiro",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p8"
+    },
+    "enunciado": "Você está no documento do pedido e quer ver todas as etapas. Clique no lugar certo.",
+    "imagem": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p8"
+    },
+    "feedback": "\"Etapas e pendências do pedido\" abre o pedido, com as abas Marcos, Documentos, Operação e as outras."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Onde se faz a ação",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p10"
+    },
+    "enunciado": "Você está na aba \"Marcos\" do pedido e quer fazer uma ação do embarque. Onde ela é feita?",
+    "alternativas": [
+     "Na tela do passo: o ícone no fim da linha do marco leva até ela",
+     "Na Conta corrente",
+     "Na própria aba \"Marcos\"",
+     "No sino"
+    ],
+    "correta": 0,
+    "feedback": "A página do pedido só acompanha. As ações ficam na tela de cada passo, aberta pelo ícone no fim da linha."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Onde ficam as certificações",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p3"
+    },
+    "enunciado": "Sua fábrica renovou a ISO 9001. Onde você registra o novo certificado?",
+    "alternativas": [
+     "Na Embalagem",
+     "Nos documentos do embarque",
+     "Na solicitação ao fornecedor",
+     "Na Conta corrente, no quadro \"Certificações do fornecedor\""
+    ],
+    "correta": 3,
+    "feedback": "As certificações da fábrica ficam no fim da Conta corrente, separadas das certificações de cada produto."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Depois de registrar a certificação",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p11"
+    },
+    "enunciado": "Você registrou a certificação e ela apareceu como \"Pendente\". O que falta?",
+    "alternativas": [
+     "A Wellmix conferir e validar",
+     "Registrar de novo",
+     "Assinar o contrato",
+     "Enviar a amostragem"
+    ],
+    "correta": 0,
+    "feedback": "A certificação registrada pelo fornecedor fica pendente até a Wellmix validar."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Campo obrigatório da certificação",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p4"
+    },
+    "enunciado": "Ao registrar uma certificação, um campo é obrigatório: o nome dela. Clique nesse campo.",
+    "imagem": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p4"
+    },
+    "feedback": "O campo \"Tipo\" recebe o nome da certificação, por exemplo ISO 9001. Sem ele, o registro não é aceito."
+   }
+  ]
+ },
+ {
+  "modulo": 16,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "O que muda no preço EXW",
+    "rever": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p1"
+    },
+    "enunciado": "Na compra EXW, o que o seu preço por peça NÃO inclui?",
+    "alternativas": [
+     "A embalagem do produto",
+     "O transporte da fábrica até o porto",
+     "A caixa com a marca",
+     "A amostra em impressora 3D"
+    ],
+    "correta": 1,
+    "feedback": "Na modalidade EXW, o transporte da fábrica até o porto fica fora do preço e é registrado à parte, com o custo."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Onde se informa a modalidade",
+    "rever": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p8"
+    },
+    "enunciado": "Você vai responder a uma Pre-order, e a entrega combinada é EXW. Clique no campo que informa isso.",
+    "imagem": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p8"
+    },
+    "feedback": "A modalidade vai no campo \"Incoterm\", no quadro \"Responder\" da tela do produto."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Passos do container na compra EXW",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p3"
+    },
+    "enunciado": "Na compra EXW, qual é o primeiro registro a mais do passo Carregamento?",
+    "alternativas": [
+     "Transportadora contratada na origem",
+     "Custos do transporte na origem, com comprovante",
+     "Previsão do container na fábrica",
+     "Container vazio na fábrica"
+    ],
+    "correta": 0,
+    "feedback": "Primeiro a transportadora, depois a previsão, depois os custos. O container vazio só vem depois dos custos validados."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Custos enviados, container travado",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p12"
+    },
+    "enunciado": "Você enviou os custos do transporte na origem, mas o passo do container vazio não abriu. Por quê?",
+    "alternativas": [
+     "Falta assinar o contrato de novo",
+     "O pedido voltou para a inspeção",
+     "O comprovante não é aceito em PDF",
+     "A Wellmix ainda precisa validar os custos"
+    ],
+    "correta": 3,
+    "feedback": "Os custos ficam como \"Enviado, aguardando validação\". O container vazio só abre depois que a Wellmix valida."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Valor do transporte",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p9"
+    },
+    "enunciado": "Você recebeu o recibo da transportadora. Clique no campo onde vai o valor do transporte.",
+    "imagem": {
+     "cena": "m16-c2-origem",
+     "passo": "p9"
+    },
+    "feedback": "O valor vai no passo dos custos do transporte na origem, junto com a moeda e o comprovante."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Quando chega a transportadora na origem",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p1"
+    },
+    "enunciado": "Num pedido EXW, quando aparece a pendência \"Transportadora na origem (EXW)\"?",
+    "alternativas": [
+     "Logo na resposta da Pre-order",
+     "Depois da reserva no navio",
+     "Só depois da invoice",
+     "Antes da Embalagem"
+    ],
+    "correta": 1,
+    "feedback": "Até a reserva no navio, o caminho é o mesmo de sempre. Depois dela, a compra EXW traz o transporte da fábrica até o porto."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Moeda dos custos",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p8"
+    },
+    "enunciado": "Você vai registrar os custos do transporte na origem, pagos em RMB. O que conferir antes de digitar o valor?",
+    "alternativas": [
+     "Nada: o valor é sempre em reais",
+     "O número do container",
+     "A moeda escolhida no passo dos custos",
+     "O ETD do pedido"
+    ],
+    "correta": 2,
+    "feedback": "O valor vale na moeda escolhida no próprio passo. Confira a moeda antes de digitar."
+   }
+  ]
+ },
+ {
+  "modulo": 17,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Uma resposta para o total",
+    "rever": {
+     "cena": "m17-c1-solicitacao",
+     "passo": "p6"
+    },
+    "enunciado": "A Pre-order mostra duas programações de 1.800 peças. Quantas respostas você envia?",
+    "alternativas": [
+     "Duas: uma por programação",
+     "Uma só, que vale para o total",
+     "Uma por caixa",
+     "Nenhuma: a Wellmix responde"
+    ],
+    "correta": 1,
+    "feedback": "A resposta é uma só. O preço, o pedido mínimo e o prazo valem para todas as programações."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Onde ver as datas das programações",
+    "rever": {
+     "cena": "m17-c1-solicitacao",
+     "passo": "p5"
+    },
+    "enunciado": "Você quer saber a data de cada programação. Onde olhar, na Pre-order?",
+    "alternativas": [
+     "Na Embalagem",
+     "No sino de avisos",
+     "Na Conta corrente",
+     "No quadro \"Programação de compra\", na tela do produto"
+    ],
+    "correta": 3,
+    "feedback": "O quadro \"Programação de compra\" mostra cada programação, com a data do pedido e as peças."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "A embalagem na compra programada",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p10"
+    },
+    "enunciado": "Numa compra com três programações, quantas vezes você envia a embalagem (faca, foto em alta e prazo)?",
+    "alternativas": [
+     "Nenhuma",
+     "Uma por caixa",
+     "Três: uma em cada pedido filho",
+     "Uma só, no Master control"
+    ],
+    "correta": 3,
+    "feedback": "A Embalagem é feita uma vez só, no Master control."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "O que acontece em cada filho",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p10"
+    },
+    "enunciado": "A Entrega 1 é um pedido filho. O que acontece nela?",
+    "alternativas": [
+     "O contrato, o sinal, a produção e o embarque dessa programação",
+     "Nada: tudo fica no pedido pai",
+     "Só a embalagem",
+     "Só a negociação do preço"
+    ],
+    "correta": 0,
+    "feedback": "O Master control guarda o total, a negociação, a embalagem e as artes. Contrato, sinal, produção e embarque acontecem em cada filho."
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "Ver os pedidos filhos",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p5"
+    },
+    "enunciado": "Na aba \"Todos os pedidos\", você quer ver os filhos de um pedido. Clique no lugar certo.",
+    "imagem": {
+     "cena": "m17-c2-pai",
+     "passo": "p5"
+    },
+    "feedback": "O botão com o número de entregas, na linha do pai, abre os filhos embaixo dele."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Pedido filho em espera",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p6"
+    },
+    "enunciado": "A Entrega 2 aparece \"Em espera\". O que isso quer dizer?",
+    "alternativas": [
+     "Que foi cancelada",
+     "Que falta você assinar o pai",
+     "Que a Wellmix recusou o produto",
+     "Que é de uma programação com data futura e sai a tempo de cumprir o Prazo de entrega dela"
+    ],
+    "correta": 3,
+    "feedback": "Os filhos nascem com o pedido. O de data futura fica em espera e sai da espera a tempo do Prazo de entrega."
+   }
+  ]
+ }
+]

@@ -1,0 +1,91 @@
+{
+ "corte": 0.6,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "cenario",
+   "tema": "门户是什么",
+   "rever": {
+    "cena": "m1-c1-oque",
+    "passo": "f1"
+   },
+   "enunciado": "Wellmix 门户汇集了什么？",
+   "alternativas": [
+    "只能看到消息",
+    "只有销售订单",
+    "整个进口业务在同一个流程里：Wellmix、供应商、服务合作伙伴和客户",
+    "只有货运单据"
+   ],
+   "correta": 2,
+   "feedback": "门户把整个进口业务，从 Book 到交付，放在同一个流程里。"
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "轮到谁处理",
+   "rever": {
+    "cena": "m1-c2-objetivos",
+    "passo": "f2"
+   },
+   "enunciado": "某个步骤停住了。怎样知道轮到谁处理、还差什么？",
+   "alternativas": [
+    "在表格里找",
+    "在门户里查看这一步：它有负责人、期限和状态",
+    "等别人通知",
+    "给所有人发邮件"
+   ],
+   "correta": 1,
+   "feedback": "每一步在门户里都有负责人、期限和状态。"
+  },
+  {
+   "id": "f3",
+   "tipo": "clique",
+   "tema": "消息",
+   "rever": {
+    "cena": "m1-c4-avisos",
+    "passo": "p5"
+   },
+   "enunciado": "点击打开您的对话的位置。",
+   "imagem": {
+    "cena": "m1-c4-avisos",
+    "passo": "p5"
+   },
+   "feedback": "铃铛旁边的气泡图标打开消息。"
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "语言",
+   "rever": {
+    "cena": "m1-c4-avisos",
+    "passo": "p7"
+   },
+   "enunciado": "一位中国公司的同事想用英语查看门户。他该怎么做？",
+   "alternativas": [
+    "申请另一个账号",
+    "在页面顶部切换语言，在中文和英语之间选择",
+    "不行：在中国门户只有中文",
+    "在门户外使用翻译工具"
+   ],
+   "correta": 1,
+   "feedback": "语言跟随公司所在的国家：巴西是葡萄牙语；中国是中文或英语，可在页面顶部切换；其他国家是英语。"
+  },
+  {
+   "id": "f5",
+   "tipo": "ordenar",
+   "tema": "看完欢迎视频之后",
+   "rever": {
+    "cena": "m1-z9-resumo",
+    "passo": "f2"
+   },
+   "enunciado": "请把看完这个视频后要做的事情排好顺序。",
+   "itens": [
+    "在培训中打开您的课程",
+    "观看视频",
+    "在页面上练习",
+    "完成测验"
+   ],
+   "feedback": "门户会显示适合您角色的课程：观看、练习，然后完成测验。"
+  }
+ ]
+}

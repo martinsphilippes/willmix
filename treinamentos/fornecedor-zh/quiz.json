@@ -1,0 +1,2519 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "每天从哪里开始",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p1"
+    },
+    "enunciado": "早上您登录门户，想知道今天 Wellmix 需要您做什么。从哪里开始？",
+    "alternativas": [
+     "从“我的待办”开始，就是登录后打开的页面",
+     "从“订单”菜单开始，一个订单一个订单地看",
+     "给 Wellmix 发消息，然后等回复",
+     "从“往来账”开始"
+    ],
+    "correta": 0,
+    "feedback": "“我的待办”汇总了所有需要您处理的事项，从 Book 到发票，最紧急的排在最前面。"
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "按环节筛选待办",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "enunciado": "您只想看“答复询问”这个环节的待办。请点击正确的位置。",
+    "imagem": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "feedback": "点击环节条上的某个环节，列表就只显示这个环节的待办。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "重新查看全部待办",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p6"
+    },
+    "enunciado": "您按环节筛选后，列表只剩一行。现在想重新看到全部。怎么做？",
+    "alternativas": [
+     "选择“全部环节”",
+     "退出门户再重新登录",
+     "打开“我的 Book”",
+     "点击通知铃铛"
+    ],
+    "correta": 0,
+    "feedback": "“全部环节”会取消筛选，列表恢复完整。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "通知里的“轮到您”是什么意思",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p2"
+    },
+    "enunciado": "您打开铃铛，有一条通知标着“轮到您”。这是什么意思？",
+    "alternativas": [
+     "截止日期已经过了",
+     "Wellmix 正在处理，您只需等待",
+     "这条通知只是供您阅读",
+     "需要您来处理"
+    ],
+    "correta": 3,
+    "feedback": "“轮到您”表示下一步由您来做。“去处理”按钮会带您到正确的页面。"
+   },
+   {
+    "id": "q9",
+    "tipo": "clique",
+    "tema": "消息在哪里",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "enunciado": "您想和 Wellmix 沟通。请点击正确的位置。",
+    "imagem": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "feedback": "消息气泡在右上角，铃铛旁边。"
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "门户的语言",
+    "rever": {
+     "cena": "t1-entrar",
+     "passo": "p5b"
+    },
+    "enunciado": "您公司有一位巴西的同事，想用英文界面。会怎样？",
+    "alternativas": [
+     "他在页面顶部的语言按钮里切换",
+     "他在往来账里切换",
+     "他发消息请 Wellmix 切换",
+     "门户显示葡萄牙语：语言跟随公司所在国家"
+    ],
+    "correta": 3,
+    "feedback": "门户按公司所在国家的语言显示：巴西是葡萄牙语；中国是中文或英文。"
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "带锁的页面",
+    "rever": {
+     "cena": "t1-entrar",
+     "passo": "p9b"
+    },
+    "enunciado": "菜单里有一项显示为灰色，带一把锁。这是什么意思？",
+    "alternativas": [
+     "期限已过",
+     "完成培训后，这个页面就会开放",
+     "Wellmix 封锁了您的公司",
+     "这个页面已从门户删除"
+    ],
+    "correta": 1,
+    "feedback": "开启必修培训后，这些页面会一直锁着，直到您完成课程。“我的待办”、消息和通知始终开放。"
+   }
+  ]
+ },
+ {
+  "modulo": 2,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "什么是 GP Book",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p1"
+    },
+    "enunciado": "您的待办里出现了一行“回复 GP Book”。Wellmix 要您做什么？",
+    "alternativas": [
+     "签署订单合同",
+     "批准另一家供应商的价格",
+     "发送样品照片",
+     "请您说明能否生产 Book 里的产品，以及每个产品的价格"
+    ],
+    "correta": 3,
+    "feedback": "一位 GP 创建了这个 Book，没有价格。Wellmix 邀请该产品系列的 Supplier 提交确认，并为每个产品报价。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "谁会拿到 GP Book",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p4"
+    },
+    "enunciado": "三个 Supplier 对同一个 GP Book 提交了确认。Book 归谁？",
+    "alternativas": [
+     "最先回复的",
+     "三家平分产品",
+     "截止时价格最低的",
+     "GP 按名字挑选的"
+    ],
+    "correta": 2,
+    "feedback": "截止时，门户选择价格最低的。整个 Book 只给一个 Supplier。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "确认时缺少价格",
+    "rever": {
+     "cena": "c2-cuidado",
+     "passo": "p5"
+    },
+    "enunciado": "您点击了“提交确认”，门户回复：“请填写所有产品的价格（大于零）。”发生了什么？",
+    "alternativas": [
+     "确认照样发出去了",
+     "期限已过",
+     "Book 被取消了",
+     "什么都没保存：有产品缺少价格。填好后重新提交"
+    ],
+    "correta": 3,
+    "feedback": "只有所有产品都有价格，确认才有效。只要这条提示还在，就什么都没有保存。"
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "在哪里填写价格",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "enunciado": "GP Book 已打开。请点击填写第一个产品价格的位置。",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "feedback": "每个产品的价格填在“您的确认”里的“单价”列。"
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "提交确认",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "enunciado": "价格已填好，声明也已勾选。请点击提交确认的按钮。",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p13"
+    },
+    "feedback": "“提交确认”会发送您的价格。截止前，可以修改并重新提交。"
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "不生产这些产品时",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p15"
+    },
+    "enunciado": "您打开了 GP Book，但您的工厂不生产这些产品。怎么办？",
+    "alternativas": [
+     "点击“不生产”",
+     "上传另一个 Book",
+     "一直不回复，等到截止",
+     "用零价格提交确认"
+    ],
+    "correta": 0,
+    "feedback": "“不生产”会通知 Wellmix，您不参与这个 Book。"
+   },
+   {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "对话里显示的是谁",
+    "rever": {
+     "cena": "c2-conversa",
+     "passo": "p3"
+    },
+    "enunciado": "您在 GP Book 的对话里发了一条消息。GP 看到的您是什么？",
+    "alternativas": [
+     "只显示为“供应商”",
+     "显示您的邮箱",
+     "显示您公司的名字",
+     "显示您工厂的名字"
+    ],
+    "correta": 0,
+    "feedback": "在对话里，GP 只看到“供应商”，您只看到“GP”。双方都看不到对方的名字。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "在哪里查看您的 Book",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p1"
+    },
+    "enunciado": "您想看 Wellmix 从您的 Book 里选了什么。在哪里？",
+    "alternativas": [
+     "在“我的 Book”的“Books”里",
+     "在通知铃铛里",
+     "在“生产”的“验货”里",
+     "在“订单”的“合同”里"
+    ],
+    "correta": 0,
+    "feedback": "“我的 Book”的“Books”里有贵公司的 Book，以及 Wellmix 对每个产品的决定。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "已选中的产品",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p6"
+    },
+    "enunciado": "您 Book 里的一个产品显示为“已选中”。接下来会怎样？",
+    "alternativas": [
+     "什么都不会发生，只是通知一下",
+     "您需要重新发送 Book",
+     "采购订单已经确定了",
+     "Wellmix 想要这个条目，它会进入一个Pre-order，出现在您的待办里"
+    ],
+    "correta": 3,
+    "feedback": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列的条目一起进入一个Pre-order，并出现在您的待办里。"
+   }
+  ]
+ },
+ {
+  "modulo": 3,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁可以自己上传 Book",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p1"
+    },
+    "enunciado": "您是和 Wellmix 合作的 Trading。要等 Wellmix 要求才能发 Book 吗？",
+    "alternativas": [
+     "只能通过邮件",
+     "只有 Wellmix 能上传 Book",
+     "是的，只有它要求时才发",
+     "不用：在“我的 Book”的“Books”里用“导入 Book”上传"
+    ],
+    "correta": 3,
+    "feedback": "Supplier/Trading、Factory 和 GP 随时可以在“导入 Book”里上传 Book。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "FOB 或 EXW",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p8"
+    },
+    "enunciado": "您在导入时选了 FOB，但表格里有一个产品写的是 EXW。以哪个为准？",
+    "alternativas": [
+     "以表格为准，逐个产品",
+     "都不算",
+     "以导入时选择的为准，适用于所有产品",
+     "由 Wellmix 决定"
+    ],
+    "correta": 2,
+    "feedback": "导入时选择的 FOB 或 EXW 适用于 Book 的所有产品。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "黄色字段",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p13"
+    },
+    "enunciado": "上传表格后，有些字段是黄色的。这是什么意思？",
+    "alternativas": [
+     "它们是必填的，而且是空的",
+     "它们是可选的",
+     "它们填错了，会被删除",
+     "Wellmix 已经批准了"
+    ],
+    "correta": 0,
+    "feedback": "黄色表示必填字段是空的。提交前请填写。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "一次填多行",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p14"
+    },
+    "enunciado": "三行的 MOQ 都一样。请点击一次就能填好所有行的地方。",
+    "imagem": {
+     "cena": "m3-c1-lancar",
+     "passo": "p14"
+    },
+    "feedback": "列上方的字段配合“载入”按钮，可以一次填好多行。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "勾选的行",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p15"
+    },
+    "enunciado": "您只勾选了第 2 行，然后用列上方的字段点了“载入”。哪些行会填上数值？",
+    "alternativas": [
+     "所有行",
+     "只有第 1 行",
+     "不用做",
+     "只有第 2 行"
+    ],
+    "correta": 3,
+    "feedback": "勾选了行时，数值只填到勾选的行。没有勾选时，填到所有行。"
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "提交 Book",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p17"
+    },
+    "enunciado": "Book 已经核对好了。请点击正确的位置发给 Wellmix。",
+    "imagem": {
+     "cena": "m3-c1-lancar",
+     "passo": "p17"
+    },
+    "feedback": "“提交给 Wellmix 核对”会发送 Book。在此之前，Wellmix 收不到任何内容。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Factory 能做什么",
+    "rever": {
+     "cena": "m3-c2-factory",
+     "passo": "p3"
+    },
+    "enunciado": "您以 Factory 身份登录。Wellmix 发来一个Pre-order，但 Wellmix 没有在那个 Book 上授权您的工厂。会怎样？",
+    "alternativas": [
+     "您照常回复",
+     "Pre-order会自动转给别的供应商",
+     "回复不会被接受：没有 Wellmix 的授权时，由 Supplier 或 Trading 回复",
+     "您需要重新上传 Book"
+    ],
+    "correta": 2,
+    "feedback": "Factory 只有在 Wellmix 于 Book、条目或产品上授权后，才能操作（回复、议价、寄样、接收采购 Pre-order）。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "上传的顺序",
+    "rever": {
+     "cena": "m3-c1-lancar",
+     "passo": "p5"
+    },
+    "enunciado": "您导入了 Book 的表格。在“提交给 Wellmix 核对”之前要做什么？",
+    "alternativas": [
+     "删除没有照片的商品",
+     "核对并补全黄色字段",
+     "重新导入表格",
+     "什么都不用，直接提交"
+    ],
+    "correta": 1,
+    "feedback": "导入、核对、补全，然后才提交。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "GP 在门户里做什么",
+    "rever": {
+     "cena": "m3-c2-acompanhar",
+     "passo": "p4"
+    },
+    "enunciado": "您以 GP（合作伙伴）身份登录门户，上传了自己的 Book，没有价格。之后会怎样？",
+    "alternativas": [
+     "您代替 Wellmix 审批条目",
+     "您会收到采购询价和订单",
+     "该产品系列的 Supplier 提交确认并报价；价格最低的和 Wellmix 继续合作，您负责审核样品和验货",
+     "您需要重新上传 Book"
+    ],
+    "correta": 2,
+    "feedback": "GP Book 不带价格。该产品系列的 Supplier 提交确认，价格最低的成为这个 Book 的 Supplier，GP 负责审核自己产品的样品和验货。"
+   }
+  ]
+ },
+ {
+  "modulo": 4,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "在哪里填写生产天数",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p7"
+    },
+    "enunciado": "Wellmix 发出了一张 Pre-order，您想答复价格、最低起订量和生产天数。在哪里填写？",
+    "alternativas": [
+     "在表格里的“重新议价”图标",
+     "在顶部的“消息”里",
+     "在产品页面的“回复”框里",
+     "在“往来账”里"
+    ],
+    "correta": 2,
+    "feedback": "生产天数只在产品页面出现：点击“打开产品”图标，在“回复”框里填写。表格里的“重新议价”没有这个字段。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "答复时没填价格",
+    "rever": {
+     "cena": "m4-c1-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "您选择了“可以”，点击“发送回复”，门户回复：“如能生产，请填写单价。”发生了什么？",
+    "alternativas": [
+     "Pre-order 的期限过了",
+     "什么都没有保存：缺少价格。填好再发送",
+     "Pre-order 已取消",
+     "答复已发送，但没有价格"
+    ],
+    "correta": 1,
+    "feedback": "能生产就必须填写单价。只要还有这个提示，就什么都没有保存。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "修改已发送的答复",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p19"
+    },
+    "enunciado": "您发送了答复，发现交期填错了。Wellmix 还没有决定。可以怎么做？",
+    "alternativas": [
+     "拒绝报价，等下一张 Pre-order",
+     "打开产品，改正数值，再发送一次答复",
+     "什么都做不了：答复不能再改",
+     "请 Wellmix 取消 Pre-order"
+    ],
+    "correta": 1,
+    "feedback": "在 Wellmix 决定之前，您可以修改回复。"
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "在表格里接受报价",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p8"
+    },
+    "enunciado": "要按 Book 里的报价直接接受，请点击接受的图标。",
+    "imagem": {
+     "cena": "m4-c2-icones",
+     "passo": "p8"
+    },
+    "feedback": "绿色图标“接受报价”会接受当前的报价：价格、币种、最低起订量和交货方式。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "哪个按钮提交接受",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p10"
+    },
+    "enunciado": "您点击了绿色图标，打开了“接受报价”窗口。哪个操作会提交接受？",
+    "alternativas": [
+     "绿色按钮“接受报价”",
+     "点击窗口外面",
+     "点 X 关闭窗口",
+     "“取消”按钮"
+    ],
+    "correta": 0,
+    "feedback": "只有绿色的“接受报价”按钮会提交。“取消”、X 或点击外面都会关闭，不保存。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "做不了这个产品时",
+    "rever": {
+     "cena": "m4-c2-icones",
+     "passo": "p15"
+    },
+    "enunciado": "Wellmix 要一个带竹盖的碗，您的工厂做不了。在 Pre-order 里该怎么做？",
+    "alternativas": [
+     "先接受报价，之后再说",
+     "不答复",
+     "用红色图标“拒绝报价”，然后确认",
+     "重新发送 Book"
+    ],
+    "correta": 2,
+    "feedback": "拒绝会告诉 Wellmix 您做不了这个产品。不答复的话，Pre-order 会停在那里，期限照样在走。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "答复里的贸易条款和币种",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p15"
+    },
+    "enunciado": "在“回复”框里，填价格之前，要先核对什么？",
+    "alternativas": [
+     "产品照片",
+     "贸易条款（FOB 或 EXW）和币种，它们在价格前面",
+     "只核对生产天数",
+     "柜号"
+    ],
+    "correta": 1,
+    "feedback": "贸易条款默认和您 Book 里的一样，币种在旁边。填单件价格之前，先核对这两项。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "一起进来的产品",
+    "rever": {
+     "cena": "m4-c1-responder",
+     "passo": "p1"
+    },
+    "enunciado": "Wellmix 从您的 Book 里选了三个产品，都属于同一个产品系列。它们怎么发给您？",
+    "alternativas": [
+     "放在一起，在同一张 Pre-order 里",
+     "当作三个独立的 Book",
+     "只能通过邮件",
+     "三张独立的 Pre-order"
+    ],
+    "correta": 0,
+    "feedback": "同一个 Supplier、同一个产品系列的产品会放在一起，在同一张 Pre-order 里。"
+   }
+  ]
+ },
+ {
+  "modulo": 5,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "在 Pre-order 里发照片",
+    "rever": {
+     "cena": "m5-c1-conversa",
+     "passo": "p5"
+    },
+    "enunciado": "您想在 Pre-order 里给 Wellmix 发一张盖子的照片。从哪里发？",
+    "alternativas": [
+     "在产品页面：右边的“对话”，用输入框旁边的附件",
+     "从“我的 Book”",
+     "用表格里的“留言”图标",
+     "从“往来账”开始"
+    ],
+    "correta": 0,
+    "feedback": "表格里的“留言”图标只能发文字。要附照片、PDF 或 Excel，请打开产品，用右边的“对话”。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "对话里文件不被接受",
+    "rever": {
+     "cena": "m5-c1-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "您想在对话里发一个视频，出现了“文件类型不支持：请发送照片、PDF 或 Excel”。现在怎么办？",
+    "alternativas": [
+     "发照片、PDF 或 Excel；样品视频放在样品资料里",
+     "再开一张 Pre-order",
+     "拒绝报价",
+     "一直重试直到成功"
+    ],
+    "correta": 0,
+    "feedback": "对话可以发照片、PDF 和 Excel。样品视频有专门的位置：样品资料。"
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "接受还价的步骤",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p2"
+    },
+    "enunciado": "您打开了有 Wellmix 还价的产品。点击“接受”之前要做什么？",
+    "alternativas": [
+     "申请样品",
+     "核对 Wellmix 还价的数值",
+     "什么都不看，直接接受",
+     "重新提交 Book 表格"
+    ],
+    "correta": 1,
+    "feedback": "待办带您到表格；产品页面显示还价的数值；核对后，点击“接受”。"
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "接受、重新报价或拒绝",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p8"
+    },
+    "enunciado": "Wellmix 出价 2.18 美元（约 14.54 元人民币），而您最低只能做到 2.20 美元（约 14.68 元人民币）。答复还价时该怎么做？",
+    "alternativas": [
+     "不答复",
+     "把价格改成 2.20 美元（约 14.68 元人民币），点击“发送新报价”",
+     "“拒绝”",
+     "“接受”"
+    ],
+    "correta": 1,
+    "feedback": "“发送新报价”会发回您填写的数值。“接受”按 Wellmix 的数值成交，“拒绝”保留您之前的答复。"
+   },
+   {
+    "id": "q12",
+    "tipo": "clique",
+    "tema": "按 Wellmix 的数值成交",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p9"
+    },
+    "enunciado": "这个还价可以接受。请点击按 Wellmix 的数值成交的按钮。",
+    "imagem": {
+     "cena": "m5-c2-contra",
+     "passo": "p9"
+    },
+    "feedback": "“接受”会让还价的数值成为您的答复。之后，就轮到 Wellmix 了。"
+   },
+   {
+    "id": "q13",
+    "tipo": "cenario",
+    "tema": "还价出现在哪里",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p5"
+    },
+    "enunciado": "待办提示 Wellmix 发来了还价。在产品里，您在哪里看到它的价格和备注？",
+    "alternativas": [
+     "在 Book 的对话里",
+     "只在电子邮件里",
+     "在“我的 Book”里",
+     "在“互动记录”的最后一行"
+    ],
+    "correta": 3,
+    "feedback": "还价是产品“互动记录”的最后一行，有 Wellmix 的价格和备注。"
+   },
+   {
+    "id": "q14",
+    "tipo": "cenario",
+    "tema": "拒绝还价",
+    "rever": {
+     "cena": "m5-c2-contra",
+     "passo": "p8"
+    },
+    "enunciado": "您在还价里点了“拒绝”。哪个有效？",
+    "alternativas": [
+     "Wellmix 的价格",
+     "您之前的答复",
+     "什么都没有：产品被取消",
+     "两个价格的平均价"
+    ],
+    "correta": 1,
+    "feedback": "“拒绝”会保留您之前的答复。之后，决定权回到 Wellmix。"
+   }
+  ]
+ },
+ {
+  "modulo": 6,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "采购 Pre-order从哪里来",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p1"
+    },
+    "enunciado": "您收到一份“采购 Pre-order”，询价的产品您从未卖给过 Wellmix。为什么会发给您？",
+    "alternativas": [
+     "发错了",
+     "因为您经营这个产品系列，Wellmix 会邀请经营该系列的供应商",
+     "因为另一家供应商放弃了",
+     "因为您发过包含这个产品的 Book"
+    ],
+    "correta": 1,
+    "feedback": "Wellmix 会邀请登记在该产品系列下的 Supplier。所以即使没有 Book，您也会收到 Pre-order。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "输入价格",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p8"
+    },
+    "enunciado": "价格是每件 2.18 美元。在“单价”里输入什么？",
+    "alternativas": [
+     "218",
+     "USD 2.18",
+     "2.18",
+     "0218"
+    ],
+    "correta": 0,
+    "feedback": "只输入数字：218 就是 2.18。币种在旁边的字段里。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "EXW",
+    "rever": {
+     "cena": "m6-c1-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "您的交货条件是 EXW。门户还要求填写什么？",
+    "alternativas": [
+     "不用再填别的",
+     "柜号",
+     "工厂照片",
+     "每柜附加费，没有就填零"
+    ],
+    "correta": 3,
+    "feedback": "EXW 时，每柜附加费是必填的。没有它，答复发不出去。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "选择材质",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p21"
+    },
+    "enunciado": "您在材质里输入了“玻璃”。请点击选择正确材质的位置。",
+    "imagem": {
+     "cena": "m6-c1-responder",
+     "passo": "p21"
+    },
+    "feedback": "材质来自一个列表：输入开头后，从列表里选择。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "没有这个产品",
+    "rever": {
+     "cena": "m6-c1-responder",
+     "passo": "p23"
+    },
+    "enunciado": "Wellmix 邀请了您，但您的工厂不生产这个产品。怎么办？",
+    "alternativas": [
+     "发条消息，然后什么都不做",
+     "用零价格提交",
+     "不理它，等期限过去",
+     "点击“我不报价”"
+    ],
+    "correta": 3,
+    "feedback": "“我不报价”会立刻通知 Wellmix，Pre-order也会从您的待办里消失。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "什么是还价",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p1"
+    },
+    "enunciado": "报价之后，出现了“Wellmix 的反报价”框。建议价格是怎么来的？",
+    "alternativas": [
+     "是 Wellmix 的固定折扣",
+     "是您上一个订单的价格",
+     "是各家报价中每个产品的最好价格，按整柜比较，用您的币种和您的贸易条款",
+     "是 Book 价格"
+    ],
+    "correta": 2,
+    "feedback": "门户按整柜比较各家报价，把最好的价格分别发给每一家，但不说是谁的。"
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "接受建议价格",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p7"
+    },
+    "enunciado": "建议价格对您合适。请点击接受这个产品价格的地方。",
+    "imagem": {
+     "cena": "m6-c2-contra",
+     "passo": "p7"
+    },
+    "feedback": "“接受”就是采用建议价格。然后点击“提交回复”。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "新价格",
+    "rever": {
+     "cena": "m6-c2-cuidado",
+     "passo": "p5"
+    },
+    "enunciado": "您报的是 USD 2.18，建议价格是 USD 1.95。您能做到 USD 2.05。怎么办？",
+    "alternativas": [
+     "填 2.50",
+     "选“新价格”，填 2.05，然后提交回复",
+     "先接受，以后再补差价",
+     "拒绝，然后等待"
+    ],
+    "correta": 1,
+    "feedback": "“新价格”可以填任何不高于您已报价格的数值。高于它，门户会拒绝。"
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "不答复还价",
+    "rever": {
+     "cena": "m6-c2-contra",
+     "passo": "p9"
+    },
+    "enunciado": "还价的期限到了，您没有答复。以什么为准？",
+    "alternativas": [
+     "您之前已提交的报价",
+     "建议价格",
+     "什么都没有：您退出这张 Pre-order",
+     "由 Wellmix 选一个价格"
+    ],
+    "correta": 0,
+    "feedback": "拒绝或不答复：以您原来的报价为准。"
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "什么时候变成订单",
+    "rever": {
+     "cena": "m6-c3-vencedora",
+     "passo": "p3"
+    },
+    "enunciado": "您在还价里全部接受了，而且没有其他供应商全部接受。会怎样？",
+    "alternativas": [
+     "什么都不会发生，直到 Wellmix 打电话",
+     "Wellmix 再开一张 Pre-order",
+     "Pre-order 变成订单，只给您一家",
+     "您需要发送 Book"
+    ],
+    "correta": 2,
+    "feedback": "只有一家全部接受，订单就归这一家。有多家时，由 Wellmix 选择；一家都没有时，每个产品给最低价，每个供应商一个订单。"
+   }
+  ]
+ },
+ {
+  "modulo": 7,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "样品资料出现在哪里",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p3"
+    },
+    "enunciado": "Wellmix 想在做决定之前看罐子的样品。您在哪里找到这个要求？",
+    "alternativas": [
+     "在采购订单里",
+     "在Pre-order的产品页面，“样品资料”框里",
+     "在“往来账”里",
+     "在待办里单独的一行"
+    ],
+    "correta": 1,
+    "feedback": "样品资料在Pre-order期间进行：“样品资料”框出现在产品页面上。目前它不会生成待办。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "要等决定吗？",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p4"
+    },
+    "enunciado": "“样品资料”框出现在您已经答复的罐子上。要等 Wellmix 批准这个产品才能发样品吗？",
+    "alternativas": [
+     "要，批准之后才发",
+     "不用：现在就发；样品资料在Pre-order谈判期间进行",
+     "定金之后才发",
+     "合同之后才发"
+    ],
+    "correta": 1,
+    "feedback": "不用等，直接发。Wellmix 批准这个产品后，样品资料就结束了。"
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "谁审核 GP Book 的样品",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p12"
+    },
+    "enunciado": "这个罐子来自一位 GP 的 Book，您已经上传了样品资料。谁可以审核这个样品？",
+    "alternativas": [
+     "Wellmix，或者这个 Book 的 GP 本人",
+     "只有 Wellmix",
+     "没有人：自动通过",
+     "另一家供应商"
+    ],
+    "correta": 0,
+    "feedback": "在 GP 的 Book 里，GP 审核自己产品的样品，Wellmix 也仍然可以审核。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "样品资料是什么",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p4"
+    },
+    "enunciado": "样品资料里您要发送什么？",
+    "alternativas": [
+     "通过门户发送产品样品的照片和视频",
+     "通过快递寄实物样品",
+     "Book 表格",
+     "签好的合同"
+    ],
+    "correta": 0,
+    "feedback": "您发送 3D 打印样品的照片和视频。实物样品不用寄。"
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "往这一轮添加文件",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p5"
+    },
+    "enunciado": "您在“样品资料”框里，想上传第一张照片。请点击正确的位置。",
+    "imagem": {
+     "cena": "m7-c1-enviar",
+     "passo": "p5"
+    },
+    "feedback": "“添加照片或视频”按钮一次上传一个文件；每个文件都会出现在这一轮的列表里。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "上传样品资料的步骤",
+    "rever": {
+     "cena": "m7-c1-enviar",
+     "passo": "p2d"
+    },
+    "enunciado": "样品的照片和视频怎么上传？",
+    "alternativas": [
+     "用邮件发给 Wellmix",
+     "一次一个文件，最后点击“提交验证”",
+     "全部打成一个 .zip 上传",
+     "发在产品的聊天里"
+    ],
+    "correta": 1,
+    "feedback": "打开 Pre-order 和产品，在“样品”框里一个一个上传文件，然后再提交验证。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "样品资料里文件被拒绝",
+    "rever": {
+     "cena": "m7-c1-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "您在样品资料里选择了一个 PDF，门户回复：“请发送照片（JPG、PNG、HEIC）或视频（MP4、MOV）”。怎么办？",
+    "alternativas": [
+     "通过往来账发送 PDF",
+     "等 Wellmix 放行",
+     "照样提交验证",
+     "选择照片或视频：PDF 没有进入列表"
+    ],
+    "correta": 3,
+    "feedback": "样品资料只接受照片和视频，每个文件最大 50 MB。被拒绝的文件不会进入列表。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "样品被驳回",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p4"
+    },
+    "enunciado": "铃铛里收到“样品被驳回，请重新发送”的通知。第一步是什么？",
+    "alternativas": [
+     "等 Wellmix 再开一张 Pre-order",
+     "拒绝 Pre-order",
+     "打开通知，阅读“样品资料”框里写的原因",
+     "把同样的照片再发一次"
+    ],
+    "correta": 2,
+    "feedback": "驳回原因写在框里。它说明新一轮还缺什么。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "上一轮的文件",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p5b"
+    },
+    "enunciado": "门户为这个样品开启了第 2 轮。第 1 轮的文件怎么样了？",
+    "alternativas": [
+     "保存在“之前的轮次”里",
+     "被删除了",
+     "自动重新发送了",
+     "回到了 Book 里"
+    ],
+    "correta": 0,
+    "feedback": "每一轮都保存自己的文件。之前轮次的文件在“之前的轮次”里，可以查看。"
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "发送新一轮资料",
+    "rever": {
+     "cena": "m7-c2-rodada",
+     "passo": "p7"
+    },
+    "enunciado": "缺少的照片已经在第 2 轮的列表里。请点击把这一轮发给 Wellmix 的按钮。",
+    "imagem": {
+     "cena": "m7-c2-rodada",
+     "passo": "p7"
+    },
+    "feedback": "“提交验证”会发送这一轮。标签会变成“等待 Wellmix 验证”。"
+   }
+  ]
+ },
+ {
+  "modulo": 8,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁先签",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p4"
+    },
+    "enunciado": "您打开了“合同”步骤。谁先签合同？",
+    "alternativas": [
+     "没有人：合同不用签",
+     "您先签，然后是 Wellmix",
+     "Wellmix：合同生成时就已经有它的签字，轮到您了",
+     "报关行"
+    ],
+    "correta": 2,
+    "feedback": "合同生成时就有 Wellmix 的签字。您下载、签字、盖章并上传。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "子订单",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p3"
+    },
+    "enunciado": "为什么一个订单在“合同”步骤里有六份合同？",
+    "alternativas": [
+     "父订单每批交货有一个子订单，另有五个样品订单，每个子订单都有自己的合同",
+     "每个产品一份合同",
+     "是门户出错了",
+     "是六个供应商"
+    ],
+    "correta": 0,
+    "feedback": "主控订单有子订单：交货和样品。每个子订单都有自己的合同。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "什么操作会记录签署",
+    "rever": {
+     "cena": "m8-c1-contrato",
+     "passo": "p10"
+    },
+    "enunciado": "在订单文件里，什么操作会记录您的签署？",
+    "alternativas": [
+     "点击“下载 PDF 文件”",
+     "在“上传已签署的文件”里选择签好的文件",
+     "打开合同",
+     "填写签署人姓名"
+    ],
+    "correta": 1,
+    "feedback": "一选择文件，签署就登记了，文件保存在订单里。选择前请先核对。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "上传 PDF 刀模图",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
+    },
+    "enunciado": "您有外箱刀模的 PDF。请点击正确的按钮上传。",
+    "imagem": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p5"
+    },
+    "feedback": "在“刀模”里，“选择文件”可以传 PDF。“拍照或选择照片”用于图片。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "生产周期",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p8"
+    },
+    "enunciado": "生产周期填的是 35 天，但工厂需要 40 天。怎么办？",
+    "alternativas": [
+     "先发送 35，以后再说",
+     "拒绝订单",
+     "改成 40，点击“发送”",
+     "留空"
+    ],
+    "correta": 2,
+    "feedback": "这个字段填的是约定的内容。如果变了，发送前先改正：订单以它为准。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "产品很多",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p4"
+    },
+    "enunciado": "订单有 18 个产品，用的是同一个刀模。最快的方法是什么？",
+    "alternativas": [
+     "用电子邮件发送",
+     "一个产品一个产品地上传",
+     "请 Wellmix 来做",
+     "在表格里勾选产品，在列顶部用“填写”"
+    ],
+    "correta": 3,
+    "feedback": "“填写”会把同一个文件或数字填到所有勾选的产品。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "设计什么时候开始",
+    "rever": {
+     "cena": "m8-c2-embalagem",
+     "passo": "p10"
+    },
+    "enunciado": "设计代理什么时候开始设计？",
+    "alternativas": [
+     "装运以后",
+     "订单里所有产品都有了刀模、高清照片和生产周期的时候",
+     "定金付了的时候",
+     "合同签好以后马上"
+    ],
+    "correta": 1,
+    "feedback": "设计要等订单里所有产品的包装资料都齐了。"
+   }
+  ]
+ },
+ {
+  "modulo": 9,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "什么时候确认收款",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p5"
+    },
+    "enunciado": "出现了“确认收款：订单 #2”这项待办。什么时候点击“确认收款”？",
+    "alternativas": [
+     "待办一出现就点",
+     "在银行核对钱已到账之后",
+     "永远不点：由 Wellmix 确认",
+     "装船之后才点"
+    ],
+    "correta": 1,
+    "feedback": "确认是您登记钱已到账。请先在银行核对。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "付款条件",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p4"
+    },
+    "enunciado": "在分期预览里，付款条件是“订单日期付 30%，交货给客户后 90 天付 70%”。定金是什么？",
+    "alternativas": [
+     "第一笔，30%",
+     "佣金",
+     "最后的 70%",
+     "运费"
+    ],
+    "correta": 0,
+    "feedback": "定金就是约定条件里的第一笔款项。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "确认定金的步骤",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p2"
+    },
+    "enunciado": "什么时候点击定金的“确认收款”？",
+    "alternativas": [
+     "在银行核对钱已经到账之后",
+     "签合同之前",
+     "Wellmix 在聊天里要求时",
+     "待办一出现就点"
+    ],
+    "correta": 0,
+    "feedback": "先是待办和往来账，然后是银行，最后才确认。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "确认之后",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p7"
+    },
+    "enunciado": "您确认收到了定金。接下来是什么？",
+    "alternativas": [
+     "采购总监批准定金，门户计算开工日期和 ETD",
+     "您自己填写开工日期和 ETD",
+     "包装又回到您这里",
+     "订单结束"
+    ],
+    "correta": 0,
+    "feedback": "定金批准后，生产准备是自动的：门户计算开工日期和 ETD，您只需确认知悉。"
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "确认按钮",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p6"
+    },
+    "enunciado": "您在银行核对过了，定金已到账。请点击登记收款的按钮。",
+    "imagem": {
+     "cena": "m9-c1-sinal",
+     "passo": "p6"
+    },
+    "feedback": "“确认收款”在 Wellmix 登记的那一笔付款的行里。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "子订单的定金",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p1"
+    },
+    "enunciado": "订单有交货 1 和五个样品订单。定金怎么算？",
+    "alternativas": [
+     "定金由报关行支付",
+     "只有一笔定金，在主控订单里",
+     "只有交货订单有定金",
+     "每个子订单都有自己的定金，您用同样的方法逐一确认"
+    ],
+    "correta": 3,
+    "feedback": "每个子订单都有自己的合同和定金。确认方法一样：在银行核对，然后点击“确认收款”。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "总额、已收和余额",
+    "rever": {
+     "cena": "m9-c1-sinal",
+     "passo": "p3"
+    },
+    "enunciado": "在哪里看您已经从 Wellmix 收到多少、还差多少？",
+    "alternativas": [
+     "在合同里",
+     "在通知铃铛里",
+     "在包装里",
+     "在往来账顶部：总额、已收和余额"
+    ],
+    "correta": 3,
+    "feedback": "往来账显示订单总额、您已收到的金额和余额，还有各笔款项的预计。"
+   }
+  ]
+ },
+ {
+  "modulo": 10,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁填写生产信息",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p1"
+    },
+    "enunciado": "订单的定金已经付了。谁填写开工日期和 ETD？",
+    "alternativas": [
+     "您自己填写这两个日期",
+     "报关行",
+     "设计代理",
+     "门户自动计算；您只需确认知悉"
+    ],
+    "correta": 3,
+    "feedback": "定金付了之后，门户计算开工日期、ETD 和验货期限。您核对后点击“已知悉”。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "开始生产",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p5"
+    },
+    "enunciado": "定金是 10 号付的。开工日期是哪天？",
+    "alternativas": [
+     "您确认知悉的那天",
+     "验货的那天",
+     "11 号，定金付款的第二天",
+     "合同签好的那天"
+    ],
+    "correta": 2,
+    "feedback": "开工日期是定金付款的第二天。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "ETD 是怎么来的",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p6"
+    },
+    "enunciado": "门户怎么计算 ETD？",
+    "alternativas": [
+     "总是合同后 30 天",
+     "就是验货日期",
+     "开工日期加上您在包装环节确认的生产天数",
+     "由 Wellmix 填写"
+    ],
+    "correta": 2,
+    "feedback": "ETD 等于开工日期加上您在包装环节确认的生产天数。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "确认知悉",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p9"
+    },
+    "enunciado": "您已核对好日期。请点击登记生产已开始的按钮。",
+    "imagem": {
+     "cena": "m10-c1-producao",
+     "passo": "p9"
+    },
+    "feedback": "“已知悉：生产已开始”在订单这一行，在生产准备页面上。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "晚了确认知悉",
+    "rever": {
+     "cena": "m10-c1-producao",
+     "passo": "p10"
+    },
+    "enunciado": "您过了两天才确认知悉。开工日期会怎样？",
+    "alternativas": [
+     "订单被取消",
+     "变成确认知悉的那天",
+     "不变：Wellmix 能看到两个日期",
+     "ETD 被删除"
+    ],
+    "correta": 2,
+    "feedback": "确认知悉不会改变开工日期。Wellmix 能看到开工日期和您确认知悉的日期。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "什么时候申请修改 ETD",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p0"
+    },
+    "enunciado": "生产要延误了。您什么时候可以申请修改 ETD？",
+    "alternativas": [
+     "订单在生产环节、验货通过之后",
+     "随时都可以，在合同卡片里",
+     "永远不行",
+     "装船之后才点"
+    ],
+    "correta": 0,
+    "feedback": "验货之前 ETD 是锁定的。要等订单到了生产环节才能申请修改。"
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "修改原因",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p8"
+    },
+    "enunciado": "您已经选好了新的 ETD。请点击填写原因的字段。",
+    "imagem": {
+     "cena": "m10-c2-mudar",
+     "passo": "p8"
+    },
+    "feedback": "原因填在“更改原因”里。没有原因，申请发不出去。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "申请之后",
+    "rever": {
+     "cena": "m10-c2-mudar",
+     "passo": "p10"
+    },
+    "enunciado": "您已经申请修改 ETD。订单的 ETD 已经变了吗？",
+    "alternativas": [
+     "没有：要等采购总监批准才会改",
+     "是的，马上就改",
+     "装船之后才改",
+     "只改您打开的那个交货订单"
+    ],
+    "correta": 0,
+    "feedback": "订单要等采购总监审批。批准后，新的 ETD 对整个订单生效。"
+   }
+  ]
+ },
+ {
+  "modulo": 11,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "照片 3",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p8"
+    },
+    "enunciado": "产品页面上没有照片 3，也就是混色照片。为什么？",
+    "alternativas": [
+     "只有产品有款式时才要求这张照片",
+     "是门户出错了",
+     "它在装船之后才有",
+     "它是 Wellmix 上传的"
+    ],
+    "correta": 0,
+    "feedback": "照片 3 展示所有颜色放在一起。没有款式的产品没有这张照片。"
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "上传视频",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p13"
+    },
+    "enunciado": "您已经拍好了产品运行的视频。请点击正确的按钮上传。",
+    "imagem": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p13"
+    },
+    "feedback": "“上传视频”只接受视频文件，会马上上传。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "照片 7",
+    "rever": {
+     "cena": "m11-c1-relatorio",
+     "passo": "p12"
+    },
+    "enunciado": "照片 7，也就是商业照片，由谁上传？",
+    "alternativas": [
+     "认证机构",
+     "设计代理，在 Artwork 环节上传；在验货里它只显示给 Wellmix 核对",
+     "您，在验货时上传",
+     "报关行"
+    ],
+    "correta": 1,
+    "feedback": "商业照片来自设计代理。在验货里，它用来核对是不是同一个产品。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "红色字段",
+    "rever": {
+     "cena": "m11-c2-dados",
+     "passo": "p7"
+    },
+    "enunciado": "您填了毛重，字段变成了红色。这是什么意思？",
+    "alternativas": [
+     "说明产品被驳回了",
+     "说明数值和门户里的数据相差超过 5%：请核对并修改，或者仍然提交，附带警示",
+     "说明这个字段可以不填",
+     "说明照片太暗"
+    ],
+    "correta": 1,
+    "feedback": "核对是盲核，而且是即时的。超出 5% 时，请核对；如果您量的没错，用“仍然提交”，Wellmix 会收到警示。"
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "提交产品",
+    "rever": {
+     "cena": "m11-c2-dados",
+     "passo": "p16"
+    },
+    "enunciado": "照片、视频和数据都准备好了。请点击把产品发给 Wellmix 审核的按钮。",
+    "imagem": {
+     "cena": "m11-c2-dados",
+     "passo": "p16"
+    },
+    "feedback": "“保存并发送此产品”会发出完整的产品资料。“保存”只保存已经做好的部分。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "订舱所需的订单数据",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p2"
+    },
+    "enunciado": "在“订舱所需的订单数据”框里，您要填写什么？",
+    "alternativas": [
+     "价格和最低起订量",
+     "提单号",
+     "样品的单号",
+     "集装箱的发货地点、起运港、联系人和每个产品的箱数"
+    ],
+    "correta": 3,
+    "feedback": "这些是货代需要的数据。只有这些数据审核通过，验货才算完成。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "部分验货",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p7"
+    },
+    "enunciado": "975 箱里只有 600 箱准备好了。怎么办？",
+    "alternativas": [
+     "取消订单",
+     "照样填 975 箱",
+     "填 600 箱：这次验货算部分验货，剩下的回到生产准备，之后您再从那里开新的验货",
+     "等全部准备好再提交任何东西"
+    ],
+    "correta": 2,
+    "feedback": "验货可以分批。下一次，您只需填写箱数：审核通过的报告会再次使用。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "证据被拒绝",
+    "rever": {
+     "cena": "m11-c3-reprovado",
+     "passo": "p4"
+    },
+    "enunciado": "Wellmix 只拒绝了照片 4，也就是标签。您怎么做？",
+    "alternativas": [
+     "再开一次验货",
+     "等 Wellmix 来换",
+     "只换照片 4，然后重新提交产品",
+     "所有照片和数据全部重新提交"
+    ],
+    "correta": 2,
+    "feedback": "“Wellmix 拒绝的内容”只列出被退回的部分。已经是“是”的不能更换。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "谁审核",
+    "rever": {
+     "cena": "m11-c3-reprovado",
+     "passo": "p1"
+    },
+    "enunciado": "每个产品的验货由谁审核？",
+    "alternativas": [
+     "Wellmix，或者 Book 的产品经理，对每张照片、视频和每项数据给出“是”或“否”",
+     "货代",
+     "没有人：以您提交的为准",
+     "报关行"
+    ],
+    "correta": 0,
+    "feedback": "每项证据得到“是”或“否”。全部是“是”：产品就通过了。"
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "验货之后",
+    "rever": {
+     "cena": "m11-c3-booking",
+     "passo": "p9"
+    },
+    "enunciado": "产品和订单数据都审核通过了。接下来会怎样？",
+    "alternativas": [
+     "您要重新签合同",
+     "订单结束",
+     "验货完成，订单进入生产和集装箱申请",
+     "定金被退回"
+    ],
+    "correta": 2,
+    "feedback": "验货完成后，生产和集装箱申请同时进行，样品环节也会打开。"
+   }
+  ]
+ },
+ {
+  "modulo": 12,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "样品什么时候开始",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p1"
+    },
+    "enunciado": "样品订单什么时候进入样品环节？",
+    "alternativas": [
+     "交货订单的第一次验货通过时",
+     "装运以后",
+     "客户要求时",
+     "合同签好以后马上"
+    ],
+    "correta": 0,
+    "feedback": "交货订单的第一次验货通过后，样品订单的样品环节就会打开。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "样品要提交什么",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p8"
+    },
+    "enunciado": "样品环节要提交每个产品的哪些内容？",
+    "alternativas": [
+     "称重照片、包装照片和视频；装水称重的照片可选",
+     "签好的合同",
+     "装箱单",
+     "只要快递单号"
+    ],
+    "correta": 0,
+    "feedback": "每个产品：称重照片、包装照片和视频。装水称重的照片用来核对毫升数。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "样品被驳回",
+    "rever": {
+     "cena": "m12-c1-amostras",
+     "passo": "p12"
+    },
+    "enunciado": "Wellmix 驳回了某个产品的样品。怎么办？",
+    "alternativas": [
+     "阅读原因，重拍照片或视频，然后重新提交",
+     "什么都不做：样品照样继续",
+     "取消样品订单",
+     "不放这个产品，直接装箱"
+    ],
+    "correta": 0,
+    "feedback": "照片会连同原因一起退回。重新提交后，再次等待审核。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "装一箱",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p8"
+    },
+    "enunciado": "数据已经保存。请点击打开装箱的按钮。",
+    "imagem": {
+     "cena": "m12-c2-caixas",
+     "passo": "p8"
+    },
+    "feedback": "“装一箱”会打开窗口，填写数量、尺寸、标签、箱子的照片和视频。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "装箱要填写什么",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p9"
+    },
+    "enunciado": "在“装一箱”窗口里，您要填写什么？",
+    "alternativas": [
+     "柜号",
+     "每个产品的件数、尺寸、标签编码、箱子的照片和视频",
+     "只填重量",
+     "价格"
+    ],
+    "correta": 1,
+    "feedback": "每一箱都有件数、尺寸、标签、封箱照片和视频。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "未通过的产品",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p15"
+    },
+    "enunciado": "有个产品的样品还没有通过审核。它能装进箱子吗？",
+    "alternativas": [
+     "不能：只有样品已通过的产品才能装箱",
+     "可以，照常装",
+     "可以，只要您申请",
+     "只在交货时"
+    ],
+    "correta": 0,
+    "feedback": "门户只允许样品已通过的产品装箱。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "样品怎么运走",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p19"
+    },
+    "enunciado": "Wellmix 已经审核了样品的数据和箱子。样品怎么发出？",
+    "alternativas": [
+     "您用快递寄出，并填写快递单号",
+     "留在工厂",
+     "和发票一起走",
+     "直接进入集装箱申请，跟着货代的订舱走"
+    ],
+    "correta": 3,
+    "feedback": "手工填写快递单号的方式已经取消。审核通过的样品会进入集装箱申请。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "交货和样品",
+    "rever": {
+     "cena": "m12-c2-caixas",
+     "passo": "p19"
+    },
+    "enunciado": "样品还没有审核通过。订单的交货可以继续去装柜吗？",
+    "alternativas": [
+     "只有样品退回后才可以",
+     "不可以：要等样品",
+     "只有报关行批准才可以",
+     "可以：交货不用等样品"
+    ],
+    "correta": 3,
+    "feedback": "交货和样品是分开进行的。"
+   }
+  ]
+ },
+ {
+  "modulo": 13,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "谁订船",
+    "rever": {
+     "cena": "m13-c1-solicitacao",
+     "passo": "p6"
+    },
+    "enunciado": "验货通过后，谁来订船，也就是订舱？",
+    "alternativas": [
+     "报关行",
+     "您，在门户里",
+     "货代，根据 Wellmix 发出的集装箱申请",
+     "船公司，直接和您联系"
+    ],
+    "correta": 2,
+    "feedback": "Wellmix 把货物拼成整柜，把申请发给货代，由货代回复订舱。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "装柜日期",
+    "rever": {
+     "cena": "m13-c1-solicitacao",
+     "passo": "p5"
+    },
+    "enunciado": "货代在订舱里填写的装柜日期是什么？",
+    "alternativas": [
+     "集装箱到达您装货地点的日期",
+     "验货日期",
+     "付款日期",
+     "到达巴西的日期"
+    ],
+    "correta": 0,
+    "feedback": "就是集装箱到您那里的日期。空柜日期已经按这个日期预先填好了。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "空柜日期",
+    "rever": {
+     "cena": "m13-c1-vazio",
+     "passo": "p4"
+    },
+    "enunciado": "空柜日期已经预先填好了，但集装箱晚了一天才到。怎么办？",
+    "alternativas": [
+     "等 Wellmix 来改",
+     "点击“提交”之前先改正日期",
+     "照样提交",
+     "直接跳到装柜"
+    ],
+    "correta": 1,
+    "feedback": "这个日期来自订舱。如果集装箱是别的日子到的，提交之前先改过来。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "空柜的文件",
+    "rever": {
+     "cena": "m13-c1-vazio",
+     "passo": "p8"
+    },
+    "enunciado": "您已经上传了空柜照片，还想用“重新提交”再传一个视频。会怎样？",
+    "alternativas": [
+     "这一步变回待办",
+     "两个文件都保存",
+     "门户拒绝视频",
+     "视频替换照片：这一项只保存一个文件"
+    ],
+    "correta": 3,
+    "feedback": "空柜这一项只保存一个文件。重新提交会替换之前的文件。"
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "装货检查",
+    "rever": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p3"
+    },
+    "enunciado": "您要登记装柜。请点击填写摘要的字段：箱数、破损和备注。",
+    "imagem": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p3"
+    },
+    "feedback": "装货检查的字段在装柜这一行，旁边是文件和“提交”按钮。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "装柜被退回",
+    "rever": {
+     "cena": "m13-c2-cuidado",
+     "passo": "p3"
+    },
+    "enunciado": "装柜这一行显示“已退回：照片太暗”。怎么办？",
+    "alternativas": [
+     "跳到铅封",
+     "重新拍照，选择新文件，用“重新提交”",
+     "等 Wellmix 审核",
+     "打开另一个订单"
+    ],
+    "correta": 1,
+    "feedback": "原因会显示在这一行。改正后重新提交：装柜审核通过后，铅封才会打开。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "谁审核什么",
+    "rever": {
+     "cena": "m13-c2-carregamento",
+     "passo": "p6"
+    },
+    "enunciado": "集装箱的各项登记里，哪一项需要 Wellmix 审核？",
+    "alternativas": [
+     "空柜日期",
+     "到港",
+     "装柜",
+     "铅封"
+    ],
+    "correta": 2,
+    "feedback": "只有装柜需要 Wellmix 审核。其他各项在您提交后就算完成。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "到港在哪里填",
+    "rever": {
+     "cena": "m13-c2-lacre",
+     "passo": "p6"
+    },
+    "enunciado": "集装箱已经封柜。到港日期在哪里填？",
+    "alternativas": [
+     "在出运环节，通过集装箱到港的待办",
+     "在提单里",
+     "在装柜环节，和铅封一起",
+     "在“往来账”里"
+    ],
+    "correta": 0,
+    "feedback": "铅封完成后，装柜环节就结束了。到港在出运环节填写。"
+   }
+  ]
+ },
+ {
+  "modulo": 14,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "出运单据的顺序",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p3"
+    },
+    "enunciado": "哪份出运单据最先制作？",
+    "alternativas": [
+     "装箱单",
+     "提单，由货代制作",
+     "发票",
+     "装柜清单"
+    ],
+    "correta": 3,
+    "feedback": "每份单据都要等上一份完成才打开，门户也会把它们互相核对。"
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "单据什么时候打开",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p1"
+    },
+    "enunciado": "从什么时候起，您可以制作装柜清单？",
+    "alternativas": [
+     "铅封之后才可以",
+     "合同一签好就可以",
+     "在工厂登记空柜并上传照片之后",
+     "提单之后才可以"
+    ],
+    "correta": 2,
+    "feedback": "空柜登记并上传照片后，出运单据就打开了。"
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "登记装柜箱数",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p5"
+    },
+    "enunciado": "集装箱里装了 120 箱。请点击填写这个数字的字段。",
+    "imagem": {
+     "cena": "m14-c1-checklist",
+     "passo": "p5"
+    },
+    "feedback": "“本次装柜”字段填写每一次装上去的箱数。订单会逐步扣减直到完成。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "分批填写装柜清单",
+    "rever": {
+     "cena": "m14-c1-checklist",
+     "passo": "p7"
+    },
+    "enunciado": "975 箱里您已经录入了 600 箱，今天的装柜停了。会怎样？",
+    "alternativas": [
+     "订单被取消",
+     "装柜清单被退回",
+     "装箱单照样打开",
+     "装柜清单保持进行中，还差 375 箱，您之后再登记剩下的"
+    ],
+    "correta": 3,
+    "feedback": "装柜清单可以分多次登记。其他单据要等装柜完成才打开。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "装箱单的箱数从哪里来",
+    "rever": {
+     "cena": "m14-c2-packing",
+     "passo": "p3"
+    },
+    "enunciado": "在装箱单里，每个项目的箱数已经填好了。它从哪里来？",
+    "alternativas": [
+     "从发票",
+     "从装柜清单",
+     "从 Book",
+     "从合同"
+    ],
+    "correta": 1,
+    "feedback": "装箱单的箱数来自装柜清单。您核对件数、净重和毛重。"
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "提交装箱单",
+    "rever": {
+     "cena": "m14-c2-packing",
+     "passo": "p6"
+    },
+    "enunciado": "装箱单的数字已经核对。请点击提交这份单据的按钮。",
+    "imagem": {
+     "cena": "m14-c2-packing",
+     "passo": "p6"
+    },
+    "feedback": "“提交装箱单”会把单据送去和装柜清单核对。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "发票必填什么",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p6"
+    },
+    "enunciado": "在发票里，除了表格里的数字，还必须填写什么？",
+    "alternativas": [
+     "不用再填别的",
+     "发票号和单据文件",
+     "只要铅封照片",
+     "样品的单号"
+    ],
+    "correta": 1,
+    "feedback": "发票的号码和文件是必填的。装箱单的文件是可选的。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "发票对不上",
+    "rever": {
+     "cena": "m14-c3-cuidado",
+     "passo": "p6"
+    },
+    "enunciado": "您发送了发票，标记显示“不一致：重做”，那一行写着“件数 应为 11700，填写 11600”。该怎么办？",
+    "alternativas": [
+     "重新提交装箱单",
+     "等 Wellmix 接受",
+     "把发票上的件数改成和装箱单一致，再提交一次",
+     "重做装柜清单"
+    ],
+    "correta": 2,
+    "feedback": "“发现的差异”框会告诉您项目和字段。发票必须和装箱单逐行一致。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "谁做提单",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p9"
+    },
+    "enunciado": "发票核对之后，谁填写提单？",
+    "alternativas": [
+     "您，在同一个页面",
+     "营销代理",
+     "货代；您只需跟进",
+     "认证机构"
+    ],
+    "correta": 2,
+    "feedback": "提单由货代负责。发票核对后，货代会收到通知来制作。"
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "发票号",
+    "rever": {
+     "cena": "m14-c3-invoice",
+     "passo": "p5"
+    },
+    "enunciado": "请点击填写发票号的字段。",
+    "imagem": {
+     "cena": "m14-c3-invoice",
+     "passo": "p5"
+    },
+    "feedback": "“发票号”字段在表格下方，单据文件的旁边。"
+   }
+  ]
+ },
+ {
+  "modulo": 15,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "没有待办时如何跟进",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p1"
+    },
+    "enunciado": "您的待办列表是空的，但您想知道 2 号订单到了哪个环节。从哪里看？",
+    "alternativas": [
+     "从菜单“订单”里的“订单”",
+     "从通知铃铛",
+     "看不到：没有待办，订单就消失了",
+     "从登录页"
+    ],
+    "correta": 0,
+    "feedback": "“我的待办”只显示需要您处理的事项。在“订单”的“订单”里，“全部订单”标签显示全部订单，带里程碑和期限。"
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "打开订单列表",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p3"
+    },
+    "enunciado": "您想查看自己的订单。请点击正确的菜单项。",
+    "imagem": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p3"
+    },
+    "feedback": "“订单”里的“订单”会进入订单；从那里，“全部订单”标签显示全部订单。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "列表里的父订单和子订单",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p6"
+    },
+    "enunciado": "在“全部订单”标签里，您只看到主控订单。交货和样品在哪里？",
+    "alternativas": [
+     "在“往来账”里",
+     "不见了",
+     "在另一个标签里",
+     "在父订单下面：显示交货数量的按钮会展开子订单"
+    ],
+    "correta": 3,
+    "feedback": "子订单在父订单下面展开。每个子订单都用这一行末尾的图标打开。"
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "查看完整订单",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p8"
+    },
+    "enunciado": "您在订单文件里，想看所有环节。请点击正确的位置。",
+    "imagem": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p8"
+    },
+    "feedback": "“订单步骤与待办”会打开订单，里面有里程碑、文件、运营等标签页。"
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "操作在哪里完成",
+    "rever": {
+     "cena": "m15-c1-pedidos",
+     "passo": "p10"
+    },
+    "enunciado": "您在订单的“里程碑”标签页里，想做一项出运的操作。它在哪里完成？",
+    "alternativas": [
+     "在步骤页面里：里程碑那一行末尾的图标会带您过去",
+     "在“往来账”里",
+     "就在“里程碑”标签页里",
+     "在铃铛里"
+    ],
+    "correta": 0,
+    "feedback": "订单页面只用来跟进。操作在每个步骤自己的页面里，通过行末的图标打开。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "认证在哪里",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p3"
+    },
+    "enunciado": "您的工厂更新了 ISO 9001。在哪里登记新证书？",
+    "alternativas": [
+     "在包装里",
+     "在出运单据里",
+     "在供应商询单里",
+     "在往来账的“供应商认证”框里"
+    ],
+    "correta": 3,
+    "feedback": "工厂认证在往来账的底部，和每个产品的认证分开。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "登记认证之后",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p11"
+    },
+    "enunciado": "您登记了认证，它显示为“待确认”。还差什么？",
+    "alternativas": [
+     "由 Wellmix 核对并审核",
+     "再登记一次",
+     "签署合同",
+     "上传样品资料"
+    ],
+    "correta": 0,
+    "feedback": "供应商登记的认证在 Wellmix 审核之前一直是待确认。"
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "认证的必填字段",
+    "rever": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p4"
+    },
+    "enunciado": "登记认证时，有一个字段是必填的：认证的名称。请点击这个字段。",
+    "imagem": {
+     "cena": "m15-c2-certificacao",
+     "passo": "p4"
+    },
+    "feedback": "“类型”字段填写认证名称，比如 ISO 9001。没有它，登记不会被接受。"
+   }
+  ]
+ },
+ {
+  "modulo": 16,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "工厂交货价格有什么不同",
+    "rever": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p1"
+    },
+    "enunciado": "工厂交货采购时，您的单件价格不包含什么？",
+    "alternativas": [
+     "产品包装",
+     "从工厂到港口的运输",
+     "带品牌的外箱",
+     "3D 打印样品"
+    ],
+    "correta": 1,
+    "feedback": "工厂交货方式下，从工厂到港口的运输不含在价格里，要单独登记，并附上费用。"
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "在哪里填写贸易条款",
+    "rever": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p8"
+    },
+    "enunciado": "您要答复一张 Pre-order，约定的交货方式是 EXW。请点击填写它的字段。",
+    "imagem": {
+     "cena": "m16-c1-modalidade",
+     "passo": "p8"
+    },
+    "feedback": "贸易条款填在产品页面“回复”框的“贸易条款”字段里。"
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "工厂交货时集装箱的步骤",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p3"
+    },
+    "enunciado": "EXW 采购时，装柜环节多出的第一项登记是什么？",
+    "alternativas": [
+     "起运地已委托拖车公司",
+     "起运地运输费用，附凭证",
+     "集装箱预计到达工厂",
+     "空柜到达工厂"
+    ],
+    "correta": 0,
+    "feedback": "先是拖车公司，然后是预计日期，然后是费用。费用审核通过后，才轮到空柜。"
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "费用已提交，集装箱还锁着",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p12"
+    },
+    "enunciado": "您提交了起运地运输费用，但空柜这一步没有打开。为什么？",
+    "alternativas": [
+     "要重新签合同",
+     "订单回到了验货",
+     "凭证不接受 PDF",
+     "Wellmix 还需要审核费用"
+    ],
+    "correta": 3,
+    "feedback": "费用显示“已提交，待审核”。Wellmix 审核后，空柜才会打开。"
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "运输金额",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p9"
+    },
+    "enunciado": "您收到了拖车公司的收据。请点击填写运输金额的字段。",
+    "imagem": {
+     "cena": "m16-c2-origem",
+     "passo": "p9"
+    },
+    "feedback": "金额填在起运地运输费用这一步，和币种、凭证在一起。"
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "起运地拖车公司什么时候出现",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p1"
+    },
+    "enunciado": "在 EXW 订单里，“起运地拖车公司（EXW）”这项待办什么时候出现？",
+    "alternativas": [
+     "在答复 Pre-order 的时候就填",
+     "订舱之后",
+     "发票之后才出现",
+     "包装之前"
+    ],
+    "correta": 1,
+    "feedback": "订舱之前，流程和平时一样。订舱之后，工厂交货采购会多出从工厂到港口的运输。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "费用的币种",
+    "rever": {
+     "cena": "m16-c2-origem",
+     "passo": "p8"
+    },
+    "enunciado": "您要登记起运地运输费用，用人民币支付。填写金额之前要核对什么？",
+    "alternativas": [
+     "不用：金额总是用雷亚尔",
+     "柜号",
+     "费用这一步里选择的币种",
+     "订单的 ETD"
+    ],
+    "correta": 2,
+    "feedback": "金额按这一步里选择的币种计算。填写金额之前先核对币种。"
+   }
+  ]
+ },
+ {
+  "modulo": 17,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "一次答复适用于总量",
+    "rever": {
+     "cena": "m17-c1-solicitacao",
+     "passo": "p6"
+    },
+    "enunciado": "Pre-order 显示两批，每批 1800 件。您要发几次答复？",
+    "alternativas": [
+     "两次：每批一次",
+     "只发一次，适用于总量",
+     "每箱一次",
+     "不用答复：Wellmix 来答复"
+    ],
+    "correta": 1,
+    "feedback": "答复只有一次。价格、最低起订量和交期适用于所有批次。"
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "在哪里看各批的日期",
+    "rever": {
+     "cena": "m17-c1-solicitacao",
+     "passo": "p5"
+    },
+    "enunciado": "您想知道每一批的日期。在 Pre-order 里看哪里？",
+    "alternativas": [
+     "在包装里",
+     "在通知铃铛里",
+     "在“往来账”里",
+     "在产品页面的“采购计划”框里"
+    ],
+    "correta": 3,
+    "feedback": "“采购计划”框显示每一批的下单日期和件数。"
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "分批采购时的包装",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p10"
+    },
+    "enunciado": "一个采购分三批，包装资料（刀模、高清照片和生产周期）要上传几次？",
+    "alternativas": [
+     "不用做",
+     "每箱一次",
+     "三次：每个子订单一次",
+     "只一次，在主控订单里"
+    ],
+    "correta": 3,
+    "feedback": "包装只做一次，在主控订单里。"
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "每个子订单里做什么",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p10"
+    },
+    "enunciado": "交货 1 是一个子订单。它里面要做什么？",
+    "alternativas": [
+     "这一批的合同、定金、生产和装船",
+     "什么都不做：全在父订单里",
+     "只有包装",
+     "只谈价格"
+    ],
+    "correta": 0,
+    "feedback": "主控订单保存总数、谈判、包装和设计稿。合同、定金、生产和装运在每个子订单里进行。"
+   },
+   {
+    "id": "q10",
+    "tipo": "clique",
+    "tema": "查看子订单",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p5"
+    },
+    "enunciado": "在“全部订单”标签里，您想看一个订单的子订单。请点击正确的位置。",
+    "imagem": {
+     "cena": "m17-c2-pai",
+     "passo": "p5"
+    },
+    "feedback": "父订单这一行上显示交货数量的按钮，会在下面展开子订单。"
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "等待中的子订单",
+    "rever": {
+     "cena": "m17-c2-pai",
+     "passo": "p6"
+    },
+    "enunciado": "交货 2 显示“等待中”。这是什么意思？",
+    "alternativas": [
+     "已经取消了",
+     "您还没签父订单",
+     "Wellmix 拒绝了产品",
+     "它属于日期在未来的一批，会及时解除等待，以赶上它的交期"
+    ],
+    "correta": 3,
+    "feedback": "子订单随订单一起生成。日期在以后的那个会先等待，并及时解除等待，以赶上它的交期。"
+   }
+  ]
+ }
+]
