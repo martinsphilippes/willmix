@@ -1,261 +1,408 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:04.130
-Com a reserva no navio confirmada, o
-container vazio vai para a sua fábrica.
+00:00:00.450 --> 00:00:03.803
+Com a inspeção aprovada, a Wellmix junta
+as cargas em
 
 2
-00:00:04.450 --> 00:00:09.050
-Aqui você registra cada passo dele: vazio,
-carregado, lacrado e no porto.
+00:00:03.823 --> 00:00:07.260
+containers cheios e pede a reserva ao
+agente de carga.
 
 3
-00:00:09.400 --> 00:00:15.740
-São registros simples, mas em ordem: cada
-passo abre o seguinte.
+00:00:07.580 --> 00:00:11.714
+Aqui você acompanha essa solicitação e
+registra o container no passo
 
 4
-00:00:16.090 --> 00:00:19.790
+00:00:11.734 --> 00:00:16.010
+Carregamento: vazio, carregado e lacrado,
+e depois a chegada ao porto.
+
+5
+00:00:16.360 --> 00:00:22.170
+São registros simples, mas em ordem: cada
+um abre o seguinte.
+
+6
+00:00:22.520 --> 00:00:26.150
 Esta parte do portal abre numa próxima
 fase do go-live.
 
-5
-00:00:20.110 --> 00:00:23.210
+7
+00:00:26.470 --> 00:00:29.480
 Quando ela abrir para você, funciona como
 mostramos aqui.
 
-6
-00:00:24.517 --> 00:00:26.957
-Agora: o container na sua fábrica.
-
-7
-00:00:28.258 --> 00:00:31.728
-Com a reserva no navio confirmada, o
-container vazio vai para a sua fábrica.
-
 8
-00:00:32.048 --> 00:00:35.958
-O portal acompanha cada passo, até ele
-voltar lacrado ao porto.
+00:00:30.783 --> 00:00:32.833
+Primeiro: a Solicitação de Container.
 
 9
-00:00:36.310 --> 00:00:40.530
-Na linha "Container vazio na fábrica",
-clique no ícone de abrir, à direita.
+00:00:34.150 --> 00:00:36.300
+A solicitação fica no menu.
 
 10
-00:00:42.373 --> 00:00:46.873
-O cartão "Container na origem" tem cinco
-passos, em ordem.
+00:00:36.620 --> 00:00:38.020
+Abra o grupo "Produção".
 
 11
-00:00:47.193 --> 00:00:50.243
-Cada um só abre depois do anterior.
+00:00:39.435 --> 00:00:41.615
+E clique em "Solicitação de Container".
 
 12
-00:00:50.596 --> 00:00:52.467
-O primeiro passo pede a data em que o
-container
+00:00:43.081 --> 00:00:49.175
+A Wellmix junta as inspeções aprovadas do
+mesmo Supplier, local, porto de destino e
 
 13
-00:00:52.487 --> 00:00:53.936
-vazio chegou ao depósito da fábrica.
+00:00:49.195 --> 00:00:54.351
+família em containers cheios e envia a
+solicitação ao agente de carga.
 
 14
-00:00:56.350 --> 00:00:57.730
-E clique em "Enviar".
+00:00:54.671 --> 00:00:58.690
+Aqui ficam as solicitações com a sua
+carga: a rota, a data
 
 15
-00:01:00.371 --> 00:01:04.071
-No segundo passo, registre o container
-vazio por dentro, antes de carregar.
+00:00:58.710 --> 00:01:02.401
+estimada de prontidão, os containers, o
+peso e o CBM.
 
 16
-00:01:04.391 --> 00:01:07.221
-Vale foto, vídeo ou PDF.
+00:01:02.754 --> 00:01:05.754
+Abra a solicitação pelo ícone no fim da
+linha.
 
 17
-00:01:08.557 --> 00:01:10.857
-Depois, o botão "Enviar" dessa linha.
+00:01:07.235 --> 00:01:09.838
+A ficha do booking leva o local de
+estufagem e o
 
 18
-00:01:13.157 --> 00:01:15.597
-Atenção: este passo guarda um arquivo só.
+00:01:09.858 --> 00:01:11.935
+contato que você informou na inspeção.
 
 19
-00:01:15.917 --> 00:01:19.797
-Se você usar "Enviar de novo", o arquivo
-novo substitui o anterior.
+00:01:12.255 --> 00:01:16.065
+Com a resposta do agente, ela ganha o
+número do booking e a data de
 
 20
-00:01:20.150 --> 00:01:23.530
-Com o container vazio registrado, o check
-list de carga fica liberado.
+00:01:16.085 --> 00:01:19.915
+carregamento: o dia em que o container
+chega ao seu local de carga.
 
 21
-00:01:23.850 --> 00:01:27.250
-Ele faz parte dos documentos do embarque,
-que você vê no próximo módulo.
+00:01:20.267 --> 00:01:23.772
+Embaixo, o booking de cada pedido: o
+armador, o
 
 22
-00:01:28.558 --> 00:01:29.908
-Agora você.
+00:01:23.792 --> 00:01:26.567
+navio, a viagem, a saída e a chegada.
 
 23
-00:01:30.228 --> 00:01:33.438
-Pause o vídeo e registre a chegada de um
-container.
+00:01:26.887 --> 00:01:30.537
+A resposta do agente vale para todos os
+pedidos da solicitação.
 
 24
-00:01:34.738 --> 00:01:37.218
-Por fim: carregamento, lacre e porto.
+00:01:30.889 --> 00:01:35.569
+Você só acompanha: quem responde é o
+agente de carga, e a Wellmix valida.
 
 25
-00:01:38.518 --> 00:01:41.244
-Na hora de carregar, aparecem duas
-pendências: o check list de
+00:01:35.889 --> 00:01:39.869
+Com o booking validado, o container vai
+até você.
 
 26
-00:01:41.264 --> 00:01:43.901
-carga, que você preenche durante o
-carregamento e aprende no
+00:01:41.183 --> 00:01:43.383
+Agora: o container vazio na fábrica.
 
 27
-00:01:43.921 --> 00:01:45.958
-próximo módulo, e o carregamento do
-container.
+00:01:44.684 --> 00:01:47.633
+Com o booking validado, chega a pendência
+"Container
 
 28
-00:01:46.311 --> 00:01:49.861
-Na linha do carregamento, clique no ícone
-de abrir, à direita.
+00:01:47.653 --> 00:01:49.994
+vazio na fábrica", na etapa Carregamento.
 
 29
-00:01:51.602 --> 00:01:55.168
-Em seguida, escreva o resumo do
-carregamento no campo do check de
+00:01:50.348 --> 00:01:54.218
+Os registros do container ficam no menu:
+abra o grupo "Produção".
 
 30
-00:01:55.188 --> 00:01:58.662
-carga: quantas caixas subiram, se houve
-danos e as observações.
+00:01:55.596 --> 00:01:56.996
+E clique em "Carregamento".
 
 31
-00:02:00.895 --> 00:02:03.165
-Escolha a foto ou o vídeo do carregamento.
+00:01:58.747 --> 00:02:01.607
+Abra o pedido pelo ícone no fim da linha.
 
 32
-00:02:04.515 --> 00:02:05.895
-E clique em "Enviar".
+00:02:03.203 --> 00:02:06.623
+O passo Carregamento tem os registros do
 
 33
-00:02:08.444 --> 00:02:11.104
-O passo fica como "Enviado, aguardando
-validação".
+00:02:06.643 --> 00:02:10.513
+container, em ordem: um abre depois do
+outro.
 
 34
-00:02:11.424 --> 00:02:16.214
-Este é o único do container que a Wellmix
-precisa validar.
+00:02:10.833 --> 00:02:15.303
+Mais abaixo, a viagem: o número do
+booking, o local de coleta e os portos.
 
 35
-00:02:17.519 --> 00:02:18.749
-Agora um cuidado.
+00:02:15.660 --> 00:02:19.050
+A data do container vazio no depósito da
+fábrica já vem com a
 
 36
-00:02:19.069 --> 00:02:21.749
-A Wellmix pode recusar o carregamento.
+00:02:19.070 --> 00:02:22.090
+data de carregamento que o agente informou
+no booking.
 
 37
-00:02:22.069 --> 00:02:24.059
-Neste exemplo, ela recusou.
+00:02:22.410 --> 00:02:23.240
+Confira.
 
 38
-00:02:24.413 --> 00:02:27.813
+00:02:23.592 --> 00:02:26.972
+Se o container chegou nesse dia, clique em
+"Enviar".
+
+39
+00:02:27.292 --> 00:02:29.932
+Se foi em outro, corrija a data antes.
+
+40
+00:02:31.525 --> 00:02:34.425
+O registro seguinte: o container vazio por
+dentro, antes de carregar.
+
+41
+00:02:34.745 --> 00:02:37.355
+Vale foto, vídeo ou PDF.
+
+42
+00:02:38.699 --> 00:02:40.099
+E clique em "Enviar".
+
+43
+00:02:41.998 --> 00:02:47.038
+Este registro guarda um arquivo só: enviar
+de novo troca o anterior.
+
+44
+00:02:47.358 --> 00:02:50.758
+Com o container vazio registrado, abrem os
+documentos do
+
+45
+00:02:50.778 --> 00:02:54.198
+embarque, no passo Comex, que você vê no
+próximo módulo.
+
+46
+00:02:55.517 --> 00:02:56.947
+Agora você.
+
+47
+00:02:57.267 --> 00:02:59.457
+Pause o vídeo e registre o container
+vazio.
+
+48
+00:03:00.757 --> 00:03:03.307
+Por fim: carregamento, lacre e porto.
+
+49
+00:03:04.623 --> 00:03:07.993
+Na hora de carregar, aparecem duas
+pendências: o check list de carga, que
+
+50
+00:03:08.013 --> 00:03:10.893
+você aprende no próximo módulo, e o
+carregamento do container.
+
+51
+00:03:11.257 --> 00:03:15.127
+Os registros do container ficam no menu:
+abra o grupo "Produção".
+
+52
+00:03:16.548 --> 00:03:17.948
+E clique em "Carregamento".
+
+53
+00:03:19.695 --> 00:03:22.555
+Abra o pedido pelo ícone no fim da linha.
+
+54
+00:03:24.211 --> 00:03:26.623
+Escreva o resumo do carregamento: quantas
+caixas
+
+55
+00:03:26.643 --> 00:03:28.821
+subiram, se houve avarias e as
+observações.
+
+56
+00:03:31.127 --> 00:03:33.397
+Escolha a foto ou o vídeo do carregamento.
+
+57
+00:03:34.746 --> 00:03:36.146
+E clique em "Enviar".
+
+58
+00:03:38.080 --> 00:03:41.458
+O registro fica enviado, aguardando a
+validação: o
+
+59
+00:03:41.478 --> 00:03:45.350
+carregamento é o único do container que a
+Wellmix valida.
+
+60
+00:03:46.660 --> 00:03:47.960
+Agora um cuidado.
+
+61
+00:03:48.280 --> 00:03:50.830
+A Wellmix pode recusar o carregamento.
+
+62
+00:03:51.150 --> 00:03:53.080
+Neste exemplo, ela recusou.
+
+63
+00:03:53.432 --> 00:03:56.762
 A linha mostra "Recusado" e o motivo: a
 foto está escura.
 
-39
-00:02:28.166 --> 00:02:33.566
+64
+00:03:57.113 --> 00:04:02.473
 Refaça a foto, escolha o arquivo novo e
 use "Enviar de novo", na mesma linha.
 
-40
-00:02:34.869 --> 00:02:37.349
+65
+00:04:03.792 --> 00:04:06.342
 Com o carregamento validado, falta fechar
 o container.
 
-41
-00:02:37.669 --> 00:02:40.069
+66
+00:04:06.662 --> 00:04:09.112
 A pendência agora é a do lacre e do número
 do container.
 
-42
-00:02:40.422 --> 00:02:43.572
-Na linha dela, clique no ícone de abrir, à
-direita.
+67
+00:04:09.476 --> 00:04:13.346
+Os registros do container ficam no menu:
+abra o grupo "Produção".
 
-43
-00:02:45.327 --> 00:02:47.677
-No passo do lacre, digite o número do
-container.
+68
+00:04:14.785 --> 00:04:16.185
+E clique em "Carregamento".
 
-44
-00:02:50.032 --> 00:02:51.702
+69
+00:04:17.971 --> 00:04:20.831
+Abra o pedido pelo ícone no fim da linha.
+
+70
+00:04:22.439 --> 00:04:23.489
+Digite o número do container.
+
+71
+00:04:26.478 --> 00:04:28.168
 Escolha a foto do lacre.
 
-45
-00:02:53.062 --> 00:02:54.442
+72
+00:04:29.534 --> 00:04:30.934
 E clique em "Enviar".
 
-46
-00:02:57.092 --> 00:03:01.002
-Por último, a data em que o container
-lacrado chegou ao porto.
+73
+00:04:32.881 --> 00:04:35.331
+Os quatro registros do Carregamento estão
+feitos.
 
-47
-00:03:03.395 --> 00:03:05.135
-Depois, o botão "Enviar".
+74
+00:04:35.651 --> 00:04:39.511
+Falta a chegada do container lacrado ao
+porto, que fica no passo Embarque.
 
-48
-00:03:07.065 --> 00:03:09.435
-Os cinco passos do container estão
-concluídos.
+75
+00:04:39.865 --> 00:04:42.405
+No menu, em "Produção", clique em
+"Embarque".
 
-49
-00:03:09.755 --> 00:03:12.575
-Ficam faltando os documentos do embarque,
-que são o assunto do próximo módulo.
+76
+00:04:43.867 --> 00:04:46.727
+Abra o pedido pelo ícone no fim da linha.
 
-50
-00:03:13.879 --> 00:03:14.849
+77
+00:04:48.275 --> 00:04:51.265
+Informe a data em que o container lacrado
+chegou ao porto.
+
+78
+00:04:53.635 --> 00:04:55.035
+E clique em "Enviar".
+
+79
+00:04:56.807 --> 00:04:59.617
+Pronto: o container está lacrado e no
+porto.
+
+80
+00:04:59.937 --> 00:05:04.227
+Ficam os documentos do embarque, o assunto
+do próximo módulo.
+
+81
+00:05:05.533 --> 00:05:06.513
 Sua vez.
 
-51
-00:03:15.169 --> 00:03:18.269
+82
+00:05:06.833 --> 00:05:10.053
 Pause o vídeo e registre o carregamento de
 um container.
 
-52
-00:03:19.579 --> 00:03:21.671
-Resumindo: você registra o container
-vazio, o
+83
+00:05:11.366 --> 00:05:15.471
+Resumindo: você acompanha a Solicitação de
+Container e o booking do
 
-53
-00:03:21.691 --> 00:03:23.709
-carregamento, o lacre e a chegada ao
-porto.
+84
+00:05:15.491 --> 00:05:19.596
+agente; no passo Carregamento, confirma o
+container vazio, registra
 
-54
-00:03:24.029 --> 00:03:27.299
-Só o carregamento espera a validação da
+85
+00:05:19.616 --> 00:05:23.598
+o carregamento e o lacre; e no Embarque, a
+chegada ao porto. Só o
+
+86
+00:05:23.618 --> 00:05:26.266
+carregamento espera a validação da
 Wellmix.
 
-55
-00:03:27.649 --> 00:03:30.389
+87
+00:05:26.616 --> 00:05:29.206
 Agora responda ao quiz deste módulo.
 
-56
-00:03:30.709 --> 00:03:32.699
-No próximo, os documentos de carga.
+88
+00:05:29.526 --> 00:05:32.366
+No próximo, os documentos de carga, no
+passo Comex.

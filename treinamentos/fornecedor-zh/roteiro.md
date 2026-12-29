@@ -13,19 +13,21 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## 1 · 登录并熟悉界面
 
-**Cartão (capitulo):** 登录并熟悉界面 · 登录、语言和供应商菜单
+**Cartão (capitulo):** 登录并熟悉界面 · 登录、贵公司的语言和供应商菜单
 
 - *(fala)* 首先：登录并熟悉界面。
 
-- *(mostra na tela)* 这是门户的登录页。首先，在顶部选择语言：葡萄牙语、英语或中文。
+- *(mostra na tela)* 这是门户的登录页。请用 Wellmix 为您创建的登录名和密码登录。
 - **Passo 1** (digita: `supplier.a@china.com`) 在“登录名或邮箱”里，输入您的登录名。
 - **Passo 2** (digita: `wellmix123`) 在下面输入您的密码。
 - **Passo 3** (clica) 然后点击红色的“登录”按钮。
 - *(mostra na tela)* 您会直接进入“我的待办”：这里是所有需要您处理的事项。
+- *(mostra na tela)* 门户会按贵公司所在国家显示语言：巴西公司显示葡萄牙语；中国公司显示中文，也可以切换成英文。您不需要做任何选择。
 - *(mostra na tela)* 左侧菜单里，“我的待办”显示有多少事项在等您。
 - **Passo 4** (clica) 下面是订单和生产的各个步骤。打开“订单”分组，查看它的步骤。
-- **Passo 5** (clica) “我的 Book”分组里有您的 Books 和“Pre-order”：Book 邀请、询单和 Wellmix 的采购 Pre-order。
+- **Passo 5** (clica) “我的 Book”分组里有您的 Books（包括待回复的 GP Book），还有“Pre-order”：Wellmix 的询单和采购 Pre-order。
 - *(mostra na tela)* 右上角，气泡图标打开消息，铃铛图标显示通知。
+- *(mostra na tela)* 消息旁边的学士帽图标会打开培训。如果 Wellmix 开启了必修培训，菜单里的页面会显示一把锁，直到您完成本课程。“我的待办”、消息和通知始终开放。
 - *(mostra na tela)* 下面这里是您的名字和您在门户里的角色：供应商。
 
 ## 2 · 您的待办
@@ -41,7 +43,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 列表只剩下这个环节的待办。
 - **Passo 2** (clica) 要重新看到全部，选择“全部环节”。
 - *(mostra na tela)* 每一列只有一项信息：待办、状态、详情、环节、收到日期、截止日期和剩余时间。
-- *(mostra na tela)* 看“剩余”这一列：这里是“明天到期”。列表已经把最紧急的排在最前面。
+- *(mostra na tela)* 看“剩余”这一列：每项待办离截止还剩多少时间。列表已经把最紧急的排在最前面。
 - *(mostra na tela)* 行末的打开图标，会直接带您到处理这件事的页面。
 
 **Cartão (suavez):** 您的待办
@@ -59,13 +61,13 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* 最后：通知和消息。
 
-- **Passo 1** (clica) 现在，回到提交 Book 之前的时刻。顶部的铃铛显示通知，数字是还在等您处理的条数。打开铃铛。
+- **Passo 1** (clica) 顶部的铃铛显示通知，数字是还在等您处理的条数。打开铃铛。
 - *(mostra na tela)* 每条通知都说明发生了什么，以及现在轮到谁。“轮到您”表示需要您来处理。
 - *(mostra na tela)* “去处理”按钮会带您到正确的页面。
 - **Passo 2** (clica) 要和 Wellmix 沟通，点击铃铛旁边的消息气泡。
 - **Passo 3** (escolhe) 选择您要联系的 Wellmix 人员。每个对话只在你们两人之间。
 - **Passo 4** (clica) 然后点击“打开对话”。
-- **Passo 5** (digita: `您好！我收到邀请了，今天就发送 Book。`) 在下面的输入框里写消息。可以是问题、通知，或者和 Wellmix 的约定。
+- **Passo 5** (digita: `您好！我看到第 1 号 Pre-order 了，今天回复。`) 在下面的输入框里写消息。可以是问题、通知，或者和 Wellmix 的约定。
 - **Passo 6** (clica) 然后点击“发送”。
 - *(mostra na tela)* 消息会留在对话里，Wellmix 也会收到通知。
 
@@ -84,7 +86,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(fala)* 总结一下：用您的登录名进入门户，从待办开始，用消息和 Wellmix 沟通。
 - *(fala)* 现在请完成本单元的测验。下一单元，您将处理 Book。
 
-## Quiz do módulo 1 (6 perguntas, nota mínima 80%)
+## Quiz do módulo 1 (7 perguntas, nota mínima 80%)
 
 1. *(cenário)* 早上您登录门户，想知道今天 Wellmix 需要您做什么。从哪里开始？
    - **A) 从“我的待办”开始，就是登录后打开的页面** (certa)
@@ -108,56 +110,74 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - Retorno: “轮到您”表示下一步由您来做。“去处理”按钮会带您到正确的页面。
 5. *(clique no lugar certo)* 您想和 Wellmix 沟通。请点击正确的位置。
    - Retorno: 消息气泡在右上角，铃铛旁边。
-6. *(cenário)* 您公司的一位同事想用英文界面。他在哪里切换语言？
-   - A) 在“往来账”里
-   - B) 不能切换
-   - C) 只能发消息请 Wellmix 帮忙
-   - **D) 在页面顶部的语言按钮** (certa)
-   - Retorno: 语言在页面顶部选择：葡萄牙语、英语或中文。
+6. *(cenário)* 您公司有一位巴西的同事，想用英文界面。会怎样？
+   - A) 他在页面顶部的语言按钮里切换
+   - B) 他在往来账里切换
+   - C) 他发消息请 Wellmix 切换
+   - **D) 门户显示葡萄牙语：语言跟随公司所在国家** (certa)
+   - Retorno: 门户按公司所在国家的语言显示：巴西是葡萄牙语；中国是中文或英文。
+7. *(cenário)* 菜单里有一项显示为灰色，带一把锁。这是什么意思？
+   - A) 期限已过
+   - **B) 完成培训后，这个页面就会开放** (certa)
+   - C) Wellmix 封锁了您的公司
+   - D) 这个页面已从门户删除
+   - Retorno: 开启必修培训后，这些页面会一直锁着，直到您完成课程。“我的待办”、消息和通知始终开放。
 
-# Módulo 2 · Book：邀请和“我的 Book”
+# Módulo 2 · Book：GP Book 的确认和“我的 Book”
 
 ## 欢迎
 
-**Cartão (abertura):** Book：邀请和“我的 Book” · 第 2 单元
+**Cartão (abertura):** Book：GP Book 的确认和“我的 Book” · 第 2 单元
 
-- *(fala)* Book 是您的产品表格，里面有图片、价格和尺寸。Wellmix 就是通过它挑选要采购的产品。
-- *(fala)* 在本单元，Wellmix 邀请您时，您提交自己的 Book；并在“我的 Book”里查看 Wellmix 对每个产品的处理结果。
+- *(fala)* Book 是产品表格，包含照片、规格和价格。Wellmix 就是根据它来挑选要采购的产品。
+- *(fala)* 在本单元，您将对 GP 创建的 Book 提交确认，并填写每个产品的价格；还会在“我的 Book”里查看 Wellmix 对您 Book 中每个产品的处理情况。
 
-## 1 · 按邀请提交 Book
+## 1 · 对 GP Book 提交确认
 
-**Cartão (capitulo):** 按邀请提交 Book · Wellmix 在寻找某个产品并邀请您时
+**Cartão (capitulo):** 对 GP Book 提交确认 · 当 GP 创建 Book、Wellmix 邀请您时
 
-- *(fala)* 首先：按邀请提交 Book。
+- *(fala)* 首先：对 GP 的 Book 提交确认。
 
-- *(fala)* 有时，Wellmix 团队在寻找某个产品，会邀请您发来 Book：也就是包含该产品和您报价的表格。它会和其他供应商的 Book 一起比较，所以叫“竞争 Book”。
-- **Passo 1** (clica) 邀请会出现在待办里，名称是“提交竞争 Book”。在这一行，点击打开图标。
-- *(mostra na tela)* 邀请打开了。左边是 Wellmix 寻找的商品：产品、数量、尺寸，以及您答复的期限。
-- *(mostra na tela)* 再往下，是 Wellmix 用自己的话写的需求。
-- *(mostra na tela)* 右边的“提交 Book”，用来上传您的表格。模板就是平时的 Book：所需的列都列在那里。
-- **Passo 2** (anexa o arquivo) 在“文件”里，用“选择文件”按钮选择您的 Book 表格。
-- *(mostra na tela)* 在“表格未注明时的币种”里，确认您报价的币种，如果不对就修改。
-- **Passo 3** (clica) 然后点击“提交 Book”。
-- *(mostra na tela)* 好了：Book 已提交。Wellmix 已收到通知，将进行评估。如果选中您的产品，您会收到一张询单。
-- *(mostra na tela)* 您也可以在菜单“我的 Book”下的“Pre-order”里找到邀请。
-- **Passo 4** (clica) 现在回到“我的待办”。
-- *(mostra na tela)* 邀请已经从列表里消失，只剩下仍需您处理的事项。
+- *(fala)* GP 是 Wellmix 的产品设计合作伙伴。他上传的 Book 里有每个产品的照片、设计稿和规格，但没有价格。Wellmix 会邀请这个 Book 所属品类的 Supplier，说明能否生产、价格多少。
+- *(mostra na tela)* 邀请会出现在待办的“审核 Book”环节，名称是“回复 GP Book”，后面是 Book 的编号。
+- **Passo 1** (clica) 在这一行，点击右边的打开图标。
+- *(mostra na tela)* 顶部是 Book 状态、品类和回复截止时间。截止时，门户会选出价格最低的 Supplier。
+- *(mostra na tela)* “您的确认”里是 Book 的产品：照片、设计稿、规格和数量。您看不到 GP 是谁，他也看不到贵公司的名称。
+- **Passo 2** (aponta) 点击“查看设计稿”，可以打开 GP 为这个产品做的设计稿。
+- **Passo 3** (escolhe) 在“贸易术语”里，选择您报价的交货条件：FOB 或 EXW。
+- **Passo 4** (escolhe) 在“币种”里选择报价的币种。这里选美元。
+- **Passo 5** (digita: `2,40`) 在“单价”这一列，填写每个产品的价格。2 升的罐子：USD 2.40。
+- **Passo 6** (digita: `1,35`) 马克杯：USD 1.35。
+- **Passo 7** (digita: `价格含彩盒和 GP 的设计稿。`) 在“备注”里，写下 Wellmix 和 GP 需要知道的信息。这一项可以不填。
+- **Passo 8** (marca) 勾选声明：您确认能够按所示的设计稿和规格、以所填价格生产全部产品。
+- **Passo 9** (clica) 然后点击“提交确认”。
+- *(mostra na tela)* 好了：确认已提交。截止前，您还可以修改价格，再提交一次确认。
+- *(mostra na tela)* 如果您的工厂做不了这些产品，就点击“不生产”。这样 Wellmix 就不用一直等您。
+- *(fala)* 截止后，价格最低的一方成为这个 Book 的 Supplier。如果是您，这个 Book 会像您自己的 Book 一样出现在“Books”里，并按常规流程一直走到 Pre-order。
 
 **Cuidado (erro comum, mostrado de verdade):**
 
-- *(mostra na tela)* 注意一个问题。我回到提交之前的邀请，演示一个常见错误：表格不符合模板。
-- *(anexa o arquivo)* 我选择一个不符合模板的表格。
-- *(clica)* 然后点击“提交 Book”。
-- *(mostra na tela)* 门户提示没有找到技术表的表头。什么都没有提交。只要改好表格，再提交一次就行。
+- *(mostra na tela)* 现在注意一个问题。我回到提交确认之前的 Book，演示一个常见错误：没填全所有产品的价格就提交确认。
+- *(digita: `2,40`)* 我只填第一个产品的价格。
+- *(marca)* 勾选声明。
+- *(clica)* 然后点击“提交确认”。
+- *(mostra na tela)* 门户提示有产品还没有价格。什么都没有保存。请填好所有价格，再提交一次。
 
-**Cartão (suavez):** 按邀请提交 Book
+- *(mostra na tela)* 在“我的 Book”的“Books”里，“待回复的 GP Book”框显示邀请您参与的 GP Book，以及截止时间和您的状态。
+- **Passo 1** (clica) 要回到其中一个，点击“回复”。
+- *(mostra na tela)* 页面底部是与 GP 的“对话”。在他那边，您只显示为“供应商”；在您这边，他显示为“GP”。
+- **Passo 2** (digita: `早上好！罐子的竹盖可以配硅胶圈吗？`) 对某个产品有疑问？在这里写。
+- **Passo 3** (clica) 然后点击“发送消息”。
+- *(mostra na tela)* 消息会留在对话里，GP 会收到通知。Wellmix 也能看到。
 
-- 在“我的待办”里，点击“提交竞争 Book”这一行的打开图标
-- 阅读 Wellmix 寻找的商品和具体需求
-- 在“文件”里，选择符合模板的 Book 表格
-- 确认币种，点击“提交 Book”
+**Cartão (suavez):** 对 GP Book 提交确认
 
-- *(fala)* 轮到您了。暂停视频，按邀请提交 Book。
+- 在“我的待办”里，打开“回复 GP Book”
+- 查看产品、设计稿和规格
+- 选择贸易术语和币种，填写每个产品的价格
+- 勾选声明，点击“提交确认”
+
+- *(fala)* 轮到您了。暂停视频，对一个 GP Book 提交确认。
 
 ## 2 · 在“我的 Book”里跟进
 
@@ -168,16 +188,17 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 1** (clica) 在菜单里，打开“我的 Book”分组。
 - **Passo 2** (clica) 然后点击“Books”。
 - *(mostra na tela)* 这里是贵公司的 Book：您自己上传的，以及 Wellmix 代您上传的，放在一个可以搜索的表格里。
-- *(mostra na tela)* “已处理比例”这一列显示 Wellmix 已经分析了 Book 的多少。
+- *(mostra na tela)* “完成度”这一列显示 Wellmix 已经审核了 Book 的多少。
 - **Passo 3** (clica) 点击 Book 编号打开。
 - *(mostra na tela)* 每一行是您 Book 里的一个产品。“选品”这一列显示 Wellmix 的决定。
 - *(mostra na tela)* “已选中”表示 Wellmix 想要这个条目。它会和同一产品系列中其他被选中的条目一起进入一个Pre-order，并出现在您的待办里。
 - *(mostra na tela)* “已拒绝”表示这一次 Wellmix 不会继续推进这个产品。
-- *(mostra na tela)* Book 只供查看。答复要在待办里，在每张询单中完成。
+- *(mostra na tela)* Book 在这里只能查看。答复要在待办里，在每个 Pre-order 中进行。
 
 **Cartão (suavez):** 跟进您的 Book
 
 - 在菜单“我的 Book”下，点击“Books”
+- 查看“完成度”这一列
 - 点击 Book 编号
 - 看“选品”这一列：已选中还是已拒绝
 
@@ -185,40 +206,54 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## 总结
 
-**Cartão (encerramento):** Book 已提交并跟进 · 邀请、提交和“我的 Book”。
+**Cartão (encerramento):** GP Book 和“我的 Book” · 带价格的确认，以及跟进您的 Book。
 
-- *(fala)* 总结一下：Book 邀请会出现在待办里。您打开它，选择符合模板的表格，然后提交。
-- *(fala)* 在“我的 Book”的“Books”里，您可以查看 Wellmix 选了什么。现在请完成本单元的测验。
+- *(fala)* 总结一下：GP 的 Book 会出现在待办里。您核对产品，填写每个产品的价格，勾选声明并提交确认。如果做不了，就点“不生产”。
+- *(fala)* 在“我的 Book”的“Books”里，您可以查看 Wellmix 从您的 Book 里选了什么。现在请完成本单元的测验。
 
-## Quiz do módulo 2 (6 perguntas, nota mínima 80%)
+## Quiz do módulo 2 (9 perguntas, nota mínima 80%)
 
-1. *(cenário)* 您的待办里出现了“提交竞争 Book”这一行。Wellmix 要您做什么？
+1. *(cenário)* 您的待办里出现了一行“回复 GP Book”。Wellmix 要您做什么？
    - A) 签署订单合同
    - B) 批准另一家供应商的价格
    - C) 发送样品照片
-   - **D) 发来您的 Book 表格，写上产品和您的报价** (certa)
-   - Retorno: 在邀请里，Wellmix 在寻找某个产品，请您发来 Book：也就是包含该产品和您报价的表格。
-2. *(ordene os passos)* 请把按邀请提交 Book 的步骤排好顺序。
-   - 1º 在“我的待办”里，点击“提交竞争 Book”这一行的打开图标
-   - 2º 阅读 Wellmix 寻找的商品和具体需求
-   - 3º 在“文件”里，选择 Book 表格
-   - 4º 确认币种，点击“提交 Book”
-   - Retorno: 先打开邀请、看清需求；再选择表格、确认币种，然后提交。
-3. *(cenário)* 您点击了“提交 Book”，门户回复：“未找到技术表表头……请确认是否为模板。”发生了什么？您该怎么做？
-   - A) Book 已提交，不用做什么
-   - B) 门户坏了，明天再试
-   - **C) 什么都没有提交：表格不符合模板。改好后再提交一次** (certa)
-   - D) 邀请被取消了，请 Wellmix 再发一个
-   - Retorno: 这个提示表示表格不是 Book 模板。什么都没有提交：改好表格再提交即可。
-4. *(clique no lugar certo)* 邀请已经打开。请点击选择 Book 表格的位置。
-   - Retorno: 表格放在右边“提交 Book”里的“文件”栏。
-5. *(cenário)* 您想看 Wellmix 从您的 Book 里选了什么。在哪里？
+   - **D) 请您说明能否生产 Book 里的产品，以及每个产品的价格** (certa)
+   - Retorno: 一位 GP 创建了这个 Book，没有价格。Wellmix 邀请该产品系列的 Supplier 提交确认，并为每个产品报价。
+2. *(cenário)* 三个 Supplier 对同一个 GP Book 提交了确认。Book 归谁？
+   - A) 最先回复的
+   - B) 三家平分产品
+   - **C) 截止时价格最低的** (certa)
+   - D) GP 按名字挑选的
+   - Retorno: 截止时，门户选择价格最低的。整个 Book 只给一个 Supplier。
+3. *(cenário)* 您点击了“提交确认”，门户回复：“请填写所有产品的价格（大于零）。”发生了什么？
+   - A) 确认照样发出去了
+   - B) 期限已过
+   - C) Book 被取消了
+   - **D) 什么都没保存：有产品缺少价格。填好后重新提交** (certa)
+   - Retorno: 只有所有产品都有价格，确认才有效。只要这条提示还在，就什么都没有保存。
+4. *(clique no lugar certo)* GP Book 已打开。请点击填写第一个产品价格的位置。
+   - Retorno: 每个产品的价格填在“您的确认”里的“单价”列。
+5. *(clique no lugar certo)* 价格已填好，声明也已勾选。请点击提交确认的按钮。
+   - Retorno: “提交确认”会发送您的价格。截止前，可以修改并重新提交。
+6. *(cenário)* 您打开了 GP Book，但您的工厂不生产这些产品。怎么办？
+   - **A) 点击“不生产”** (certa)
+   - B) 上传另一个 Book
+   - C) 一直不回复，等到截止
+   - D) 用零价格提交确认
+   - Retorno: “不生产”会通知 Wellmix，您不参与这个 Book。
+7. *(cenário)* 您在 GP Book 的对话里发了一条消息。GP 看到的您是什么？
+   - **A) 只显示为“供应商”** (certa)
+   - B) 显示您的邮箱
+   - C) 显示您公司的名字
+   - D) 显示您工厂的名字
+   - Retorno: 在对话里，GP 只看到“供应商”，您只看到“GP”。双方都看不到对方的名字。
+8. *(cenário)* 您想看 Wellmix 从您的 Book 里选了什么。在哪里？
    - **A) 在“我的 Book”的“Books”里** (certa)
    - B) 在通知铃铛里
    - C) 在“生产”的“验货”里
    - D) 在“订单”的“合同”里
    - Retorno: “我的 Book”的“Books”里有贵公司的 Book，以及 Wellmix 对每个产品的决定。
-6. *(cenário)* 您 Book 里的一个产品显示为“已选中”。接下来会怎样？
+9. *(cenário)* 您 Book 里的一个产品显示为“已选中”。接下来会怎样？
    - A) 什么都不会发生，只是通知一下
    - B) 您需要重新发送 Book
    - C) 采购订单已经确定了
@@ -231,7 +266,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 自己上传 Book · 第 3 单元
 
-- *(fala)* 如果您是 Supplier 或 Trading、Factory 或 GP，就不用等邀请：您可以自己在门户里上传 Book。
+- *(fala)* 如果您是 Supplier、Trading 或 Factory，就不用等 Wellmix：您可以随时自己在门户里上传 Book。
 - *(fala)* 在这里，您将学会上传表格、核对字段、补全缺少的内容，然后发给 Wellmix。
 
 ## 1 · 上传 Book
@@ -240,7 +275,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* 首先：上传 Book。
 
-- *(mostra na tela)* 这是一个 Trading 账号。类型显示在下面，名字旁边：“Supplier/Trading”。Factory 和 GP 的页面也一样。
+- *(mostra na tela)* 这是一个 Trading 账号。类型显示在下面，名字旁边：“Supplier/Trading”。Factory 的页面也一样。GP 的页面更简短，只有表格和品类，因为他的 Book 不带价格。
 - **Passo 1** (clica) 在菜单里，打开“我的 Book”分组。
 - **Passo 2** (clica) 然后点击“Books”。
 - *(mostra na tela)* 贵公司还没有任何 Book。要上传第一个，用“导入 Book”按钮。
@@ -250,7 +285,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 6** (escolhe) 在“FOB 或 EXW”里，选择交货条件。它适用于 Book 的所有产品。
 - **Passo 7** (digita: `A 154678`) 在“店铺号”里，填写您的店铺号。
 - **Passo 8** (digita: `玻璃日用品`) 在“产品类型”里，填写产品的类型。和您同类的其他 Book 用同一个名称。
-- **Passo 9** (clica) 点击“上传表格”。
+- **Passo 9** (clica) 然后点击表单下方的“导入 Book”按钮。
 - *(mostra na tela)* 表格已经导入。表格里的所有内容都显示在页面上，供您核对和更正。每个字段在您离开时会自动保存。
 - *(mostra na tela)* 门户会把必填但空着的字段标成黄色。这里，三行都缺最小起订量（MOQ）和功能或电池信息。
 - **Passo 10** (digita: `1200`) 要一次填好多行，用列上方的字段。填写 MOQ：
@@ -266,7 +301,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - 在“我的 Book”的“Books”里，点击“导入 Book”
 - 选择表格、FOB 或 EXW 条件、店铺号和产品类型
-- 点击“上传表格”，核对字段
+- 点击表单里的“导入 Book”按钮，并核对各字段
 - 补全黄色字段（也可以用列上方的字段）
 - 点击“提交给 Wellmix 核对”
 
@@ -282,7 +317,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 2** (clica) 点击“Books”。
 - *(mostra na tela)* 每个 Book 一行，显示状态。这里是“Wellmix 核对中”。
 - *(mostra na tela)* Book 很多时，用搜索：它会在任意一列里查找。
-- *(mostra na tela)* 如果 Wellmix 对这些产品感兴趣，Supplier 或 Trading 会先收到采购 Pre-order，然后收到询单，都在“Pre-order”和待办里：见第 6 和第 4 单元。GP 只上传和跟进自己的 Book：Pre-order 和订单都不会发给他。
+- *(mostra na tela)* 如果 Wellmix 从您的 Book 里选中产品，它们会以 Pre-order 的形式出现在“Pre-order”和待办里：见第 4 单元。GP 的 Book 不一样：它不带价格，由该品类的 Supplier 提交确认，就像第 2 单元那样；GP 只审核自己产品的样品和验货。
 
 - *(mostra na tela)* Factory 也一样。类型显示在名字下面：“Factory”。
 - *(mostra na tela)* 菜单是一样的：待办、“我的 Book”、订单和生产。上传 Book 也是用同一个“导入 Book”。
@@ -292,15 +327,15 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (encerramento):** Book 已上传 · 导入、核对、补全并提交。
 
-- *(fala)* 总结一下：在“我的 Book”的“Books”里，用“导入 Book”上传表格，核对并补全黄色字段，然后提交给 Wellmix 核对。
-- *(fala)* 之后，选中的产品会作为询单发来。现在请完成本单元的测验。
+- *(fala)* 总结一下：在“我的 Book”的“Books”里，用“导入 Book”，选择表格，核对并补全黄色字段，然后提交给 Wellmix 核对。
+- *(fala)* 之后，被选中的产品会以 Pre-order 的形式出现。现在请完成本单元的测验。
 
 ## Quiz do módulo 3 (9 perguntas, nota mínima 80%)
 
-1. *(cenário)* 您是和 Wellmix 合作的 Trading。要等邀请才能发 Book 吗？
+1. *(cenário)* 您是和 Wellmix 合作的 Trading。要等 Wellmix 要求才能发 Book 吗？
    - A) 只能通过邮件
    - B) 只有 Wellmix 能上传 Book
-   - C) 是的，只能通过邀请
+   - C) 是的，只有它要求时才发
    - **D) 不用：在“我的 Book”的“Books”里用“导入 Book”上传** (certa)
    - Retorno: Supplier/Trading、Factory 和 GP 随时可以在“导入 Book”里上传 Book。
 2. *(cenário)* 您在导入时选了 FOB，但表格里有一个产品写的是 EXW。以哪个为准？
@@ -331,38 +366,37 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - **C) 回复不会被接受：没有 Wellmix 的授权时，由 Supplier 或 Trading 回复** (certa)
    - D) 您需要重新上传 Book
    - Retorno: Factory 只有在 Wellmix 于 Book、条目或产品上授权后，才能操作（回复、议价、寄样、接收采购 Pre-order）。
-8. *(ordene os passos)* 请把上传 Book 的步骤排好顺序。
-   - 1º 点击“导入 Book”
-   - 2º 选择表格，填写 FOB/EXW、店铺号和产品类型
-   - 3º 点击“上传表格”
-   - 4º 核对并补全黄色字段
-   - 5º 点击“提交给 Wellmix 核对”
-   - Retorno: 导入、上传、核对补全，然后再提交。
-9. *(cenário)* 您以 GP（合作伙伴）身份登录门户，上传了自己的 Book。之后会怎样？
+8. *(cenário)* 您导入了 Book 的表格。在“提交给 Wellmix 核对”之前要做什么？
+   - A) 删除没有照片的商品
+   - **B) 核对并补全黄色字段** (certa)
+   - C) 重新导入表格
+   - D) 什么都不用，直接提交
+   - Retorno: 导入、核对、补全，然后才提交。
+9. *(cenário)* 您以 GP（合作伙伴）身份登录门户，上传了自己的 Book，没有价格。之后会怎样？
    - A) 您代替 Wellmix 审批条目
    - B) 您会收到采购询价和订单
-   - **C) 您在“我的 Book”里跟进 Book；Pre-order 和订单发给 Supplier 或 Trading** (certa)
+   - **C) 该产品系列的 Supplier 提交确认并报价；价格最低的和 Wellmix 继续合作，您负责审核样品和验货** (certa)
    - D) 您需要重新上传 Book
-   - Retorno: GP 上传并跟进自己的 Book。Pre-order 和订单不会发给他，而是发给 Supplier 或 Trading。
+   - Retorno: GP Book 不带价格。该产品系列的 Supplier 提交确认，价格最低的成为这个 Book 的 Supplier，GP 负责审核自己产品的样品和验货。
 
-# Módulo 4 · Pre-order：答复询单
+# Módulo 4 · 答复 Pre-order
 
 ## 欢迎
 
-**Cartão (abertura):** Pre-order：答复询单 · 第 4 单元
+**Cartão (abertura):** 答复 Pre-order · 第 4 单元
 
-- *(fala)* Wellmix 从您的 Book 里选中产品后，会开一个询单，出现在“Pre-order”和您的待办里。同一个 Supplier、同一个产品系列的产品会放在一起，在同一个询单里。
+- *(fala)* Wellmix 从您的 Book 里选中产品后，会发起一个 Pre-order，出现在“Pre-order”和您的待办里。同一 Supplier、同一产品系列的产品会一起进入同一个 Pre-order。
 - *(fala)* 这里您将学会怎么答复：在产品页面填写价格、起订量和交期，或者用表格里的图标接受或拒绝报价。
 
-## 1 · 答复询单
+## 1 · 答复 Pre-order
 
-**Cartão (capitulo):** 答复询单 · 说明能否生产，以及条件
+**Cartão (capitulo):** 答复 Pre-order · 说明能否生产，以及条件
 
-- *(fala)* 首先：答复询单。
+- *(fala)* 首先：答复 Pre-order。
 
-- *(mostra na tela)* Wellmix 从您的 Book 里选中条目后，会发起一个询盘。这里，1 号询盘有三个产品：罐子、杯子和碗。在待办里，每个产品各占一行，编号相同。
+- *(mostra na tela)* Wellmix 从您的 Book 里选中产品后，会发起一个 Pre-order。这里，1 号 Pre-order 有三个产品：罐子、杯子和碗。在待办里，每个产品各占一行，编号相同。
 - **Passo 1** (clica) 先从罐子开始。在它那一行，点击右边的打开图标。
-- *(mostra na tela)* 这是 1 号询盘。每一行是一个产品：1.1 是罐子，1.2 是杯子，1.3 是碗。每个产品都有自己的资料、排期和自己的回复。
+- *(mostra na tela)* 这是 1 号 Pre-order。每一行是一个产品：1.1 是罐子，1.2 是杯子，1.3 是碗。每个产品都有自己的资料、排期和自己的回复。
 - *(mostra na tela)* 右边可以看到状态，现在是“待回复”，还有答复的期限。
 - *(clica)* 加号会显示期限截止的日期和时间。
 - *(mostra na tela)* 在“操作”里，每个产品下面一行有三个图标：接受报价、重新议价和拒绝报价。稍后会用到它们。
@@ -383,19 +417,19 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cuidado (erro comum, mostrado de verdade):**
 
-- *(mostra na tela)* 注意一个问题。我回到答复之前的询单，演示一个常见错误：选择能生产，却没有填价格。
+- *(mostra na tela)* 现在注意一个问题。我回到答复之前的 Pre-order，演示一个常见错误：说能生产，却没填价格。
 - *(escolhe)* 我选择“可以”，价格留空。
 - *(clica)* 然后点击“发送回复”。
 - *(mostra na tela)* 门户提示缺少单价。什么都没有保存。重新选择能生产，填好价格再发送。
 
-**Cartão (suavez):** 答复一张询单
+**Cartão (suavez):** 答复一个 Pre-order
 
-- 在“我的待办”里，点击这张询单那一行的打开图标
+- 在“我的待办”里，点击 Pre-order 那一行的打开图标
 - 点击“打开产品”图标
 - 选择“是，我能做”，填写价格、最小起订量、交期和您的产品编码
 - 点击“发送回复”
 
-- *(fala)* 现在轮到您了：暂停视频，答复一张询单。
+- *(fala)* 现在轮到您了：暂停视频，答复一个 Pre-order。
 
 ## 2 · 在表格里接受或拒绝
 
@@ -403,10 +437,10 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* 接下来：表格里的三个图标。
 
-- **Passo 1** (clica) 您也可以从菜单进入询单。打开“我的 Book”分组。
+- **Passo 1** (clica) 您也可以从菜单进入 Pre-order。打开“我的 Book”分组。
 - **Passo 2** (clica) 然后点击“Pre-order”。
-- *(mostra na tela)* 这个列表汇总了 Wellmix 向您提出的所有请求：Book 邀请，以及 1 号询盘，里面有罐子和另外两个产品。当 Wellmix 对所有产品都接受或拒绝后，询盘会移到“已结束”标签页。
-- **Passo 3** (clica) 点击这一行末尾的打开图标，打开 1 号询盘。
+- *(mostra na tela)* 这个列表汇总了 Wellmix 为您发起的 Pre-order：这里是 1 号，有罐子和另外两个产品，还有每个 Pre-order 的完成度。当 Wellmix 对所有产品都接受或拒绝后，它会移到“已结束”标签页。
+- **Passo 3** (clica) 点击行末的打开图标，打开 1 号 Pre-order。
 - *(clica)* 现在是杯子，在 1.2 这一行。在“操作”列，中间的图标是“重新议价”。它会打开当前的条件，您可以修改后发出还价。
 - *(mostra na tela)* 这里可以改价格、币种、最低起订量和贸易条款。生产天数不在这里：要填写交期，请用产品页面。
 - *(clica)* 我不发送就关掉，因为杯子按 Book 里的报价就可以。
@@ -417,12 +451,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 现在是碗，在 1.3 这一行。表格很宽：向旁边滑动到“Wellmix 需要”这一列。这里要求竹盖。假设您的工厂做不了。
 - **Passo 6** (clica) 如果您不做这个条目，请使用它那一行的红色图标“拒绝报价”。
 - **Passo 7** (clica) 然后点击“拒绝报价”按钮确认。
-- *(mostra na tela)* 报价已拒绝。Wellmix 会知道您不做这个碗，可以去找别的供应商。罐子和杯子继续留在同一个询盘里。
+- *(mostra na tela)* 报价已拒绝。Wellmix 会知道您不做这个碗，可以另找供应商。罐子和杯子继续留在同一个 Pre-order 里。
 
 **Cartão (suavez):** 在表格里接受报价
 
 - 打开“我的 Book”，点击“Pre-order”
-- 点击打开图标，打开询盘
+- 点击打开图标，打开 Pre-order
 - 在产品那一行，点击绿色图标“接受报价”
 - 核对数值，用“接受报价”确认
 
@@ -437,23 +471,23 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## Quiz do módulo 4 (8 perguntas, nota mínima 80%)
 
-1. *(cenário)* Wellmix 发出了一张询单，您想答复价格、最低起订量和生产天数。在哪里填写？
+1. *(cenário)* Wellmix 发出了一张 Pre-order，您想答复价格、最低起订量和生产天数。在哪里填写？
    - A) 在表格里的“重新议价”图标
    - B) 在顶部的“消息”里
    - **C) 在产品页面的“回复”框里** (certa)
    - D) 在“往来账”里
    - Retorno: 生产天数只在产品页面出现：点击“打开产品”图标，在“回复”框里填写。表格里的“重新议价”没有这个字段。
 2. *(cenário)* 您选择了“可以”，点击“发送回复”，门户回复：“如能生产，请填写单价。”发生了什么？
-   - A) 询单的期限过了
+   - A) Pre-order 的期限过了
    - **B) 什么都没有保存：缺少价格。填好再发送** (certa)
-   - C) 询单被取消了
+   - C) Pre-order 已取消
    - D) 答复已发送，但没有价格
    - Retorno: 能生产就必须填写单价。只要还有这个提示，就什么都没有保存。
 3. *(cenário)* 您发送了答复，发现交期填错了。Wellmix 还没有决定。可以怎么做？
-   - A) 拒绝报价，等下一张询单
+   - A) 拒绝报价，等下一张 Pre-order
    - **B) 打开产品，改正数值，再发送一次答复** (certa)
    - C) 什么都做不了：答复不能再改
-   - D) 请 Wellmix 取消询单
+   - D) 请 Wellmix 取消 Pre-order
    - Retorno: 在 Wellmix 决定之前，您可以修改回复。
 4. *(clique no lugar certo)* 要按 Book 里的报价直接接受，请点击接受的图标。
    - Retorno: 绿色图标“接受报价”会接受当前的报价：价格、币种、最低起订量和交货方式。
@@ -463,12 +497,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - C) 点 X 关闭窗口
    - D) “取消”按钮
    - Retorno: 只有绿色的“接受报价”按钮会提交。“取消”、X 或点击外面都会关闭，不保存。
-6. *(cenário)* Wellmix 要一个带竹盖的碗，您的工厂做不了。在询单里该怎么做？
+6. *(cenário)* Wellmix 要一个带竹盖的碗，您的工厂做不了。在 Pre-order 里该怎么做？
    - A) 先接受报价，之后再说
    - B) 不答复
    - **C) 用红色图标“拒绝报价”，然后确认** (certa)
    - D) 重新发送 Book
-   - Retorno: 拒绝会告诉 Wellmix 您做不了这个产品。不答复的话，询单会停在那里，期限照样在走。
+   - Retorno: 拒绝会告诉 Wellmix 您做不了这个产品。不答复的话，Pre-order 会停在那里，期限照样在走。
 7. *(cenário)* 在“回复”框里，填价格之前，要先核对什么？
    - A) 产品照片
    - **B) 贸易条款（FOB 或 EXW）和币种，它们在价格前面** (certa)
@@ -476,11 +510,11 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - D) 柜号
    - Retorno: 贸易条款默认和您 Book 里的一样，币种在旁边。填单件价格之前，先核对这两项。
 8. *(cenário)* Wellmix 从您的 Book 里选了三个产品，都属于同一个产品系列。它们怎么发给您？
-   - **A) 放在一起，在同一个询单里** (certa)
-   - B) 作为三个 Book 邀请
+   - **A) 放在一起，在同一张 Pre-order 里** (certa)
+   - B) 当作三个独立的 Book
    - C) 只能通过邮件
-   - D) 三张独立的询单
-   - Retorno: 同一个 Supplier、同一个产品系列的产品会放在一起，在同一个询单里。
+   - D) 三张独立的 Pre-order
+   - Retorno: 同一个 Supplier、同一个产品系列的产品会放在一起，在同一张 Pre-order 里。
 
 # Módulo 5 · Pre-order：对话和还价
 
@@ -493,11 +527,11 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## 1 · 与 Wellmix 对话
 
-**Cartão (capitulo):** 与 Wellmix 对话 · 在询单里发消息和文件
+**Cartão (capitulo):** 与 Wellmix 对话 · 在 Pre-order 里发消息和文件
 
-- *(fala)* 接下来：询单里的对话。
+- *(fala)* 接下来：Pre-order 里的对话。
 
-- *(mostra na tela)* 有疑问，或者想约定某个细节？就在询单里和 Wellmix 沟通，这样对话就和产品放在一起。
+- *(mostra na tela)* 有疑问，或者想确认某个细节？直接在 Pre-order 里和 Wellmix 沟通。这样对话就和产品放在一起。
 - *(clica)* 在表格里，“留言”图标会打开一个只能写文字的小窗口，用来发简短留言。
 - *(clica)* 我把它关掉，因为这次我还想发一张照片。
 - **Passo 1** (clica) 如果要一起发送文件，请打开产品。这里是罐子。
@@ -517,12 +551,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (suavez):** 发送带文件的消息
 
-- 打开询单，点击“打开产品”图标
+- 打开 Pre-order，点击“打开产品”图标
 - 在右边“回复”下面找到“对话”
 - 写消息，用回形针附一张照片
 - 点击“发送”
 
-- *(fala)* 现在轮到您了。暂停视频，打开一张询单的对话，发一条消息。
+- *(fala)* 现在轮到您了。暂停视频，打开一个 Pre-order 的对话，发一条消息。
 
 ## 2 · 答复还价
 
@@ -551,7 +585,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (suavez):** 答复一个还价
 
-- 在“我的待办”里，点击有还价的询单那一行的打开图标
+- 在“我的待办”里，点击有还价的 Pre-order 的打开图标
 - 点击“打开产品”图标
 - 在“答复还价”里核对数值
 - 点击“接受”“发送新报价”或“拒绝”
@@ -567,23 +601,23 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## Quiz do módulo 5 (7 perguntas, nota mínima 80%)
 
-1. *(cenário)* 您想在询单里给 Wellmix 发一张盖子的照片。从哪里发？
+1. *(cenário)* 您想在 Pre-order 里给 Wellmix 发一张盖子的照片。从哪里发？
    - **A) 在产品页面：右边的“对话”，用输入框旁边的附件** (certa)
-   - B) 在“Book 邀请”里
+   - B) 从“我的 Book”
    - C) 用表格里的“留言”图标
    - D) 从“往来账”开始
    - Retorno: 表格里的“留言”图标只能发文字。要附照片、PDF 或 Excel，请打开产品，用右边的“对话”。
 2. *(cenário)* 您想在对话里发一个视频，出现了“文件类型不支持：请发送照片、PDF 或 Excel”。现在怎么办？
    - **A) 发照片、PDF 或 Excel；样品视频放在样品资料里** (certa)
-   - B) 打开另一张询单
+   - B) 再开一张 Pre-order
    - C) 拒绝报价
    - D) 一直重试直到成功
    - Retorno: 对话可以发照片、PDF 和 Excel。样品视频有专门的位置：样品资料。
-3. *(ordene os passos)* 请把接受 Wellmix 还价的步骤排好顺序。
-   - 1º 在“我的待办”里，点击有还价的询单那一行的打开图标
-   - 2º 点击“打开产品”图标
-   - 3º 核对 Wellmix 还价的数值
-   - 4º 点击“接受”
+3. *(cenário)* 您打开了有 Wellmix 还价的产品。点击“接受”之前要做什么？
+   - A) 申请样品
+   - **B) 核对 Wellmix 还价的数值** (certa)
+   - C) 什么都不看，直接接受
+   - D) 重新提交 Book 表格
    - Retorno: 待办带您到表格；产品页面显示还价的数值；核对后，点击“接受”。
 4. *(cenário)* Wellmix 出价 2.18 美元（约 14.54 元人民币），而您最低只能做到 2.20 美元（约 14.68 元人民币）。答复还价时该怎么做？
    - A) 不答复
@@ -612,8 +646,8 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 采购 Pre-order · 第 6 单元
 
-- *(fala)* 除了 Book，Wellmix 还会就自己目录里的产品，同时向多家供应商询价。它会邀请经营该产品系列的供应商。
-- *(fala)* 在这里，您将学会答复这种Pre-order：填写价格、商务条款和技术资料，并处理还价。
+- *(fala)* 除了 Book，Wellmix 还采购自己目录里的产品。它会邀请该产品系列的 Supplier 报价：这就是采购 Pre-order。
+- *(fala)* 这里您将学会：填写价格、条款和技术资料来答复；答复门户按最优价格生成的还价；以及 Wellmix 与您成交后会发生什么。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
 
 ## 1 · 答复采购 Pre-order
@@ -624,16 +658,16 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(mostra na tela)* Wellmix 邀请您时，会收到“采购 Pre-order”这项待办，写明产品、数量和期限。
 - **Passo 1** (clica) 在Pre-order这一行，点击右边的打开图标。
-- *(mostra na tela)* Pre-order列出 Wellmix 想要询价的产品。这里只有一个：1.5 升的玻璃罐，2400 个。
+- *(mostra na tela)* Pre-order 列出 Wellmix 想要采购的产品。这里只有一个：1.5 升的玻璃罐，2400 个。
 - **Passo 2** (clica) 点击产品名称，打开它的报价页面。
 - *(mostra na tela)* 顶部是答复期限。右边是和 Wellmix 关于这个产品的对话。
 - *(mostra na tela)* 因为您从未向 Wellmix 销售过这个产品，所以需要填写完整的技术资料。就是这条黄色提示。
 - **Passo 3** (escolhe) 先选币种。这里选美元。
 - **Passo 4** (digita: `218`) 在“单价”里只输入数字，不要小数点：输入二一八，就是 2.18 美元。
-- *(mostra na tela)* 在“商务条款”里，贸易术语默认是 FOB。只有不同时才修改。
+- *(mostra na tela)* 在“商务条款”里，贸易术语默认是 FOB。如果是 EXW，门户还会要求填写每柜附加费。
 - **Passo 5** (digita: `35`) 填写生产周期，单位是天。
 - **Passo 6** (digita: `1200`) 最小起订量，单位是件。
-- **Passo 7** (digita: `Shenzhen`) 还有装运港。如果从多个港口出货，用“添加港口”。
+- **Passo 7** (digita: `Shenzhen`) 还有装运港：填写港口名称。中国公司会看到港口列表，直接从列表里选择。
 - **Passo 8** (digita: `SZ-JR15`) 接下来是技术资料：您将供应的产品和包装。先填产品在您工厂的编码。
 - **Passo 9** (digita: `24`) 每个外箱装多少件。
 - **Passo 10** (digita: `0,45`) 单件净重，单位是公斤。
@@ -644,14 +678,23 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 15** (digita: `玻璃`) 材质要从列表里选。先输入名称的开头，
 - **Passo 16** (clica) 再从列表里选择材质。
 - **Passo 17** (clica) 您输入的内容会自动保存，直到提交为止。全部确认后，点击“提交报价”。如果您没有这个产品，就点“我不报价”。
-- *(mostra na tela)* 好了：答复已发送。现在由 Wellmix 比较各家供应商的答复。
+- *(mostra na tela)* 好了：答复已提交。它显示在这里的“您提交的报价”里。您永远看不到其他供应商。
+- *(mostra na tela)* 这里，另一家的报价已经先到了：门户立即比较了价格，还价已经显示在顶部。这是本单元的第 2 部分。
+
+**Cuidado (erro comum, mostrado de verdade):**
+
+- *(mostra na tela)* 现在注意一个问题，在提交之前。如果您的交货条件是 EXW，还缺一项信息。
+- *(escolhe)* 我选 EXW。
+- *(mostra na tela)* 马上会出现“附加费（EXW），每柜”字段：选 EXW 时您每柜额外收取的费用。这一项必填。没有就填零。
+- *(clica)* 看看不填它就提交会怎样。
+- *(mostra na tela)* 门户不会提交，并列出缺少的内容，其中就有附加费。请填好后再提交一次。
 
 **Cartão (suavez):** 答复一份采购 Pre-order
 
 - 在“我的待办”里打开采购 Pre-order
 - 点击产品名称
 - 选择币种，只用数字输入价格
-- 填写生产周期、最小起订量和装运港
+- 填写生产周期、最小起订量和装运港（EXW 还要填附加费）
 - 填写技术资料，从列表里选择材质
 - 点击“提交报价”
 
@@ -659,87 +702,111 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## 2 · Wellmix 的还价
 
-**Cartão (capitulo):** Wellmix 的还价 · 阅读、调整、重新发送
+**Cartão (capitulo):** Wellmix 的还价 · 每个产品的最优价格，返回给您
 
 - *(fala)* 接下来：Wellmix 的还价。
 
-- *(mostra na tela)* Wellmix 可能会用另一个价格回复您的答复。Pre-order会回到您的待办里。
+- *(mostra na tela)* 有两家或以上报价时，门户按整柜来比较价格，并把每个产品的最优价格返回给每家供应商。您会收到“Pre-order 的反报价”这项待办。
 - **Passo 1** (clica) 用打开图标打开Pre-order。
-- *(mostra na tela)* 顶部的“与 Wellmix 的谈判”框显示还价：Wellmix 提出的价格和它的留言。
-- **Passo 2** (clica) 要答复，请打开产品。
-- **Passo 3** (digita: `205`) 如果接受，就调整价格。这里是 2.05 美元：输入二零五。
-- **Passo 4** (clica) 然后点击“提交报价”，重新发送。
-- *(mostra na tela)* 新的答复会发给 Wellmix。您只能看到自己的答复：其他供应商永远不会显示给您。
+- *(mostra na tela)* 顶部是“Wellmix 的反报价”框。价格已经换算成您的币种和贸易术语，回复截止时间也显示在这里。
+- *(mostra na tela)* 在产品这一行，有您的价格和建议价格。您不知道这个价格是谁报的，也不知道有几家供应商参与。
+- *(mostra na tela)* 每个产品有三种回复。“接受”：按建议价格成交。“新价格”：您另报一个价格，但不能高于您原来的报价。“拒绝”：保留您原来的报价。
+- *(mostra na tela)* 产品很多时，“全部接受”按钮可以一次全部勾选。您的价格已经是最优的产品，会保留您的价格。
+- **Passo 2** (marca) 这里价格可以接受。勾选“接受”。
+- **Passo 3** (clica) 然后点击“提交回复”。
+- *(mostra na tela)* 回复已提交。截止前，您还可以修改。如果不回复，就按您之前提交的报价。
+
+**Cuidado (erro comum, mostrado de verdade):**
+
+- *(mostra na tela)* 再注意一个问题。我回到回复之前的还价。“新价格”只能降低。
+- *(marca)* 我勾选“新价格”，
+- *(digita: `250`)* 再填一个高于我报价的金额：USD 2.50。
+- *(clica)* 然后提交。
+- *(mostra na tela)* 门户会拒绝：新价格不能高于您已提交的价格。什么都没有保存。
 
 **Cartão (suavez):** 答复还价
 
 - 在“我的待办”里打开采购 Pre-order
-- 在“与 Wellmix 的谈判”框里阅读还价
-- 打开产品，调整价格
-- 点击“提交报价”
+- 在“Wellmix 的反报价”框里，对比您的价格和建议价格
+- 在每个产品上，勾选“接受”“新价格”或“拒绝”
+- 点击“提交回复”
 
 - *(fala)* 现在轮到您了。暂停视频，答复一个还价。
 
-## 3 · 您被选中时
+## 3 · Wellmix 与您成交时
 
-**Cartão (capitulo):** 您被选中时 · Pre-order变成该产品的谈判
+**Cartão (capitulo):** Wellmix 与您成交时 · Pre-order 转为订单
 
-- *(fala)* 最后：当您的答复胜出时。
+- *(fala)* 最后：Wellmix 与您成交时。
 
-- **Passo 1** (clica) 当 Wellmix 选中您的回复时，铃铛里会收到通知。铃铛上的数字会自动更新。
-- *(mostra na tela)* 通知写着：您的Pre-order被选中了。
-- *(mostra na tela)* 从这里开始，这个产品会像 Book 一样，作为一张供应商询单继续：同样的表格，Wellmix 需要时上传样品资料，然后是采购订单。
+- **Passo 1** (clica) 这一轮结束后，铃铛里会收到通知。
+- *(mostra na tela)* 通知写着：Wellmix 已与您成交。
+- *(mostra na tela)* 规则是这样的。如果一家供应商全部接受，Pre-order 会自动转为订单。如果有多家接受，由 Wellmix 选择。如果没有人全部接受，每个产品归最终价格最低的一家，每家供应商各生成一个订单。
+- **Passo 2** (clica) 订单已经在菜单里了。打开“订单”分组。
+- **Passo 3** (clica) 然后点击“订单”。
+- *(mostra na tela)* 这就是由 Pre-order 生成的订单，还有它的交货。从这里开始，它和其他采购订单一样继续：合同、包装和生产，在后面的单元里讲。
 
 ## 总结
 
-**Cartão (encerramento):** 采购 Pre-order已答复 · 价格、条款、技术资料和还价。
+**Cartão (encerramento):** 采购 Pre-order已答复 · 价格、条款、技术资料和自动还价。
 
 - *(fala)* 总结一下：采购 Pre-order会出现在待办里。打开产品，填写价格、条款和技术资料，然后提交。
-- *(fala)* 如果 Wellmix 发回还价，调整后重新提交。现在请完成本单元的测验。
+- *(fala)* 收到报价后，门户会按最优价格返回还价：您可以接受、提出新价格或拒绝。结果会转为订单。现在请完成本单元的测验。
 
-## Quiz do módulo 6 (8 perguntas, nota mínima 80%)
+## Quiz do módulo 6 (10 perguntas, nota mínima 80%)
 
 1. *(cenário)* 您收到一份“采购 Pre-order”，询价的产品您从未卖给过 Wellmix。为什么会发给您？
    - A) 发错了
    - **B) 因为您经营这个产品系列，Wellmix 会邀请经营该系列的供应商** (certa)
    - C) 因为另一家供应商放弃了
    - D) 因为您发过包含这个产品的 Book
-   - Retorno: Wellmix 会向经营该产品系列的供应商询价。所以即使没有 Book，您也会收到Pre-order。
+   - Retorno: Wellmix 会邀请登记在该产品系列下的 Supplier。所以即使没有 Book，您也会收到 Pre-order。
 2. *(cenário)* 价格是每件 2.18 美元。在“单价”里输入什么？
    - **A) 218** (certa)
-   - B) 2,18 USD
+   - B) USD 2.18
    - C) 2.18
    - D) 0218
    - Retorno: 只输入数字：218 就是 2.18。币种在旁边的字段里。
-3. *(cenário)* 为什么这份Pre-order要求填写这个产品的完整技术资料？
-   - A) 因为每份Pre-order都必须填
-   - B) 因为 Wellmix 把资料弄丢了
-   - C) 因为这是全新的产品
-   - **D) 因为您从未向 Wellmix 销售过这个产品** (certa)
-   - Retorno: 从未销售过这个产品的供应商，资料是空白的，需要全部填写。卖过的只需核对和更正。
+3. *(cenário)* 您的交货条件是 EXW。门户还要求填写什么？
+   - A) 不用再填别的
+   - B) 柜号
+   - C) 工厂照片
+   - **D) 每柜附加费，没有就填零** (certa)
+   - Retorno: EXW 时，每柜附加费是必填的。没有它，答复发不出去。
 4. *(clique no lugar certo)* 您在材质里输入了“玻璃”。请点击选择正确材质的位置。
    - Retorno: 材质来自一个列表：输入开头后，从列表里选择。
-5. *(clique no lugar certo)* 答复已经填完。请点击正确的位置提交。
-   - Retorno: “提交报价”会把答复发给 Wellmix。
-6. *(cenário)* Wellmix 邀请了您，但您的工厂不生产这个产品。怎么办？
+5. *(cenário)* Wellmix 邀请了您，但您的工厂不生产这个产品。怎么办？
    - A) 发条消息，然后什么都不做
    - B) 用零价格提交
    - C) 不理它，等期限过去
    - **D) 点击“我不报价”** (certa)
    - Retorno: “我不报价”会立刻通知 Wellmix，Pre-order也会从您的待办里消失。
-7. *(cenário)* Wellmix 用另一个价格回复了您的答复。在哪里阅读还价？
-   - A) 只在铃铛的通知里
-   - B) 在“往来账”里
-   - **C) 在Pre-order顶部的“与 Wellmix 的谈判”框里** (certa)
-   - D) 在 Book 里
-   - Retorno: “与 Wellmix 的谈判”框显示还价和留言。然后调整产品并重新提交。
-8. *(ordene os passos)* 请把答复采购 Pre-order的步骤排好顺序。
-   - 1º 在“我的待办”里打开Pre-order
-   - 2º 打开产品
-   - 3º 填写币种、价格和条款
-   - 4º 填写技术资料
-   - 5º 点击“提交报价”
-   - Retorno: 先打开Pre-order，再打开产品，填价格和条款、技术资料，最后提交。
+6. *(cenário)* 报价之后，出现了“Wellmix 的反报价”框。建议价格是怎么来的？
+   - A) 是 Wellmix 的固定折扣
+   - B) 是您上一个订单的价格
+   - **C) 是各家报价中每个产品的最好价格，按整柜比较，用您的币种和您的贸易条款** (certa)
+   - D) 是 Book 价格
+   - Retorno: 门户按整柜比较各家报价，把最好的价格分别发给每一家，但不说是谁的。
+7. *(clique no lugar certo)* 建议价格对您合适。请点击接受这个产品价格的地方。
+   - Retorno: “接受”就是采用建议价格。然后点击“提交回复”。
+8. *(cenário)* 您报的是 USD 2.18，建议价格是 USD 1.95。您能做到 USD 2.05。怎么办？
+   - A) 填 2.50
+   - **B) 选“新价格”，填 2.05，然后提交回复** (certa)
+   - C) 先接受，以后再补差价
+   - D) 拒绝，然后等待
+   - Retorno: “新价格”可以填任何不高于您已报价格的数值。高于它，门户会拒绝。
+9. *(cenário)* 还价的期限到了，您没有答复。以什么为准？
+   - **A) 您之前已提交的报价** (certa)
+   - B) 建议价格
+   - C) 什么都没有：您退出这张 Pre-order
+   - D) 由 Wellmix 选一个价格
+   - Retorno: 拒绝或不答复：以您原来的报价为准。
+10. *(cenário)* 您在还价里全部接受了，而且没有其他供应商全部接受。会怎样？
+   - A) 什么都不会发生，直到 Wellmix 打电话
+   - B) Wellmix 再开一张 Pre-order
+   - **C) Pre-order 变成订单，只给您一家** (certa)
+   - D) 您需要发送 Book
+   - Retorno: 只有一家全部接受，订单就归这一家。有多家时，由 Wellmix 选择；一家都没有时，每个产品给最低价，每个供应商一个订单。
 
 # Módulo 7 · 样品资料
 
@@ -756,10 +823,10 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* 首先：如何上传样品资料。
 
-- *(mostra na tela)* 您已经答复了罐子和杯子的询单。做决定之前，Wellmix 想看每个产品的样品。这个要求不会出现在待办里：它出现在Pre-order里。
+- *(mostra na tela)* 您已答复了罐子和杯子的 Pre-order。做决定之前，Wellmix 想看每个产品的样品。这个要求不会出现在“我的待办”里：它出现在 Pre-order 本身里。
 - **Passo 1** (clica) 在菜单里，打开“我的 Book”分组。
 - **Passo 2** (clica) 然后点击“Pre-order”。
-- **Passo 3** (clica) 1 号询单已答复，正在等 Wellmix。用这一行最后的图标打开它。
+- **Passo 3** (clica) 1 号 Pre-order 已答复，正在等待 Wellmix。点击行末的图标打开。
 - **Passo 4** (clica) 先从罐子开始：用它那一行的“打开产品”图标。
 - *(mostra na tela)* 往下滑到页面底部的“样品资料”框。Wellmix 要样品时，它就会出现。标签显示“等待样品”和轮次。
 - *(mostra na tela)* 样品是这个产品用 3D 打印机做的样品。您发它的照片和视频，展示细节、尺寸和配合。实物样品不用寄。也不用等 Wellmix 做决定。
@@ -770,7 +837,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 如果选错了文件，用它旁边的叉号把它移出列表。
 - **Passo 8** (digita: `3D 打印样品，带黑色盖子。`) 如果需要，可以给 Wellmix 写一条备注。
 - **Passo 9** (clica) 全部进入列表后，点击“提交验证”。
-- *(mostra na tela)* 已提交。标签现在显示“等待 Wellmix 验证”。Wellmix 会核对并通知您。
+- *(mostra na tela)* 已提交。标签现在显示“等待 Wellmix 验证”。Wellmix 核对后会通知您。如果产品来自 GP 的 Book，样品也可能由 GP 本人审核。
 - *(mostra na tela)* 杯子也照样做。注意：样品资料只在Pre-order谈判期间进行。Wellmix 批准这个产品后，样品资料就结束了。
 
 **Cuidado (erro comum, mostrado de verdade):**
@@ -782,7 +849,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (suavez):** 上传样品资料
 
-- 在“Pre-order”里打开询单，点击“打开产品”图标
+- 在“Pre-order”里打开 Pre-order，点击“打开产品”图标
 - 在“样品资料”框里，点击“添加照片或视频”，一次选一个文件
 - 核对这一轮的列表
 - 点击“提交验证”
@@ -825,7 +892,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(fala)* 总结一下：Wellmix 要样品时，您在产品页面的“样品资料”框里发照片和视频，不用等它做决定。如果被驳回，阅读原因，然后提交新一轮。
 - *(fala)* 现在请完成本单元的测验。下一单元是采购订单。
 
-## Quiz do módulo 7 (9 perguntas, nota mínima 80%)
+## Quiz do módulo 7 (10 perguntas, nota mínima 80%)
 
 1. *(cenário)* Wellmix 想在做决定之前看罐子的样品。您在哪里找到这个要求？
    - A) 在采购订单里
@@ -839,39 +906,45 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - C) 定金之后才发
    - D) 合同之后才发
    - Retorno: 不用等，直接发。Wellmix 批准这个产品后，样品资料就结束了。
-3. *(cenário)* 样品资料里您要发送什么？
+3. *(cenário)* 这个罐子来自一位 GP 的 Book，您已经上传了样品资料。谁可以审核这个样品？
+   - **A) Wellmix，或者这个 Book 的 GP 本人** (certa)
+   - B) 只有 Wellmix
+   - C) 没有人：自动通过
+   - D) 另一家供应商
+   - Retorno: 在 GP 的 Book 里，GP 审核自己产品的样品，Wellmix 也仍然可以审核。
+4. *(cenário)* 样品资料里您要发送什么？
    - **A) 通过门户发送产品样品的照片和视频** (certa)
    - B) 通过快递寄实物样品
    - C) Book 表格
    - D) 签好的合同
    - Retorno: 您发送 3D 打印样品的照片和视频。实物样品不用寄。
-4. *(clique no lugar certo)* 您在“样品资料”框里，想上传第一张照片。请点击正确的位置。
+5. *(clique no lugar certo)* 您在“样品资料”框里，想上传第一张照片。请点击正确的位置。
    - Retorno: “添加照片或视频”按钮一次上传一个文件；每个文件都会出现在这一轮的列表里。
-5. *(ordene os passos)* 请把上传样品资料的步骤排好顺序。
-   - 1º 在“Pre-order”里打开询单
-   - 2º 点击“打开产品”图标
-   - 3º 添加照片和视频，一次一个文件
-   - 4º 点击“提交验证”
-   - Retorno: 打开询单和产品，在“样品资料”框里一个一个上传文件，然后再提交验证。
-6. *(cenário)* 您在样品资料里选择了一个 PDF，门户回复：“请发送照片（JPG、PNG、HEIC）或视频（MP4、MOV）”。怎么办？
+6. *(cenário)* 样品的照片和视频怎么上传？
+   - A) 用邮件发给 Wellmix
+   - **B) 一次一个文件，最后点击“提交验证”** (certa)
+   - C) 全部打成一个 .zip 上传
+   - D) 发在产品的聊天里
+   - Retorno: 打开 Pre-order 和产品，在“样品”框里一个一个上传文件，然后再提交验证。
+7. *(cenário)* 您在样品资料里选择了一个 PDF，门户回复：“请发送照片（JPG、PNG、HEIC）或视频（MP4、MOV）”。怎么办？
    - A) 通过往来账发送 PDF
    - B) 等 Wellmix 放行
    - C) 照样提交验证
    - **D) 选择照片或视频：PDF 没有进入列表** (certa)
    - Retorno: 样品资料只接受照片和视频，每个文件最大 50 MB。被拒绝的文件不会进入列表。
-7. *(cenário)* 铃铛里收到“样品被驳回，请重新发送”的通知。第一步是什么？
-   - A) 等 Wellmix 再开一张询单
-   - B) 拒绝询单
+8. *(cenário)* 铃铛里收到“样品被驳回，请重新发送”的通知。第一步是什么？
+   - A) 等 Wellmix 再开一张 Pre-order
+   - B) 拒绝 Pre-order
    - **C) 打开通知，阅读“样品资料”框里写的原因** (certa)
    - D) 把同样的照片再发一次
    - Retorno: 驳回原因写在框里。它说明新一轮还缺什么。
-8. *(cenário)* 门户为这个样品开启了第 2 轮。第 1 轮的文件怎么样了？
+9. *(cenário)* 门户为这个样品开启了第 2 轮。第 1 轮的文件怎么样了？
    - **A) 保存在“之前的轮次”里** (certa)
    - B) 被删除了
    - C) 自动重新发送了
    - D) 回到了 Book 里
    - Retorno: 每一轮都保存自己的文件。之前轮次的文件在“之前的轮次”里，可以查看。
-9. *(clique no lugar certo)* 缺少的照片已经在第 2 轮的列表里。请点击把这一轮发给 Wellmix 的按钮。
+10. *(clique no lugar certo)* 缺少的照片已经在第 2 轮的列表里。请点击把这一轮发给 Wellmix 的按钮。
    - Retorno: “提交验证”会发送这一轮。标签会变成“等待 Wellmix 验证”。
 
 # Módulo 8 · 采购订单：合同和包装
@@ -925,7 +998,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 最后是生产周期，以天为单位。这个字段已经填好了在 Pre-order 里约定的：35 天。
 - **Passo 4** (clica) 如果没错，点击“发送”。如果变了，先改正。
 - *(mostra na tela)* 您上传的内容会立刻出现在“已完成”里，带缩略图。在那里，铅笔可以修改，垃圾桶可以清除，只要下一步还没开始。
-- *(mostra na tela)* “步骤历史”记录谁在什么时候上传了什么。所有产品都有了刀模、照片和生产周期，设计代理就开始设计。
+- *(mostra na tela)* 右边的“步骤历史”记录谁在什么时候上传了什么；下面就是与 Wellmix 的对话。所有产品都有了刀模、照片和生产周期，设计代理就开始设计。
 
 **Cartão (suavez):** 上传包装资料
 
@@ -1005,7 +1078,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 预计栏按约定的条件列出各笔款项。这里，下单当天付百分之三十，其余在交付客户后九十天付。
 - *(mostra na tela)* 下面是 Wellmix 登记的付款，还未确认。确认之前，先在您的银行核对钱是否到账。
 - **Passo 2** (clica) 如果到账了，点击“确认收款”按钮。
-- *(mostra na tela)* 已确认收款。之后由采购总监批准定金，订单进入生产准备：生产和预计离港日，在下一个模块。
+- *(mostra na tela)* 已确认收款。之后由采购总监批准定金。这样，门户会自动算出开始生产日期和 ETD，下一单元里您会看到。
 
 **Cartão (suavez):** 确认一笔收款
 
@@ -1021,9 +1094,9 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 **Cartão (encerramento):** 定金已确认 · 在银行核对过并在门户里确认的付款。
 
 - *(fala)* 总结一下：Wellmix 支付定金并附上凭证；您在银行核对后确认收款。每个样品订单也有自己的定金，方法一样。
-- *(fala)* 现在请完成本单元的测验。下一单元：生产和 ETD。
+- *(fala)* 现在请完成本单元的测验。下一单元：开始生产和 ETD。
 
-## Quiz do módulo 9 (4 perguntas, nota mínima 80%)
+## Quiz do módulo 9 (7 perguntas, nota mínima 80%)
 
 1. *(cenário)* 出现了“确认收款：订单 #2”这项待办。什么时候点击“确认收款”？
    - A) 待办一出现就点
@@ -1037,18 +1110,32 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - C) 最后的 70%
    - D) 运费
    - Retorno: 定金就是约定条件里的第一笔款项。
-3. *(ordene os passos)* 请把确认收到定金的步骤排好顺序。
-   - 1º 打开“确认收款”这项待办
-   - 2º 在往来账里核对这笔款项
-   - 3º 在银行核对钱已经到账
-   - 4º 点击“确认收款”
+3. *(cenário)* 什么时候点击定金的“确认收款”？
+   - **A) 在银行核对钱已经到账之后** (certa)
+   - B) 签合同之前
+   - C) Wellmix 在聊天里要求时
+   - D) 待办一出现就点
    - Retorno: 先是待办和往来账，然后是银行，最后才确认。
 4. *(cenário)* 您确认收到了定金。接下来是什么？
-   - **A) 采购总监批准定金，订单进入生产准备** (certa)
-   - B) 合同要重新签署
+   - **A) 采购总监批准定金，门户计算开工日期和 ETD** (certa)
+   - B) 您自己填写开工日期和 ETD
    - C) 包装又回到您这里
    - D) 订单结束
-   - Retorno: 定金批准后，订单进入生产准备：生产和预计离港日。
+   - Retorno: 定金批准后，生产准备是自动的：门户计算开工日期和 ETD，您只需确认知悉。
+5. *(clique no lugar certo)* 您在银行核对过了，定金已到账。请点击登记收款的按钮。
+   - Retorno: “确认收款”在 Wellmix 登记的那一笔付款的行里。
+6. *(cenário)* 订单有交货 1 和五个样品订单。定金怎么算？
+   - A) 定金由报关行支付
+   - B) 只有一笔定金，在主控订单里
+   - C) 只有交货订单有定金
+   - **D) 每个子订单都有自己的定金，您用同样的方法逐一确认** (certa)
+   - Retorno: 每个子订单都有自己的合同和定金。确认方法一样：在银行核对，然后点击“确认收款”。
+7. *(cenário)* 在哪里看您已经从 Wellmix 收到多少、还差多少？
+   - A) 在合同里
+   - B) 在通知铃铛里
+   - C) 在包装里
+   - **D) 在往来账顶部：总额、已收和余额** (certa)
+   - Retorno: 往来账显示订单总额、您已收到的金额和余额，还有各笔款项的预计。
 
 # Módulo 10 · 生产和预计离港日
 
@@ -1056,112 +1143,112 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 生产和预计离港日 · 第 10 单元
 
-- *(fala)* 定金确认后，生产开始。这里您将学会填写生产情况和货物的离港日期，也就是 ETD，并让它保持准确。
+- *(fala)* 定金确认后，生产开始。门户会自动算出开始生产日期和货物的离港日期，也就是 ETD：您只需确认知悉。
+- *(fala)* 这里您将学会核对这些日期、确认知悉生产开始，以及在需要时申请更改 ETD。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
 
-## 1 · 生产和预计离港日
+## 1 · 开始生产
 
-**Cartão (capitulo):** 生产和预计离港日 · 货物的预计离港日期
+**Cartão (capitulo):** 开始生产 · 门户算出的日期和您的知悉确认
 
-- *(fala)* 首先：生产和离港日期。
+- *(fala)* 首先：开始生产。
 
-- *(mostra na tela)* 定金确认后，生产开始。第一步是您的：填写生产信息和出货日期，也就是 ETD。目前这一步还不会出现在待办里：要通过铃铛里的通知进入。
-- **Passo 1** (clica) 点击上方的铃铛。
-- *(mostra na tela)* “采购订单 2 号：生产已放行”这条通知表示定金已付，可以开始生产。
-- **Passo 2** (clica) 在它那一行，点击“去处理”。
-- **Passo 3** (clica) 订单打开了。订单按标签页整理：“生产”卡片在“运营”里。
-- *(mostra na tela)* 这里是“生产”卡片。在这里填写货物的预计离港日期，也就是 ETD。
-- **Passo 4** (escolhe) 在“供应商类型”里，说明您是工厂还是贸易公司。如果是贸易公司，还要填写工厂和工厂地址，因为验货在那里进行。
-- *(mostra na tela)* 开始生产日期会自动填入：就是合同签署的那一天。
-- **Passo 5** (preenche a data) 在 ETD 字段里，填写预计离港日期。
-- **Passo 6** (clica) 然后点击“保存生产信息”。
-- *(mostra na tela)* 生产已保存。请让这个日期保持准确：如果 ETD 变了，就带上原因修改日期，下一章会讲。
+- *(mostra na tela)* 定金付清后，会收到待办“订单 #2 产前”。生产信息不需要任何人填写：门户已经全部算好了。
+- **Passo 1** (clica) 在这一行，点击右边的打开图标。
+- *(mostra na tela)* “产前”页面显示主控订单，也就是父订单，下面是交货 1，以及门户算出的日期。
+- *(mostra na tela)* 定金付款：Wellmix 付款的日期。
+- *(mostra na tela)* 开始生产：定金付款的第二天。
+- *(mostra na tela)* ETD，货物的预计离港日期：开始生产日期加上您在“包装”里确认的生产周期，这里是 35 天。
+- *(mostra na tela)* 验货期限：Wellmix 等您提交验货报告的截止日期。
+- *(mostra na tela)* 交货期限是承诺的日期，不会改变。ETA，也就是预计到港日期，会随 ETD 变化。
+- **Passo 2** (clica) 核对日期，点击“已知悉：生产已开始”。
+- *(mostra na tela)* 好了：知悉已登记，待办也从列表里消失了。即使确认晚了，开始生产日期也不变：Wellmix 能看到这两个日期。现在验货环节为您打开，在下一单元讲。
 
-**Cartão (suavez):** 填写 ETD
+**Cartão (suavez):** 确认知悉生产开始
 
-- 在铃铛里找到“已放行生产”的通知，点击“去处理”
-- 在订单里打开“运营”标签页，找到“生产”卡片
-- 选择“工厂”或“贸易公司”，填写 ETD
-- 点击“保存生产信息”
+- 在“我的待办”里，打开订单的“产前”那一行
+- 核对开始生产日期、ETD 和验货期限
+- 点击“已知悉：生产已开始”
 
-- *(fala)* 现在轮到您了：暂停视频，填写一个订单的 ETD。
+- *(fala)* 现在轮到您了：暂停视频，确认知悉一个订单的生产开始。
 
-## 2 · 修改 ETD
+## 2 · 申请更改 ETD
 
-**Cartão (capitulo):** 修改 ETD · 新的日期，总要带上原因
+**Cartão (capitulo):** 申请更改 ETD · 附上原因，由采购总监审批
 
-- *(fala)* 现在：ETD 变了怎么办。
+- *(fala)* 接下来：ETD 需要更改时。
 
-- **Passo 1** (clica) 生产延误了，货物会晚些出发。从菜单回到“生产”卡片：打开“生产”分组。
+- *(mostra na tela)* 只有订单处于“生产”步骤时才能更改 ETD，这一步在验货通过之后。这里，交货 1 已经通过了验货，验货会在下一单元讲。
+- **Passo 1** (clica) 在菜单里打开“生产”分组。
 - **Passo 2** (clica) 然后点击“生产”。
-- **Passo 3** (clica) 没有待办时，列表一开始是空的。点击“本环节全部”：那里有您正在生产的订单。
-- **Passo 4** (clica) 这一行是主控订单，也就是父订单。点击“本环节 1 批交货”，在它下面展开交货。
-- **Passo 5** (clica) 在交货 1 这一行，点击打开图标。
-- *(mostra na tela)* 这就是“生产”卡片里的那张表，显示的是当前有效的 ETD。
-- **Passo 6** (preenche a data) 填写新的离港日期。
-- **Passo 7** (digita: `玻璃交货延迟。`) 在“ETD 变更原因”里，写明日期为什么变了。每次修改 ETD 都必须填写。
-- **Passo 8** (clica) 然后点击“保存生产信息”。
-- *(mostra na tela)* 已保存。这次修改记录在“ETD 变更记录”里，每次修改 Wellmix 都会收到通知。
+- *(mostra na tela)* 没有待办时，页面会打开“本环节全部”：这里是您正在生产的订单。
+- **Passo 3** (clica) 这一行是主控订单。点击“本环节 1 批交货”，在它下面展开交货。
+- **Passo 4** (clica) 在交货 1 这一行，点击打开图标。
+- *(mostra na tela)* “订单 ETD”卡片显示适用于整个订单、涵盖所有验货的 ETD。您的各期款项就按这个日期到期。
+- **Passo 5** (preenche a data) 在“新 ETD”里，选择新的离港日期。
+- **Passo 6** (digita: `玻璃交货延迟。`) 在“更改原因”里，说明日期为什么改变。原因必须填写。
+- **Passo 7** (clica) 然后点击“申请更改 ETD”。
+- *(mostra na tela)* 申请会等待采购总监审批。只有批准后 ETD 才会改变，并适用于整个订单。如果被拒绝，原因会显示在这里。每次只能有一项更改申请。
 
-**Cuidado (erro comum, mostrado de verdade):**
-
-- *(mostra na tela)* 现在说一个注意事项。我回到修改之前，看看不写原因会怎样。
-- *(preenche a data)* 看：我把 ETD 推后五天。
-- *(clica)* 不写原因就保存。
-- *(mostra na tela)* 注意：ETD 回到了原来的日期。没有原因，什么都没有保存。
-- *(mostra na tela)* “ETD 变更记录”也还是只有一次修改。
-- *(mostra na tela)* 原因填在日期下面的“ETD 变更原因”字段里。重新填写日期，写上原因，然后保存。
-
-**Cartão (suavez):** 修改 ETD
+**Cartão (suavez):** 申请更改 ETD
 
 - 在菜单里打开“生产”，点击“生产”
-- 点击“本环节全部”，在主控订单下面展开交货，再点击打开图标
-- 填写新的 ETD 并写明原因
-- 点击“保存生产信息”
+- 在“本环节全部”里，展开交货，点击打开图标
+- 在“订单 ETD”卡片里，选择新 ETD 并填写原因
+- 点击“申请更改 ETD”
 
-- *(fala)* 轮到您了。暂停视频，带上原因修改一个订单的 ETD。
+- *(fala)* 轮到您了。暂停视频，为一个订单申请更改 ETD，并附上原因。
 
 ## 总结
 
-**Cartão (encerramento):** ETD 保持准确 · 填写生产、ETD，以及每次修改的原因。
+**Cartão (encerramento):** 生产按期进行 · 确认知悉生产开始，以及申请更改 ETD。
 
-- *(fala)* 总结一下：您在“生产”卡片里填写生产和 ETD，每次修改日期都要带上原因。
-- *(fala)* 现在请完成本单元的测验。下一单元：验货报告。
+- *(fala)* 总结一下：定金付清后，门户算出开始生产日期、ETD 和验货期限，您确认知悉即可。更改 ETD 要在“生产”步骤里提出申请并附上原因，由采购总监审批。
+- *(fala)* 有时 Wellmix 会问您能否提前生产，以便凑满一个集装箱。这项待办会打开一个页面：选“是”并填写新的验货日期，或者选“否”。您有两天时间答复。
+- *(fala)* 现在请完成本单元的测验。下一单元：验货。
 
-## Quiz do módulo 10 (6 perguntas, nota mínima 80%)
+## Quiz do módulo 10 (8 perguntas, nota mínima 80%)
 
-1. *(cenário)* 在“生产”卡片的 ETD 字段里填写什么？
-   - A) 签署合同的日期
-   - B) 支付定金的日期
-   - C) Wellmix 验货的日期
-   - **D) 货物的预计离港日期** (certa)
-   - Retorno: ETD 是货物的预计离港日期。Wellmix 按这个日期跟进生产。
-2. *(cenário)* 贵公司是贸易公司，产品在另一家工厂生产。“生产”卡片里有什么不同？
-   - A) 不用填 ETD
-   - B) 不用验货了
-   - **C) 选择“贸易公司”，并填写工厂和工厂地址** (certa)
-   - D) 没有不同
-   - Retorno: 验货在产品生产的地方进行。如果是贸易公司，卡片里必须有工厂和地址。
-3. *(cenário)* 您修改了 ETD，没写原因就保存了，ETD 回到了原来的日期。怎么办？
-   - A) 只用消息发送原因
-   - B) 等 Wellmix 来改日期
-   - C) 就这样：新日期已经保存了
-   - **D) 重新填写日期，在“ETD 变更原因”里写上原因，然后保存** (certa)
-   - Retorno: 每次修改 ETD 都要写原因。没有原因，什么都不会保存，日期会回到原来的。
-4. *(ordene os passos)* ETD 变了，但没有待办。请把到生产表单的路径排好顺序。
-   - 1º 在菜单里打开“生产”分组
-   - 2º 点击“生产”
-   - 3º 点击“本环节全部”
-   - 4º 展开交货，点击打开图标
-   - Retorno: 没有待办时，这个环节的列表一开始是空的：“本环节全部”会显示您正在生产的订单。
-5. *(clique no lugar certo)* 您已经填好了新的 ETD。请点击填写修改原因的字段。
-   - Retorno: 原因填在日期下面的“ETD 变更原因”里。没有原因，什么都不会保存。
-6. *(cenário)* 您保存了新的 ETD，带上了原因。会发生什么？
-   - A) 订单回到合同阶段
-   - B) 定金被退回
-   - **C) 修改记录在“ETD 变更记录”里，Wellmix 收到通知** (certa)
-   - D) 什么都没有：Wellmix 要到装船时才看到
-   - Retorno: 每次修改都会留在订单记录里，Wellmix 也会收到通知。
+1. *(cenário)* 订单的定金已经付了。谁填写开工日期和 ETD？
+   - A) 您自己填写这两个日期
+   - B) 报关行
+   - C) 设计代理
+   - **D) 门户自动计算；您只需确认知悉** (certa)
+   - Retorno: 定金付了之后，门户计算开工日期、ETD 和验货期限。您核对后点击“已知悉”。
+2. *(cenário)* 定金是 10 号付的。开工日期是哪天？
+   - A) 您确认知悉的那天
+   - B) 验货的那天
+   - **C) 11 号，定金付款的第二天** (certa)
+   - D) 合同签好的那天
+   - Retorno: 开工日期是定金付款的第二天。
+3. *(cenário)* 门户怎么计算 ETD？
+   - A) 总是合同后 30 天
+   - B) 就是验货日期
+   - **C) 开工日期加上您在包装环节确认的生产天数** (certa)
+   - D) 由 Wellmix 填写
+   - Retorno: ETD 等于开工日期加上您在包装环节确认的生产天数。
+4. *(clique no lugar certo)* 您已核对好日期。请点击登记生产已开始的按钮。
+   - Retorno: “已知悉：生产已开始”在订单这一行，在生产准备页面上。
+5. *(cenário)* 您过了两天才确认知悉。开工日期会怎样？
+   - A) 订单被取消
+   - B) 变成确认知悉的那天
+   - **C) 不变：Wellmix 能看到两个日期** (certa)
+   - D) ETD 被删除
+   - Retorno: 确认知悉不会改变开工日期。Wellmix 能看到开工日期和您确认知悉的日期。
+6. *(cenário)* 生产要延误了。您什么时候可以申请修改 ETD？
+   - **A) 订单在生产环节、验货通过之后** (certa)
+   - B) 随时都可以，在合同卡片里
+   - C) 永远不行
+   - D) 装船之后才点
+   - Retorno: 验货之前 ETD 是锁定的。要等订单到了生产环节才能申请修改。
+7. *(clique no lugar certo)* 您已经选好了新的 ETD。请点击填写原因的字段。
+   - Retorno: 原因填在“更改原因”里。没有原因，申请发不出去。
+8. *(cenário)* 您已经申请修改 ETD。订单的 ETD 已经变了吗？
+   - **A) 没有：要等采购总监批准才会改** (certa)
+   - B) 是的，马上就改
+   - C) 装船之后才改
+   - D) 只改您打开的那个交货订单
+   - Retorno: 订单要等采购总监审批。批准后，新的 ETD 对整个订单生效。
 
 # Módulo 11 · 验货报告
 
@@ -1169,179 +1256,190 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 验货报告 · 第 11 单元
 
-- *(fala)* 生产完成后，就是验货。它是每个产品一份报告，包含照片和数据，再加上生产视频和您的声明。
-- *(fala)* 您还会学到怎么修改被 Wellmix 驳回的产品。
+- *(fala)* 生产完成后，就是验货。每个产品，您都要上传照片、视频，以及从产品和箱子上读到的数据。还要填写订单的订舱资料。
+- *(fala)* Wellmix 会对每张照片、视频和每项数据逐一选择“是”或“否”。您还会学到如何只替换被退回的内容。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
 
-## 1 · 验货报告
+## 1 · 产品照片和视频
 
-**Cartão (capitulo):** 验货报告 · 订单中每个产品的照片和数据
+**Cartão (capitulo):** 产品照片和视频 · 照片 1 到 6 和视频，在每个产品的页面上
 
-- *(fala)* 接下来：验货报告。
+- *(fala)* 首先：照片和视频。
 
-- *(mostra na tela)* Wellmix 批准生产前准备后，会收到待办“填写验货报告”。报告里订单的每个产品各占一行。
+- *(mostra na tela)* 确认知悉生产开始后，会收到待办“填写验货报告”。验货按每批交货进行：这里是交货 1，也就是 2 号订单。
 - **Passo 1** (clica) 在这一行，点击打开图标。
-- *(mostra na tela)* 顶部是“本订单验货进度”：先是每个产品的报告，然后是视频和声明，最后是 Wellmix 的审核。
-- *(mostra na tela)* 下面是报告。白色背景：门户已有这项数据。空白字段：由您填写。黄色：还缺。
-- **Passo 2** (anexa o arquivo) 照片按组上传。先是带包装的产品：点击“正面”的加号，选择照片。照片会立刻上传。
-- **Passo 3** (anexa o arquivo) 同样，上传背面，
-- **Passo 4** (anexa o arquivo) 还有侧面。
-- **Passo 5** (anexa o arquivo) 然后是不带包装的产品。包含每个款式的组合照片是可选的。
-- **Passo 6** (anexa o arquivo) 称重：一张不含包装的，
-- **Passo 7** (anexa o arquivo) 再一张含包装的，重量要清晰可见。
-- **Passo 8** (anexa o arquivo) 外箱称重，
-- **Passo 9** (anexa o arquivo) 还有外箱上的唛头。
-- **Passo 10** (anexa o arquivo) 最后是去背景的产品图，PNG 或 PSD 格式。
-- *(mostra na tela)* 接下来是数据。产品尺寸门户里已经有，白色背景：只需核对。
-- **Passo 11** (digita: `26`) 如果您测量的结果不同，写在下面的“实测值（如不同）”里。这里，高度量出来是二十六厘米。
-- **Passo 12** (digita: `13`) 空白字段由您填写。包装尺寸：长，
-- **Passo 13** (digita: `13`) 宽，
-- **Passo 14** (digita: `27`) 和高。
-- **Passo 15** (digita: `7891234567895`) 单件的条形码，EAN-13，
-- **Passo 16** (digita: `50`) 外箱尺寸：长，
-- **Passo 17** (digita: `38`) 宽，
-- **Passo 18** (digita: `28`) 和高。
-- **Passo 19** (digita: `38`) 这个罐子有内盒，所以内盒尺寸也要填：长，
-- **Passo 20** (digita: `26`) 宽，
-- **Passo 21** (digita: `27`) 和高。
-- *(mostra na tela)* 箱子的 DUN-14 不用您填写：由 Sankhya 生成，这一列只显示从那里来的编码。
-- **Passo 22** (digita: `9,2`) 外箱重量：毛重，
-- **Passo 23** (digita: `7,44`) 还有净重。
-- **Passo 24** (clica) 都填好了？点击“保存并提交审核”。如果还缺东西，“保存”会保存已完成的部分。
-- *(mostra na tela)* 报告已提交。提交之后，这一行只有在 Wellmix 退回时才会改变。
+- *(mostra na tela)* 顶部是“本订单验货进度”：先是每个产品的报告，由您来做；然后是 Wellmix 对每个产品的审核。
+- *(mostra na tela)* 报告里每个产品一行，各个变体合在一起：照片和视频、数据和完成度。产品很多时，数据也可以在这里填写，用列顶部的“填写”。
+- **Passo 2** (clica) 照片和视频要在产品页面上传。点击行末的图标打开。
+- *(mostra na tela)* 顶部，门户会显示这个产品提交前还缺什么。
+- **Passo 3** (anexa o arquivo) 照片 1：不带包装的产品放在秤上，秤的读数要清楚。用“选择照片”。在手机上，“拍照”会打开相机。照片会立即上传。
+- **Passo 4** (anexa o arquivo) 照片 2：包装的六个面。照片 3 是混色产品，只有产品有变体时才需要。
+- **Passo 5** (anexa o arquivo) 照片 4：包装上的标签，条形码要清晰可读。
+- **Passo 6** (anexa o arquivo) 照片 5：外箱，DUN 码要清晰可读。
+- **Passo 7** (anexa o arquivo) 照片 6：内箱，以及内箱的 DUN 码。
+- *(mostra na tela)* 照片 7 不用您上传：它是设计代理在 Artwork 环节提交的商业照片。放在这里，是为了让 Wellmix 核对是不是同一个产品。
+- **Passo 8** (anexa o arquivo) 最后是产品视频：带包装和不带包装，展示产品正常使用。用“上传视频”。
+- *(mostra na tela)* 照片和视频已上传：会立即保存。还要填写产品数据，在下一章讲。
 
-**Cuidado (erro comum, mostrado de verdade):**
-
-- *(mostra na tela)* 注意一个问题。只有完整的行才会发给 Wellmix：所有必需的照片和全部数据。
-- *(anexa o arquivo)* 我只上传正面照片。
-- *(clica)* 照样试着提交。
-- *(mostra na tela)* 门户提示：没有填写完整的行。已输入的内容已保存，不会丢失。
-- *(mostra na tela)* 缺少的部分仍是黄色。补全后再提交。
-
-**Cartão (suavez):** 填写验货报告
+**Cartão (suavez):** 上传照片和视频
 
 - 在“我的待办”里，打开“填写验货报告”
-- 用每组的“+”上传照片
-- 核对门户里的数据；如果实测不同，写在“实测值（如不同）”里
-- 填写包装、EAN-13、DUN-14 和外箱重量
-- 点击“保存并提交审核”
+- 点击行末的图标打开产品
+- 用“选择照片”上传门户要求的照片
+- 用“上传视频”上传产品视频
 
-- *(fala)* 轮到您了。暂停视频，填写一个产品的验货报告。
+- *(fala)* 轮到您了。暂停视频，上传一个产品的照片和视频。
 
-## 2 · 视频和声明
+## 2 · 产品数据
 
-**Cartão (capitulo):** 视频和声明 · 生产视频和符合性声明
+**Cartão (capitulo):** 产品数据 · 您从产品和箱子上读到的数据，以及 5% 规则
 
-- *(fala)* 接下来：生产视频和声明。
+- *(fala)* 接下来：产品数据。
 
-- **Passo 1** (clica) 视频和声明在“验货”页面上。在菜单里，打开“生产”分组。
-- **Passo 2** (clica) 点击“验货”。
-- **Passo 3** (clica) 列表每个订单一行，显示下一项操作：2 号订单的生产视频。点击这一行末尾的图标打开。
-- **Passo 4** (anexa o arquivo) 在“生产视频”里，用“选择文件”上传生产线的视频。
-- *(mostra na tela)* 报告和视频都提交后，“产品符合订单”的声明就可以确认了。
-- **Passo 5** (clica) 核对产品，点击“确认”。
-- *(mostra na tela)* 声明已完成：两项操作都移到了“已完成”表格。现在 Wellmix 会逐个验证产品：批准、退回某一行修改，或判定产品不合格。
+- *(mostra na tela)* 在产品页面再往下是数据。您填写从产品和箱子上读到的内容。这是盲核：您看不到门户里已有的数据，门户会当场比对。
+- **Passo 1** (digita: `7891234567895`) 产品的条形码，也就是 EAN，共 13 位。
+- **Passo 2** (digita: `17891234567892`) 外箱的 DUN，共 14 位。
+- **Passo 3** (digita: `12`) 外箱装数：12 件。
+- **Passo 4** (digita: `0,62`) 产品净重，单位是公斤。有时门户会从秤的照片里读出重量并自动填好：请务必核对。
+- **Passo 5** (digita: `0,80`) 现在是毛重。看看填错会怎样：0.80。
+- *(mostra na tela)* 字段变红了：这个数值和门户里的数据相差超过 5%。请在秤上核对。
+- **Passo 6** (digita: `0,70`) 正确的重量是 0.70。改正后，警示就消失了。
+- **Passo 7** (digita: `0,069`) 外箱的 CBM，
+- **Passo 8** (digita: `6`) 内箱装数，
+- **Passo 9** (digita: `27891234567899`) 还有内箱的 DUN 码。
+- *(mostra na tela)* 接着是包装和箱子的尺寸，单位是厘米。产品批准后，这些尺寸会写入产品档案。
+- **Passo 10** (digita: `13`) 包装：长、宽、高。
+- *(digita: `13`)* 
+- *(digita: `27`)* 
+- **Passo 11** (digita: `50`) 外箱。
+- *(digita: `38`)* 
+- *(digita: `28`)* 
+- **Passo 12** (digita: `38`) 还有内箱。
+- *(digita: `26`)* 
+- *(digita: `27`)* 
+- **Passo 13** (clica) 都好了吗？点击“保存并发送此产品”。如果还缺什么，“保存”会先保存已经完成的内容。
+- *(mostra na tela)* 产品已发送。照片和视频等待审核，与门户一致的数据会直接标为“是”。如果某个数值对不上，而您确定自己测量无误，门户会提供“仍然发送”：产品会带着提醒发给 Wellmix。
 
-**Cartão (suavez):** 视频和声明
+**Cartão (suavez):** 填写产品数据
 
-- 在“生产”、“验货”里，点击这一行末尾的图标打开订单
-- 在“生产视频”里选择视频
-- 在“产品符合订单”的声明上，点击“确认”
+- 在产品页面，向下滚动到“产品数据”
+- 填写 EAN、DUN 码、每箱件数、重量和 CBM
+- 修改标红的内容，或使用“仍然发送”
+- 填写尺寸，然后点击“保存并发送此产品”
 
-- *(fala)* 现在轮到您了。暂停视频，上传生产视频并完成声明。
+- *(fala)* 现在轮到您了。暂停视频，填写一个产品的数据。
 
-## 3 · 被驳回的产品
+## 3 · 订舱所需的订单数据
 
-**Cartão (capitulo):** 产品被驳回 · 阅读原因，整改后重新提交
+**Cartão (capitulo):** 订舱所需的订单数据 · 出发地点、起运港、联系人和本次验货的箱数
 
-- *(fala)* 最后：当 Wellmix 驳回产品时。
+- *(fala)* 接下来：订舱所需的订单数据。
 
-- *(mostra na tela)* 如果 Wellmix 驳回了产品，会收到“修改验货报告”这项待办。
+- **Passo 1** (clica) 产品发送后，还剩订单层面的一部分。在“生产”、“验货”里，点击这一行末尾的图标打开订单。
+- *(mostra na tela)* 报告下面就是“订舱所需的订单数据”框：集装箱从哪里出发、起运港、联系人，以及本次验货每个产品有多少箱。只有这些数据获批，验货才算完成。
+- **Passo 2** (digita: `Shenzhen Supplier A, Bao'an District, Shenzhen`) 在“集装箱出发地点”里，填写集装箱出发的地址。您可以把地址保存到工厂的地址列表里，供以后的订单使用。
+- **Passo 3** (digita: `SHENZHEN`) 起运港。
+- *(mostra na tela)* 目的港来自订单；如果订单里没有，Wellmix 会在审核时填写。货代联系人已从您的档案中带出：如果是另一个人，选择“其他联系人”并填写。
+- *(mostra na tela)* 本次验货的箱数已经有建议值：订单的全部箱数。重量和 CBM 由门户计算。
+- *(mostra na tela)* 如果只有一部分做好了，就少填一些箱数：这次就是部分验货，余额会显示在这里。剩下的会回到“产前”，您再从那里开启新的验货，只针对剩下的箱子。
+- **Passo 4** (clica) 核对后，点击“提交给 Wellmix”。
+- *(mostra na tela)* 已提交：现在由 Wellmix 核对产品和这些数据。全部批准后，验货完成，订单同时进入生产和集装箱申请。
+
+**Cartão (suavez):** 订舱所需的订单数据
+
+- 在“生产”、“验货”里打开订单
+- 在“订舱所需的订单数据”里，填写出发地点和起运港
+- 核对联系人和每个产品的箱数
+- 点击“提交给 Wellmix”
+
+- *(fala)* 轮到您了。暂停视频，提交订舱所需的订单数据。
+
+## 4 · 更换被拒绝的内容
+
+**Cartão (capitulo):** 更换被拒绝的内容 · 用“是”或“否”审核，只更换退回的内容
+
+- *(fala)* 最后：当 Wellmix 拒绝一项证据时。
+
+- *(mostra na tela)* Wellmix 或 Book 的产品经理会对每张照片、视频和每项数据选择“是”或“否”。与门户一致的数据会直接标为“是”。只要有一个“否”，您就会收到待办“修改验货报告”。
 - **Passo 1** (clica) 在这一行，点击打开图标。
-- *(mostra na tela)* 在产品这一行，写着原因：抽查的二十件中有三件盖子有毛边。
-- *(mostra na tela)* 注意：视频和声明也变回了待处理。整改之后，这两项都要重做。
-- **Passo 2** (digita: `我们更换了盖子的模具。`) 先在工厂整改。然后在“产品整改内容”里，说明做了什么。
-- *(mostra na tela)* 如果某张照片变了，就更换：垃圾桶删除旧照片，加号添加新照片。
-- **Passo 3** (clica) 然后点击“保存并提交审核”。
-- *(mostra na tela)* 报告已重新提交。现在像上一部分那样，重新上传视频并确认声明。
+- **Passo 2** (clica) 点击这一行末尾的图标打开产品。
+- *(mostra na tela)* 顶部是“Wellmix 拒绝的内容”：这里只有照片 4，也就是标签，并附有原因。已经标为“是”的内容保持不变，不能更换。
+- *(mostra na tela)* 照片 4 上显示“否”和原因：标签模糊。
+- **Passo 3** (anexa o arquivo) 重新拍一张标签照片，条码要清晰可读，然后在“选择照片”里上传。被拒绝的照片可以用角上的垃圾桶图标删除。
+- **Passo 4** (digita: `已重拍照片，标签清晰可读。`) 如有需要，可以在“您的回复”里说明做了什么。
+- **Passo 5** (clica) 然后点击“保存并发送此产品”。
+- *(mostra na tela)* 好了：Wellmix 只会重新核对更换过的内容。如果它因为质量问题驳回产品，产品会回到生产，并计为一次尝试，但 ETD 不变。
 
-**Cartão (suavez):** 整改被驳回的产品
+**Cartão (suavez):** 更换被拒绝的内容
 
 - 在“我的待办”里，打开“修改验货报告”
-- 阅读产品这一行的原因
-- 在“产品整改内容”里描述整改，并更换变化了的照片
-- 点击“保存并提交审核”
-- 重新上传视频并确认声明
+- 打开产品，阅读“Wellmix 拒绝的内容”
+- 上传新的证据，如有需要，附上您的回复
+- 点击“保存并发送此产品”
 
-- *(fala)* 现在轮到您了。暂停视频，整改一个被驳回的产品。
+- *(fala)* 现在轮到您了。暂停视频，更换一项被拒绝的证据。
 
 ## 总结
 
-**Cartão (encerramento):** 验货按时完成 · 每个产品的报告、视频、声明和修改。
+**Cartão (encerramento):** 验货已提交 · 每个产品的照片、视频和数据，以及订舱所需的订单数据。
 
-- *(fala)* 总结一下：您为每个产品填写验货报告，发送生产视频，并确认声明。
-- *(fala)* 如果 Wellmix 驳回，整改后说明做了什么，再重新提交。现在请完成本单元的测验。
+- *(fala)* 总结一下：每个产品，您都要提交照片、视频和数据。订单层面，提交订舱所需的数据。Wellmix 对每项证据选择“是”或“否”，您只更换退回的内容。
+- *(fala)* 验货完成后，订单进入生产和集装箱申请，样品环节也会开启。现在请完成本单元的测验。下一单元：样品。
 
-## Quiz do módulo 11 (11 perguntas, nota mínima 80%)
+## Quiz do módulo 11 (10 perguntas, nota mínima 80%)
 
-1. *(cenário)* 在验货报告里，有一个字段是黄色的。这是什么意思？
-   - A) 可选填
-   - **B) 还缺：需要您填写** (certa)
-   - C) 门户已有这项数据
-   - D) Wellmix 驳回了
-   - Retorno: 白色背景：门户已有。空白字段：由您填写。黄色：还缺。
-2. *(clique no lugar certo)* 您要上传带包装产品的正面照片。请点击正确的位置。
-   - Retorno: 每张照片在自己的组里都有一个“+”。照片会立刻上传。
-3. *(cenário)* 门户显示产品高 25 厘米，但您量出来是 26 厘米。怎么办？
-   - A) 用消息发送
-   - B) 不用管：以门户为准
-   - C) 驳回产品
-   - **D) 在门户数据下面的“实测值（如不同）”里写 26** (certa)
-   - Retorno: 实测值写在下面的字段里。Wellmix 会看到红色标记，并决定是否修改资料。
-4. *(cenário)* 去背景的产品图用什么格式？
-   - A) JPG
-   - B) PDF
-   - C) 视频
-   - **D) PNG 或 PSD** (certa)
-   - Retorno: 去背景（透明）的产品图用 PNG 或 PSD。
-5. *(cenário)* 您点击了“保存并提交审核”，门户说：“没有填写完整的行”。发生了什么？
-   - **A) 什么都没有发给 Wellmix，但您输入的内容已保存：补全黄色部分再提交** (certa)
-   - B) 产品被驳回了
-   - C) 报告照样提交了
-   - D) 全部被删除了
-   - Retorno: 只有完整的行才会提交。已输入的内容会保存；补全黄色部分后提交。
-6. *(clique no lugar certo)* 报告已经完整。请点击把它发给 Wellmix 审核的按钮。
-   - Retorno: “保存并提交审核”会发送完整的行。“保存”只是保存。
-7. *(ordene os passos)* 请把验货的步骤排好顺序。
-   - 1º 填写并提交每个产品的报告
-   - 2º 上传生产视频
-   - 3º 确认“产品符合订单”声明
-   - 4º Wellmix 审核每个产品
-   - Retorno: 先是报告，然后是视频和声明，最后是 Wellmix 的审核。
-8. *(cenário)* 声明的“确认”按钮还没有出现。为什么？
-   - **A) 因为报告还没提交，或者还缺生产视频** (certa)
-   - B) 因为合同还没签
-   - C) 因为 ETD 过期了
-   - D) 因为 Wellmix 还没付款
-   - Retorno: 声明要等生产视频和提交后的验货报告。
-9. *(cenário)* Wellmix 因为盖子有毛边驳回了产品。您在报告里做什么？
-   - A) 再开一张询单
-   - B) 什么都不做：等 Wellmix
-   - **C) 在工厂整改，在“产品整改内容”里写明，然后重新提交** (certa)
-   - D) 改价格
-   - Retorno: 说明整改内容，更换变化了的照片，然后点击“保存并提交审核”。
-10. *(cenário)* 您重新提交了整改后的报告。还缺什么？
-   - A) 确认定金
-   - B) 重新签合同
-   - **C) 重新上传生产视频并确认声明** (certa)
-   - D) 没有不同
-   - Retorno: 产品被驳回后，视频和声明会变回待处理，需要重做。
-11. *(cenário)* 在报告里，关于产品的箱子您要填写什么？
-   - **A) 外箱和内盒（如有）的尺寸；DUN-14 来自 Sankhya** (certa)
-   - B) 什么都不用填：都由 Wellmix 填写
-   - C) 只填单件重量
-   - D) 外箱的 DUN-14
-   - Retorno: 箱子和包装由您测量；DUN-14 由 Sankhya 生成，只在这一列显示。
+1. *(cenário)* 产品页面上没有照片 3，也就是混色照片。为什么？
+   - **A) 只有产品有款式时才要求这张照片** (certa)
+   - B) 是门户出错了
+   - C) 它在装船之后才有
+   - D) 它是 Wellmix 上传的
+   - Retorno: 照片 3 展示所有颜色放在一起。没有款式的产品没有这张照片。
+2. *(clique no lugar certo)* 您已经拍好了产品运行的视频。请点击正确的按钮上传。
+   - Retorno: “上传视频”只接受视频文件，会马上上传。
+3. *(cenário)* 照片 7，也就是商业照片，由谁上传？
+   - A) 认证机构
+   - **B) 设计代理，在 Artwork 环节上传；在验货里它只显示给 Wellmix 核对** (certa)
+   - C) 您，在验货时上传
+   - D) 报关行
+   - Retorno: 商业照片来自设计代理。在验货里，它用来核对是不是同一个产品。
+4. *(cenário)* 您填了毛重，字段变成了红色。这是什么意思？
+   - A) 说明产品被驳回了
+   - **B) 说明数值和门户里的数据相差超过 5%：请核对并修改，或者仍然提交，附带警示** (certa)
+   - C) 说明这个字段可以不填
+   - D) 说明照片太暗
+   - Retorno: 核对是盲核，而且是即时的。超出 5% 时，请核对；如果您量的没错，用“仍然提交”，Wellmix 会收到警示。
+5. *(clique no lugar certo)* 照片、视频和数据都准备好了。请点击把产品发给 Wellmix 审核的按钮。
+   - Retorno: “保存并发送此产品”会发出完整的产品资料。“保存”只保存已经做好的部分。
+6. *(cenário)* 在“订舱所需的订单数据”框里，您要填写什么？
+   - A) 价格和最低起订量
+   - B) 提单号
+   - C) 样品的单号
+   - **D) 集装箱的发货地点、起运港、联系人和每个产品的箱数** (certa)
+   - Retorno: 这些是货代需要的数据。只有这些数据审核通过，验货才算完成。
+7. *(cenário)* 975 箱里只有 600 箱准备好了。怎么办？
+   - A) 取消订单
+   - B) 照样填 975 箱
+   - **C) 填 600 箱：这次验货算部分验货，剩下的回到生产准备，之后您再从那里开新的验货** (certa)
+   - D) 等全部准备好再提交任何东西
+   - Retorno: 验货可以分批。下一次，您只需填写箱数：审核通过的报告会再次使用。
+8. *(cenário)* Wellmix 只拒绝了照片 4，也就是标签。您怎么做？
+   - A) 再开一次验货
+   - B) 等 Wellmix 来换
+   - **C) 只换照片 4，然后重新提交产品** (certa)
+   - D) 所有照片和数据全部重新提交
+   - Retorno: “Wellmix 拒绝的内容”只列出被退回的部分。已经是“是”的不能更换。
+9. *(cenário)* 每个产品的验货由谁审核？
+   - **A) Wellmix，或者 Book 的产品经理，对每张照片、视频和每项数据给出“是”或“否”** (certa)
+   - B) 货代
+   - C) 没有人：以您提交的为准
+   - D) 报关行
+   - Retorno: 每项证据得到“是”或“否”。全部是“是”：产品就通过了。
+10. *(cenário)* 产品和订单数据都审核通过了。接下来会怎样？
+   - A) 您要重新签合同
+   - B) 订单结束
+   - **C) 验货完成，订单进入生产和集装箱申请** (certa)
+   - D) 定金被退回
+   - Retorno: 验货完成后，生产和集装箱申请同时进行，样品环节也会打开。
 
 # Módulo 12 · 订单样品
 
@@ -1349,102 +1447,126 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 订单样品 · 第 12 单元
 
-- *(fala)* 验货通过后，就是订单样品：样品订单里的那些件数，它们和订单一起生成。
-- *(fala)* 这里您登记取件和两次寄送，寄往巴西和中国，并确认从设计公司寄回的样品已归还。
+- *(fala)* 来自 Book 的订单生成时会带五个样品订单，每个款式三件。交货的第一次验货通过后，这些样品订单就会向您开放。
+- *(fala)* 这里您将学习“样品”这一步：每个产品的照片和视频、带取件日期的订单数据，以及装箱。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
 
-## 1 · 订单样品
+## 1 · 样品照片和视频
 
-**Cartão (capitulo):** 订单样品 · 取样、寄往巴西和寄往中国
+**Cartão (capitulo):** 样品照片和视频 · 每个产品的称重照片、包装照片和视频
 
-- *(fala)* 首先：订单样品。
+- *(fala)* 首先：样品的照片和视频。
 
-- *(mostra na tela)* 验货通过后，就该处理订单样品了：也就是样品订单里的那些件数，它们的合同您在订单一开始就签了。
-- **Passo 1** (clica) 在“取样”这一行，点击右边的打开图标。
-- *(mostra na tela)* “样品”卡片按产品显示分配：多少件寄往巴西展厅，多少件寄给中国的营销代理。
-- **Passo 2** (preenche a data) 在步骤表里，先登记取样：填写样品留出的日期。
-- **Passo 3** (clica) 然后点击“发送”。
-- **Passo 4** (digita: `784-5521 9034`) 取样登记后，两项寄送就打开了。先寄巴西展厅：填写快递单号。
-- **Passo 5** (anexa o arquivo) 还要选择寄件凭证。这里文件是必需的。
-- **Passo 6** (clica) 然后点这一行的“提交”按钮。
-- **Passo 7** (digita: `SF 1029 3847 5566`) 寄给中国营销代理的步骤一样：填写单号，
-- **Passo 8** (anexa o arquivo) 凭证，
-- **Passo 9** (clica) 再点“提交”按钮。
-- *(mostra na tela)* 下一步由营销代理完成：它登记收到了样品。
-- *(mostra na tela)* 拍完照片后，代理会退回一个样品给您。页面上写的是“贸易商”：指的就是您，用供应商账号登录的人。
+- *(mostra na tela)* 交货 1 的验货通过后，样品 1，也就是 3 号订单，进入“样品”这一步。“我的待办”里的“样品”环节会亮起。
+- **Passo 1** (clica) 这一步在菜单里：打开“生产”分组。
+- **Passo 2** (clica) 然后点击“样品”。
+- *(mostra na tela)* 列表显示主控订单，下面是样品 1，以及还缺的内容：称重照片和订单数据。
+- **Passo 3** (clica) 点击这一行末尾的图标打开样品。
+- *(mostra na tela)* “本步骤的流程”显示所有部分，以及每部分由谁来做：订单数据、每个产品的照片和视频、Wellmix 的审批、装箱和审核。
+- *(mostra na tela)* 表格里每个产品一行。产品很多时，勾选这些行，再用列顶部的“填写”：同一张照片或同一个视频会填到所有勾选的行。
+- **Passo 4** (anexa o arquivo) 在“本步骤的操作”里，先上传产品称重照片。用“拍照或选择照片”。上传是即时的。
+- *(mostra na tela)* 加水称重照片是可选的：产品装液体时，用来核实毫升数。
+- **Passo 5** (anexa o arquivo) 接下来是包装照片。
+- **Passo 6** (anexa o arquivo) 还有产品视频，在“选择视频”里上传。这里只接受视频文件。
+- *(mostra na tela)* 好了：现在由 Wellmix 或 Book 的产品经理批准样品。如果被驳回，照片会连同原因退回给您，您再重新上传。
 
-**Cartão (suavez):** 登记订单样品
+**Cartão (suavez):** 样品照片和视频
 
-- 在“我的待办”里，点击“取样”那一行的打开图标
-- 填写取样日期并提交
-- 在寄往巴西这一行，填写单号、选择凭证并提交
-- 寄往中国这一行也一样
+- 在菜单里打开“生产”，点击“样品”
+- 点击这一行末尾的图标打开样品
+- 上传称重照片、包装照片和视频
+- 产品很多时，在表格里用“填写”
 
-- *(fala)* 现在轮到您了：暂停视频，登记一个订单的样品。
+- *(fala)* 现在轮到您了：暂停视频，上传一个样品的照片和视频。
 
-## 2 · 确认样品退回
+## 2 · 数据和箱子
 
-**Cartão (capitulo):** 确认样品退回 · 中国的样品退回，随货出运
+**Cartão (capitulo):** 数据和箱子 · 取件日期和装箱
 
-- *(fala)* 接下来：样品退回。
+- *(fala)* 接下来：订单数据和箱子。
 
-- *(mostra na tela)* 营销代理拍完照片，登记了样品退回。还需要您确认样品已经回到您这里。
-- **Passo 1** (clica) 在这一行，点击右边的打开图标。
-- *(mostra na tela)* 退回这一行显示“已提交，待审核”。确认的人是您，也就是贸易商。
-- *(mostra na tela)* 如果样品没到，或者寄错了，在这个字段写明原因，然后用“退回”。
-- **Passo 2** (clica) 如果到了，就用“审核通过”按钮。
-- *(mostra na tela)* 已确认。这一步很重要：样品退回之后，集装箱才能装柜。
+- *(mostra na tela)* 样品批准后，待办是“订单数据和箱子”。
+- **Passo 1** (clica) 在这一行，点击打开图标。
+- *(mostra na tela)* 在第 1 部分“订舱所需的订单数据”里，每个订单填一次：出发地点、起运港和样品取件日期。目的港来自订单。
+- **Passo 2** (digita: `Shenzhen Supplier A, Bao'an District, Shenzhen`) 填写出发地点。
+- **Passo 3** (digita: `SHENZHEN`) 起运港。
+- **Passo 4** (preenche a data) 还有样品取件日期。
+- **Passo 5** (clica) 点击“保存”保存数据。
+- **Passo 6** (clica) 再往下，第 3 部分是“装箱”。点击“装一箱”。
+- **Passo 7** (digita: `3`) 在弹出的窗口里，选择每个产品装多少件到这一箱：这里是三件。
+- **Passo 8** (digita: `40`) 箱子尺寸：长、宽、高。
+- *(digita: `30`)* 
+- *(digita: `30`)* 
+- **Passo 9** (digita: `AM-0115-01`) 箱子的标签编码。
+- **Passo 10** (anexa o arquivo) 封箱后的照片，
+- **Passo 11** (anexa o arquivo) 还有箱子的视频。
+- **Passo 12** (clica) 点击“封箱”。
+- *(mostra na tela)* 这一箱会进入汇总，显示件数和立方米。只有样品已批准的产品才能装箱。
+- **Passo 13** (clica) 所有件数都装箱后，点击“提交给 Wellmix”。
+- *(mostra na tela)* Wellmix 会审核数据和箱子。审核通过后，样品直接进入集装箱申请，通过货代的订舱发货，不需要手动跟踪。交货不用等样品。
 
-**Cartão (suavez):** 确认样品退回
+**Cartão (suavez):** 样品的数据和箱子
 
-- 在“我的待办”里，点击样品退回那一行的打开图标
-- 核对样品是否已经退回
-- 如果到了，点击“审核通过”
-- 如果没到，写明原因，点击“退回”
+- 在“我的待办”里，打开“订单数据和箱子”
+- 填写出发地点、起运港和取件日期，然后保存
+- 在“装一箱”里，填写件数、尺寸、标签、照片和视频
+- 点击“提交给 Wellmix”
 
-- *(fala)* 轮到您了。暂停视频，确认一个样品的退回。
+- *(fala)* 轮到您了。暂停视频，装箱并提交样品。
 
 ## 总结
 
-**Cartão (encerramento):** 样品已寄出并归还 · 取件、寄送和确认归还。
+**Cartão (encerramento):** 样品完成 · 每个样品订单的照片、视频、数据和箱子。
 
-- *(fala)* 总结一下：您登记样品的取件和寄送，附上快递单号和凭证，并确认样品已归还。
-- *(fala)* 现在请完成本单元的测验。下一单元：起运地的集装箱。
+- *(fala)* 总结一下：在每个样品订单里，您上传每个产品的照片和视频，填写带取件日期的数据，并完成装箱。Wellmix 批准并审核后，样品通过订舱发出。
+- *(fala)* 现在请完成本单元的测验。下一单元：集装箱申请和起运地的集装箱。
 
-## Quiz do módulo 12 (6 perguntas, nota mínima 80%)
+## Quiz do módulo 12 (8 perguntas, nota mínima 80%)
 
-1. *(cenário)* “样品”卡片把每个产品的件数分成两个去向。是哪两个？
-   - **A) 巴西展厅和中国营销代理** (certa)
-   - B) 认证机构和报关行
-   - C) 工厂和运输公司
-   - D) 终端客户和港口
-   - Retorno: 大部分寄往巴西展厅；另一部分寄给中国营销代理，由它拍照并退回一个样品。
-2. *(ordene os passos)* 请把您在“样品”卡片里登记的内容排好顺序。
-   - 1º 取样日期
-   - 2º 寄往巴西展厅，附单号和凭证
-   - 3º 寄给中国营销代理，附单号和凭证
-   - 4º 确认代理退回的样品
-   - Retorno: 寄送要等取样后才打开；退回要等代理收到并拍完照片才会来。
-3. *(clique no lugar certo)* 您已经填写了取样日期。请点击保存这一步的按钮。
-   - Retorno: 每一步在自己这一行的“操作”栏里都有“提交”按钮。
-4. *(cenário)* 样品寄往巴西时，必须填写什么？
+1. *(cenário)* 样品订单什么时候进入样品环节？
+   - **A) 交货订单的第一次验货通过时** (certa)
+   - B) 装运以后
+   - C) 客户要求时
+   - D) 合同签好以后马上
+   - Retorno: 交货订单的第一次验货通过后，样品订单的样品环节就会打开。
+2. *(cenário)* 样品环节要提交每个产品的哪些内容？
+   - **A) 称重照片、包装照片和视频；装水称重的照片可选** (certa)
+   - B) 签好的合同
+   - C) 装箱单
+   - D) 只要快递单号
+   - Retorno: 每个产品：称重照片、包装照片和视频。装水称重的照片用来核对毫升数。
+3. *(cenário)* Wellmix 驳回了某个产品的样品。怎么办？
+   - **A) 阅读原因，重拍照片或视频，然后重新提交** (certa)
+   - B) 什么都不做：样品照样继续
+   - C) 取消样品订单
+   - D) 不放这个产品，直接装箱
+   - Retorno: 照片会连同原因一起退回。重新提交后，再次等待审核。
+4. *(clique no lugar certo)* 数据已经保存。请点击打开装箱的按钮。
+   - Retorno: “装一箱”会打开窗口，填写数量、尺寸、标签、箱子的照片和视频。
+5. *(cenário)* 在“装一箱”窗口里，您要填写什么？
    - A) 柜号
-   - B) 只填日期
-   - C) 铅封照片
-   - **D) 单号和凭证文件** (certa)
-   - Retorno: 两项寄送都要填单号，并上传凭证文件。
-5. *(cenário)* 代理登记了退回，但样品没有到您的工厂。怎么办？
-   - A) 什么都不做
-   - **B) 写明原因，点击“退回”** (certa)
-   - C) 照样点“审核通过”
-   - D) 再寄一个样品到巴西
-   - Retorno: 审核通过表示样品已经到了。如果没到，写明原因退回：代理会收到通知。
-6. *(cenário)* 为什么确认样品退回对装船很重要？
-   - **A) 因为样品退回后，集装箱才能装柜** (certa)
-   - B) 因为它放行付款
-   - C) 因为它结束订单
-   - D) 因为它修改 ETD
-   - Retorno: 中国的样品要随货出运。退回没有确认，装柜就不会被接受。
+   - **B) 每个产品的件数、尺寸、标签编码、箱子的照片和视频** (certa)
+   - C) 只填重量
+   - D) 价格
+   - Retorno: 每一箱都有件数、尺寸、标签、封箱照片和视频。
+6. *(cenário)* 有个产品的样品还没有通过审核。它能装进箱子吗？
+   - **A) 不能：只有样品已通过的产品才能装箱** (certa)
+   - B) 可以，照常装
+   - C) 可以，只要您申请
+   - D) 只在交货时
+   - Retorno: 门户只允许样品已通过的产品装箱。
+7. *(cenário)* Wellmix 已经审核了样品的数据和箱子。样品怎么发出？
+   - A) 您用快递寄出，并填写快递单号
+   - B) 留在工厂
+   - C) 和发票一起走
+   - **D) 直接进入集装箱申请，跟着货代的订舱走** (certa)
+   - Retorno: 手工填写快递单号的方式已经取消。审核通过的样品会进入集装箱申请。
+8. *(cenário)* 样品还没有审核通过。订单的交货可以继续去装柜吗？
+   - A) 只有样品退回后才可以
+   - B) 不可以：要等样品
+   - C) 只有报关行批准才可以
+   - **D) 可以：交货不用等样品** (certa)
+   - Retorno: 交货和样品是分开进行的。
 
 # Módulo 13 · 起运地的集装箱
 
@@ -1452,47 +1574,64 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 起运地的集装箱 · 第 13 单元
 
-- *(fala)* 订舱确认后，空集装箱会送到您的工厂。这里您登记它的每一步：空柜、装柜、铅封和到港。
-- *(fala)* 这些登记都很简单，但要按顺序：每一步完成后，下一步才会打开。
+- *(fala)* 验货通过后，Wellmix 会把货物拼成整柜，并向货代申请订舱。这里您将跟进这个申请，并在“装柜”这一步登记集装箱：空柜、装柜和铅封，然后是到港。
+- *(fala)* 这些登记都很简单，但要按顺序：完成一项，才会开启下一项。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
 
-## 1 · 空柜到达工厂
+## 1 · 集装箱申请
 
-**Cartão (capitulo):** 空柜到达工厂 · 集装箱到达，以及空柜的照片
+**Cartão (capitulo):** 集装箱申请 · 货代订舱，由您跟进
 
-- *(fala)* 接下来：您工厂的集装箱。
+- *(fala)* 首先：集装箱申请。
 
-- *(mostra na tela)* 订舱确认后，空柜会被送到您的工厂。门户会跟踪每一步，直到它封柜回到港口。
-- **Passo 1** (clica) 在“空柜到达工厂”这一行，点击右边的打开图标。
-- *(mostra na tela)* “起运地集装箱”卡片有五个步骤，按顺序进行。每一步都要等上一步完成才会打开。
-- **Passo 2** (preenche a data) 第一步要填写空柜到达工厂堆场的日期。
-- **Passo 3** (clica) 然后点击“发送”。
-- **Passo 4** (anexa o arquivo) 第二步，在装货前登记空柜内部的情况。可以是照片、视频或 PDF。
-- **Passo 5** (clica) 然后点这一行的“提交”按钮。
-- *(mostra na tela)* 注意：这一步只保存一个文件。如果您用“重新提交”，新文件会替换旧文件。
-- *(mostra na tela)* 空柜登记后，装柜清单就可以填写了。它属于出运单据，下一单元会讲。
+- **Passo 1** (clica) 集装箱申请在菜单里。打开“生产”分组。
+- **Passo 2** (clica) 然后点击“集装箱申请”。
+- *(mostra na tela)* Wellmix 会把同一 Supplier、同一出发地点、同一目的港、同一产品系列的已验货货物拼成整柜，并把申请发给货代。这里列出包含您货物的申请：路线、预计备妥日期、集装箱、重量和 CBM。
+- **Passo 3** (clica) 点击这一行末尾的图标打开申请。
+- *(mostra na tela)* 订舱单上带有您在验货时填写的装柜地址和联系人。货代回复后，会加上订舱号和装柜日期：也就是集装箱到达您装货地点的那一天。
+- *(mostra na tela)* 下面是每个订单的订舱信息：船公司、船名、航次、离港和到港。货代的回复适用于这个申请里的所有订单。
+- *(mostra na tela)* 您只需跟进：由货代回复，Wellmix 审核。订舱审核通过后，集装箱就会送到您那里。
+
+## 2 · 空柜
+
+**Cartão (capitulo):** 空柜 · 空柜到达的日期和空柜照片
+
+- *(fala)* 接下来：到达工厂的空柜。
+
+- *(mostra na tela)* 订舱审核通过后，您会在“装柜”环节收到待办“空柜到达工厂”。
+- **Passo 1** (clica) 集装箱的登记在菜单里：打开“生产”分组。
+- **Passo 2** (clica) 然后点击“装柜”。
+- **Passo 3** (clica) 点击这一行末尾的图标打开订单。
+- *(mostra na tela)* “装柜”这一步有集装箱的各项登记，按顺序排列：完成一项，才开启下一项。再往下是航程信息：订舱号、提货地点和港口。
+- *(mostra na tela)* 空柜到达工厂堆场的日期，已经预填了货代在订舱里给出的装柜日期。请核对。
+- **Passo 4** (clica) 如果集装箱是这一天到的，点击“发送”。如果是另一天，先改正日期。
+- **Passo 5** (anexa o arquivo) 下一项登记：装货前空柜的内部。照片、视频或 PDF 都可以。
+- **Passo 6** (clica) 然后点击“发送”。
+- *(mostra na tela)* 这项登记只保存一个文件：重新上传会替换之前的文件。空柜登记完成后，就会开启装运单据，也就是“Comex”这一步，下一单元会讲。
 
 **Cartão (suavez):** 登记空柜
 
-- 在“我的待办”里，点击“空柜到达工厂”那一行的打开图标
-- 填写集装箱到达日期并提交
+- 在菜单“生产”里，打开“装柜”和订单
+- 核对订舱带出的日期，然后点击“发送”
 - 选择空柜的照片、视频或 PDF
 - 点击“发送”
 
-- *(fala)* 现在轮到您了。暂停视频，登记一个集装箱的到达。
+- *(fala)* 现在轮到您了。暂停视频，登记空柜。
 
-## 2 · 装柜、铅封和到港
+## 3 · 装柜、铅封和到港
 
-**Cartão (capitulo):** 装柜、铅封和到港 · 集装箱的最后三步
+**Cartão (capitulo):** 装柜、铅封和到港 · 完成集装箱的各项登记
 
 - *(fala)* 最后：装柜、铅封和到港。
 
-- *(mostra na tela)* 装货时会出现两项待办：装柜清单（装货时填写，下一单元会讲）和集装箱装柜。
-- **Passo 1** (clica) 在装柜这一行，点击右边的打开图标。
-- **Passo 2** (digita: `975 箱，无破损。`) 接着，在装货检查字段里写装柜摘要：装了多少箱、有没有破损，以及备注。
-- **Passo 3** (anexa o arquivo) 选择装柜的照片或视频。
-- **Passo 4** (clica) 然后点击“发送”。
-- *(mostra na tela)* 这一步显示“已提交，待审核”。这是集装箱步骤里唯一需要 Wellmix 审核的一步。
+- *(mostra na tela)* 装货时，会出现两项待办：装柜清单（下一单元会讲）和集装箱装柜。
+- **Passo 1** (clica) 集装箱的登记在菜单里：打开“生产”分组。
+- **Passo 2** (clica) 然后点击“装柜”。
+- **Passo 3** (clica) 点击这一行末尾的图标打开订单。
+- **Passo 4** (digita: `975 箱，无破损。`) 写装柜摘要：装了多少箱、有没有破损，以及备注。
+- **Passo 5** (anexa o arquivo) 选择装柜的照片或视频。
+- **Passo 6** (clica) 然后点击“发送”。
+- *(mostra na tela)* 登记已提交，等待审核：集装箱的各项登记中，只有装柜需要 Wellmix 审核。
 
 **Cuidado (erro comum, mostrado de verdade):**
 
@@ -1501,71 +1640,81 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(mostra na tela)* 重新拍照，选择新文件，然后在同一行用“重新提交”。
 
 - *(mostra na tela)* 装柜审核通过后，还要封柜。现在的待办是铅封和柜号。
-- **Passo 1** (clica) 在这一行，点击右边的打开图标。
-- **Passo 2** (digita: `WMXU4829135`) 在铅封这一步，填写柜号。
-- **Passo 3** (anexa o arquivo) 选择铅封的照片。
-- **Passo 4** (clica) 然后点击“发送”。
-- **Passo 5** (preenche a data) 最后，填写封好的集装箱到达港口的日期。
-- **Passo 6** (clica) 然后点“提交”按钮。
-- *(mostra na tela)* 集装箱的五个步骤都完成了。还剩出运单据，下一单元会讲。
+- **Passo 1** (clica) 集装箱的登记在菜单里：打开“生产”分组。
+- **Passo 2** (clica) 然后点击“装柜”。
+- **Passo 3** (clica) 点击这一行末尾的图标打开订单。
+- **Passo 4** (digita: `WMXU4829135`) 填写柜号。
+- **Passo 5** (anexa o arquivo) 选择铅封的照片。
+- **Passo 6** (clica) 然后点击“发送”。
+- *(mostra na tela)* “装柜”的四项登记都已完成。还剩已封柜集装箱到港，这在“装船”这一步。
+- **Passo 7** (clica) 在菜单“生产”里，点击“装船”。
+- **Passo 8** (clica) 点击这一行末尾的图标打开订单。
+- **Passo 9** (preenche a data) 填写已封柜集装箱到港的日期。
+- **Passo 10** (clica) 然后点击“发送”。
+- *(mostra na tela)* 好了：集装箱已封柜并到港。剩下的是装运单据，也就是下一单元的内容。
 
 **Cartão (suavez):** 装柜、铅封和到港
 
 - 在装柜这一步，填写装货检查，选择照片并提交
 - 等 Wellmix 审核装柜
 - 在铅封这一步，填写柜号，选择照片并提交
-- 填写集装箱到港日期
+- 在“装船”这一步，填写到港日期
 
 - *(fala)* 轮到您了。暂停视频，登记一个集装箱的装柜。
 
 ## 总结
 
-**Cartão (encerramento):** 集装箱已封柜到港 · 起运地集装箱的五个步骤。
+**Cartão (encerramento):** 集装箱已封柜到港 · 集装箱申请、订舱和集装箱登记。
 
-- *(fala)* 总结一下：您登记空柜、装柜、铅封和到港。只有装柜需要等 Wellmix 审核。
-- *(fala)* 现在请完成本单元的测验。下一单元：出运单据。
+- *(fala)* 总结一下：您跟进集装箱申请和货代的订舱；在“装柜”这一步，确认空柜、登记装柜和铅封；在“装船”这一步，登记到港。只有装柜需要等 Wellmix 审核。
+- *(fala)* 现在请完成本单元的测验。下一单元：“Comex”这一步的装运单据。
 
-## Quiz do módulo 13 (7 perguntas, nota mínima 80%)
+## Quiz do módulo 13 (8 perguntas, nota mínima 80%)
 
-1. *(cenário)* 您已经上传了空柜照片，还想用“重新提交”再传一个视频。会怎样？
-   - A) 两个文件都保存
-   - B) 这一步变回待办
-   - **C) 视频替换照片：这一步只保存一个文件** (certa)
-   - D) 门户拒绝视频
-   - Retorno: 空柜照片这一步只保存一个文件。“重新提交”会替换之前的文件。
-2. *(clique no lugar certo)* 您要登记装柜。请点击填写摘要的字段：箱数、破损和备注。
-   - Retorno: “装货检查”字段在“装柜”这一行，旁边是文件和“提交”按钮。
-3. *(cenário)* 装柜这一行显示“已退回：照片太暗”。怎么办？
-   - **A) 重新拍照，选择新文件，用“重新提交”** (certa)
-   - B) 跳到铅封
-   - C) 打开另一个订单
-   - D) 等 Wellmix 审核
-   - Retorno: 退回原因会显示在这一行。改正后用“重新提交”再发；装柜审核通过后，铅封才会打开。
-4. *(ordene os passos)* 请把“起运地集装箱”卡片的步骤排好顺序。
-   - 1º 空柜到达工厂堆场（日期）
-   - 2º 空柜照片和视频
-   - 3º 装柜：照片、视频和装货检查
-   - 4º 铅封：照片和柜号
-   - 5º 已封柜到港（日期）
-   - Retorno: 顺序固定，每一步都要等上一步完成才会打开。
-5. *(cenário)* 集装箱的步骤里，哪一步需要 Wellmix 审核？
-   - A) 到港
-   - B) 空柜日期
-   - C) 铅封
-   - **D) 装柜** (certa)
-   - Retorno: 只有装柜需要 Wellmix 审核。其他步骤在您提交后就算完成。
-6. *(cenário)* 集装箱已经封柜。柜号填在哪里？
-   - **A) 在铅封这一步，和铅封照片一起** (certa)
-   - B) 在和 Wellmix 的对话里
-   - C) 只在提单里
-   - D) 在空柜这一步
-   - Retorno: 柜号填在铅封这一步，和铅封照片一起。
-7. *(cenário)* 您想登记铅封，但门户提示“请先完成上一步”。为什么？
-   - A) 门户无法访问
-   - B) 柜号写错了
-   - C) 照片太大
-   - **D) 集装箱的步骤有固定顺序：上一步还没提交或还没审核通过** (certa)
-   - Retorno: 集装箱的每一步都要在上一步之后才打开。先提交缺的那一步，并等装柜审核通过。
+1. *(cenário)* 验货通过后，谁来订船，也就是订舱？
+   - A) 报关行
+   - B) 您，在门户里
+   - **C) 货代，根据 Wellmix 发出的集装箱申请** (certa)
+   - D) 船公司，直接和您联系
+   - Retorno: Wellmix 把货物拼成整柜，把申请发给货代，由货代回复订舱。
+2. *(cenário)* 货代在订舱里填写的装柜日期是什么？
+   - **A) 集装箱到达您装货地点的日期** (certa)
+   - B) 验货日期
+   - C) 付款日期
+   - D) 到达巴西的日期
+   - Retorno: 就是集装箱到您那里的日期。空柜日期已经按这个日期预先填好了。
+3. *(cenário)* 空柜日期已经预先填好了，但集装箱晚了一天才到。怎么办？
+   - A) 等 Wellmix 来改
+   - **B) 点击“提交”之前先改正日期** (certa)
+   - C) 照样提交
+   - D) 直接跳到装柜
+   - Retorno: 这个日期来自订舱。如果集装箱是别的日子到的，提交之前先改过来。
+4. *(cenário)* 您已经上传了空柜照片，还想用“重新提交”再传一个视频。会怎样？
+   - A) 这一步变回待办
+   - B) 两个文件都保存
+   - C) 门户拒绝视频
+   - **D) 视频替换照片：这一项只保存一个文件** (certa)
+   - Retorno: 空柜这一项只保存一个文件。重新提交会替换之前的文件。
+5. *(clique no lugar certo)* 您要登记装柜。请点击填写摘要的字段：箱数、破损和备注。
+   - Retorno: 装货检查的字段在装柜这一行，旁边是文件和“提交”按钮。
+6. *(cenário)* 装柜这一行显示“已退回：照片太暗”。怎么办？
+   - A) 跳到铅封
+   - **B) 重新拍照，选择新文件，用“重新提交”** (certa)
+   - C) 等 Wellmix 审核
+   - D) 打开另一个订单
+   - Retorno: 原因会显示在这一行。改正后重新提交：装柜审核通过后，铅封才会打开。
+7. *(cenário)* 集装箱的各项登记里，哪一项需要 Wellmix 审核？
+   - A) 空柜日期
+   - B) 到港
+   - **C) 装柜** (certa)
+   - D) 铅封
+   - Retorno: 只有装柜需要 Wellmix 审核。其他各项在您提交后就算完成。
+8. *(cenário)* 集装箱已经封柜。到港日期在哪里填？
+   - **A) 在出运环节，通过集装箱到港的待办** (certa)
+   - B) 在提单里
+   - C) 在装柜环节，和铅封一起
+   - D) 在“往来账”里
+   - Retorno: 铅封完成后，装柜环节就结束了。到港在出运环节填写。
 
 # Módulo 14 · 货运单据
 
@@ -1573,7 +1722,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (abertura):** 货运单据 · 第 14 单元
 
-- *(fala)* 这是订单流程的最后一个单元。在这里，您将学会制作出运单据：装柜清单、装箱单和发票。
+- *(fala)* 这是订单流程的最后一个单元。这里您将学会在“Comex”这一步制作装运单据：装柜清单、装箱单和发票。
 - *(fala)* 它们和装柜同步进行。所以我们回到空柜已经到达工厂的时候。
 - *(fala)* 门户会把每份单据和上一份逐行核对。数字不对就会退回重做。
 - *(fala)* 门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。
@@ -1584,7 +1733,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 - *(fala)* 首先：装柜清单。
 
-- *(mostra na tela)* 空柜登记后，出运单据就打开了。一共四份，按顺序进行。第一份的待办是装柜清单。上面装柜那一行，在您做单据期间仍然保持打开。
+- *(mostra na tela)* 空柜登记完成后，装运单据就会开启，计入“Comex”这一步。共有四份，按顺序完成。第一份的待办是装柜清单。上面装柜那一行，在您制作单据期间会一直开着。
 - **Passo 1** (clica) 在装柜清单这一行，点击右边的打开图标。
 - *(mostra na tela)* 这个页面汇总了四份单据。装柜清单就是逐项清点装进集装箱的箱数。
 - *(mostra na tela)* 表格显示订单的箱数、已装的和还差的。这里，这个订单装满一个集装箱：九百七十五箱。
@@ -1640,8 +1789,8 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 2** (digita: `INV-2026-0115`) 填写发票号。
 - **Passo 3** (anexa o arquivo) 再选择单据文件。发票的文件是必需的。
 - **Passo 4** (clica) 然后点击“提交发票”。
-- *(mostra na tela)* 发票和装箱单一致，核对完毕。船公司会收到通知，制作最后一份单据。
-- *(mostra na tela)* 最后一份单据是提单，不归您做：由船公司填写。您只需跟进。
+- *(mostra na tela)* 发票和装箱单一致，已核对通过。货代会收到通知，制作最后一份单据。
+- *(mostra na tela)* 最后一份单据是提单，不归您做：由货代制作，门户会和发票核对。您只需跟进。
 
 **Cuidado (erro comum, mostrado de verdade):**
 
@@ -1665,16 +1814,16 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (encerramento):** 单据已核对 · 装柜清单、装箱单和发票。
 
-- *(fala)* 总结一下：您在装柜清单里清点箱数，核对并提交装箱单，最后提交必须与它一致的发票。
+- *(fala)* 总结一下：在“Comex”这一步，您在装柜清单里清点箱数，核对并提交装箱单，最后提交发票，发票必须和装箱单一致。提单由货代负责。
 - *(fala)* 现在请完成本单元的测验。之后，您将学会跟进订单和登记认证。
 
 ## Quiz do módulo 14 (10 perguntas, nota mínima 80%)
 
-1. *(ordene os passos)* 请按制作顺序排列出运单据。
-   - 1º 装柜清单
-   - 2º 装箱单
-   - 3º 发票
-   - 4º 提单，由船公司制作
+1. *(cenário)* 哪份出运单据最先制作？
+   - A) 装箱单
+   - B) 提单，由货代制作
+   - C) 发票
+   - **D) 装柜清单** (certa)
    - Retorno: 每份单据都要等上一份完成才打开，门户也会把它们互相核对。
 2. *(cenário)* 从什么时候起，您可以制作装柜清单？
    - A) 铅封之后才可以
@@ -1688,7 +1837,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - A) 订单被取消
    - B) 装柜清单被退回
    - C) 装箱单照样打开
-   - **D) 装柜清单保持进行中，还差 80 箱，您之后再登记剩下的** (certa)
+   - **D) 装柜清单保持进行中，还差 375 箱，您之后再登记剩下的** (certa)
    - Retorno: 装柜清单可以分多次登记。其他单据要等装柜完成才打开。
 5. *(cenário)* 在装箱单里，每个项目的箱数已经填好了。它从哪里来？
    - A) 从发票
@@ -1713,9 +1862,9 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 9. *(cenário)* 发票核对之后，谁填写提单？
    - A) 您，在同一个页面
    - B) 营销代理
-   - **C) 船公司；您只需跟进** (certa)
+   - **C) 货代；您只需跟进** (certa)
    - D) 认证机构
-   - Retorno: 提单由船公司负责。发票核对后，船公司会收到通知来制作。
+   - Retorno: 提单由货代负责。发票核对后，货代会收到通知来制作。
 10. *(clique no lugar certo)* 请点击填写发票号的字段。
    - Retorno: “发票号”字段在表格下方，单据文件的旁边。
 
@@ -1739,16 +1888,15 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 1** (clica) 在菜单里，打开“订单”分组。
 - **Passo 2** (clica) 然后点击“订单”。
 - **Passo 3** (clica) 要看您的全部订单，请打开“全部订单”标签。
-- *(mostra na tela)* 列表显示您的全部订单，包括进行中、已完成和已取消的。每一行是一个主控订单，也就是父订单，显示当前里程碑、状态和期限。
+- *(mostra na tela)* 列表显示您的全部订单：进行中、已完成和已取消的。每一行是一个主控订单，也就是父订单，显示状态、阶段、期限和完成度。
 - *(mostra na tela)* 订单很多时，可以按单号或产品搜索，再按里程碑、当前处理人和状态筛选。
 - **Passo 4** (clica) 子订单在父订单下面展开：点击交货数量。
 - **Passo 5** (clica) 点击交货 1 这一行末尾的图标打开它。
 - *(mostra na tela)* 这个图标打开订单文件，也就是合同。
 - **Passo 6** (clica) 要看完整的订单，用“订单步骤与待办”链接。
 - **Passo 7** (clica) 订单按标签页打开：概要、产品、里程碑、文件、运营和财务。点击“里程碑”。
-- *(mostra na tela)* 表格分订单和生产两部分，列出您参与或跟进的每个里程碑：状态、进度、期限，以及在谁手里。这里，验货已经完成，出运还在进行中，由船公司负责。
+- *(mostra na tela)* 表格显示您参与或跟进的每个里程碑，分为“订单”和“生产”两部分：阶段、进度、期限和当前处理人。这里，验货已经完成，装船还在进行中，由货代处理。
 - *(mostra na tela)* 订单页面只用来跟进。操作在各步骤的页面里完成：行末的图标会带您过去。
-- *(mostra na tela)* 下面是订单中有单独页面的部分，每部分都有“打开”：采购资料表、订单文件和生产。
 - **Passo 8** (clica) 订单的文件在“文件”标签页里。
 - *(mostra na tela)* 列表显示订单的文件，以及发送日期、是否已被查看和确认。
 - *(mostra na tela)* 要谈这个订单，用页面顶部的“联系 Wellmix”。
@@ -1846,12 +1994,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## 1 · 用 EXW 答复
 
-**Cartão (capitulo):** 用 EXW 答复 · 在询单的答复里选择的交货方式
+**Cartão (capitulo):** 用 EXW 答复 · 在 Pre-order 答复里选择的交货方式
 
 - *(fala)* 首先：答复里的 EXW 方式。
 
-- *(mostra na tela)* 这里的例子是另一个订单，一个杯子。在工厂交货方式下，从工厂到港口的运输不包含在您的价格里。这一点在答复询单时就约定好了。
-- **Passo 1** (clica) 在询单这一行，点击右边的打开图标。
+- *(mostra na tela)* 这里用另一个订单举例，是一个杯子。在 EXW 方式下，从工厂到港口的运输不包含在您的价格里。这一方式在答复 Pre-order 时就要约定。
+- **Passo 1** (clica) 在Pre-order这一行，点击右边的打开图标。
 - **Passo 2** (clica) 要填写完整的答复，请用“打开产品”图标。
 - **Passo 3** (escolhe) 在“能否按要求生产？”这个问题里，答复“可以”。
 - **Passo 4** (escolhe) 在填价格之前，先改这个字段：在“贸易条款”里，选择“EXW”。
@@ -1863,12 +2011,12 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 **Cartão (suavez):** 用 EXW 答复
 
-- 在“我的待办”里打开询单，点击“打开产品”图标
+- 在“我的待办”里打开 Pre-order，点击“打开产品”图标
 - 在“能否按要求生产？”里选择“可以”
 - 在“贸易条款”里选择“EXW”
 - 填写不含到港运费的单件价格，然后发送答复
 
-- *(fala)* 现在轮到您了：暂停视频，用 EXW 答复一个询单。
+- *(fala)* 现在轮到您了：暂停视频，用 EXW 答复一个 Pre-order。
 
 ## 2 · 起运地运输
 
@@ -1877,21 +2025,23 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(fala)* 现在：起运地运输。
 
 - *(mostra na tela)* 订舱之后，工厂交货采购会多一项其他方式没有的待办：起运地拖车公司。
-- **Passo 1** (clica) 在这一行，点击右边的打开图标。
-- *(mostra na tela)* 在“起运地集装箱”卡片里，工厂交货采购有八个步骤。前三步是从工厂到港口的运输。
-- **Passo 2** (digita: `Shenzhen Port Trucking`) 第一步，填写委托的拖车公司名称。就是把集装箱从工厂运到港口的公司。
-- **Passo 3** (clica) 然后点击“发送”。
-- **Passo 4** (preenche a data) 第二步，填写空柜预计到达工厂的日期。
-- **Passo 5** (clica) 然后点这一行的“提交”按钮。
+- **Passo 1** (clica) 这些登记在“装柜”这一步。在菜单里打开“生产”分组。
+- **Passo 2** (clica) 然后点击“装柜”。
+- **Passo 3** (clica) 点击这一行末尾的图标打开订单。
+- *(mostra na tela)* 在“装柜”这一步，EXW 采购在空柜之前多了三项登记：运输公司、集装箱预计时间和运输费用。完成一项，才开启下一项。
+- **Passo 4** (digita: `Shenzhen Port Trucking`) 第一步，填写委托的拖车公司名称。就是把集装箱从工厂运到港口的公司。
+- **Passo 5** (clica) 然后点击“发送”。
+- **Passo 6** (preenche a data) 第二步，填写空柜预计到达工厂的日期。
+- **Passo 7** (clica) 然后点这一行的“提交”按钮。
 - *(mostra na tela)* 第三步填写这段运输的费用。填写之前，先核对金额上方的币种。金额输入框里的提示写的是雷亚尔，但以这里选择的币种为准。
-- **Passo 6** (digita: `380`) 现在，填写金额。
-- **Passo 7** (anexa o arquivo) 选择凭证：拖车公司的收据。
-- **Passo 8** (clica) 然后点击“发送”。
+- **Passo 8** (digita: `380`) 现在，填写金额。
+- **Passo 9** (anexa o arquivo) 选择凭证：拖车公司的收据。
+- **Passo 10** (clica) 然后点击“发送”。
 - *(mostra na tela)* 费用显示“已提交，待审核”。由 Wellmix 审核。审核之后，空柜这一步才会打开，然后流程和您之前看到的一样。
 
 **Cartão (suavez):** 起运地运输
 
-- 在“我的待办”里打开“起运地拖车公司（EXW）”
+- 在菜单“生产”里，打开“装柜”和订单
 - 填写拖车公司和集装箱预计日期
 - 填写运输金额，核对币种，选择凭证
 - 等 Wellmix 审核费用
@@ -1913,13 +2063,13 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - C) 带品牌的外箱
    - D) 3D 打印样品
    - Retorno: 工厂交货方式下，从工厂到港口的运输不含在价格里，要单独登记，并附上费用。
-2. *(clique no lugar certo)* 您要答复一张询单，约定的交货方式是工厂交货。请点击填写它的字段。
+2. *(clique no lugar certo)* 您要答复一张 Pre-order，约定的交货方式是 EXW。请点击填写它的字段。
    - Retorno: 贸易条款填在产品页面“回复”框的“贸易条款”字段里。
-3. *(ordene os passos)* 工厂交货采购时，“起运地集装箱”卡片开头多了几个步骤。请排好顺序。
-   - 1º 起运地已委托拖车公司
-   - 2º 集装箱预计到达工厂
-   - 3º 起运地运输费用，附凭证
-   - 4º 空柜到达工厂
+3. *(cenário)* EXW 采购时，装柜环节多出的第一项登记是什么？
+   - **A) 起运地已委托拖车公司** (certa)
+   - B) 起运地运输费用，附凭证
+   - C) 集装箱预计到达工厂
+   - D) 空柜到达工厂
    - Retorno: 先是拖车公司，然后是预计日期，然后是费用。费用审核通过后，才轮到空柜。
 4. *(cenário)* 您提交了起运地运输费用，但空柜这一步没有打开。为什么？
    - A) 要重新签合同
@@ -1930,7 +2080,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 5. *(clique no lugar certo)* 您收到了拖车公司的收据。请点击填写运输金额的字段。
    - Retorno: 金额填在起运地运输费用这一步，和币种、凭证在一起。
 6. *(cenário)* 在 EXW 订单里，“起运地拖车公司（EXW）”这项待办什么时候出现？
-   - A) 在答复询单的时候
+   - A) 在答复 Pre-order 的时候就填
    - **B) 订舱之后** (certa)
    - C) 发票之后才出现
    - D) 包装之前
@@ -1951,28 +2101,28 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - *(fala)* 在分批采购里，Wellmix 把数量分成几批，每批有自己的日期。这里您将学会在Pre-order里看分批计划，并跟进父订单和子订单。
 - *(fala)* Pre-order已经在门户里了。订单会在下一个上线阶段开放：开放后，就按这里演示的方式操作。
 
-## 1 · 分批采购：询单
+## 1 · 分批采购：Pre-order
 
 **Cartão (capitulo):** 分批采购 · 一次谈判，多个批次
 
 - *(fala)* 接下来：分批采购。
 
-- *(mostra na tela)* 现在换一个例子，另一个产品：一个碗。在分批采购中，Wellmix 把数量分成几批，每批有自己的日期。从询单开始您就能看到。
-- **Passo 1** (clica) 在询单这一行，点击右边的打开图标。
-- *(mostra na tela)* 表格很宽。“ETD”列显示每批的日期。这里有两批，用斜杠隔开。
+- *(mostra na tela)* 现在换一个例子，另一个产品：一只碗。在分批采购中，Wellmix 会把数量分成几批，每批有自己的日期。从 Pre-order 开始您就能看到。
+- **Passo 1** (clica) 在Pre-order这一行，点击右边的打开图标。
+- *(mostra na tela)* 表格很宽。“交货期限”这一列显示每一批承诺的日期。这里有两批，用斜杠隔开。
 - *(mostra na tela)* “每批件数”这一列显示每批的件数：1800 和 1800。
 - **Passo 2** (clica) 要看日期，用“打开产品”图标。
 - *(mostra na tela)* “采购计划”框显示每一批：下单日期和件数。
 - *(mostra na tela)* 您只需答复一次，适用于总量：价格、最低起订量和交期在所有批次都一样。
 
-**Cartão (suavez):** 在询单里查看采购计划
+**Cartão (suavez):** 在 Pre-order 里查看分批计划
 
-- 在“我的待办”里，点击这张询单那一行的打开图标
+- 在“我的待办”里，点击 Pre-order 那一行的打开图标
 - 在表格里，看“批数”和“每批件数”
 - 打开产品，阅读“采购计划”框
 - 只答复一次，适用于总量
 
-- *(fala)* 轮到您了。暂停视频，查看一张询单的采购计划。
+- *(fala)* 轮到您了。暂停视频，查看一个 Pre-order 的采购分批计划。
 
 ## 2 · 主控订单和子订单
 
@@ -1985,7 +2135,7 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 - **Passo 3** (clica) 再打开“全部订单”标签。
 - *(mostra na tela)* 订单生成时是主控订单，也就是父订单。它这一行显示有几个子订单：七个。
 - **Passo 4** (clica) 点击“7 批交货”，在父订单下面展开子订单。
-- *(mostra na tela)* 子订单：每批交货一个，加上五个样品订单。日期在以后的交货会等待，到那一天才开始。
+- *(mostra na tela)* 子订单：每批交货一个，加上五个样品订单。日期在以后的交货会先等待，并及时开启，以赶上它的交货期限。
 - **Passo 5** (clica) 点击主控订单这一行末尾的图标打开它。
 - *(mostra na tela)* 主控订单没有合同。每个子订单的文件都在这里，有 PDF 和 Excel。
 - **Passo 6** (clica) 点击交货 1 的单号打开它。
@@ -2011,13 +2161,13 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
 
 ## Quiz do módulo 17 (6 perguntas, nota mínima 80%)
 
-1. *(cenário)* 询单显示两批，每批 1800 件。您要发几次答复？
+1. *(cenário)* Pre-order 显示两批，每批 1800 件。您要发几次答复？
    - A) 两次：每批一次
    - **B) 只发一次，适用于总量** (certa)
    - C) 每箱一次
    - D) 不用答复：Wellmix 来答复
    - Retorno: 答复只有一次。价格、最低起订量和交期适用于所有批次。
-2. *(cenário)* 您想知道每一批的日期。在询单里看哪里？
+2. *(cenário)* 您想知道每一批的日期。在 Pre-order 里看哪里？
    - A) 在包装里
    - B) 在通知铃铛里
    - C) 在“往来账”里
@@ -2041,5 +2191,5 @@ Conta usada na gravação: `supplier.a@china.com` (conta de demonstração, dado
    - A) 已经取消了
    - B) 您还没签父订单
    - C) Wellmix 拒绝了产品
-   - **D) 它属于日期在未来的一批，到那天才开始** (certa)
-   - Retorno: 子订单随订单一起生成。日期在以后的那个会等待，到批次日期才开始。
+   - **D) 它属于日期在未来的一批，会及时解除等待，以赶上它的交期** (certa)
+   - Retorno: 子订单随订单一起生成。日期在以后的那个会先等待，并及时解除等待，以赶上它的交期。

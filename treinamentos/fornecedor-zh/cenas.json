@@ -4140,7 +4140,7 @@
      "fala": "通知写着：Wellmix 已与您成交。",
      "alvo": {
       "seletor": "main tr",
-      "contem": "Wellmix 已与您成交"
+      "contem": "a Wellmix fechou com você"
      },
      "acao": "mostrar",
      "foco": false,
@@ -4699,7 +4699,7 @@
      "fala": "“样品被驳回，请重新发送”的通知里已经写了原因。",
      "alvo": {
       "seletor": "main tr",
-      "contem": "样品被驳回"
+      "contem": "amostra reprovada"
      },
      "acao": "mostrar",
      "legenda": "O aviso \"amostra reprovada, envie de novo\" já traz o motivo."
@@ -4709,7 +4709,7 @@
      "fala": "在它那一行，点击“去处理”。",
      "alvo": {
       "seletor": "[data-notification-open]",
-      "contem": "样品被驳回"
+      "contem": "amostra reprovada"
      },
      "acao": "clicar",
      "rotulo": "去处理",

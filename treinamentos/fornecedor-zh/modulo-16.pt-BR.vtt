@@ -1,227 +1,243 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:07.100
+00:00:00.450 --> 00:00:07.140
 Na compra EXW, o transporte da fábrica até
 o porto fica fora do seu preço.
 
 2
-00:00:07.420 --> 00:00:09.992
+00:00:07.460 --> 00:00:09.993
 Aqui você aprende a responder a Pre-order
 nessa
 
 3
-00:00:10.012 --> 00:00:12.660
+00:00:10.013 --> 00:00:12.620
 modalidade e a registrar o transporte na
 origem.
 
 4
-00:00:13.010 --> 00:00:15.160
+00:00:12.970 --> 00:00:15.110
 A Pre-order já está no portal.
 
 5
-00:00:15.480 --> 00:00:18.963
+00:00:15.430 --> 00:00:18.923
 O transporte na origem abre numa próxima
 fase do go-live:
 
 6
-00:00:18.983 --> 00:00:22.240
+00:00:18.943 --> 00:00:22.210
 quando abrir para você, funciona como
 mostramos aqui.
 
 7
-00:00:23.550 --> 00:00:26.400
+00:00:23.517 --> 00:00:26.257
 Primeiro: a modalidade EXW na resposta.
 
 8
-00:00:27.718 --> 00:00:30.848
+00:00:27.557 --> 00:00:30.817
 O exemplo aqui é outro pedido, de um copo.
 
 9
-00:00:31.168 --> 00:00:36.718
+00:00:31.137 --> 00:00:37.027
 Na modalidade EXW, o transporte da fábrica
 até o porto fica fora do seu preço.
 
 10
-00:00:37.038 --> 00:00:40.118
-Ela é combinada logo na resposta da
-solicitação.
+00:00:37.347 --> 00:00:40.667
+Ela é combinada logo na resposta da Pre-
+order.
 
 11
-00:00:40.470 --> 00:00:43.940
-Na linha da solicitação, clique no ícone
-de abrir, à direita.
+00:00:41.020 --> 00:00:44.770
+Na linha da Pre-order, clique no ícone de
+abrir, à direita.
 
 12
-00:00:45.503 --> 00:00:49.293
+00:00:46.298 --> 00:00:50.118
 Para responder com todos os dados, use o
 ícone "Abrir produto".
 
 13
-00:00:50.769 --> 00:00:55.299
+00:00:51.625 --> 00:00:56.125
 Na pergunta "Faz o que foi pedido?", a
 resposta é "Sim, faço".
 
 14
-00:00:56.626 --> 00:01:02.726
+00:00:57.460 --> 00:01:03.230
 Antes do preço, o campo que muda: em
 "Incoterm", escolha "EXW".
 
 15
-00:01:04.060 --> 00:01:07.770
+00:01:04.568 --> 00:01:08.378
 Agora digite o preço por peça, já sem o
 transporte até o porto.
 
 16
-00:01:09.508 --> 00:01:11.488
+00:01:10.156 --> 00:01:12.066
 Depois, o pedido mínimo.
 
 17
-00:01:13.206 --> 00:01:14.616
+00:01:13.875 --> 00:01:15.285
 E o prazo de produção, em dias.
 
 18
-00:01:16.414 --> 00:01:19.214
+00:01:17.123 --> 00:01:20.003
 Confira tudo e clique em "Enviar
 resposta".
 
 19
-00:01:20.787 --> 00:01:23.347
+00:01:21.656 --> 00:01:24.296
 A resposta foi registrada com a modalidade
 EXW.
 
 20
-00:01:23.667 --> 00:01:27.407
+00:01:24.616 --> 00:01:28.166
 Até a reserva no navio, o caminho é o
 mesmo que você já viu.
 
 21
-00:01:28.717 --> 00:01:33.827
+00:01:29.490 --> 00:01:34.920
 Agora é com você: pause o vídeo e responda
-a uma solicitação em EXW.
+a uma Pre-order em EXW.
 
 22
-00:01:35.127 --> 00:01:37.087
+00:01:36.223 --> 00:01:38.243
 Agora: o transporte na origem.
 
 23
-00:01:38.393 --> 00:01:42.152
+00:01:39.557 --> 00:01:43.260
 Depois da reserva no navio, a compra EXW
 traz uma pendência que a
 
 24
-00:01:42.172 --> 00:01:45.253
+00:01:43.280 --> 00:01:46.317
 outra modalidade não tem: a transportadora
 na origem.
 
 25
-00:01:45.606 --> 00:01:48.756
-Na linha dela, clique no ícone de abrir, à
-direita.
+00:01:46.673 --> 00:01:48.693
+Esses registros ficam no passo
+Carregamento.
 
 26
-00:01:50.499 --> 00:01:55.439
-No cartão "Container na origem", a compra
-EXW tem oito passos.
+00:01:49.013 --> 00:01:51.353
+No menu, abra o grupo "Produção".
 
 27
-00:01:55.759 --> 00:01:58.789
-Os três primeiros são do transporte da
-fábrica até o porto.
+00:01:52.795 --> 00:01:54.195
+E clique em "Carregamento".
 
 28
-00:01:59.141 --> 00:02:02.241
+00:01:55.999 --> 00:01:58.859
+Abra o pedido pelo ícone no fim da linha.
+
+29
+00:02:00.536 --> 00:02:05.480
+No passo Carregamento, a compra EXW tem
+três registros a mais, antes do container
+
+30
+00:02:05.500 --> 00:02:10.096
+vazio: a transportadora, a previsão do
+container e os custos do transporte.
+
+31
+00:02:10.416 --> 00:02:12.866
+Um abre depois do outro.
+
+32
+00:02:13.228 --> 00:02:16.248
 No primeiro, escreva o nome da
 transportadora contratada.
 
-29
-00:02:02.561 --> 00:02:06.041
+33
+00:02:16.568 --> 00:02:19.958
 É a empresa que leva o container da
 fábrica até o porto.
 
-30
-00:02:09.234 --> 00:02:10.614
+34
+00:02:23.247 --> 00:02:24.647
 E clique em "Enviar".
 
-31
-00:02:12.733 --> 00:02:16.373
+35
+00:02:26.635 --> 00:02:30.165
 No segundo, informe a data prevista para o
 container vazio chegar à fábrica.
 
-32
-00:02:18.719 --> 00:02:21.019
+36
+00:02:32.533 --> 00:02:34.903
 Depois, o botão "Enviar" dessa linha.
 
-33
-00:02:22.779 --> 00:02:25.249
+37
+00:02:36.555 --> 00:02:39.035
 No terceiro, vão os custos desse
 transporte.
 
-34
-00:02:25.569 --> 00:02:28.709
+38
+00:02:39.355 --> 00:02:42.545
 Antes de digitar, confira a moeda, logo
 acima do valor.
 
-35
-00:02:29.029 --> 00:02:34.589
+39
+00:02:42.865 --> 00:02:48.455
 O texto de fundo do valor fala em reais,
 mas vale a moeda escolhida aqui.
 
-36
-00:02:34.941 --> 00:02:36.681
+40
+00:02:48.811 --> 00:02:50.561
 Agora, digite o valor.
 
-37
-00:02:38.317 --> 00:02:40.647
+41
+00:02:52.208 --> 00:02:54.638
 Escolha o comprovante: o recibo da
 transportadora.
 
-38
-00:02:41.991 --> 00:02:43.371
+42
+00:02:55.992 --> 00:02:57.392
 E clique em "Enviar".
 
-39
-00:02:45.856 --> 00:02:48.396
+43
+00:02:59.357 --> 00:03:01.907
 Os custos ficam como "Enviado, aguardando
 validação".
 
-40
-00:02:48.716 --> 00:02:50.646
+44
+00:03:02.227 --> 00:03:04.217
 Quem valida é a Wellmix.
 
-41
-00:02:50.966 --> 00:02:57.036
+45
+00:03:04.537 --> 00:03:10.697
 Só depois disso abre o passo do container
 vazio, e o caminho segue como você já viu.
 
-42
-00:02:58.340 --> 00:02:59.310
+46
+00:03:12.023 --> 00:03:13.003
 Sua vez.
 
-43
-00:02:59.630 --> 00:03:04.120
+47
+00:03:13.323 --> 00:03:17.833
 Pause o vídeo e registre o transporte na
 origem de um pedido EXW.
 
-44
-00:03:05.420 --> 00:03:09.850
+48
+00:03:19.133 --> 00:03:23.620
 Resumindo: na compra EXW, você escolhe EXW
 na resposta e, depois
 
-45
-00:03:09.870 --> 00:03:14.022
+49
+00:03:23.640 --> 00:03:27.844
 da reserva no navio, informa a
 transportadora, a previsão do
 
-46
-00:03:14.042 --> 00:03:17.240
+50
+00:03:27.864 --> 00:03:31.103
 container e os custos do transporte na
 origem.
 
-47
-00:03:17.590 --> 00:03:20.330
+51
+00:03:31.453 --> 00:03:34.043
 Agora responda ao quiz deste módulo.
 
-48
-00:03:20.650 --> 00:03:22.790
+52
+00:03:34.363 --> 00:03:36.553
 No próximo, a compra programada.
