@@ -1,8 +1,13 @@
 import "server-only";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
-import { countryKey, portsByCountry } from "@/lib/ports";
-import { setRawSetting } from "@/lib/settings";
+import {
+  countryKey,
+  listedPortsOf,
+  parsePortList,
+  portsByCountry,
+} from "@/lib/ports";
+import { getSettings, setRawSetting } from "@/lib/settings";
 
 /*
  * Portos de embarque do país de um parceiro (dono, 23/11/2026): a lista
@@ -85,5 +90,12 @@ export async function supplierPortOptions(
   if (!country?.trim()) return [];
   const key = countryKey(country);
   if (!key) return [];
+  // A lista de embarque das Configurações (dono, 29/12/2026) vale para o país
+  // que estiver nela; os outros seguem com os portos do Sankhya.
+  const listed = listedPortsOf(
+    parsePortList((await getSettings()).originPorts),
+    country,
+  );
+  if (listed.length) return listed;
   return (await portIndex())?.[key] ?? [];
 }

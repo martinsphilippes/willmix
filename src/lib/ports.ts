@@ -85,15 +85,75 @@ export function portsByCountry(
   return out;
 }
 
+/** Siglas do porto de chegada do pedido (`orders.arrivalPort`). */
+const PORT_CODES: Record<string, string> = {
+  NVT: "NAVEGANTES",
+  ITJ: "ITAJAI",
+  IOA: "ITAPOA",
+  SSZ: "SANTOS",
+  PNG: "PARANAGUA",
+  SFS: "SAO FRANCISCO DO SUL",
+  RIG: "RIO GRANDE",
+  IBB: "IMBITUBA",
+};
+
+const COUNTRIES = new Set(Object.values(ALIASES));
+
+/** "NINGBO, China": o nome e o país escrito depois da última vírgula. */
+function splitCountry(name: string): { name: string; country: string | null } {
+  const at = name.lastIndexOf(",");
+  const country = at > 0 ? countryKey(name.slice(at + 1)) : "";
+  return COUNTRIES.has(country)
+    ? { name: name.slice(0, at), country }
+    : { name, country: null };
+}
+
 /**
- * A lista de portos das Configurações: um por linha, em maiúsculas, sem
- * repetir (a grafia igual faz a carga de dois pedidos se juntar).
+ * O mesmo porto em outra grafia: "SANTOS", "SSZ" e "Porto de Santos, Brazil"
+ * dão a mesma chave, assim como "NINGBO" e "NINGBO, China". Os pedidos
+ * antigos têm o nome curto do Sankhya e não são reescritos.
+ */
+export function portKey(value: string | null | undefined): string {
+  const key = foldCountry(splitCountry(value ?? "").name)
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/^(?:AEROPORTO|PORTO|PORT) (?:DE|DO|DA|OF) /, "");
+  return PORT_CODES[key] ?? key;
+}
+
+/** O nome da lista para o porto gravado; fora dela, o que está gravado. */
+export function listedPort<T extends string | null>(
+  value: T,
+  list: readonly string[],
+): T | string {
+  const key = portKey(value);
+  return (key && list.find((p) => portKey(p) === key)) || value;
+}
+
+/**
+ * A lista de portos das Configurações: um por linha, na grafia digitada, sem
+ * repetir o mesmo porto, em ordem alfabética.
  */
 export function parsePortList(text: string | null | undefined): string[] {
   const seen = new Map<string, string>();
   for (const line of (text ?? "").split(/\r?\n/)) {
-    const name = line.replace(/\s+/g, " ").trim().slice(0, 120).toUpperCase();
-    if (name && !seen.has(foldCountry(name))) seen.set(foldCountry(name), name);
+    const name = line
+      .replace(/\s*,\s*/g, ", ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s,]+|[\s,]+$/g, "")
+      .slice(0, 120);
+    const key = portKey(name);
+    if (key && !seen.has(key)) seen.set(key, name);
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/** Da lista de embarque, os portos do país (o nome depois da vírgula). */
+export function listedPortsOf(
+  list: readonly string[],
+  country: string | null | undefined,
+): string[] {
+  const key = countryKey(country);
+  return key ? list.filter((p) => splitCountry(p).country === key) : [];
 }

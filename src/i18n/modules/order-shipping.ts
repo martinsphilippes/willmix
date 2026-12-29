@@ -78,6 +78,10 @@ export const pt = {
   "orderShipping.missing.boxes": "montar as caixas",
   "orderShipping.missing.unboxed": "pôr todas as peças nas caixas",
   "orderShipping.destinationInput": "Porto de destino (o pedido não tem)",
+  "orderShipping.settings.portsGroup": "Portos",
+  "orderShipping.settings.originPorts": "Portos de embarque",
+  "orderShipping.settings.originPortsHint":
+    "Um por linha, com o país depois da vírgula (NINGBO, China). O país que não estiver aqui usa os portos do Sankhya.",
   "orderShipping.settings.ports": "Portos de destino",
   "orderShipping.settings.portsHint":
     "Um por linha. É a lista de busca do porto de destino na Inspeção e na Amostra. Vazia, o porto segue digitado.",
@@ -256,6 +260,10 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.missing.boxes": "packing the cartons",
   "orderShipping.missing.unboxed": "putting every piece in a carton",
   "orderShipping.destinationInput": "Destination port (the order has none)",
+  "orderShipping.settings.portsGroup": "Ports",
+  "orderShipping.settings.originPorts": "Loading ports",
+  "orderShipping.settings.originPortsHint":
+    "One per line, with the country after the comma (NINGBO, China). A country not listed here uses the Sankhya ports.",
   "orderShipping.settings.ports": "Destination ports",
   "orderShipping.settings.portsHint":
     "One per line. It is the search list of the destination port in Inspection and Sample. When empty, the port is typed.",
@@ -431,6 +439,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.missing.boxes": "装箱",
   "orderShipping.missing.unboxed": "所有件数装箱",
   "orderShipping.destinationInput": "目的港（订单没有）",
+  "orderShipping.settings.portsGroup": "港口",
+  "orderShipping.settings.originPorts": "起运港",
+  "orderShipping.settings.originPortsHint":
+    "每行一个，逗号后写国家（NINGBO, China）。未列出的国家使用 Sankhya 的港口。",
   "orderShipping.settings.ports": "目的港",
   "orderShipping.settings.portsHint":
     "每行一个。用作验货和样品中目的港的搜索列表。为空时仍手动输入。",

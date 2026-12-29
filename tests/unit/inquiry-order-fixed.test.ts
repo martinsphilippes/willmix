@@ -58,6 +58,8 @@ describe("porto da resposta na consulta", () => {
   ];
   it("o primeiro respondido, pelo nome da lista do Sankhya", () => {
     expect(portFromAnswer("Ningbo / Shanghai", ports)).toEqual(ports[0]);
+    // A grafia da lista do portal (dono, 29/12/2026).
+    expect(portFromAnswer("NINGBO, China", ports)).toEqual(ports[0]);
     expect(portFromAnswer("70", ports)).toEqual(ports[1]);
   });
   it("fora da lista ou vazio: nulo", () => {

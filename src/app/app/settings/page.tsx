@@ -862,7 +862,7 @@ export default async function SettingsPage({
             </div>
           </Group>
           {/* Portos de destino (dono, 28/12/2026; docs/INSPECTION_SHEET.md). */}
-          <Group title={t("orderShipping.settings.ports")}>
+          <Group title={t("orderShipping.settings.portsGroup")}>
             <Field
               label={t("orderShipping.settings.ports")}
               hint={t("orderShipping.settings.portsHint")}
@@ -873,6 +873,18 @@ export default async function SettingsPage({
                 maxLength={20000}
                 defaultValue={s.destinationPorts}
                 data-settings-destination-ports
+              />
+            </Field>
+            <Field
+              label={t("orderShipping.settings.originPorts")}
+              hint={t("orderShipping.settings.originPortsHint")}
+            >
+              <Textarea
+                name="originPorts"
+                rows={6}
+                maxLength={20000}
+                defaultValue={s.originPorts}
+                data-settings-origin-ports
               />
             </Field>
           </Group>

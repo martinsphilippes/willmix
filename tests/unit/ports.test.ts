@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { countryKey, portsOfCountry } from "@/lib/ports";
+import {
+  countryKey,
+  listedPort,
+  listedPortsOf,
+  parsePortList,
+  portKey,
+  portsOfCountry,
+} from "@/lib/ports";
+import {
+  DEFAULT_DESTINATION_PORTS,
+  DEFAULT_ORIGIN_PORTS,
+} from "@/lib/port-lists";
 
 /*
  * Portos de embarque do país do fornecedor (dono, 23/11/2026): a lista da
@@ -57,5 +68,41 @@ describe("portsByCountry", () => {
     const index = portsByCountry(rows);
     expect(index.CHINA).toEqual(portsOfCountry(rows, "CHINA"));
     expect(index.INDIA).toEqual(["NHAVA SHEVA"]);
+  });
+});
+
+describe("as listas de portos do Cesar (dono, 29/12/2026)", () => {
+  const destinations = parsePortList(DEFAULT_DESTINATION_PORTS);
+  const origins = parsePortList(DEFAULT_ORIGIN_PORTS);
+
+  it("26 destinos no Brasil e 20 portos de embarque na China, sem perder nenhum", () => {
+    expect(destinations).toHaveLength(26);
+    expect(origins).toHaveLength(20);
+    expect(listedPortsOf(origins, "CN")).toHaveLength(20);
+    expect(listedPortsOf(origins, "Índia")).toEqual([]);
+    expect(listedPortsOf(origins, null)).toEqual([]);
+  });
+
+  it("o nome curto e a sigla dos pedidos antigos acham o porto da lista", () => {
+    for (const old of ["SANTOS", "Santos", "SSZ", "PORTO DE SANTOS, BRAZIL"])
+      expect(listedPort(old, destinations)).toBe("Porto de Santos, Brazil");
+    expect(listedPort("ITJ", destinations)).toBe("Porto de Itajaí, Brazil");
+    expect(listedPort("NAVEGANTES", destinations)).toBe(
+      "Porto de Navegantes (Portonave), Brazil",
+    );
+    expect(listedPort("NINGBO", origins)).toBe("NINGBO, China");
+  });
+
+  it("fora da lista, fica o que está gravado", () => {
+    expect(listedPort("JIANGMEN", origins)).toBe("JIANGMEN");
+    expect(listedPort(null, origins)).toBeNull();
+    expect(portKey("Shenzhen, Guangdong")).toBe("SHENZHEN GUANGDONG");
+  });
+
+  it("uma linha por porto, na grafia digitada, sem vazias nem repetidas", () => {
+    expect(
+      parsePortList(" Porto de Santos,Brazil \r\n\nSANTOS\nPorto de Itajaí, "),
+    ).toEqual(["Porto de Itajaí", "Porto de Santos, Brazil"]);
+    expect(parsePortList("")).toEqual([]);
   });
 });

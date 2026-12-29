@@ -1,3 +1,4 @@
+import { listedPort } from "@/lib/ports";
 import type { ReactNode } from "react";
 import type { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -117,7 +118,10 @@ export function OrderShippingCard({
   const inspected = cartonLines.reduce((a, l) => a + l.inspected, 0);
   const remaining = cartonLines.reduce((a, l) => a + l.remaining, 0);
   const address = shipping?.address ?? view.suggestedAddress ?? "";
-  const originPort = shipping?.originPort ?? view.defaultPort ?? "";
+  const originPort =
+    listedPort(shipping?.originPort ?? null, view.ports) ??
+    view.defaultPort ??
+    "";
   const refused = Object.entries(review).filter(([, r]) => r?.ok === false);
 
   /** Um dado com a decisão da Wellmix e, para quem valida, o Sim e o Não. */
@@ -498,7 +502,8 @@ export function OrderShippingCard({
                   )
                 ) : (
                   <p className="text-sm text-zinc-900">
-                    {shipping?.originPort || "—"}
+                    {listedPort(shipping?.originPort ?? null, view.ports) ||
+                      "—"}
                   </p>
                 ),
               )}

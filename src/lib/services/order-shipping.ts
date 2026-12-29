@@ -297,7 +297,7 @@ export async function orderShippingView(
   const { supplierPortOptions } = await import("./ports");
   const ports = await supplierPortOptions(supplier?.country ?? null);
   const { getSettings } = await import("@/lib/settings");
-  const { parsePortList } = await import("@/lib/ports");
+  const { listedPort, parsePortList } = await import("@/lib/ports");
   const destinationPorts = parsePortList(
     (await getSettings()).destinationPorts,
   );
@@ -308,11 +308,17 @@ export async function orderShippingView(
         .list("product_suppliers", { filter: { supplierId: supplier.id } })
         .catch(() => [])
     : [];
-  const defaultPort =
+  const defaultPort = listedPort(
     links
       .flatMap((l) => l.sankhyaPorts ?? [])
-      .find((p) => p.preferential && p.port)?.port ?? null;
-  const destinationPort = destinationPortOf(order, shipping);
+      .find((p) => p.preferential && p.port)?.port ?? null,
+    ports,
+  );
+  // O nome curto dos pedidos antigos aparece com o nome da lista.
+  const destinationPort = listedPort(
+    destinationPortOf(order, shipping),
+    destinationPorts,
+  );
   // O que as inspeções anteriores já levaram de cada item (inspeção parcial).
   const { splitTakes } = await import("./inspection-split");
   const takes =
@@ -1045,10 +1051,16 @@ export async function shippingSummaryOf(order: Order) {
   const shipping = await orderShippingOf(order.id);
   if (!shipping || shipping.status === "draft") return null;
   const boxes = shipping.boxes ?? [];
+  const { listedPort, parsePortList } = await import("@/lib/ports");
+  const { getSettings } = await import("@/lib/settings");
+  const settings = await getSettings();
   return {
     status: shipping.status,
     address: shipping.address,
-    originPort: shipping.originPort,
+    originPort: listedPort(
+      shipping.originPort,
+      parsePortList(settings.originPorts),
+    ),
     contact: [
       shipping.contactName,
       shipping.contactEmail,
@@ -1056,7 +1068,10 @@ export async function shippingSummaryOf(order: Order) {
     ]
       .filter(Boolean)
       .join(" · "),
-    destinationPort: destinationPortOf(order, shipping),
+    destinationPort: listedPort(
+      destinationPortOf(order, shipping),
+      parsePortList(settings.destinationPorts),
+    ),
     pickupDate: shipping.pickupDate ?? null,
     /** Data estimada de prontidão (dono, 28/12/2026). */
     readyAt: await (await import("./freight-booking")).orderReadyDate(order.id),

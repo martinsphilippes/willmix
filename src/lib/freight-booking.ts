@@ -4,6 +4,7 @@ import {
   roundShare,
 } from "@/lib/container-composition";
 import { addressKey } from "@/lib/order-shipping";
+import { portKey } from "@/lib/ports";
 import { addDaysIso } from "@/lib/pre-production";
 
 /*
@@ -68,13 +69,14 @@ type GroupFacts = Pick<
 >;
 
 const placeKey = (text: string | null) => (text && addressKey(text)) || "-";
+const destinationKey = (text: string | null) => portKey(text) || "-";
 
 /** Supplier, local de envio, porto de destino e Família: não se misturam. */
 export const groupKeyOf = (c: GroupFacts) =>
   [
     c.supplierId ?? "-",
     placeKey(c.loadingAddress),
-    placeKey(c.destinationPort),
+    destinationKey(c.destinationPort),
     c.family ?? "-",
   ].join("|");
 
@@ -89,7 +91,8 @@ export const couldJoinGroup = (group: GroupFacts, c: GroupFacts) =>
   (!c.loadingAddress ||
     placeKey(c.loadingAddress) === placeKey(group.loadingAddress)) &&
   (!c.destinationPort ||
-    placeKey(c.destinationPort) === placeKey(group.destinationPort));
+    destinationKey(c.destinationPort) ===
+      destinationKey(group.destinationPort));
 
 /** Local de envio e portos: sem eles não há booking a pedir. */
 export const candidateShips = (
