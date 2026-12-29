@@ -8,6 +8,7 @@
 - **O que fica guardado** (`suggestions`): quem fez, a Visão, o texto, a voz, a foto da parte, a foto da tela inteira (o que estava à vista), o identificador da div, a etiqueta HTML, o texto dela, o endereço, o título da tela e o tamanho da janela.
 - **A lista:** Configurações → **Sugestões** (`/app/settings/suggestions`), só o administrador, porque a foto mostra a tela como quem sugeriu a via. As fotos e a voz só abrem para ele (`/api/suggestions/<id>/<element|page|audio>`).
 - **O que o administrador marca:** **Em análise** ou **Descartar** (e Desfazer).
+- **O texto se edita** (dono, 29/12/2026): o lápis ao lado do texto abre o texto, só para o administrador, em qualquer aba. Serve também para escrever o que foi dito numa sugestão só com voz. Quem fez, as fotos e a voz não mudam, e o texto anterior fica na Auditoria.
 - **O que volta da avaliação** e a tela só mostra: **Resolvido** (sim ou não) e **Resolução** (integral, parcial ou desconsiderado), com a explicação.
 
 <!-- fim da regra -->
