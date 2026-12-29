@@ -781,7 +781,6 @@ async function loadOrdersChunk(
           // Sem agência: o pedido entra no bolsão (docs/AGENCY_POOL.md).
           agencyId: null,
           brokerId: null,
-          shippingLineId: null,
           carrierId: null,
           notes: `Importado do Sankhya (carga dos pedidos, ${now.slice(0, 10)}): TRACK_ID ${row.data?.track ?? "—"}, NUNOTA ${mainKeyOf(row)}, TOP ${row.top ?? "—"}`,
           ...fields,

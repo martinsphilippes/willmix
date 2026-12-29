@@ -382,14 +382,11 @@ export const pt = {
   "flow.help.production.booking-selection":
     "As inspeções aprovadas esperam aqui até a solicitação ser enviada ao agente de carga.",
   "flow.step.production.booking": "Booking",
-  "flow.help.production.booking": "Booking com a marítima.",
-  "flow.step.production.logistics": "Logística",
-  "flow.help.production.logistics":
-    "Transportadora, cotação de frete e container no depósito da fábrica.",
+  "flow.help.production.booking": "Booking com o agente de carga.",
   "flow.step.production.loading": "Carregamento",
   "flow.help.production.loading":
-    "Fotos e vídeos do container, carregamento, lacre e número.",
-  "flow.step.production.cargo-docs": "Documentos de carga",
+    "Container vazio no local de carga (na compra EXW, a transportadora e os custos de origem), fotos e vídeos, carregamento, lacre e número.",
+  "flow.step.production.cargo-docs": "Comex",
   "flow.help.production.cargo-docs":
     "Check list, packing list, invoice e BL conferidos linha a linha.",
   "flow.step.production.shipment": "Embarque",
@@ -857,14 +854,11 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.help.production.booking-selection":
     "Approved inspections wait here until the container request is sent to the freight forwarder.",
   "flow.step.production.booking": "Booking",
-  "flow.help.production.booking": "Booking with the shipping line.",
-  "flow.step.production.logistics": "Logistics",
-  "flow.help.production.logistics":
-    "Carrier, freight quote and container at the factory yard.",
+  "flow.help.production.booking": "Booking with the freight forwarder.",
   "flow.step.production.loading": "Loading",
   "flow.help.production.loading":
-    "Container photos and videos, loading, seal and number.",
-  "flow.step.production.cargo-docs": "Cargo documents",
+    "Empty container at the loading place (on EXW purchases, the carrier and the origin costs), photos and videos, loading, seal and number.",
+  "flow.step.production.cargo-docs": "Comex",
   "flow.help.production.cargo-docs":
     "Check list, packing list, invoice and BL checked line by line.",
   "flow.step.production.shipment": "Shipment",
@@ -1308,12 +1302,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.production.booking-selection":
     "验货通过的货物在此等待，直到集装箱申请发送给货代。",
   "flow.step.production.booking": "订舱",
-  "flow.help.production.booking": "向船公司订舱。",
-  "flow.step.production.logistics": "物流",
-  "flow.help.production.logistics": "承运商、运费报价和工厂堆场的集装箱。",
+  "flow.help.production.booking": "向货代订舱。",
   "flow.step.production.loading": "装柜",
-  "flow.help.production.loading": "集装箱照片和视频、装柜、铅封和柜号。",
-  "flow.step.production.cargo-docs": "货运单据",
+  "flow.help.production.loading":
+    "空柜到达装货地点（EXW 采购还有承运商和起运地费用）、照片和视频、装柜、铅封和柜号。",
+  "flow.step.production.cargo-docs": "Comex",
   "flow.help.production.cargo-docs": "逐行核对检查表、装箱单、发票和提单。",
   "flow.step.production.shipment": "装船",
   "flow.help.production.shipment": "集装箱返港、跟踪和装船。",

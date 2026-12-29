@@ -747,6 +747,16 @@ function toRow(table: TableName, data: Row): Row {
 const iso = (v: unknown) =>
   v == null || v === "" ? null : new Date(String(v)).toISOString();
 
+/**
+ * A companhia marítima saiu do portal (dono, 28/12/2026): o item gravado com o
+ * papel dela é do agente de carga. Só leitura, até os itens antigos serem
+ * regravados (docs/SHIPPING_DOCS.md).
+ */
+function retiredRole(row: Row) {
+  for (const key of ["role", "responsibleRole"])
+    if (row[key] === "shipping_line") row[key] = "logistics";
+}
+
 export function fromRow<T>(table: TableName, row: Row): T {
   const out: Row = {
     id: row.id,
@@ -759,6 +769,7 @@ export function fromRow<T>(table: TableName, row: Row): T {
     else if (def.type === "datetime") out[key] = iso(value);
     else out[key] = value ?? null;
   }
+  if (table !== "users") retiredRole(out);
   return out as T;
 }
 

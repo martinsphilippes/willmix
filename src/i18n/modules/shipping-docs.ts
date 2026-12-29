@@ -44,7 +44,7 @@ export const pt = {
     "A invoice precisa bater com o packing list, linha a linha. Se não bater, ela volta para ser refeita.",
   "shippingDocs.invoice.number": "Nº da invoice",
   "shippingDocs.invoice.submit": "Enviar a invoice",
-  "shippingDocs.bl.title": "4. BL (companhia marítima)",
+  "shippingDocs.bl.title": "4. BL (agente de carga)",
   "shippingDocs.bl.hint":
     "O BL precisa bater com a invoice, linha a linha. Se não bater, ele volta para ser refeito.",
   "shippingDocs.bl.number": "Nº do BL",
@@ -160,7 +160,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The invoice must match the packing list, line by line. If it doesn't, it goes back to be redone.",
   "shippingDocs.invoice.number": "Invoice no.",
   "shippingDocs.invoice.submit": "Send the invoice",
-  "shippingDocs.bl.title": "4. BL (shipping line)",
+  "shippingDocs.bl.title": "4. BL (freight forwarder)",
   "shippingDocs.bl.hint":
     "The BL must match the invoice, line by line. If it doesn't, it goes back to be redone.",
   "shippingDocs.bl.number": "BL no.",
@@ -269,7 +269,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "shippingDocs.invoice.hint": "发票须与装箱单逐行一致，不一致将退回重做。",
   "shippingDocs.invoice.number": "发票号",
   "shippingDocs.invoice.submit": "提交发票",
-  "shippingDocs.bl.title": "4. 提单（船公司）",
+  "shippingDocs.bl.title": "4. 提单（货代）",
   "shippingDocs.bl.hint": "提单须与发票逐行一致，不一致将退回重做。",
   "shippingDocs.bl.number": "提单号",
   "shippingDocs.bl.container": "柜号",

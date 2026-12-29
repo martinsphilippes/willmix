@@ -33,7 +33,7 @@ async function langOf(page: Page): Promise<Lang> {
 /**
  * Todas as contas de demonstração: a equipe Wellmix e cada tipo de parceiro,
  * cada uma no idioma do próprio login (fornecedores e a agência da China em
- * chinês, o fornecedor B e o armador em inglês, os demais em português).
+ * chinês, o fornecedor B em inglês, os demais em português).
  */
 const ACCOUNTS = [
   { email: "admin@wellmix.com", who: "administrador" },
@@ -46,7 +46,6 @@ const ACCOUNTS = [
   { email: "supplier.b@china.com", who: "fornecedor (inglês)" },
   { email: "agencia@design.com", who: "agência de design" },
   { email: "despachante@comex.com", who: "despachante" },
-  { email: "armador@maritima.com", who: "armador" },
   { email: "transportadora@rodo.com", who: "transportadora" },
   { email: "comex@assessoria.com", who: "assessoria de comex" },
   { email: "agente@cargo.com", who: "agente de carga" },

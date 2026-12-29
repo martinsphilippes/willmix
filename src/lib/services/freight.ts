@@ -26,13 +26,14 @@ import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
- * Cotação de frete pela companhia marítima, pelo PEDIDO (até 11/11/2026 era
+ * Cotação de frete pelo agente de carga, pelo PEDIDO (até 11/11/2026 era
  * pela cotação do fornecedor, que saiu). A Wellmix pede o frete no pedido:
- * cada companhia marítima ativa recebe um pedido de frete (pendência +
+ * cada agente de carga ativo recebe um pedido de frete (pendência +
  * notificação) com a carga somada dos itens do pedido: CBM, caixas, peso,
  * medidas, incoterm e local (da ficha de compra do pedido e do cadastro).
- * Quem informa o valor é ela. Preço do fornecedor, fornecedor e cliente não
- * aparecem para a companhia.
+ * Quem informa o valor é ele, que trata com as companhias marítimas por
+ * fora do portal (dono, 28/12/2026). Preço do fornecedor, fornecedor e cliente não
+ * aparecem para ele.
  */
 
 export class FreightError extends Error {}
@@ -42,7 +43,7 @@ export function canViewFreight(
   fq: Pick<FreightQuote, "carrierId">,
 ) {
   if (isWellmix(user)) return true;
-  return user.role === "shipping_line" && ownsParty(user, fq.carrierId);
+  return user.role === "logistics" && ownsParty(user, fq.carrierId);
 }
 
 export interface Cargo {
@@ -199,11 +200,11 @@ export async function inviteFreightForOrder(
     throw new FreightError("not_found");
   const [cargo, allCarriers, existing, label] = await Promise.all([
     orderCargo(order),
-    store.list("parties", { filter: { type: "shipping_line", active: true } }),
+    store.list("parties", { filter: { type: "logistics", active: true } }),
     store.list("freight_quotes", { filter: { orderId } }),
     orderLabel(order),
   ]);
-  // Pedido de teste só à marítima de teste, e o real só às de verdade.
+  // Pedido de teste só ao agente de teste, e o real só aos de verdade.
   const carriers = sameWorld(allCarriers, orderId);
   if (!carriers.length) throw new FreightError("no_carriers");
   if (cargo.totalCbm === null && cargo.cartons === null)
@@ -245,7 +246,7 @@ export async function inviteFreightForOrder(
             answeredAt: null,
           });
       await notify(
-        { role: "shipping_line", partyId: carrier.id },
+        { role: "logistics", partyId: carrier.id },
         {
           kind: "action",
           link: `/app/freight/${fq.id}`,
@@ -262,7 +263,7 @@ export async function inviteFreightForOrder(
         status: "invited",
       });
       await notify(
-        { role: "shipping_line", partyId: carrier.id },
+        { role: "logistics", partyId: carrier.id },
         {
           kind: "action",
           link: `/app/freight/${current.id}`,
@@ -281,13 +282,13 @@ export async function inviteFreightForOrder(
     "order",
     orderId,
     invited
-      ? `Frete pedido a ${invited} companhia(s) marítima(s)`
+      ? `Frete pedido a ${invited} agente(s) de carga`
       : "Frete pedido de novo: nada mudou na carga",
   );
   return invited;
 }
 
-/** Pedidos de frete do pedido (todas as companhias), só para a Wellmix. */
+/** Pedidos de frete do pedido (todos os agentes), só para a Wellmix. */
 export async function freightForOrder(
   user: User,
   orderId: string,
@@ -427,10 +428,10 @@ export async function sentFreightView(
   };
 }
 
-/** Pedidos de frete da companhia (Wellmix vê todos). */
+/** Pedidos de frete do agente (Wellmix vê todos). */
 export async function listFreightFor(user: User) {
   const store = getStore();
-  if (!isWellmix(user) && user.role !== "shipping_line") return [];
+  if (!isWellmix(user) && user.role !== "logistics") return [];
   const rows = await store.list("freight_quotes", {
     filter: isWellmix(user) ? undefined : { carrierId: partyFilter(user) },
     orderBy: "createdAt",

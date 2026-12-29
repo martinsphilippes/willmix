@@ -1340,8 +1340,8 @@ export async function pendingTasksFor(
     );
   }
 
-  // Companhia marítima: pedidos de frete a informar.
-  if (user.role === "shipping_line" && user.partyId) {
+  // Agente de carga: pedidos de frete a informar.
+  if (user.role === "logistics" && user.partyId) {
     const freights = await store.list("freight_quotes", {
       filter: { carrierId: partyFilter(user), status: "invited" },
     });
@@ -1981,9 +1981,9 @@ export async function pendingTasksFor(
     }
   }
   // Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md):
-  // check list e packing list do fornecedor, invoice da trading e BL da
-  // marítima (sem marítima designada, da Wellmix).
-  if (wellmix || user.role === "supplier" || user.role === "shipping_line") {
+  // check list e packing list do fornecedor, invoice da trading e BL do
+  // agente de carga (sem agente designado, da Wellmix).
+  if (wellmix || user.role === "supplier" || user.role === "logistics") {
     try {
       const { shippingDocTasks } = await import("./shipping-docs");
       const ptText = translator("pt");

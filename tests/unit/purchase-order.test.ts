@@ -1916,9 +1916,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O fornecedor faz a sequência; cada passo só abre depois do anterior.
     expect(await keysOf(supplierA)).toEqual(["container_at_factory"]);
-    // Em Minhas pendências: o container vazio na fábrica é Transportadora.
+    // Em Minhas pendências: o container vazio é do Carregamento (28/12/2026).
     expect(await supplierStepsOf(order)).toMatchObject({
-      container_at_factory: "supplier.carrier",
+      container_at_factory: "supplier.loading",
     });
     await expect(
       flow.submitStep(supplierA, order.id, "container_empty", {
@@ -2165,8 +2165,8 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await supplierStepsOf(order)).toMatchObject({
       shipping_invoice: "supplier.invoice",
     });
-    // Os arquivos do agente de carga (dono, 24/12/2026): valem com o booking
-    // validado; antes disso, a invoice pede o arquivo.
+    // O agente de carga só carrega o draft de BL (dono, 28/12/2026), que vale
+    // com o booking validado; a invoice sempre pede o arquivo do Supplier.
     const agent = (await store.list("users")).find(
       (u) => u.role === "logistics",
     )!;
@@ -2178,14 +2178,19 @@ describe("pedido de compra: sequência do mapa do processo", () => {
           visibility: "internal",
         })
       ).id;
-    const invoiceFile = await agentFile("invoice.pdf");
+    const invoiceFile = (
+      await uploadDocument(supplierA, pdf("invoice.pdf"), {
+        orderId: order.id,
+        type: "attachment",
+        visibility: "internal",
+      })
+    ).id;
     const blFile = await agentFile("bl.pdf");
     const { liveBookings } = await import("@/lib/services/freight-booking");
     const booking =
       (await liveBookings()).find((b) => b.orderIds.includes(order.id)) ??
       (await releaseForBooking(order.id, agent.partyId));
     await store.update("freight_bookings", booking.id, {
-      invoiceDocumentId: invoiceFile,
       blDocumentId: blFile,
     });
     const setBooking = async (status: "submitted" | "validated") => {
@@ -2201,7 +2206,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
           value: "BK-1",
         } as never);
     };
-    await setBooking("submitted");
+    await setBooking("validated");
     await expect(
       docs.submitInvoice(supplierA, order.id, {
         number: "INV-1",
@@ -2210,7 +2215,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         currency: null,
       }),
     ).rejects.toThrow("file_required");
-    await setBooking("validated");
     // Invoice da trading: uma linha com peso bruto diferente volta para refazer.
     const wrong = view.suggestion.map((l, i) =>
       i === 1 ? { ...l, grossKg: 16, pieces: 24 } : l,
@@ -2218,22 +2222,11 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await docs.submitInvoice(supplierA, order.id, {
       number: "INV-1",
       lines: wrong,
-      documentId: null,
+      documentId: invoiceFile,
       currency: null,
     });
     view = (await docs.shippingDocsView(supplierA, order.id))!;
-    // O pedido ganha o documento dele, com o mesmo arquivo do agente.
-    const shared = (await store.get(
-      "documents",
-      view.docs.invoice!.documentId!,
-    ))!;
-    const source = (await store.get("documents", invoiceFile))!;
-    expect(shared.id).not.toBe(source.id);
-    expect(shared).toMatchObject({
-      orderId: order.id,
-      storageKey: source.storageKey,
-      visibility: "internal",
-    });
+    expect(view.docs.invoice!.documentId).toBe(invoiceFile);
     expect(view.docs.invoice!.status).toBe("rejected");
     expect(view.docs.invoice!.mismatches!.map((m) => m.field)).toEqual([
       "pieces",
@@ -2274,23 +2267,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       flow.submitStep(admin, order.id, "bl", { value: "BL-0" }),
     ).rejects.toThrow();
-    // A marítima do pedido abre o BL do agente, e não a invoice; a de outro
-    // pedido, nenhum dos dois.
+    // O agente de carga da solicitação abre o draft de BL dele, e não a
+    // invoice; o de outro pedido, nenhum dos dois.
     const { canAccessDocument } = await import("@/lib/services/documents");
-    const line = {
-      ...admin,
-      id: "maritima-x",
-      role: "shipping_line" as const,
-      partyId: "maritima-x",
-    };
-    const opens = async (id: string) =>
-      canAccessDocument(line, (await store.get("documents", id))!);
-    expect(await opens(blFile)).toBe(false);
-    const lineBefore = (await store.get("orders", order.id))!.shippingLineId;
-    await store.update("orders", order.id, { shippingLineId: "maritima-x" });
-    expect(await opens(blFile)).toBe(true);
-    expect(await opens(invoiceFile)).toBe(false);
-    await store.update("orders", order.id, { shippingLineId: lineBefore });
+    const other = { ...agent, id: "agente-x", partyId: "agente-x" };
+    const opens = async (user: User, id: string) =>
+      canAccessDocument(user, (await store.get("documents", id))!);
+    expect(await opens(other, blFile)).toBe(false);
+    expect(await opens(other, invoiceFile)).toBe(false);
+    expect(await opens(agent, blFile)).toBe(true);
+    expect(await opens(agent, invoiceFile)).toBe(false);
     const bl = (await docs.shippingDocsView(admin, order.id))!;
     await docs.submitBl(admin, order.id, {
       number: "BL-1",

@@ -191,7 +191,6 @@ function orderParties(order: Order): string[] {
     order.supplierId,
     order.agencyId,
     order.brokerId,
-    order.shippingLineId,
     order.carrierId,
     order.comexId,
     order.logisticsId,
@@ -1338,7 +1337,6 @@ export const CHAT_PARTY_TYPES: PartyType[] = [
   // Supplier/Trading: o fornecedor de verdade desde 03/12/2026. A Factory
   // fica de fora (só age com autorização, docs/SUPPLIER_PRIMACY.md).
   ...BOOK_SUPPLIER_TYPES,
-  "shipping_line",
   "carrier",
   "agency",
   "broker",

@@ -99,8 +99,8 @@ async function tripFacts(
   const place = shipping[0] ?? null;
   // "eta" existe na chegada do navio e na entrega: aqui, a do navio.
   const sea = (key: string) =>
-    requirements.find((r) => r.key === key && r.role === "shipping_line")
-      ?.value ?? null;
+    requirements.find((r) => r.key === key && r.role === "logistics")?.value ??
+    null;
   const step = (key: ImportStepKey) =>
     steps.find(
       (s) =>

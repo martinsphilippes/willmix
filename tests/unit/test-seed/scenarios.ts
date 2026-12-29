@@ -825,12 +825,12 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   "Invoice a enviar": (w) => orderAt(w, "Invoice", "packing-list"),
   "BL a registrar": (w) => orderAt(w, "BL", "invoice"),
-  "BL da marítima": (w) =>
-    orderAt(w, "BL marítima", "invoice", {
-      patch: { shippingLineId: partyId("shipping_line") } as never,
+  "BL do agente de carga": (w) =>
+    orderAt(w, "BL agente", "invoice", {
+      patch: { logisticsId: partyId("logistics") } as never,
     }),
   "Embarque e presença de carga": (w) => orderAt(w, "Embarcado", "shipped"),
-  "Frete a cotar (marítima)": async (w) => {
+  "Frete a cotar (agente de carga)": async (w) => {
     const freight = await import("@/lib/services/freight");
     const o = await orderAt(w, "Frete", "inspected");
     await freight.inviteFreightForOrder(w.admin, o.id);

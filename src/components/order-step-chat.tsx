@@ -18,7 +18,7 @@ import { ChatButtons } from "./chat-buttons";
 /**
  * As partes de fora interessadas em cada passo, pelo Mapa (quem faz, aprova
  * ou é consultado: docs/MAPA_PROCESSO.md; dono, 05/12/2026: "os chats
- * direcionados aos interessados no passo", ex.: a marítima no Embarque). A
+ * direcionados aos interessados no passo", ex.: o agente de carga no Embarque). A
  * Wellmix conversa com cada uma; quem é de fora, só com a Wellmix.
  */
 const STEP_PARTIES: Record<string, PartyType[]> = {
@@ -34,24 +34,17 @@ const STEP_PARTIES: Record<string, PartyType[]> = {
   "production/sample": ["supplier", "marketing_agency"], // R12 a R15
   "production/booking-selection": ["logistics", "supplier"],
   "production/booking": ["logistics", "supplier"], // R8
-  "production/logistics": ["supplier", "shipping_line"], // R17, R18
   "production/loading": ["supplier", "logistics"], // R19, R20, R7, R25
   // Invoice e packing list: o comex gera (R21).
-  "production/cargo-docs": [
-    "supplier",
-    "comex",
-    "shipping_line",
-    "logistics",
-    "broker",
-  ], // R21 a R23
-  "production/shipment": ["shipping_line", "supplier"], // R26, R27
+  "production/cargo-docs": ["supplier", "comex", "logistics", "broker"], // R21 a R23
+  "production/shipment": ["logistics", "supplier"], // R26, R27
   "delivery/lpco": ["broker", "comex"], // E5
   "delivery/cargo-presence": ["broker", "comex"], // E6, E7
   "delivery/channel": ["broker", "comex"], // E7?, E11
   "delivery/logistics": ["carrier"], // E13 a E15
   "delivery/invoice": ["broker"], // E16
   "delivery/delivery": ["carrier", "customer"], // E9, E18
-  "delivery/return": ["shipping_line", "carrier"], // devolução do container
+  "delivery/return": ["logistics", "carrier"], // devolução do container
   "delivery/storage": ["carrier", "supplier"], // E20, E25 a E27
   // Vendas (conferência dos passos estacionados, 07/12/2026): Amostras e
   // Ofertas são só da Wellmix (E23 vendas:R, gp:A, mkt:C; V2 vendas:R,
@@ -77,7 +70,6 @@ export const PARTY_FIELD: Partial<Record<PartyType, keyof Order>> = {
   agency: "agencyId",
   ocp: "ocpId",
   broker: "brokerId",
-  shipping_line: "shippingLineId",
   carrier: "carrierId",
   comex: "comexId",
   logistics: "logisticsId",

@@ -104,7 +104,6 @@ export const FLOW_STEPS: FlowStep[] = [
     "/app/production/booking-requests",
   ),
   s("production", "booking", "production"),
-  s("production", "logistics", "production"),
   s("production", "loading", "production"),
   s("production", "cargo-docs", "production"),
   s("production", "shipment", "production"),
@@ -112,8 +111,9 @@ export const FLOW_STEPS: FlowStep[] = [
   s("delivery", "lpco", "containers"),
   s("delivery", "cargo-presence", "containers"),
   s("delivery", "channel", "containers"),
-  s("delivery", "logistics", "containers"),
+  // A nota fiscal vem antes da Logística (dono, 28/12/2026).
   s("delivery", "invoice", "containers"),
+  s("delivery", "logistics", "containers"),
   s("delivery", "delivery", "containers"),
   s("delivery", "return", "containers"),
   s("delivery", "storage", "containers"),
@@ -151,6 +151,20 @@ export const stepHref = (step: FlowStep) =>
 
 export const stepsOf = (block: FlowBlock) =>
   FLOW_STEPS.filter((x) => x.block === block);
+
+/**
+ * Passos que saíram do menu, para o endereço antigo levar ao passo de agora.
+ * Logística da Produção (dono, 28/12/2026): o que restou fica no Carregamento.
+ */
+const RETIRED_STEPS: Readonly<Record<string, string>> = {
+  "production/logistics": "production/loading",
+};
+
+/** O endereço do passo de agora, para o de um que saiu (nulo: não saiu). */
+export function retiredStepHref(block: string, key: string): string | null {
+  const now = RETIRED_STEPS[`${block}/${key}`];
+  return now ? `/app/flow/${now}` : null;
+}
 
 export function findStep(block: string, key: string): FlowStep | undefined {
   return FLOW_STEPS.find((x) => x.block === block && x.key === key);
@@ -313,13 +327,15 @@ function importStep(stepKey: string): Ref | null {
   switch (stepKey) {
     case "booking":
       return "production/booking";
-    // Compra EXW: transportadora e custos de origem (R17, R18).
+    // A Logística da Produção saiu (dono, 28/12/2026): o agente de carga já
+    // entrega o container no local de carga na data de carregamento. O que o
+    // Supplier registra do container vazio e da compra EXW (R17, R18) fica no
+    // Carregamento.
     case "origin_carrier":
     case "origin_carrier_eta":
     case "origin_costs":
     case "container_at_factory":
     case "container_empty":
-      return "production/logistics";
     case "container_loaded":
     case "container_sealed":
       return "production/loading";
@@ -375,7 +391,6 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   quality_check: "delivery/storage",
   // Amostras chegando ao show room do Brasil: Vendas → Amostras.
   showroom_receive: "sales/samples",
-  freight_quote: "production/logistics",
   // Solicitação de Container a montar (docs/FREIGHT_BOOKING.md).
   freight_booking: "production/booking-selection",
   // O agente de carga responde a solicitação que recebeu: é o Booking.
@@ -717,7 +732,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     // Solicitação de Container (dono, 24/12/2026): o Supplier acompanha as
     // da carga dele, com os documentos.
     "production/booking-selection",
-    "production/logistics",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -731,7 +745,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // Registro da certificação, documentos, origem, presença, canal e NF.
   comex: [
     "order/certification",
-    "production/logistics",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -743,7 +756,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // Booking, draft BL e BL; acompanha a origem, a chegada e o canal.
   logistics: [
     "production/booking",
-    "production/logistics",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -751,9 +763,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     "delivery/channel",
     "delivery/invoice",
   ],
-  // O BL, conferido com a invoice (docs/SHIPPING_DOCS.md), e a etapa de
-  // embarque (data, ETA, navio).
-  shipping_line: ["production/cargo-docs", "production/shipment"],
   // Transporte e entrega.
   carrier: ["delivery/logistics", "delivery/delivery"],
   // Recebe as amostras e devolve (R14/R15).

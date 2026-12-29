@@ -43,7 +43,6 @@ beforeAll(async () => {
     agencyId: null,
     brokerId: null,
     ocpId: ocp?.partyId ?? null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

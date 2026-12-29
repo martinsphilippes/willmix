@@ -380,6 +380,7 @@ function MoveProduct({
       <label className="block text-xs text-zinc-600">
         {texts.splitMoveTo}
         <Select
+          search
           value={String(to)}
           onChange={(e) => setTo(Number(e.target.value))}
           data-freight-move-to=""

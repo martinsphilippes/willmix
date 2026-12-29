@@ -35,8 +35,8 @@ import { notify, notifyWellmix } from "./notifications";
  * 3. Trading (entra como o fornecedor do pedido): invoice. O sistema confere
  *    com o packing list linha a linha (caixas, peças, peso líquido e bruto);
  *    não bateu, a invoice volta para a trading refazer.
- * 4. Companhia marítima: BL, conferido com a invoice do mesmo jeito; não
- *    bateu, volta para a marítima refazer.
+ * 4. Agente de carga: BL, conferido com a invoice do mesmo jeito; não
+ *    bateu, volta para o agente refazer.
  *
  * O packing list e a invoice são enviados aqui, depois da estufagem; o BL
  * parte do draft que o agente de carga carregou com o booking (dono,
@@ -61,24 +61,22 @@ const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
   ownsParty(user, order.supplierId);
-const isOrderShippingLine = (user: User, order: Order) =>
-  user.role === "shipping_line" &&
+const isOrderAgent = (user: User, order: Order) =>
+  user.role === "logistics" &&
   !!user.partyId &&
-  ownsParty(user, order.shippingLineId);
+  ownsParty(user, order.logisticsId);
 
 /** Quem faz cada documento (a Wellmix pode agir no lugar de quem falta). */
 export function canDo(user: User, order: Order, kind: ShippingDocKind) {
   if (isWellmix(user)) return true;
   return kind === "bl"
-    ? isOrderShippingLine(user, order)
+    ? isOrderAgent(user, order)
     : isOrderSupplier(user, order);
 }
 
-/** Quem vê a tela: a Wellmix, o fornecedor e a marítima do pedido. */
+/** Quem vê a tela: a Wellmix, o fornecedor e o agente de carga do pedido. */
 export const canView = (user: User, order: Order) =>
-  isWellmix(user) ||
-  isOrderSupplier(user, order) ||
-  isOrderShippingLine(user, order);
+  isWellmix(user) || isOrderSupplier(user, order) || isOrderAgent(user, order);
 
 interface ItemInfo {
   item: OrderItem;
@@ -463,9 +461,9 @@ export async function submitInvoice(
       : `Invoice ${number} não bate com o packing list (${mismatches.length} diferença(s))`,
   );
   if (ok) {
-    // A marítima faz o BL (sem marítima designada, a Wellmix).
-    const target = view.order.shippingLineId
-      ? { role: "shipping_line" as const, partyId: view.order.shippingLineId }
+    // O agente de carga faz o BL (sem agente designado, a Wellmix).
+    const target = view.order.logisticsId
+      ? { role: "logistics" as const, partyId: view.order.logisticsId }
       : { role: ["admin", "operator"] as ("admin" | "operator")[] };
     await notify(target, {
       kind: "action",
@@ -557,8 +555,8 @@ export async function submitBl(
       link: `/app/orders/${orderId}/shipping-docs`,
     });
   } else {
-    const target = view.order.shippingLineId
-      ? { role: "shipping_line" as const, partyId: view.order.shippingLineId }
+    const target = view.order.logisticsId
+      ? { role: "logistics" as const, partyId: view.order.logisticsId }
       : { role: ["admin", "operator"] as ("admin" | "operator")[] };
     await notify(target, {
       kind: "alert",
@@ -690,11 +688,11 @@ export interface ShippingDocTask {
   redo: boolean;
 }
 
-/** Pendências dos documentos para o login (fornecedor, marítima ou a Wellmix no lugar da marítima). */
+/** Pendências dos documentos para o login (fornecedor, agente de carga ou a Wellmix no lugar dele). */
 export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
   const store = getStore();
   const wellmix = isWellmix(user);
-  if (!wellmix && user.role !== "supplier" && user.role !== "shipping_line")
+  if (!wellmix && user.role !== "supplier" && user.role !== "logistics")
     return [];
   if (!wellmix && !user.partyId) return [];
   const orders = (
@@ -706,8 +704,8 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
           ...(user.role === "supplier"
             ? { supplierId: partyFilter(user) }
             : {}),
-          ...(user.role === "shipping_line"
-            ? { shippingLineId: partyFilter(user) }
+          ...(user.role === "logistics"
+            ? { logisticsId: partyFilter(user) }
             : {}),
         },
       })
@@ -719,8 +717,8 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
     if (!view) continue;
     for (const kind of SHIPPING_DOC_ORDER) {
       if (!view.can[kind]) continue;
-      // A Wellmix só tem a pendência do BL sem marítima designada.
-      if (wellmix && (kind !== "bl" || order.shippingLineId)) continue;
+      // A Wellmix só tem a pendência do BL sem agente designado.
+      if (wellmix && (kind !== "bl" || order.logisticsId)) continue;
       out.push({ order, kind, redo: view.docs[kind]?.status === "rejected" });
     }
   }

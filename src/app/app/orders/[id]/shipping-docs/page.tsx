@@ -37,7 +37,7 @@ type DocKind = "packing_list" | "invoice" | "bl";
 /*
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md): check
  * list de carga, packing list, invoice e BL, na ordem do mapa. Abrem a
- * Wellmix, o fornecedor (e a trading, que entra como ele) e a marítima.
+ * Wellmix, o fornecedor (e a trading, que entra como ele) e o agente de carga.
  */
 export default async function ShippingDocsPage({
   params,

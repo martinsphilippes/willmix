@@ -51,7 +51,7 @@ import {
 } from "./freight-tariff-calc";
 
 /*
- * Tarifário de frete marítimo. Cada companhia marítima envia a própria
+ * Tarifário de frete marítimo. Cada agente de carga envia a própria
  * planilha "ESTIMATIVA DE FRETE" (ou a Wellmix importa em nome dela, ou a
  * planilha consolidada com várias companhias). O portal guarda cada uma, junta
  * as vigentes num comparativo (menor custo de cada rota, com o mesmo câmbio
@@ -162,16 +162,14 @@ export function canViewTariff(
 ): boolean {
   if (isWellmix(user)) return true;
   return (
-    user.role === "shipping_line" &&
-    !!user.partyId &&
-    ownsParty(user, lineOf(row))
+    user.role === "logistics" && !!user.partyId && ownsParty(user, lineOf(row))
   );
 }
 
-/** Companhia marítima do cadastro (ou erro, se o id não é de uma). */
+/** Agente de carga do cadastro (ou erro, se o id não é de uma). */
 async function shippingLine(id: string): Promise<Party> {
   const party = await getStore().get("parties", id);
-  if (!party || party.type !== "shipping_line")
+  if (!party || party.type !== "logistics")
     throw new TariffError("tariff_company_invalid");
   return party;
 }
@@ -179,7 +177,7 @@ async function shippingLine(id: string): Promise<Party> {
 /**
  * Importa a planilha: lê, confere, guarda o original (documento interno) e
  * passa a ser a vigente daquela companhia (a anterior dela fica no
- * histórico). A companhia marítima importa a própria; a Wellmix escolhe a
+ * histórico). A agente de carga importa a própria; a Wellmix escolhe a
  * companhia ou a planilha consolidada (`shippingLineId` vazio). A planilha é
  * inteira da companhia escolhida, com qualquer nome nos blocos.
  */
@@ -191,7 +189,7 @@ export async function importFreightTariff(
 ): Promise<FreightTariff> {
   let lineId: string | null;
   if (isWellmix(user)) lineId = shippingLineId || null;
-  else if (user.role === "shipping_line" && user.partyId) lineId = user.partyId;
+  else if (user.role === "logistics" && user.partyId) lineId = user.partyId;
   else throw new ForbiddenError();
   const company = lineId ? await shippingLine(lineId) : null;
   if (!file || file.size === 0) throw new TariffError("tariff_file_required");
@@ -208,7 +206,7 @@ export async function importFreightTariff(
   const previous = (
     await store.list("freight_tariffs", { filter: { status: "active" } })
   ).filter((p) => lineOf(p) === lineId);
-  // A planilha vai para a companhia escolhida (a companhia marítima: sempre
+  // A planilha vai para a companhia escolhida (a agente de carga: sempre
   // a própria), com qualquer nome nos blocos. Com mais de um bloco, todos
   // entram como preços dela, com um aviso para conferir. Nome de bloco nunca
   // tira nem imita outra companhia no comparativo (só o nome do cadastro).
@@ -287,14 +285,13 @@ function normalized(row: FreightTariff | null): FreightTariff | null {
 }
 
 /**
- * Planilha vigente da companhia do usuário (companhia marítima) ou a mais
+ * Planilha vigente da companhia do usuário (agente de carga) ou a mais
  * nova de todas (Wellmix).
  */
 export async function currentFreightTariff(
   user: User,
 ): Promise<FreightTariff | null> {
-  if (!isWellmix(user) && user.role !== "shipping_line")
-    throw new ForbiddenError();
+  if (!isWellmix(user) && user.role !== "logistics") throw new ForbiddenError();
   const rows = await getStore().list("freight_tariffs", {
     filter: isWellmix(user)
       ? { status: "active" }
@@ -309,8 +306,7 @@ export async function getFreightTariff(
   user: User,
   id: string,
 ): Promise<FreightTariff | null> {
-  if (!isWellmix(user) && user.role !== "shipping_line")
-    throw new ForbiddenError();
+  if (!isWellmix(user) && user.role !== "logistics") throw new ForbiddenError();
   const row = await getStore().get("freight_tariffs", id);
   if (!row || !canViewTariff(user, row)) return null;
   const tariff = normalized(row)!;
@@ -320,8 +316,7 @@ export async function getFreightTariff(
 
 /** Histórico de importações (mais novas primeiro): todas (Wellmix) ou as da companhia. */
 export async function listFreightTariffs(user: User, limit = 30) {
-  if (!isWellmix(user) && user.role !== "shipping_line")
-    throw new ForbiddenError();
+  if (!isWellmix(user) && user.role !== "logistics") throw new ForbiddenError();
   const rows = await getStore().list("freight_tariffs", {
     filter: isWellmix(user) ? undefined : { shippingLineId: partyFilter(user) },
     orderBy: "createdAt",
@@ -380,7 +375,7 @@ async function rateToBrl(currency: string): Promise<number | null> {
 /** Todas as companhias marítimas do cadastro (dono de bloco pelo nome). */
 async function registeredLines(): Promise<RegisteredLine[]> {
   const parties = await getStore().list("parties", {
-    filter: { type: "shipping_line" },
+    filter: { type: "logistics" },
   });
   return parties.map((p) => ({
     id: p.id,
@@ -712,7 +707,7 @@ export interface OrderTariffView {
  */
 export async function orderTariffView(
   user: User,
-  order: Pick<Order, "id" | "shippingLineId">,
+  order: Pick<Order, "id" | "logisticsId">,
   chosenOrigin: string | null = null,
 ): Promise<OrderTariffView | null> {
   assertWellmix(user);
@@ -721,7 +716,7 @@ export async function orderTariffView(
   const store = getStore();
   const [[sheet], lines] = await Promise.all([
     store.list("purchase_sheets", { filter: { orderId: order.id }, limit: 1 }),
-    order.shippingLineId
+    order.logisticsId
       ? registeredLines()
       : Promise.resolve([] as RegisteredLine[]),
   ]);
@@ -739,10 +734,10 @@ export async function orderTariffView(
   // Da companhia do pedido: a planilha dela, ou o bloco da consolidada que
   // é dela (dono pelo nome, entre todas as companhias do cadastro).
   const assigned = (o: TariffOption) =>
-    !!order.shippingLineId &&
+    !!order.logisticsId &&
     (o.shippingLineId
-      ? o.shippingLineId === order.shippingLineId
-      : ownerOfBlock(o.forwarder, lines) === order.shippingLineId);
+      ? o.shippingLineId === order.logisticsId
+      : ownerOfBlock(o.forwarder, lines) === order.logisticsId);
   const options = origin
     ? optionsForOrigin(data, origin).map((o) => ({
         ...o,
@@ -771,7 +766,7 @@ export interface MyTariffStatus {
 export async function myTariffStatus(
   user: User,
 ): Promise<MyTariffStatus | null> {
-  if (user.role !== "shipping_line" || !user.partyId) return null;
+  if (user.role !== "logistics" || !user.partyId) return null;
   const [row] = await getStore().list("freight_tariffs", {
     filter: { status: "active", shippingLineId: partyFilter(user) },
     orderBy: "createdAt",

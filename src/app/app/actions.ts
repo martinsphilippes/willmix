@@ -973,7 +973,6 @@ export async function assignPartnerAction(form: FormData) {
     const allowed = [
       "agencyId",
       "brokerId",
-      "shippingLineId",
       "carrierId",
       "comexId",
       "logisticsId",
@@ -1049,12 +1048,12 @@ async function assignPartnerTo(
     // (fase 5g: pelo marco e pela chave do item, sem etapas).
     const roleByField: Record<string, string> = {
       brokerId: "broker",
-      shippingLineId: "shipping_line",
+      logisticsId: "logistics",
       carrierId: "carrier",
     };
     const groupByField: Record<string, string> = {
       brokerId: "CUSTOMS",
-      shippingLineId: "SHIPPING",
+      logisticsId: "SHIPPING",
       carrierId: "TRANSPORT",
     };
     if (groupByField[field]) {
@@ -1067,12 +1066,10 @@ async function assignPartnerTo(
         // A aprovação do analista (BL, embarque) é sempre da Wellmix.
         if (req.type === "approval") continue;
         if (legacyGroupOfItem(req, order) !== groupByField[field]) continue;
-        // Embarque: é sempre da marítima, mesmo sem ela vinculada (a Wellmix
-        // registra no lugar dela; dono, 05/12/2026).
+        // Embarque: é sempre do agente de carga, mesmo sem ele vinculado (a Wellmix
+        // registra no lugar dele; dono, 28/12/2026).
         const role =
-          partyId || field === "shippingLineId"
-            ? roleByField[field]
-            : "operator";
+          partyId || field === "logisticsId" ? roleByField[field] : "operator";
         await store.update("requirements", req.id, { role: role as never });
       }
     }

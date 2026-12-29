@@ -82,7 +82,6 @@ const PRODUCTION = [
   // Solicitação de Container, antes do Booking (dono, 23/12/2026).
   "/app/production/booking-requests",
   "/app/flow/production/booking",
-  "/app/flow/production/logistics",
   "/app/flow/production/loading",
   "/app/flow/production/cargo-docs",
   "/app/flow/production/shipment",
@@ -92,8 +91,8 @@ const DELIVERY = [
   "/app/flow/delivery/lpco",
   "/app/flow/delivery/cargo-presence",
   "/app/flow/delivery/channel",
-  "/app/flow/delivery/logistics",
   "/app/flow/delivery/invoice",
+  "/app/flow/delivery/logistics",
   "/app/flow/delivery/delivery",
   "/app/flow/delivery/return",
   "/app/flow/delivery/storage",
@@ -376,7 +375,6 @@ describe("menu lateral", () => {
           "/app/flow/production/production",
           // As solicitações da carga dele, só para ver (dono, 24/12/2026).
           "/app/production/booking-requests",
-          "/app/flow/production/logistics",
           "/app/flow/production/loading",
           "/app/flow/production/cargo-docs",
           "/app/flow/production/shipment",
@@ -403,20 +401,6 @@ describe("menu lateral", () => {
     expect(lit("/app/requests/new")).toEqual(["/app/requests/new"]);
     expect(lit("/app/requests/r1")).toEqual(["/app/requests"]);
     expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
-    expect(view({ role: "shipping_line" })).toEqual([
-      ...top,
-      {
-        group: "nav.production",
-        items: [
-          "/app/flow/production/cargo-docs",
-          "/app/flow/production/shipment",
-        ],
-      },
-      {
-        group: "nav.group.orders",
-        items: ["/app/freight", "/app/freight/tariff"],
-      },
-    ]);
     // Sem passos no mapa: como antes.
     expect(view({ role: "legal" })).toEqual([
       ...top,
@@ -514,7 +498,7 @@ describe("menu lateral", () => {
     );
   });
 
-  it("tarifário de frete no menu do admin, do comprador e da companhia marítima (a dela); dos outros parceiros, não", () => {
+  it("tarifário de frete no menu do admin, do comprador e do agente de carga (a dele); dos outros parceiros, não", () => {
     expect(flattenNav(navFor(ADMIN)).map((l) => l.href)).toContain(
       "/app/freight/tariff",
     );
@@ -523,7 +507,7 @@ describe("menu lateral", () => {
         (l) => l.href,
       ),
     ).toContain("/app/freight/tariff");
-    const shipping = flattenNav(navFor({ role: "shipping_line" }));
+    const shipping = flattenNav(navFor({ role: "logistics" }));
     expect(shipping.map((l) => l.href)).toContain("/app/freight/tariff");
     expect(shipping.find((l) => l.href === "/app/freight/tariff")?.key).toBe(
       "nav.myFreightTariff",

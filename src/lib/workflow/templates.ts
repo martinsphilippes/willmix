@@ -411,15 +411,15 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
   },
   {
     key: "SHIPPING",
-    responsibleRole: "shipping_line",
-    partyField: "shippingLineId",
+    responsibleRole: "logistics",
+    partyField: "logisticsId",
     // Data, chegada, navio e BL são opcionais (dá para avançar sem eles); o
     // "Embarque confirmado" é o que conclui a etapa. Quem informa é a
-    // marítima, com o analista aprovando o BL e o embarque (mapa R23 e R27;
-    // dono, 05/12/2026). Sem marítima no pedido, a Wellmix registra no lugar
-    // dela (a tela diz isso); o papel continua o da marítima.
+    // agente de carga (dono, 28/12/2026: a companhia marítima não entra no portal), com o analista aprovando o BL e o embarque (mapa R23 e R27;
+    // dono, 05/12/2026). Sem agente no pedido, a Wellmix registra no lugar
+    // dele (a tela diz isso); o papel continua o do agente.
     requirements: () => {
-      const role: Role = "shipping_line";
+      const role: Role = "logistics";
       return [
         {
           key: "ship_date",
@@ -578,7 +578,6 @@ export type PartyField =
   | "supplierId"
   | "agencyId"
   | "brokerId"
-  | "shippingLineId"
   | "carrierId"
   | "comexId"
   | "logisticsId"
@@ -593,7 +592,6 @@ export const ROLE_PARTY_FIELD: Record<Role, PartyField | null> = {
   supplier: "supplierId",
   agency: "agencyId",
   broker: "brokerId",
-  shipping_line: "shippingLineId",
   carrier: "carrierId",
   comex: "comexId",
   logistics: "logisticsId",

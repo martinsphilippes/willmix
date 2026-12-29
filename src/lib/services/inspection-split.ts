@@ -316,7 +316,6 @@ async function createSplitOrder(
     erpNumber: null,
     agencyId: original.agencyId,
     brokerId: original.brokerId,
-    shippingLineId: original.shippingLineId,
     carrierId: original.carrierId,
     comexId: original.comexId ?? null,
     logisticsId: original.logisticsId ?? null,

@@ -2,6 +2,8 @@
 
 Mapa do processo, etapa Produção: R19 (container no depósito da fábrica, onde começa o rastreio), R20 (fotos e vídeos do container vazio), R7 (carregamento com o check de carga), R25 (lacre e número do container) e R26 (container volta ao porto). Decisão do dono (13/11/2026): o rastreio do container, enquanto não há API contratada, é uma **pendência diária do time interno de Comex** (não é o despachante), que confere a mudança de status todos os dias.
 
+**Onde fica** (dono, 28/12/2026): o passo Logística da Produção saiu, porque o agente de carga já entrega o container no local de carga na data agendada. Todos os registros desta tela ficam no passo **Carregamento**, e a data do container vazio já vem preenchida com a **data de carregamento** que o agente informou no booking (`suggested`, `importFlowView`); o Supplier confirma.
+
 ## Cartão "Container na origem"
 
 No pedido de compra, com o contrato assinado e confirmado e, sem conta corrente com o fornecedor, o sinal pago (decisão do dono, 15/11/2026; `shipmentStepsOpen`, docs/MILESTONES.md "Embarque e origem: quando abrem") (`/app/orders/{id}#container-origin`). Usa o mesmo mecanismo dos passos de embarque (docs/IMPORT_FLOW.md): quem faz, quem valida, quem vê, recusa com motivo, quem enviou não valida o próprio envio.

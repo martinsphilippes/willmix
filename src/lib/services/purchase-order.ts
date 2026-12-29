@@ -327,7 +327,6 @@ export async function createPurchaseOrder(
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,
@@ -476,7 +475,6 @@ export async function createDirectPurchaseOrder(
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes:

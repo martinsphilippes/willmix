@@ -144,7 +144,7 @@ export const pt = {
   "freightBooking.split.moveCartons": "Caixas (até {max})",
   "freightBooking.split.moveCancel": "Cancelar",
   "freightBooking.split.manual": "Você mudou a divisão do portal.",
-  "freightBooking.split.reset": "Voltar à divisão do portal",
+  "freightBooking.split.reset": "Refazer a divisão do portal",
   "freightBooking.col.value": "Valor total",
   "freightBooking.col.unitValue": "Valor unitário",
   "freightBooking.split.save": "Gravar os {n} rascunhos",

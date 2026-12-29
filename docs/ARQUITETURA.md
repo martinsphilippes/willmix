@@ -91,8 +91,8 @@ Tabelas próprias que já ordenam e filtram (Pedidos, Bookings) ganharam só a p
 - **Menu lateral** (decisão do dono, 12/11/2026; blocos do mapa desde 14/11/2026, detalhe em `docs/FLOW_MENU.md`; modelo em `src/lib/nav.ts`, passos em `src/lib/flow.ts`, barra em `src/components/app-nav.tsx`). Barra fixa à esquerda, abaixo do cabeçalho. No alto: Control Tower e Pendências (com o total). Mensagens e Notificações ficam só no cabeçalho (continuam na lista `navFor`, de onde saem o ícone de mensagens e o "Voltar"; a barra lateral e o menu do celular não desenham as duas: `SIDEBAR_HIDDEN` e `sidebarNav`). Depois vêm os blocos na ordem do mapa do processo, cada passo com o contador do que espera ação do login (vermelho quando alguma atrasou):
   - **Produto novo**: Overview → Books → Seleção de itens → Cotações (convites de book) → Negociações (solicitações ao fornecedor).
   - **Pedido**: Overview → Pedidos → Certificação → Material de arte → Arte → Revisão → Contrato.
-  - **Produção**: Overview (`/app/production`) → Pré-produção → Inspeção → Amostra → Produção → Booking → Logística → Carregamento → Documentos de carga → Embarque.
-  - **Entrega**: Overview → LPCO → Presença de carga → Canal cinza ou vermelho → Logística → Nota fiscal → Entrega → Retorno → Armazenagem, e Containers, Fretes e Tarifário de frete no fim.
+  - **Produção**: Overview (`/app/production`) → Pré-produção → Inspeção → Amostra → Produção → Booking → Carregamento → Comex → Embarque.
+  - **Entrega**: Overview → LPCO → Presença de carga → Canal cinza ou vermelho → Nota fiscal → Logística → Entrega → Retorno → Armazenagem, e Containers, Fretes e Tarifário de frete no fim.
   - **Vendas**: Estoque → Amostras → Ofertas → Venda.
   - **Financeiro**: Financeiro, Contas a pagar, Fluxo de caixa, Acordos e comissões, Multas.
   - **Painéis** (sem contador): Painel do dono, Painéis por área, Painel de SLA.

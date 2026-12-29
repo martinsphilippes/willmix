@@ -326,7 +326,7 @@ function activityOf(
 /**
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md), depois
  * do container vazio na fábrica: o check list, o Packing List e a Invoice do
- * fornecedor e o BL da marítima (a Wellmix no lugar da que falta), um depois
+ * fornecedor e o BL do agente de carga (a Wellmix no lugar da que falta), um depois
  * do outro.
  */
 function cargoDocs(
@@ -343,8 +343,8 @@ function cargoDocs(
     null;
   const partyOf = (kind: ShippingDocKind): TurnParty =>
     kind === "bl"
-      ? order.shippingLineId
-        ? "shipping_line"
+      ? order.logisticsId
+        ? "logistics"
         : "wellmix"
       : trading
         ? "trading"

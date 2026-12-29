@@ -74,7 +74,6 @@ export const ROLES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   // Fase D: assessoria de comércio exterior e agente de carga (logins próprios).
@@ -93,7 +92,6 @@ export const PARTY_TYPES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   "comex",
@@ -1547,7 +1545,8 @@ export interface Order extends BaseRow {
   erpNumber: string | null;
   agencyId: string | null;
   brokerId: string | null;
-  shippingLineId: string | null;
+  /** Sem uso desde 28/12/2026: a companhia marítima saiu do portal. */
+  shippingLineId?: string | null;
   carrierId: string | null;
   /** Assessoria de comércio exterior e agente de carga (Fase D). Opcionais. */
   comexId?: string | null;
@@ -2526,7 +2525,7 @@ export interface FreightQuote extends BaseRow {
   requestId: string | null;
   /** Pedido a que este frete se refere (até 11/11/2026 era a cotação do fornecedor). */
   orderId: string;
-  /** Companhia marítima (parceiro do tipo shipping_line). */
+  /** Agente de carga que cota o frete (até 28/12/2026, a companhia marítima). */
   carrierId: string;
   status: FreightQuoteStatus;
   /** Carga no momento do pedido de frete (muda se o fornecedor reenviar a ficha). */
@@ -3066,7 +3065,7 @@ export interface FreightTariff extends BaseRow {
   data: FreightTariffData;
   uploadedByUserId: string;
   /**
-   * Companhia marítima dona das tarifas (enviou a própria planilha, ou a
+   * Agente de carga dono das tarifas (enviou a própria planilha, ou a
    * Wellmix importou em nome dela). null = planilha consolidada da Wellmix
    * (várias companhias); os registros de antes deste campo também.
    */

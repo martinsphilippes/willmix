@@ -11,8 +11,8 @@ import { SearchSelect } from "./search-select";
 const TOP = 4;
 
 /**
- * Cartão Embarque (só Wellmix): botão para importar a planilha da companhia
- * marítima e o frete do tarifário vigente para a rota do pedido (origem pelo
+ * Cartão Embarque (só Wellmix): botão para importar a planilha do agente
+ * de carga e o frete do tarifário vigente para a rota do pedido (origem pelo
  * local do fornecedor na ficha ou escolhida aqui), do mais barato para o
  * mais caro.
  */
@@ -20,7 +20,7 @@ export function FreightTariffBox({
   t,
   orderId,
   anchor,
-  shippingLineId = null,
+  companyId = null,
   view,
   keepParams = {},
   pagePath,
@@ -31,8 +31,8 @@ export function FreightTariffBox({
   pagePath?: string;
   /** Âncora do marco na tela do pedido (ex.: "milestone-booking"). */
   anchor: string;
-  /** Companhia marítima do pedido: já vem marcada na importação. */
-  shippingLineId?: string | null;
+  /** Agente de carga do pedido: já vem marcado na importação. */
+  companyId?: string | null;
   /** Parâmetros da tela que o "Ver frete" mantém (ex.: remeasure=1). */
   keepParams?: Record<string, string>;
   /** null = nenhum tarifário importado; "failed" = não deu para ler agora. */
@@ -40,8 +40,8 @@ export function FreightTariffBox({
 }) {
   const page = pagePath ?? `/app/orders/${encodeURIComponent(orderId)}`;
   const tariffHref = `/app/freight/tariff?from=${encodeURIComponent(page)}`;
-  const importHref = shippingLineId
-    ? `${tariffHref}&company=${encodeURIComponent(shippingLineId)}`
+  const importHref = companyId
+    ? `${tariffHref}&company=${encodeURIComponent(companyId)}`
     : tariffHref;
   const data = view && view !== "failed" ? view : null;
   const top = data?.options.slice(0, TOP) ?? [];
@@ -197,7 +197,7 @@ export function FreightTariffBox({
 }
 
 /**
- * Cartão Embarque da companhia marítima do pedido: só o botão de enviar a
+ * Cartão Embarque do agente de carga do pedido: só o botão de enviar a
  * planilha de fretes dela (e quando mandou a última). Os dados do embarque
  * abaixo são opcionais.
  */

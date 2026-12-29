@@ -1004,7 +1004,6 @@ async function createRoundOrder(
     erpNumber: null,
     agencyId: parent.agencyId,
     brokerId: parent.brokerId,
-    shippingLineId: parent.shippingLineId,
     carrierId: parent.carrierId,
     comexId: parent.comexId ?? null,
     logisticsId: parent.logisticsId ?? null,

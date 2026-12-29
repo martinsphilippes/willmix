@@ -14,7 +14,6 @@ export const STAGE_PARTY_FIELD = {
   supplier: "supplierId",
   agency: "agencyId",
   broker: "brokerId",
-  shipping_line: "shippingLineId",
   carrier: "carrierId",
   comex: "comexId",
   logistics: "logisticsId",

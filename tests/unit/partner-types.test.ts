@@ -48,7 +48,6 @@ describe("catálogo de tipos de parceiro", () => {
       "gp",
       "agency",
       "broker",
-      "shipping_line",
       "carrier",
       "legal",
       "comex",

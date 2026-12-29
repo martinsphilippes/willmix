@@ -66,7 +66,6 @@ const PARTY_ROLES = new Set([
   "broker",
   "comex",
   "logistics",
-  "shipping_line",
   "carrier",
   "customer",
   "marketing_agency",
@@ -290,7 +289,11 @@ export function ImportFlowCard({
           type="date"
           name="value"
           required
-          defaultValue={step?.value?.slice(0, 10) ?? ""}
+          defaultValue={
+            step?.value?.slice(0, 10) ??
+            steps.find((v) => v.template.key === tpl.key)?.suggested ??
+            ""
+          }
         />
       ) : null}
       {tpl.input === "channel" ? (

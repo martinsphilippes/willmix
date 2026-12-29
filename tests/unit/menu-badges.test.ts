@@ -108,8 +108,8 @@ describe("itens do menu sem passo (pelo lugar onde se resolve)", () => {
     expect(pathOfLink("/app/orders/1?x=1#after-sales")).toBe("/app/orders/1");
   });
 
-  it("companhia marítima: o frete a informar conta em Fretes", () => {
-    const links = leaves(navFor({ role: "shipping_line" }));
+  it("agente de carga: o frete a informar conta em Fretes", () => {
+    const links = leaves(navFor({ role: "logistics" }));
     const counts = looseCounts(links, [
       kase("freight_quote", "/app/freight/f1"),
       kase("freight_quote", "/app/freight/f2", { overdue: true }),

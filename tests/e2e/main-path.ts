@@ -291,7 +291,7 @@ async function fillMissingWeights(
 
 /** Pontos do caminho em que o pedido fica parado num passo. */
 export type MainPathStop =
-  "production" | "logistics" | "sample" | "sales" | "delivered";
+  "production" | "loading" | "sample" | "sales" | "delivered";
 
 export interface MainPathContext {
   orderUrl: string;
@@ -2001,7 +2001,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
 
   // Container na origem e documentos do embarque (docs/SHIPPING_DOCS.md):
   // booking, container vazio, check list de carga, packing list, invoice
-  // (conferida com o packing list) e BL da marítima (conferido com a invoice).
+  // (conferida com o packing list) e BL do agente (conferido com a invoice).
   await expect(page.locator("[data-import-step=invoice_packing]")).toHaveCount(
     0,
   );
@@ -2013,7 +2013,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await sendFreightBooking(page, orderNumber!, "BK-E2E");
   await login(page, "operador@wellmix.com");
   await validateStep(page, orderUrl, "import-flow", "booking");
-  await stop("logistics", "operador@wellmix.com");
+  await stop("loading", "operador@wellmix.com");
   await login(page, "supplier.a@china.com");
   await sendStep(page, orderUrl, "container-origin", "container_at_factory", {
     value: "2026-10-10",
@@ -2177,8 +2177,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await sendStep(page, orderUrl, "container-origin", "container_at_port", {
     value: "2026-10-14",
   });
-  // BL da companhia marítima, conferido com a invoice.
-  await login(page, "armador@maritima.com");
+  // BL do agente de carga, conferido com a invoice.
+  await login(page, "agente@cargo.com");
   await page.goto(`${orderUrl}/shipping-docs`);
   const bl = page.locator("form[data-shipping-form=bl]");
   await bl.locator("input[name=number]").fill("BL-E2E");
@@ -2193,9 +2193,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toHaveAttribute("data-shipping-status", "accepted");
 
   // 10. Embarque, desembaraço e transporte pelos parceiros do pedido.
-  await login(page, "armador@maritima.com");
+  await login(page, "agente@cargo.com");
   // Na tela do passo Embarque (as ações saíram da página do pedido), a
-  // companhia marítima não vê o comparativo (tem as tarifas das outras);
+  // agente de carga não vê o comparativo (tem as tarifas das outras);
   // vê só o botão de enviar a tabela de frete dela.
   const shipmentUrl = `/app/flow/production/shipment/${orderId}`;
   await page.goto(shipmentUrl);
@@ -2225,8 +2225,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await eta.fill("2026-10-15");
   await expect(page.locator("[data-date-error]")).toHaveCount(0);
   await fillMyRequirements(page, orderUrl);
-  // O analista aprova o embarque que a marítima informou (mapa R27; dono,
-  // 05/12/2026: "a marítima registra, com o analista aprovando").
+  // O analista aprova o embarque que o agente de carga informou (mapa R27; dono,
+  // 05/12/2026: o parceiro registra, com o analista aprovando).
   await login(page, "admin@wellmix.com");
   await page.goto(shipmentUrl);
   const shippedApproval = page.locator(

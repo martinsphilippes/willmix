@@ -70,7 +70,6 @@ beforeAll(async () => {
     erpNumber: null,
     agencyId: agency.partyId,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

@@ -12,39 +12,39 @@ Antes do modelo, o inventário dos campos de produto foi conferido no código e 
 
 ## 2. Colunas da linha resumida, nesta ordem
 
-| # | Coluna | Unidade e formato | De onde vem |
-| --- | --- | --- | --- |
-| 1 | Produto | foto, nome · variação; embaixo, CODPROD · código da fábrica | Ficha atual; código da fábrica do Book ou da negociação |
-| 2 | NCM | 8 dígitos com pontos (6911.10.10) | o validado no cadastro; senão pedido, negociação ou Book |
-| 3 | Material | texto | origem da tela (seção 4) |
-| 4 | Embalagem | texto (tipo: color box, PVC bag…) | origem da tela |
-| 5 | Cores | texto do sortimento | origem da tela |
-| 6 | Peça C × L × A | cm, 1 casa (comprimento × largura × altura) | origem da tela; as medidas do Book são da **peça** |
-| 7 | Capacidade / tamanho | ml ou o texto da planilha ("4X6 / 10 X 15") | origem da tela |
-| 8 | Peso líq. / bruto | kg por peça, 3 casas | origem da tela |
-| 9 | Pç/caixa master · inner | peças | origem da tela |
-| 10 | CBM/caixa | m³, 4 casas | o gravado; senão calculado das medidas da caixa master da mesma fonte; nunca pelo volume da peça |
-| 11 | MOQ | peças | negociação → Book → ficha atual |
-| 12 | Peças | peças | solicitação, programação ou pedido |
-| 13 | Caixas | caixas inteiras | Calculado: por rodada, arredondado para cima (`cartonsFromPieces`) |
-| 14 | Cubagem | m³, 4 casas | Calculado: caixas × CBM/caixa |
-| 15 | Compra por peça 🔒 | moeda e FOB/EXW, até 4 casas | a da tela: Book, combinada na negociação, do pedido ou do cadastro |
-| 16 | Compra total 🔒 | moeda, 2 casas | FOB do pedido; senão Calculado (compra por peça × peças) |
-| 17 | Coluna da etapa | conforme a tela (tabela abaixo) | — |
-| 18 | Situação e Ações | selo da etapa e botões | da tela |
+| #   | Coluna                  | Unidade e formato                                           | De onde vem                                                                                      |
+| --- | ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1   | Produto                 | foto, nome · variação; embaixo, CODPROD · código da fábrica | Ficha atual; código da fábrica do Book ou da negociação                                          |
+| 2   | NCM                     | 8 dígitos com pontos (6911.10.10)                           | o validado no cadastro; senão pedido, negociação ou Book                                         |
+| 3   | Material                | texto                                                       | origem da tela (seção 4)                                                                         |
+| 4   | Embalagem               | texto (tipo: color box, PVC bag…)                           | origem da tela                                                                                   |
+| 5   | Cores                   | texto do sortimento                                         | origem da tela                                                                                   |
+| 6   | Peça C × L × A          | cm, 1 casa (comprimento × largura × altura)                 | origem da tela; as medidas do Book são da **peça**                                               |
+| 7   | Capacidade / tamanho    | ml ou o texto da planilha ("4X6 / 10 X 15")                 | origem da tela                                                                                   |
+| 8   | Peso líq. / bruto       | kg por peça, 3 casas                                        | origem da tela                                                                                   |
+| 9   | Pç/caixa master · inner | peças                                                       | origem da tela                                                                                   |
+| 10  | CBM/caixa               | m³, 4 casas                                                 | o gravado; senão calculado das medidas da caixa master da mesma fonte; nunca pelo volume da peça |
+| 11  | MOQ                     | peças                                                       | negociação → Book → ficha atual                                                                  |
+| 12  | Peças                   | peças                                                       | solicitação, programação ou pedido                                                               |
+| 13  | Caixas                  | caixas inteiras                                             | Calculado: por rodada, arredondado para cima (`cartonsFromPieces`)                               |
+| 14  | Cubagem                 | m³, 4 casas                                                 | Calculado: caixas × CBM/caixa                                                                    |
+| 15  | Compra por peça 🔒      | moeda e FOB/EXW, até 4 casas                                | a da tela: Book, combinada na negociação, do pedido ou do cadastro                               |
+| 16  | Compra total 🔒         | moeda, 2 casas                                              | FOB do pedido; senão Calculado (compra por peça × peças)                                         |
+| 17  | Coluna da etapa         | conforme a tela (tabela abaixo)                             | —                                                                                                |
+| 18  | Situação e Ações        | selo da etapa e botões                                      | da tela                                                                                          |
 
 Coluna da etapa (17):
 
-| Tela | Coluna |
-| --- | --- |
-| Book | Previsão de preço 🔒 (sinal da meta) |
-| Solicitação ao fornecedor | Prazo de produção |
-| Pedido | Venda por peça 🔒 |
-| Programação | Data da rodada |
-| Ficha de compra | I.I. / IPI |
-| Inspeção | Conferido (medido × declarado) |
-| Container | Caixas no container |
-| Produtos (cadastro e listas) | Fornecedor |
+| Tela                         | Coluna                               |
+| ---------------------------- | ------------------------------------ |
+| Book                         | Previsão de preço 🔒 (sinal da meta) |
+| Solicitação ao fornecedor    | Prazo de produção                    |
+| Pedido                       | Venda por peça 🔒                    |
+| Programação                  | Data da rodada                       |
+| Ficha de compra              | I.I. / IPI                           |
+| Inspeção                     | Conferido (medido × declarado)       |
+| Container                    | Caixas no container                  |
+| Produtos (cadastro e listas) | Fornecedor                           |
 
 ## 3. Ficha completa: em linha horizontal
 
@@ -57,23 +57,24 @@ Coluna da etapa (17):
 
 Colunas da ficha completa (62 no exemplo do pedido #16281):
 
-| Grupo | Colunas |
-| --- | --- |
-| Produto | Produto · Variação · CODPROD · SKU · Código na fábrica · EAN · Marca · Linha · NCM · Fornecedor |
-| Composição | Material · Embalagem · Cores · Peças por cor |
-| Peça | C × L × A (cm) · Capacidade · Tamanho · Peso líq. (kg/pç) · Peso bruto (kg/pç) |
-| Específicos da linha | Energia / voltagem · Certificação (Inmetro) · Pantone |
-| Embalagem e cubagem | Pç/caixa master · Pç/inner · Caixa master C × L × A (cm) · CBM/caixa · Peso bruto da caixa (Calculado, "≈") · MOQ do Book · MOQ combinado · Peças · Caixas · Cubagem |
-| 🔒 Compra | Compra por peça · FOB/EXW · Compra total · No Book (por peça) · Resposta do fornecedor · Contraproposta Wellmix · Negociação (situação) · No cadastro (por peça) |
-| 🔒 Custo interno | Custo nacionalizado · Preço mínimo · Meta · Margem prevista · Sinal da meta (previsão de preço do Sankhya) |
-| 🔒 Venda | Venda por peça · Venda total · Câmbio |
-| 🔒 Pagamento | Condição do fornecedor · Prazo de produção · Forma de pagamento do cliente |
-| Programação | Rodada 1 … Rodada N (data · peças · caixas · m³; N = o maior número de rodadas da tabela) · Pedidos filhos |
-| Controle | Essenciais · Alertas · Situação · Ações |
+| Grupo                | Colunas                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Produto              | Produto · Variação · CODPROD · SKU · Código na fábrica · EAN · Marca · Linha · NCM · Fornecedor                                                                      |
+| Composição           | Material · Embalagem · Cores · Peças por cor                                                                                                                         |
+| Peça                 | C × L × A (cm) · Capacidade · Tamanho · Peso líq. (kg/pç) · Peso bruto (kg/pç)                                                                                       |
+| Específicos da linha | Energia / voltagem · Certificação (Inmetro) · Pantone                                                                                                                |
+| Embalagem e cubagem  | Pç/caixa master · Pç/inner · Caixa master C × L × A (cm) · CBM/caixa · Peso bruto da caixa (Calculado, "≈") · MOQ do Book · MOQ combinado · Peças · Caixas · Cubagem |
+| 🔒 Compra            | Compra por peça · FOB/EXW · Compra total · No Book (por peça) · Resposta do fornecedor · Contraproposta Wellmix · Negociação (situação) · No cadastro (por peça)     |
+| 🔒 Custo interno     | Custo nacionalizado · Preço mínimo · Meta · Margem prevista · Sinal da meta (previsão de preço do Sankhya)                                                           |
+| 🔒 Venda             | Venda por peça · Venda total · Câmbio                                                                                                                                |
+| 🔒 Pagamento         | Condição do fornecedor · Prazo de produção · Forma de pagamento do cliente                                                                                           |
+| Programação          | Rodada 1 … Rodada N (data · peças · caixas · m³; N = o maior número de rodadas da tabela) · Pedidos filhos                                                           |
+| Controle             | Essenciais · Alertas · Situação · Ações                                                                                                                              |
 
 Os campos que só valem para algumas linhas de produto (capacidade, tamanho, energia/voltagem, certificação, Pantone) **aparecem sempre**, com "—" quando o produto não tem o dado (decisão do dono).
 
 **Telas:**
+
 - Computador e iPad deitado: tabela; na ficha completa, a linha rola para o lado com as colunas fixas.
 - iPad em pé e celular: a linha resumida vira **cartão** (produto, situação, Peças · Caixas · Cubagem em destaque, compra 🔒 e alertas). "Ver ficha completa" abre a **mesma linha horizontal**, arrastando para o lado, com o produto fixo à esquerda.
 
@@ -81,17 +82,17 @@ Os campos que só valem para algumas linhas de produto (capacidade, tamanho, ene
 
 Cada valor mostra embaixo um selo com a origem, com os nomes que a ficha da solicitação já usa (docs/REQUEST_SHEET.md):
 
-| Selo | O que é |
-| --- | --- |
-| Book nº N | o item do Book (a planilha do fornecedor ou trading) |
-| Negociação nº N | a solicitação ao fornecedor: resposta, contraproposta, aceite (condições combinadas, `agreedConditions`) |
-| Pedido nº N | o pedido (itens, ficha de compra do pedido, rodadas) |
-| Solicitação / Programação | o que a solicitação do cliente gravou |
-| Ficha atual | o cadastro do produto hoje e a ficha mestre |
-| Previsão de preço | a previsão do item do Book pela API de preço do Sankhya (`booking_items.analysis`, `source: "price_forecast"`) |
-| Linha do produto | exigência da linha (certificação, atributos) |
-| Cadastro do fornecedor | a condição de pagamento do fornecedor |
-| Calculado | conta do portal com os dados gravados |
+| Selo                      | O que é                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Book nº N                 | o item do Book (a planilha do fornecedor ou trading)                                                           |
+| Negociação nº N           | a solicitação ao fornecedor: resposta, contraproposta, aceite (condições combinadas, `agreedConditions`)       |
+| Pedido nº N               | o pedido (itens, ficha de compra do pedido, rodadas)                                                           |
+| Solicitação / Programação | o que a solicitação do cliente gravou                                                                          |
+| Ficha atual               | o cadastro do produto hoje e a ficha mestre                                                                    |
+| Previsão de preço         | a previsão do item do Book pela API de preço do Sankhya (`booking_items.analysis`, `source: "price_forecast"`) |
+| Linha do produto          | exigência da linha (certificação, atributos)                                                                   |
+| Cadastro do fornecedor    | a condição de pagamento do fornecedor                                                                          |
+| Calculado                 | conta do portal com os dados gravados                                                                          |
 
 **Vale o dado da própria tela**; o que faltar vem, nesta ordem, do pedido, da negociação, do Book e, por último, da ficha atual. Na solicitação do cliente, o que a solicitação gravou vem primeiro (regra que já está no ar). Quando o valor da tela difere do anterior (ex.: negociado × Book), o anterior aparece riscado ao lado.
 
@@ -110,13 +111,13 @@ Essenciais: nome, código da fábrica, peça C × L × A, peças por caixa maste
 
 - Faltou: "—". **Quem já pode gravar aquele campo naquela tela edita ali mesmo**, pela mesma Server Action e com auditoria (sem regra nova de permissão):
 
-| Essencial | Book (rascunho) | Solicitação ao fornecedor | Cadastro do produto | Ficha de compra do pedido |
-| --- | --- | --- | --- | --- |
-| Nome | Wellmix (tela Booking) | — | Wellmix (tela Produtos) | — |
-| Código da fábrica, pç/caixa, CBM, peso bruto | Wellmix (tela Booking) | o fornecedor, na resposta | Wellmix (tela Produtos) | fornecedor do pedido; Wellmix |
-| Peça C × L × A | Wellmix (tela Booking) | o fornecedor, na resposta | Wellmix (tela Produtos) | (a ficha não tem) |
-| NCM | Wellmix (tela Booking) ou despachante | — | Wellmix ou despachante (validação) | despachante; Wellmix |
-| Compra (preço, moeda, FOB/EXW) | quem vê preço de compra | o fornecedor, na resposta | quem vê preço de compra | fornecedor; quem vê preço de compra |
+| Essencial                                    | Book (rascunho)                       | Solicitação ao fornecedor | Cadastro do produto                | Ficha de compra do pedido           |
+| -------------------------------------------- | ------------------------------------- | ------------------------- | ---------------------------------- | ----------------------------------- |
+| Nome                                         | Wellmix (tela Booking)                | —                         | Wellmix (tela Produtos)            | —                                   |
+| Código da fábrica, pç/caixa, CBM, peso bruto | Wellmix (tela Booking)                | o fornecedor, na resposta | Wellmix (tela Produtos)            | fornecedor do pedido; Wellmix       |
+| Peça C × L × A                               | Wellmix (tela Booking)                | o fornecedor, na resposta | Wellmix (tela Produtos)            | (a ficha não tem)                   |
+| NCM                                          | Wellmix (tela Booking) ou despachante | —                         | Wellmix ou despachante (validação) | despachante; Wellmix                |
+| Compra (preço, moeda, FOB/EXW)               | quem vê preço de compra               | o fornecedor, na resposta | quem vê preço de compra            | fornecedor; quem vê preço de compra |
 
 - **Na solicitação ao fornecedor, o fornecedor completa na resposta o dado técnico que faltou no Book** (decisão do dono).
 - Editar exige ver: quem não vê o preço de compra não o edita.
@@ -125,21 +126,21 @@ Essenciais: nome, código da fábrica, peça C × L × A, peças por caixa maste
 
 O servidor só lê e só monta o que o login pode ver; o que fica de fora não sai do servidor. Vale em todas as telas, inclusive nas que já existiam antes do modelo (decisão do dono).
 
-| Dado | Quem vê |
-| --- | --- |
-| Compra (Book, negociação, pedido, cadastro, faixas de preço) | permissão **"Ver preço de compra"** (Equipe → Funções e acessos). Padrão: Comprador, Gerente de produto, Planejamento (15/11/2026), Diretoria de compras, Diretoria executiva, Financeiro; o administrador sempre; e quem tem "Ver valores e margem". Fora da Wellmix: o **fornecedor**, só a dele; o **despachante** do pedido. A certificadora e o cliente nunca. |
-| Previsão de preço no Book, na Seleção de itens e na negociação (custo por peça, venda prevista, meta, sinal) | "Ver preço de compra" (dono, 15/11/2026: o Comprador decide a compra com ele) |
-| Custo interno e margem (ficha da solicitação: custo nacionalizado, venda sugerida, margem prevista) | "Ver valores e margem" |
-| Venda e forma de pagamento do cliente | "Ver valores e margem" ou "Gravar a venda ao cliente"; o cliente vê a dele (docs/ORDER_SALE.md, docs/CUSTOMER_PAYMENT.md) |
-| Nome do fornecedor | regra de sempre: o cliente e o transportador nunca |
-| Identificação, peça, caixa, cubagem, programação | quem vê o item na tela |
+| Dado                                                                                                         | Quem vê                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compra (Book, negociação, pedido, cadastro, faixas de preço)                                                 | permissão **"Ver preço de compra"** (Equipe → Funções e acessos). Padrão: Comprador, Gerente de produto, Planejamento (15/11/2026), Diretoria de compras, Diretoria executiva, Financeiro; o administrador sempre; e quem tem "Ver valores e margem". Fora da Wellmix: o **fornecedor**, só a dele; o **despachante** do pedido. A certificadora e o cliente nunca. |
+| Previsão de preço no Book, na Seleção de itens e na negociação (custo por peça, venda prevista, meta, sinal) | "Ver preço de compra" (dono, 15/11/2026: o Comprador decide a compra com ele)                                                                                                                                                                                                                                                                                       |
+| Custo interno e margem (ficha da solicitação: custo nacionalizado, venda sugerida, margem prevista)          | "Ver valores e margem"                                                                                                                                                                                                                                                                                                                                              |
+| Venda e forma de pagamento do cliente                                                                        | "Ver valores e margem" ou "Gravar a venda ao cliente"; o cliente vê a dele (docs/ORDER_SALE.md, docs/CUSTOMER_PAYMENT.md)                                                                                                                                                                                                                                           |
+| Nome do fornecedor                                                                                           | regra de sempre: o cliente e o transportador nunca                                                                                                                                                                                                                                                                                                                  |
+| Identificação, peça, caixa, cubagem, programação                                                             | quem vê o item na tela                                                                                                                                                                                                                                                                                                                                              |
 
 ## 8. Onde já está aplicado
 
-| Tela | Situação |
-| --- | --- |
+| Tela                                                                 | Situação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Solicitação do cliente, seção "Solicitações" (docs/REQUEST_SHEET.md) | **aplicada** (15/11/2026): linha resumida e o botão "Linha resumida \| Ver ficha completa" no alto da tabela, que abre todas as linhas juntas; a ficha completa é a linha horizontal com Produto, Embalagem e cubagem, Valores e Pagamento e o produto fixo à esquerda; sem dado, "—". No celular e no iPad, a linha resumida é cartão e a ficha completa rola dentro da tabela. As faixas são os quatro grupos que a seção já tinha; ainda não tem as faixas separadas da seção 3 (Composição, Peça, Específicos da linha, Programação e Controle), a coluna Situação e a edição na própria linha (seção 6). |
-| Demais telas | quando o dono pedir "use a linha de visão de produto nesta tela" |
+| Demais telas                                                         | quando o dono pedir "use a linha de visão de produto nesta tela"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Permissão "Ver preço de compra" (seção 7), já aplicada** (`canSeePurchasePrice`, `canSeeOrderPurchasePrice` em `src/lib/auth/function-access.ts`; o servidor não envia o valor e recusa a gravação de quem não vê):
 
@@ -159,7 +160,7 @@ O servidor só lê e só monta o que o login pode ver; o que fica de fora não s
 
 **Decidido pelo dono (15/11/2026):**
 
-- O pedido de compra (tela e PDF) saiu da certificadora (`canViewOrderDocument`); o despachante do pedido continua lendo. A invoice comercial (comex e logística), as linhas da invoice (companhia marítima) e os arquivos de invoice e packing list (agência, transportador e jurídico) continuam com quem precisa deles para embarque e alfândega.
+- O pedido de compra (tela e PDF) saiu da certificadora (`canViewOrderDocument`); o despachante do pedido continua lendo. A invoice comercial (comex e logística), as linhas da invoice (agente de carga) e os arquivos de invoice e packing list (agência, transportador e jurídico) continuam com quem precisa deles para embarque e alfândega.
 - A previsão de preço no Book (coluna e cartão), na Seleção de itens (custo por peça, coluna Previsão e o destaque do melhor custo) e na negociação segue "Ver preço de compra". (Até 24/11/2026 era a análise do Superplan, que saiu; agora vem da API de preço do Sankhya, docs/BOOKING.md, "Previsão de preço do item".)
 - Última compra na Nova solicitação (PR #488), opção C: quem tem "Ver preço de compra" vê a linha com o preço; quem não tem (Vendas, por padrão) vê quantidade, pedido e fornecedor, sem o preço (docs/PURCHASE_HISTORY.md).
 

@@ -82,7 +82,6 @@ async function purchaseOrder(productId: string, itemName: string) {
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

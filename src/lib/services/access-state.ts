@@ -1,5 +1,5 @@
 import { cache } from "@/lib/request-cache";
-import { getStore, type Party, type User } from "@/lib/db";
+import { getStore, ROLES, type Party, type User } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import { loginLabel, loginToEmail } from "@/lib/auth/login-id";
@@ -33,8 +33,11 @@ export const loadAccessRules = cache(async (): Promise<AccessRules> => {
 
 /** Por que este login não entra agora (nulo: entra, se as permissões deixarem). */
 export async function accessBlockFor(
-  user: Pick<User, "active" | "partyId" | "loginSuspended">,
+  user: Pick<User, "active" | "partyId" | "loginSuspended" | "role">,
 ): Promise<AccessBlock | null> {
+  // Login de um papel que saiu do portal (a companhia marítima; dono,
+  // 28/12/2026) não entra.
+  if (!ROLES.includes(user.role)) return "login_inactive";
   const rules = await loadAccessRules();
   const party =
     rules.requireActiveParty && user.partyId

@@ -9,6 +9,7 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   findStep,
+  retiredStepHref,
   isPerProductStep,
   partnerStepsOf,
   stepHelpKey,
@@ -37,6 +38,8 @@ export default async function FlowOrderStepPage({
   searchParams,
 }: PageProps<"/app/flow/[block]/[step]/[order]">) {
   const { block, step: key, order: orderId } = await params;
+  const retired = retiredStepHref(block, key);
+  if (retired && ID.test(orderId)) redirect(`${retired}/${orderId}`);
   const step = findStep(block, key);
   if (!step || step.badgeOnly || !ID.test(orderId)) notFound();
   const user = await getCurrentUser();

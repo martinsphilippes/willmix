@@ -28,7 +28,7 @@ const num = (intl: string, n: number | null | undefined, digits = 2) =>
     : n.toLocaleString(intl, { maximumFractionDigits: digits });
 
 /**
- * Pedido de frete para a companhia marítima: só a carga (sem preço, nome do
+ * Pedido de frete para o agente de carga: só a carga (sem preço, nome do
  * fornecedor ou cliente) e o formulário do valor do frete.
  */
 export default async function FreightPage({

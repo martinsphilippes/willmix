@@ -12,10 +12,9 @@ const order = {
   supplierId: "fornecedor-a",
   agencyId: "agencia-1",
   brokerId: null,
-  shippingLineId: "cia-1",
   carrierId: null,
   comexId: null,
-  logisticsId: null,
+  logisticsId: "cia-1",
   ocpId: null,
 };
 
@@ -33,7 +32,7 @@ describe("conversa da linha da etapa", () => {
       kind: "party",
       partyId: "agencia-1",
     });
-    expect(stageChat(order, "shipping_line", true)).toEqual({
+    expect(stageChat(order, "logistics", true)).toEqual({
       kind: "party",
       partyId: "cia-1",
     });
@@ -67,7 +66,6 @@ describe("conversa da linha da etapa", () => {
         "logistics",
         "ocp",
         "marketing_agency",
-        "shipping_line",
         "supplier",
       ].sort(),
     );

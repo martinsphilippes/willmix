@@ -6,7 +6,7 @@ import { assertScreen } from "@/lib/auth/screens";
 import { requireUser, run, str, oneFile } from "./helpers";
 
 /*
- * Tarifário de frete (planilha das companhias marítimas). O serviço confere o
+ * Tarifário de frete (planilha dos agentes de carga). O serviço confere o
  * papel (a companhia importa a própria planilha; a Wellmix importa em nome de
  * uma companhia ou a consolidada; só o admin muda o frete por m³ das
  * Configurações à mão); aqui, formato e limites.

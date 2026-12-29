@@ -278,11 +278,12 @@ export const ROLE_SCREENS: Record<
   agency: PARTNER_BASE,
   marketing_agency: PARTNER_BASE,
   broker: PARTNER_BASE,
-  shipping_line: [...PARTNER_BASE, "freight", "freightTariff"],
   carrier: PARTNER_BASE,
   legal: [...PARTNER_BASE, "penalties"],
   comex: PARTNER_BASE,
-  logistics: PARTNER_BASE,
+  // Cota o frete com as companhias marítimas, que não entram no portal
+  // (dono, 28/12/2026).
+  logistics: [...PARTNER_BASE, "freight", "freightTariff"],
   ocp: PARTNER_BASE,
 };
 

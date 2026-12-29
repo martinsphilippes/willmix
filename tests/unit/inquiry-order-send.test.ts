@@ -46,7 +46,6 @@ const order = (over: Partial<Order>) =>
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

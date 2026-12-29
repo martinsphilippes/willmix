@@ -254,12 +254,12 @@ describe("fluxo completo: solicitação → entrega", () => {
     // Fase 5d: o Embarque libera pelos marcos Booking e Carregamento (os
     // passos do embarque feitos).
     await expect(
-      fillStage(by("shipping_line", "armador"), order.id, "SHIPPING"),
+      fillStage(by("logistics", "agente-carga"), order.id, "SHIPPING"),
     ).rejects.toThrow("stage_not_active");
     await completeMilestonesBefore(order.id, "shipment", { stepsOnly: true });
     // Datas em ordem: chegada nunca antes do embarque (nos dois sentidos).
     {
-      const armador = by("shipping_line", "armador");
+      const armador = by("logistics", "agente-carga");
       const shipping = await groupOf(order.id, "SHIPPING");
       const reqs = await groupItems(shipping.orderId, shipping.key);
       const shipDate = reqs.find((r) => r.key === "ship_date")!;
@@ -290,7 +290,7 @@ describe("fluxo completo: solicitação → entrega", () => {
         submitRequirement(armador, shipDate.id, { value: "2026-10-25" }),
       ).rejects.toThrow("ship_date_after_eta");
     }
-    await fillStage(by("shipping_line", "armador"), order.id, "SHIPPING");
+    await fillStage(by("logistics", "agente-carga"), order.id, "SHIPPING");
     // A marítima informou o embarque; o analista aprova (mapa R27; dono,
     // 05/12/2026). Antes da aprovação, o pedido segue no Embarque.
     expect((await store.get("orders", order.id))!.status).toBe("SHIPPING");

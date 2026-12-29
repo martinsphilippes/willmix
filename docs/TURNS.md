@@ -21,7 +21,7 @@ Cada papel vira uma parte (`partyOfRole`):
 
 - o administrador e os operadores são a parte **Wellmix**;
 - o fornecedor do tipo Trading aparece como **Trading**;
-- os outros papéis são a própria parte (cliente, fornecedor, agência, certificadora (OCP), despachante, comex, agente de carga, companhia marítima, transportadora, agência de marketing, jurídico);
+- os outros papéis são a própria parte (cliente, fornecedor, agência, certificadora (OCP), despachante, comex, agente de carga, transportadora, agência de marketing, jurídico);
 - **Sem responsável definido** (`unassigned`) é quando falta informação para saber quem age; o caso vai para quem administra o fluxo.
 
 A situação diz quem está com a vez ("Aguardando cliente"); o Próximo passo diz a ação ("Confirmar pedido") e com quem ("com o cliente"). Para o cliente, a contraparte é sempre a Wellmix (a compra e o pedido são internos); quem está com a vez lê "Aguardando você".
@@ -61,8 +61,8 @@ A vez é o papel do próximo item obrigatório do marco atual. Cada item é uma 
 - **Pré-produção**: o Supplier dá ciência do início da produção e, na inspeção parcial, abre a nova inspeção com o que falta; as duas estão nas Pendências dele (dono, 23/12/2026).
 - **Inspeção**: o fornecedor envia; a Wellmix aprova; o SKU reprovado volta ao fornecedor.
 - **Amostras**: a Trading retira e envia; a agência de marketing recebe e devolve.
-- **Booking, transportadora e carregamento**: o agente de carga e a Trading; os documentos são do fornecedor, da Trading e da companhia marítima.
-- **Embarque**: a companhia marítima.
+- **Booking, transportadora e carregamento**: o agente de carga e a Trading; os documentos são do fornecedor, da Trading e do agente de carga.
+- **Embarque**: o agente de carga.
 - **Desembaraço, nota e transporte**: o despachante, o comex, o financeiro e a transportadora.
 - **Entrega**: a transportadora; o cliente confirma o recebimento.
 

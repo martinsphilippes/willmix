@@ -4,7 +4,7 @@ import { sentFreightView } from "@/lib/services/freight";
 import { LinkButton, formatDate, formatMoney } from "./ui";
 
 /*
- * Frete informado: a companhia marítima chega à lista de fretes com a
+ * Frete informado: o agente de carga chega à lista de fretes com a
  * confirmação do que mandou (produto, valor, trânsito, validade) e o próximo
  * passo à mão: informar o próximo pedido de frete, ou ver o enviado (dá para
  * atualizar até a Wellmix fechar a proposta). Só o frete da companhia dele,

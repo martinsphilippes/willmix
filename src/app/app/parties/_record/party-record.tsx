@@ -106,7 +106,6 @@ const roleForType: Record<string, string> = {
   supplier: "supplier",
   agency: "agency",
   broker: "broker",
-  shipping_line: "shipping_line",
   carrier: "carrier",
   legal: "legal",
   comex: "comex",

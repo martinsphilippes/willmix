@@ -59,7 +59,6 @@ describe("carga e entrega do transportador", () => {
       erpNumber: null,
       agencyId: null,
       brokerId: "despachante",
-      shippingLineId: "armador",
       carrierId: "transportador",
       closedAt: null,
       notes: null,

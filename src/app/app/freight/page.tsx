@@ -22,7 +22,7 @@ import {
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
-/** Pedidos de frete da companhia marítima (a Wellmix vê todos). */
+/** Pedidos de frete do agente de carga (a Wellmix vê todos). */
 export default async function FreightListPage({
   searchParams,
 }: PageProps<"/app/freight">) {
