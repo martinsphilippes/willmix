@@ -44,6 +44,7 @@ import {
   type SampleUnit,
 } from "@/lib/order-shipping";
 import { audit } from "./audit";
+import { recordStepEvent } from "./step-events";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
@@ -820,6 +821,9 @@ export async function removeShippingBox(
   });
 }
 
+const stepOf = (kind: ShippingKind) =>
+  kind === "sample" ? "production/sample" : "production/inspection";
+
 const stepHref = (order: Order, kind: ShippingKind) =>
   kind === "sample"
     ? `/app/flow/production/sample/${order.id}#order-shipping`
@@ -856,6 +860,12 @@ export async function submitOrderShipping(user: User, orderId: string) {
     submittedByUserId: user.id,
     submittedAt: now,
   });
+  await recordStepEvent(
+    user,
+    view.order.id,
+    { step: stepOf(view.kind), kind: "send", subject: "shipping" },
+    "Dados do pedido para o booking enviados para validação",
+  );
   await audit(
     user,
     "order_shipping.submit",
@@ -928,6 +938,27 @@ export async function reviewOrderShipping(
       ? {}
       : { status: outcome, reviewedByUserId: user.id, reviewedAt: now }),
   });
+  if (given) {
+    const decided = view.evidence.filter((k) => review[k]?.at === now);
+    const nameOf = (key: string) =>
+      view.cartonLines.find((l) => lineKey(l.key) === key)?.name ?? key;
+    await recordStepEvent(
+      user,
+      view.order.id,
+      {
+        step: stepOf(view.kind),
+        kind: "review",
+        subject: "shipping",
+        outcome,
+        yes: decided.filter((k) => review[k].ok).length,
+        no: decided.filter((k) => !review[k].ok).length,
+        refused: decided
+          .filter((k) => !review[k].ok)
+          .map((k) => ({ key: nameOf(k), note: review[k].note })),
+      },
+      "Dados do pedido para o booking validados",
+    );
+  }
   if (outcome === "rejected") {
     const note = view.evidence
       .filter((k) => review[k]?.ok === false)

@@ -96,6 +96,62 @@ describe("relatório de inspeção: o produto aberto no passo", () => {
     expect(await statusOf(second)).toBe("submitted");
   });
 
+  it("as fotos, o envio e a rodada de validação ficam no histórico", async () => {
+    // Dono, 28/12/2026: a foto apagada continua à vista no histórico, e cada
+    // rodada diz quantos Sim e quantos Não.
+    const { stepEvents } = await import("@/lib/services/step-events");
+    const { stepEventSummary } = await import("@/lib/step-events");
+    const step = "production/inspection";
+    const events = () => stepEvents(order.id, { step, itemId: first });
+    expect((await events()).filter((e) => e.kind === "send")).toHaveLength(1);
+    expect(
+      await sheet.reviewInspectionEvidence(admin, order.id, first, {
+        package_label: { ok: false, note: "ilegível" },
+        scale_unpacked: { ok: true, note: null },
+      }),
+    ).toBe("rejected");
+    const review = (await events()).at(-1)!;
+    expect(review).toMatchObject({ kind: "review", round: 1, yes: 1, no: 1 });
+    expect(review.refused).toEqual([
+      { key: "package_label", note: "ilegível" },
+    ]);
+    const line = (await sheet.inspectionSheetView(
+      supplier,
+      order.id,
+    ))!.lines.find((l) => l.item.id === first)!;
+    const photo = line.photos.package_label[0].id;
+    await sheet.removeInspectionPhoto(
+      supplier,
+      order.id,
+      first,
+      "package_label",
+      photo,
+    );
+    const removed = (await events()).at(-1)!;
+    expect(removed.kind).toBe("photoRemove");
+    expect(removed.documents.map((d) => d.id)).toEqual([photo]);
+    await sheet.addInspectionPhotos(
+      supplier,
+      order.id,
+      first,
+      "package_label",
+      [photo],
+    );
+    await sheet.submitInspectionSheet(supplier, order.id, {}, [first]);
+    await sheet.reviewInspectionSheet(
+      admin,
+      order.id,
+      [first],
+      "approved",
+      null,
+    );
+    const all = await events();
+    expect(all.at(-1)).toMatchObject({ kind: "review", round: 2, no: 0 });
+    expect(stepEventSummary(all)).toMatchObject({ rounds: 2, no: 1 });
+    // O histórico de um produto não mostra o do outro.
+    expect(all.every((e) => e.itemId === first)).toBe(true);
+  });
+
   it("valida quem tem a ação; sem ela, só vê e o servidor recusa", async () => {
     // Ações que faltavam (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
     const as = (actions: string[]) => {

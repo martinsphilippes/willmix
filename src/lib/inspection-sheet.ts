@@ -6,6 +6,7 @@ import type {
   OrderItem,
   Product,
 } from "@/lib/db/schema";
+import { completion, type Completion } from "@/lib/completion";
 
 /*
  * Inspeção por produto (docs/INSPECTION_SHEET.md). Desde 20/12/2026 (dono,
@@ -306,6 +307,8 @@ export interface SheetRow {
   alerts: InspectionField[];
   /** Fotos que a IA leu e não batem com o dado (peso, EAN, DUN). */
   aiAlerts: string[];
+  /** Dados que a leitura da foto confirmou. */
+  aiReads: InspectionCheckField[];
   /** O que a Wellmix valida nesta linha, na ordem do mapa. */
   evidence: string[];
   reviews: Record<string, InspectionEvidenceReview>;
@@ -357,13 +360,54 @@ export function sheetStatusOf(
   return sheet.status;
 }
 
+/** Os códigos de barras: o portal os valida sozinho (dono, 28/12/2026). */
+export const INSPECTION_CODE_FIELDS = [
+  "ean13",
+  "dun14Master",
+  "dun14Inner",
+] as const satisfies readonly InspectionCheckField[];
+
+const isCodeField = (f: InspectionField) =>
+  (INSPECTION_CODE_FIELDS as readonly string[]).includes(f);
+
+/**
+ * O DUN é do produto quando os 12 dígitos do meio são os do EAN dele (o
+ * primeiro é o da caixa e o último, o dígito verificador).
+ */
+export function dunMatchesEan(dun: SheetValue, ean: SheetValue): boolean {
+  const d = digits(dun);
+  const e = digits(ean);
+  return (
+    d.length === 14 && e.length === 13 && d.slice(1, 13) === e.slice(0, 12)
+  );
+}
+
+/**
+ * Código que o portal ainda não tem no cadastro (dono, 28/12/2026): vale o
+ * dígito verificador, que o campo já confere ao gravar; e o DUN precisa ser
+ * o do EAN do produto ou o que a leitura da foto confirmou.
+ */
+function codeValid(
+  row: Pick<SheetRow, "cells" | "codes" | "aiReads">,
+  f: InspectionCheckField,
+) {
+  const informed = row.cells[f].informed;
+  if (!gtinCheckDigitOk(digits(informed))) return false;
+  if (f === "ean13" || row.aiReads.includes(f)) return true;
+  return [row.cells.ean13.informed, ...(row.codes.ean13 ?? [])].some((ean) =>
+    dunMatchesEan(informed, ean),
+  );
+}
+
 /**
  * Os dados que o portal valida sozinho no envio (dono, 23/12/2026): o
- * informado bate com o do portal (a regra dos 5%; código, igual). Fica para a Wellmix o dado que o portal
- * não tem, o que a IA leu diferente na foto e o que já levou um Não.
+ * informado bate com o do portal (a regra dos 5%; código, igual). O EAN e o
+ * DUN, também sem nada no portal, quando são válidos (`codeValid`; dono,
+ * 28/12/2026). Fica para a Wellmix o outro dado que o portal não tem, o que a
+ * IA leu diferente na foto, o código de outro produto e o que já levou um Não.
  */
 export function autoApprovedEvidence(
-  row: SheetRow,
+  row: Pick<SheetRow, "evidence" | "cells" | "codes" | "aiAlerts" | "aiReads">,
   reviews: Record<string, InspectionEvidenceReview>,
 ): string[] {
   const doubted = new Set<string>(row.aiAlerts.map((s) => AI_READ_TARGETS[s]));
@@ -371,9 +415,11 @@ export function autoApprovedEvidence(
     const review = reviews[fieldEvidence(f)];
     if (!row.evidence.includes(fieldEvidence(f))) return false;
     if (typeof review?.ok === "boolean" || review?.prevNote) return false;
+    if (review?.conflict) return false;
     const cell = row.cells[f];
-    if (cell.system === null) return false;
-    return cell.informed !== null && !cell.outOfRange && !doubted.has(f);
+    if (cell.informed === null || cell.outOfRange || doubted.has(f))
+      return false;
+    return cell.system !== null || (isCodeField(f) && codeValid(row, f));
   }).map(fieldEvidence);
 }
 
@@ -567,7 +613,32 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     ).map(fieldEvidence),
   ];
   const status = sheetStatusOf(input.sheet);
-  const reviews = legacy ? {} : (input.sheet?.review ?? {});
+  const reviews: Record<string, InspectionEvidenceReview> = legacy
+    ? {}
+    : { ...(input.sheet?.review ?? {}) };
+  const aiReads = Object.entries(AI_READ_TARGETS)
+    .filter(
+      ([slot]) =>
+        ai[slot]?.ok === true &&
+        (photos[slot] ?? []).includes(ai[slot]!.documentId),
+    )
+    .map(([, field]) => field);
+  // O enviado antes de 28/12/2026 espera decisão nos códigos que o portal
+  // hoje valida sozinho: já aparecem com o Sim.
+  if (status === "submitted")
+    for (const key of autoApprovedEvidence(
+      { evidence, cells, codes, aiAlerts, aiReads },
+      reviews,
+    ).filter((k) =>
+      (INSPECTION_CODE_FIELDS as readonly string[]).includes(k.slice(2)),
+    ))
+      reviews[key] = {
+        ok: true,
+        note: null,
+        byUserId: null,
+        at: null,
+        auto: true,
+      };
   return {
     status,
     codes,
@@ -582,6 +653,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     complete: !missingFields.length && !missingSlots.length && !weightIssue,
     alerts,
     aiAlerts,
+    aiReads,
     evidence,
     reviews,
     pendingReview:
@@ -590,6 +662,44 @@ export function sheetRow(input: SheetRowInput): SheetRow {
         : [],
     rejectedEvidence: evidence.filter((k) => reviews[k]?.ok === false),
   };
+}
+
+/**
+ * As partes do produto que contam na completude (dono, 28/12/2026): cada
+ * foto, o vídeo e cada dado, enviados pelo Supplier e com o Sim da validação.
+ * A foto comercial é da agência e não conta. O que levou um Não volta a
+ * contar quando o Supplier o corrige e reenvia.
+ */
+export interface SheetParts {
+  total: number;
+  sent: number;
+  approved: number;
+}
+
+export function sheetParts(row: SheetRow): SheetParts {
+  const evidence = row.evidence.filter((k) => k !== COMMERCIAL_KEY);
+  const total = evidence.length;
+  if (row.status === "approved") return { total, sent: total, approved: total };
+  const missing = new Set<string>([
+    ...row.missingSlots,
+    ...row.missingFields.map(fieldEvidence),
+  ]);
+  const ok = evidence.filter((k) => row.reviews[k]?.ok !== false);
+  return {
+    total,
+    sent: ok.filter((k) => !missing.has(k)).length,
+    approved: ok.filter((k) => row.reviews[k]?.ok === true).length,
+  };
+}
+
+/** A completude do produto: 100% só com ele aprovado. */
+export function sheetCompletion(row: SheetRow): Completion {
+  const { total, sent, approved } = sheetParts(row);
+  const done = sent + approved;
+  return completion(
+    row.status === "approved" ? total * 2 : Math.min(done, total * 2 - 1),
+    total * 2,
+  );
 }
 
 /**

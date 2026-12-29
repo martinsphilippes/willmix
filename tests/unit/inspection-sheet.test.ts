@@ -11,6 +11,7 @@ import {
   parseSheetValue,
   productPatchOf,
   reviewOutcome,
+  sheetCompletion,
   sheetProgress,
   sheetRow,
   sheetStatusOf,
@@ -195,7 +196,10 @@ describe("validação por evidência", () => {
       ),
     ).toBe("submitted");
     expect(r.evidence).not.toContain("f.dun14Inner");
-    expect(r.pendingReview).toEqual(r.evidence);
+    // Os códigos válidos o portal já valida sozinho (dono, 28/12/2026).
+    expect(r.pendingReview).toEqual(
+      r.evidence.filter((k) => k !== "f.ean13" && k !== "f.dun14Master"),
+    );
   });
 
   it("todas Sim aprovam; algum Não põe em restrição; falta decidir segue enviado", () => {
@@ -233,6 +237,70 @@ describe("validação por evidência", () => {
         { "f.ean13": { ok: null, prevNote: "errado", byUserId: null, at: "" } },
       ),
     ).not.toContain("f.ean13");
+  });
+
+  it("sem nada no portal, o EAN e o DUN válidos também recebem Sim sozinhos", () => {
+    const bare = { ...product, ean: null, dun14Master: null };
+    const sent = (values: Record<string, string>, review = {}) =>
+      autoApprovedEvidence(
+        row({
+          product: bare,
+          sheet: sheet({ status: "draft", values, review }),
+        }),
+        review,
+      );
+    const dun = (body: string) => {
+      const sum = [...body].reduce(
+        (n, d, i) => n + Number(d) * (i % 2 ? 1 : 3),
+        0,
+      );
+      return body + String((10 - (sum % 10)) % 10);
+    };
+    const own = dun("1789123456789");
+    expect(sent({ ean13: "7891234567895", dun14Master: own })).toEqual([
+      "f.ean13",
+      "f.dun14Master",
+    ]);
+    // O DUN de outro EAN, ou o código de outro produto: a Wellmix decide.
+    const other = dun("1789999999999");
+    expect(sent({ ean13: "7891234567895", dun14Master: other })).toEqual([
+      "f.ean13",
+    ]);
+    const conflict = { ok: null, note: null, byUserId: null, at: null };
+    expect(
+      sent(
+        { ean13: "7891234567895" },
+        { "f.ean13": { ...conflict, conflict: "SKU-9" } },
+      ),
+    ).toEqual([]);
+    // O enviado antes desta regra já aparece com o Sim.
+    const old = row({
+      product: bare,
+      sheet: sheet({
+        status: "submitted",
+        values: { ean13: "7891234567895", dun14Master: own },
+      }),
+    });
+    expect(old.pendingReview).not.toContain("f.ean13");
+    expect(old.reviews["f.dun14Master"]?.auto).toBe(true);
+  });
+
+  it("a completude do produto anda com o envio e com cada Sim", () => {
+    const empty = row({ sheet: sheet({ photos: {}, values: {} }) });
+    expect(sheetCompletion(empty).percent).toBe(0);
+    const filled = row();
+    const full = row({ sheet: sheet() });
+    expect(sheetCompletion(filled).percent).toBeLessThan(50);
+    expect(sheetCompletion(full)).toMatchObject({ percent: 50 });
+    const yes = { ok: true, note: null, byUserId: "u", at: "" };
+    const half = row({
+      sheet: sheet({ status: "submitted", review: { package_label: yes } }),
+    });
+    expect(sheetCompletion(half).percent).toBeGreaterThan(50);
+    expect(sheetCompletion(half).percent).toBeLessThan(100);
+    expect(
+      sheetCompletion(row({ sheet: sheet({ status: "approved" }) })).percent,
+    ).toBe(100);
   });
 
   it("o EAN e o DUN de qualquer variação da linha batem com o portal", () => {

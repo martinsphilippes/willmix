@@ -1191,6 +1191,19 @@ export async function FlowOrderInStep({
       console.error("stepTouchHistory", order.id, error);
       return [];
     });
+  // As fotos que entraram e saíram, os envios e as rodadas de validação
+  // (dono, 28/12/2026).
+  const events = await (
+    await import("@/lib/services/step-events")
+  )
+    .stepEvents(order.id, {
+      step: id,
+      itemId: focusRow ? focusRow.itemId : sheetItemId,
+    })
+    .catch((error: unknown) => {
+      console.error("stepEvents", order.id, error);
+      return [];
+    });
   // Na tabela dos produtos, a 1ª vez de cada produto (a tela só dele e os
   // arquivos dele), pela regra de quem vê.
   const productTouches =
@@ -1232,11 +1245,17 @@ export async function FlowOrderInStep({
       : null;
   const historyCard =
     history &&
-    (history.length || touches.length || focusRow || orderSide || chatCards) ? (
+    (history.length ||
+      touches.length ||
+      events.length ||
+      focusRow ||
+      orderSide ||
+      chatCards) ? (
       <StepHistoryCard
         t={t}
         entries={history}
         touches={touches}
+        events={events}
         itemNames={
           new Map([
             ...productRows.map((p) => [p.itemId, p.name] as const),
@@ -1246,7 +1265,7 @@ export async function FlowOrderInStep({
             ),
           ])
         }
-        product={!!focusRow}
+        product={!!focusRow || !!sheetItemId}
       />
     ) : null;
   // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem

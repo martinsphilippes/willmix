@@ -3585,6 +3585,8 @@ export interface InspectionEvidenceReview {
   reply?: string | null;
   /** Sim que o portal deu sozinho no envio: o dado bate com o do portal. */
   auto?: boolean | null;
+  /** Código (EAN ou DUN) que já é de outro produto: a Wellmix decide. */
+  conflict?: string | null;
 }
 
 export interface InspectionSheetAlerts {

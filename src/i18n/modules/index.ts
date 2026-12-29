@@ -161,6 +161,7 @@ import * as stepProducts from "./step-products";
 import * as tableParts from "./table-parts";
 import * as stepItems from "./step-items";
 import * as stepTouch from "./step-touch";
+import * as stepEvent from "./step-event";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
@@ -386,6 +387,7 @@ export const modulesPt = {
   ...tableParts.pt,
   ...stepItems.pt,
   ...stepTouch.pt,
+  ...stepEvent.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
@@ -617,6 +619,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...tableParts.en,
   ...stepItems.en,
   ...stepTouch.en,
+  ...stepEvent.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
@@ -848,6 +851,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...tableParts.zh,
   ...stepItems.zh,
   ...stepTouch.zh,
+  ...stepEvent.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,

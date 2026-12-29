@@ -6,7 +6,8 @@ import { Textarea, cx } from "./ui";
 /*
  * Sim ou Não de uma linha da tabela (dono, 23/12/2026; docs/INSPECTION_SHEET.md,
  * seção 11): o motivo só aparece com o Não, e aí é obrigatório. Os campos vão
- * no formulário `form` (`d.<chave>` e `n.<chave>`).
+ * no formulário `form` (`d.<chave>` e `n.<chave>`). Sem decisão, fica em
+ * amarelo: é a atividade que falta (dono, 28/12/2026).
  */
 export function YesNoReview({
   form,
@@ -24,7 +25,11 @@ export function YesNoReview({
     <label
       className={cx(
         "relative cursor-pointer px-3 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-zinc-400",
-        value === v ? on : "bg-white text-zinc-700 hover:bg-zinc-50",
+        value === v
+          ? on
+          : value === null
+            ? "text-zinc-800 hover:bg-white/70"
+            : "bg-white text-zinc-700 hover:bg-zinc-50",
       )}
     >
       <input
@@ -45,7 +50,13 @@ export function YesNoReview({
   return (
     <fieldset className="min-w-40 space-y-1.5" data-shipping-review={name}>
       <legend className="sr-only">{label}</legend>
-      <div className="inline-flex divide-x divide-zinc-300 overflow-hidden rounded-md border border-zinc-300">
+      <div
+        className={cx(
+          "inline-flex divide-x divide-zinc-300 overflow-hidden rounded-md border border-zinc-300",
+          value === null && "field-missing",
+        )}
+        data-decision-pending={value === null || undefined}
+      >
         {option("yes", texts.yes, "bg-emerald-600 text-white")}
         {option("no", texts.no, "bg-red-600 text-white")}
       </div>

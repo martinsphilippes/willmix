@@ -561,6 +561,11 @@ export function OrderShippingCard({
                   <thead>
                     <tr>
                       <Th>{t("orderShipping.col.product")}</Th>
+                      {/* A validação é o que há a fazer: logo depois do
+                          produto (dono, 28/12/2026). */}
+                      {reviewColumn ? (
+                        <Th>{t("orderShipping.col.review")}</Th>
+                      ) : null}
                       <Th>{t("orderShipping.col.orderCartons")}</Th>
                       <Th>{t("orderShipping.col.orderPieces")}</Th>
                       <Th>{t("orderShipping.col.cartonsLeft")}</Th>
@@ -572,9 +577,6 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
                       <Th>{t("orderShipping.col.cbm")}</Th>
-                      {reviewColumn ? (
-                        <Th>{t("orderShipping.col.review")}</Th>
-                      ) : null}
                       <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
@@ -590,6 +592,14 @@ export function OrderShippingCard({
                               code={l.code}
                             />
                           </Td>
+                          {reviewColumn ? (
+                            <Td>
+                              {lineDecision(
+                                lineKey(l.key),
+                                productNameText(t, l.name),
+                              )}
+                            </Td>
+                          ) : null}
                           <Td
                             className="tabular-nums"
                             data-shipping-order-cartons={l.key}
@@ -780,14 +790,6 @@ export function OrderShippingCard({
                               ? number(c * l.cbmPerCarton, 4)
                               : "—"}
                           </Td>
-                          {reviewColumn ? (
-                            <Td>
-                              {lineDecision(
-                                lineKey(l.key),
-                                productNameText(t, l.name),
-                              )}
-                            </Td>
-                          ) : null}
                           {/* P7: a conversa de cada produto na linha (o
                               primeiro item do produto, a chave da linha). */}
                           <ActionsTd>

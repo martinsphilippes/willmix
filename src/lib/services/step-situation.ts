@@ -19,6 +19,7 @@ import {
 import { milestoneOfItem } from "@/lib/milestone-release";
 import {
   INSPECTION_SHEET_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
   baseKeyOf,
   blockedBy,
   laneDueAt,
@@ -184,7 +185,7 @@ async function loadContext(step: string, orders: readonly Order[]) {
     step === "production/sample" ||
     step === "production/inspection" ||
     step === WHOLE_ORDER_STEP;
-  const [suppliers, sla, held, shipping, docs] = await Promise.all([
+  const [suppliers, sla, held, shipping, docs, inspection] = await Promise.all([
     listByIds(
       getStore(),
       "parties",
@@ -198,11 +199,40 @@ async function loadContext(step: string, orders: readonly Order[]) {
       ? import("./shipping-progress").then((m) => m.shippingProgressOf(orders))
       : null,
     step === "production/cargo-docs" ? shippingDocsDone(orders) : null,
+    packs && step !== "production/sample"
+      ? import("./inspection-sheet").then((m) => m.inspectionPartsOf(orders))
+      : null,
   ]);
   const trading = new Set(
     suppliers.filter((p) => p.type === "trading").map((p) => p.id),
   );
-  return { trading, sla, held, shipping, docs };
+  return { trading, sla, held, shipping, docs, inspection };
+}
+
+/**
+ * A Inspeção anda produto a produto (dono, 28/12/2026: "a completude não está
+ * alterando"): o envio e a validação contam pelas fotos e dados de cada
+ * produto, mais os dados do pedido para o booking.
+ */
+function inspectionParts(
+  key: string,
+  orderId: string,
+  ctx: Context,
+): Pick<StepActivity, "parts"> {
+  const parts = ctx.inspection?.get(orderId);
+  const sent = key === INSPECTION_SHEET_SENT_KEY;
+  if (!parts || (!sent && key !== INSPECTION_SHEET_APPROVED_KEY)) return {};
+  const shipping = ctx.shipping?.get(orderId)?.facts;
+  const status = shipping?.closed ? "approved" : shipping?.status;
+  const extra = shipping ? 1 : 0;
+  const ok =
+    status === "approved" || (sent && status === "submitted") ? extra : 0;
+  return {
+    parts: {
+      total: parts.total + extra,
+      done: (sent ? parts.sent : parts.approved) + ok,
+    },
+  };
 }
 
 /** Uma subtarefa do marco como atividade: com quem está e o prazo. */
@@ -218,6 +248,7 @@ function activityOf(
     key: subtask.key,
     done: subtask.done,
     ...(subtask.optional ? { optional: true } : {}),
+    ...inspectionParts(subtask.key, order.id, ctx),
   };
   if (subtask.done) return { ...base, party: null, dueAt: null };
   const dueOf = (key: MilestoneKey | null) =>

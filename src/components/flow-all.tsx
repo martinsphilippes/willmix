@@ -25,7 +25,9 @@ import {
 } from "./pre-production-cells";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
+  OrderRequestHeads,
   OrderStandardHeads,
+  REQUEST_COLUMNS,
   OrderTermsTds,
   OrderTotalsTds,
   SituationHeads,
@@ -486,7 +488,7 @@ export async function FlowAll({
             t={t}
             cells={cell}
             createdAt={order.createdAt}
-            compact
+            part="own"
           />
           {situationCells}
           <Td className={num}>
@@ -512,6 +514,12 @@ export async function FlowAll({
           ) : null}
           <StepTouchTds t={t} cells={touches?.get(order.id)} />
           {manager ? null : daysCell}
+          <OrderTermsTds
+            t={t}
+            cells={cell}
+            createdAt={order.createdAt}
+            part="request"
+          />
           {viewCell}
         </tr>
       );
@@ -577,7 +585,10 @@ export async function FlowAll({
               <OrderStandardHeads
                 t={t}
                 seeValue={seeValue}
-                omit={manager ? ["step"] : []}
+                omit={[
+                  ...(manager ? (["step"] as const) : []),
+                  ...REQUEST_COLUMNS,
+                ]}
               />
               {manager ? (
                 <>
@@ -596,6 +607,7 @@ export async function FlowAll({
               {preProduction ? <PreProductionHeads t={t} /> : null}
               <StepTouchHeads t={t} />
               {manager ? null : <Th>{t("flow.all.since")}</Th>}
+              <OrderRequestHeads t={t} />
               <ActionsTh label={t("tableParts.actions")} />
             </tr>
           )}

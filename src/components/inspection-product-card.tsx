@@ -823,6 +823,16 @@ function EvidenceBox({
           ) : null}
         </p>
       ) : null}
+      {review?.conflict && review.ok !== true ? (
+        <p
+          className="mt-1.5 text-sm font-medium text-red-800"
+          data-evidence-conflict
+        >
+          {ctx.blind
+            ? t("inspectionV2.review.conflictBlind")
+            : t("inspectionV2.review.conflict", { code: review.conflict })}
+        </p>
+      ) : null}
       <div className="mt-2">{children}</div>
       {editing && refused ? (
         <label className="mt-2.5 block space-y-1">
@@ -847,7 +857,13 @@ function EvidenceBox({
           data-evidence-review={evidenceKey}
         >
           <legend className="sr-only">{heading}</legend>
-          <div className="flex gap-4 text-sm">
+          {/* Sem decisão, em amarelo: é o que falta fazer (dono, 28/12/2026). */}
+          <div
+            className={cx(
+              "flex w-fit gap-4 rounded-md px-2 py-1 text-sm",
+              pending && "field-missing",
+            )}
+          >
             <label className="flex items-center gap-1.5">
               <input
                 type="radio"
