@@ -44,6 +44,7 @@ import {
   type SampleUnit,
 } from "@/lib/order-shipping";
 import { audit } from "./audit";
+import { recordStepEvent } from "./step-events";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
@@ -135,6 +136,8 @@ export interface ShippingView {
   ports: string[];
   /** O porto prioritário do Supplier (o preferencial do Sankhya). */
   defaultPort: string | null;
+  /** Os portos de destino cadastrados nas Configurações. */
+  destinationPorts: string[];
   /** O porto de destino do pedido (ou o que a Wellmix pôs). */
   destinationPort: string | null;
   /** Pedido de compra: cada produto com as caixas e os dados da conta. */
@@ -293,6 +296,11 @@ export async function orderShippingView(
     addresses.find((a) => a.owner === "factory")?.address ?? null;
   const { supplierPortOptions } = await import("./ports");
   const ports = await supplierPortOptions(supplier?.country ?? null);
+  const { getSettings } = await import("@/lib/settings");
+  const { parsePortList } = await import("@/lib/ports");
+  const destinationPorts = parsePortList(
+    (await getSettings()).destinationPorts,
+  );
   // O porto prioritário: o marcado preferencial no Sankhya para o Supplier
   // (dono, 21/12/2026, resposta 3).
   const links = supplier
@@ -466,6 +474,7 @@ export async function orderShippingView(
     contacts,
     contact,
     ports,
+    destinationPorts,
     defaultPort,
     destinationPort,
     cartonLines,
@@ -820,6 +829,9 @@ export async function removeShippingBox(
   });
 }
 
+const stepOf = (kind: ShippingKind) =>
+  kind === "sample" ? "production/sample" : "production/inspection";
+
 const stepHref = (order: Order, kind: ShippingKind) =>
   kind === "sample"
     ? `/app/flow/production/sample/${order.id}#order-shipping`
@@ -856,6 +868,12 @@ export async function submitOrderShipping(user: User, orderId: string) {
     submittedByUserId: user.id,
     submittedAt: now,
   });
+  await recordStepEvent(
+    user,
+    view.order.id,
+    { step: stepOf(view.kind), kind: "send", subject: "shipping" },
+    "Dados do pedido para o booking enviados para validação",
+  );
   await audit(
     user,
     "order_shipping.submit",
@@ -928,6 +946,27 @@ export async function reviewOrderShipping(
       ? {}
       : { status: outcome, reviewedByUserId: user.id, reviewedAt: now }),
   });
+  if (given) {
+    const decided = view.evidence.filter((k) => review[k]?.at === now);
+    const nameOf = (key: string) =>
+      view.cartonLines.find((l) => lineKey(l.key) === key)?.name ?? key;
+    await recordStepEvent(
+      user,
+      view.order.id,
+      {
+        step: stepOf(view.kind),
+        kind: "review",
+        subject: "shipping",
+        outcome,
+        yes: decided.filter((k) => review[k].ok).length,
+        no: decided.filter((k) => !review[k].ok).length,
+        refused: decided
+          .filter((k) => !review[k].ok)
+          .map((k) => ({ key: nameOf(k), note: review[k].note })),
+      },
+      "Dados do pedido para o booking validados",
+    );
+  }
   if (outcome === "rejected") {
     const note = view.evidence
       .filter((k) => review[k]?.ok === false)
@@ -1019,6 +1058,8 @@ export async function shippingSummaryOf(order: Order) {
       .join(" · "),
     destinationPort: destinationPortOf(order, shipping),
     pickupDate: shipping.pickupDate ?? null,
+    /** Data estimada de prontidão (dono, 28/12/2026). */
+    readyAt: await (await import("./freight-booking")).orderReadyDate(order.id),
     totals: shipping.totals ?? null,
     boxes: boxes.length,
   };

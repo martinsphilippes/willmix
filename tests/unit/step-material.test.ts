@@ -49,7 +49,7 @@ beforeAll(async () => {
     supplierId: await party("supplier.a@china.com"),
     brokerId: await party("despachante@comex.com"),
     comexId: await party("comex@assessoria.com"),
-    shippingLineId: await party("armador@maritima.com"),
+    logisticsId: await party("agente@cargo.com"),
     status: "SHIPPING",
     flow: "supplier_request",
   } as never);
@@ -107,7 +107,7 @@ describe("material do trabalho no passo", () => {
       } as never);
     const keys = async (email: string) =>
       (await stepMaterial(await as(email), order)).files.map((f) => f.key);
-    const m = await stepMaterial(await as("armador@maritima.com"), order);
+    const m = await stepMaterial(await as("agente@cargo.com"), order);
     expect(m.fromPackingList).toBe(true);
     expect(m.lines).toMatchObject([{ pieces: 96, cartons: 11, netKg: 48 }]);
     expect(m.shippingDocsHref).toBe(`/app/orders/${order.id}/shipping-docs`);
@@ -130,7 +130,7 @@ describe("material do trabalho no passo", () => {
         (await getStore().get("documents", id))!,
       );
     };
-    for (const email of ["comex@assessoria.com", "armador@maritima.com"]) {
+    for (const email of ["comex@assessoria.com", "agente@cargo.com"]) {
       expect(await opens(email, "invoice")).toBe(false);
       expect(await opens(email, "packing_list")).toBe(true);
     }
@@ -156,7 +156,7 @@ describe("material do trabalho no passo", () => {
       ...base,
       key: "eta",
       label: "Chegada",
-      role: "shipping_line",
+      role: "logistics",
       status: "submitted",
       value: "2027-01-10",
     } as never);
@@ -197,7 +197,7 @@ describe("material do trabalho no passo", () => {
   it("o BL a fazer da companhia marítima está no passo dela", async () => {
     const { flowPartnerAllFor } = await import("@/lib/services/flow");
     const { stepId, partnerStepsOf } = await import("@/lib/flow");
-    const user = await as("armador@maritima.com");
+    const user = await as("agente@cargo.com");
     expect(partnerStepsOf(user.role).map(stepId)).toContain(
       "production/cargo-docs",
     );

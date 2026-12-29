@@ -13,6 +13,7 @@ import {
   INSPECTION_UPLOAD_SLOTS,
   canEditEvidence,
   fieldEvidence,
+  sheetCompletion,
   sheetEditable,
   type InspectionField,
 } from "@/lib/inspection-sheet";
@@ -33,6 +34,7 @@ import {
   formatDate,
 } from "@/components/ui";
 import { ActionError } from "@/components/action-error";
+import { CompletionBar, CompletionTd } from "@/components/situation-cells";
 import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -283,6 +285,10 @@ export async function InspectionSheetCard({
                       {t("inspectionSheet.col.product")}
                     </Th>
                     <Th className="bg-zinc-50">{t("stepItems.col.status")}</Th>
+                    {/* Completude de cada produto (dono, 28/12/2026). */}
+                    <Th className="bg-zinc-50" data-inspection-completion-head>
+                      {t("orderTable.head.completion")}
+                    </Th>
                     <Th className="bg-zinc-50">
                       {t("inspectionV2.col.photos")}
                     </Th>
@@ -399,6 +405,7 @@ export async function InspectionSheetCard({
                             )}
                           </Badge>
                         </Td>
+                        <CompletionTd c={sheetCompletion(line.row)} t={t} />
                         <Td className="whitespace-nowrap tabular-nums">
                           {c.photos}
                         </Td>
@@ -633,6 +640,7 @@ function ProductPhoneList({
                         `inspectionSheet.status.${line.row.status}` as DictionaryKey,
                       )}
                     </Badge>
+                    <CompletionBar c={sheetCompletion(line.row)} />
                     {sheetEditable(line.row.status) && missing ? (
                       <span className="text-xs text-amber-700">
                         {t("inspectionSheet.product.missingCount", {

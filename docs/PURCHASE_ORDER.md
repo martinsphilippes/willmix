@@ -218,9 +218,9 @@ Pedido do dono: na página do pedido, o **operador** da Wellmix vê na tabela "E
 ## 3a. Frete marítimo (11/11/2026)
 
 - **Onde:** no pedido, cartão "Frete marítimo" (só a Wellmix). Até 11/11/2026 o frete nascia da cotação do fornecedor, que saiu.
-- **Pedir o frete:** "Pedir frete às companhias marítimas" manda a carga do pedido a cada companhia marítima ativa (pendência + aviso). A carga é a soma dos itens: caixas, volume e peso da ficha de compra do pedido (pedido de um item) e do cadastro do produto (`orderCargo`).
+- **Pedir o frete:** "Pedir frete aos agentes de carga" manda a carga do pedido a cada agente de carga ativo (pendência + aviso). A carga é a soma dos itens: caixas, volume e peso da ficha de compra do pedido (pedido de um item) e do cadastro do produto (`orderCargo`).
 - **Pedir de novo:** com a carga mudada, o frete já informado volta a "Aguardando valor" para a companhia revisar; sem mudança, nada muda.
-- **Recusas:** sem companhia marítima ativa (`no_carriers`); sem caixas nem volume conhecidos (`no_cargo`).
+- **Recusas:** sem agente de carga ativo (`no_carriers`); sem caixas nem volume conhecidos (`no_cargo`).
 - **Resposta:** a companhia informa valor, moeda, trânsito, validade e observação na tela do frete (`/app/freight/[id]`); a Wellmix é avisada no pedido. A companhia vê o número do pedido e os itens, nunca preço, fornecedor ou cliente.
 - **Pedido cancelado:** os pedidos de frete em aberto são encerrados.
 - **Dados:** `freight_quotes.orderId` (no lugar de `quoteId`).

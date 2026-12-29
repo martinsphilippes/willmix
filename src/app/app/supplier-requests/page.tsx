@@ -37,6 +37,7 @@ import { getSettings } from "@/lib/settings";
 import { referenceContainer } from "@/lib/services/request-occupancy";
 import {
   requestClosed,
+  requestDecided,
   requestOrderState,
 } from "@/lib/supplier-request-closing";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -259,7 +260,7 @@ export default async function SupplierRequestsPage({
   // Com quem está a consulta pronta para virar pedido (dono, 16/12/2026):
   // quem cria o pedido, a mesma regra da pendência "Criar o pedido".
   const orderWho =
-    wellmix && closedTab && showPurchase
+    wellmix && showPurchase
       ? await inquiryOrderResponsible(user, (key) =>
           t(key as DictionaryKey),
         ).catch(() => null)
@@ -472,7 +473,7 @@ export default async function SupplierRequestsPage({
       </Th>
       {/* Completude (dono, 27/11/2026). */}
       <Th className="whitespace-nowrap">{orderHeadText(t, "completion")}</Th>
-      {closedTab && showPurchase ? (
+      {showPurchase ? (
         <Th className="whitespace-nowrap">{t("supplierRequests.col.order")}</Th>
       ) : null}
     </>
@@ -642,7 +643,7 @@ export default async function SupplierRequestsPage({
                     <Td>—</Td>
                     <Td>—</Td>
                     <CompletionTd c={quoteCompletion(q, mine)} t={t} />
-                    {closedTab && showPurchase ? <Td>—</Td> : null}
+                    {showPurchase ? <Td>—</Td> : null}
                   </>
                 );
                 const turn = withSupplier
@@ -834,7 +835,9 @@ export default async function SupplierRequestsPage({
                 const late = products.some((p) => finishedLate(p, slaMinutes));
                 const href = `/app/supplier-requests/${r.id}`;
                 const orderState =
-                  closedTab && showPurchase
+                  // A confirmada que ainda não virou pedido segue em
+                  // andamento, com o que falta (dono, 28/12/2026).
+                  showPurchase && requestDecided(products)
                     ? requestOrderState(products)
                     : null;
                 const answerCell = (
@@ -974,6 +977,8 @@ export default async function SupplierRequestsPage({
                       "—"
                     )}
                   </Td>
+                ) : showPurchase ? (
+                  <Td>—</Td>
                 ) : null;
                 const closingCells = (
                   <>

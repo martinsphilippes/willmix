@@ -22,6 +22,11 @@ export interface StepActivity {
   dueAt: string | null;
   /** Espera uma atividade anterior. */
   waiting?: boolean;
+  /**
+   * A atividade feita aos poucos (as fotos e os dados de cada produto na
+   * Inspeção) conta por partes na completude (dono, 28/12/2026).
+   */
+  parts?: { done: number; total: number };
   /** Lugar na ordem do passo; a linha está na atividade mais atrasada. */
   stage?: number;
 }
@@ -66,8 +71,16 @@ export function situationOf(
   const head = [...open].sort(
     (a, b) => (a.stage ?? 0) - (b.stage ?? 0) || rank(a) - rank(b),
   )[0];
+  // Por fazer, a atividade em partes nunca conta como inteira.
+  const done = counted.reduce((n, a) => {
+    if (!a.parts?.total) return n + (a.done ? 1 : 0);
+    return (
+      n + (a.done ? a.parts.total : Math.min(a.parts.done, a.parts.total - 1))
+    );
+  }, 0);
+  const total = counted.reduce((n, a) => n + (a.parts?.total || 1), 0);
   return {
-    completion: completion(counted.length - open.length, counted.length),
+    completion: completion(done, total),
     party: head?.party ?? null,
     dueAt: head
       ? earliestDue(

@@ -39,13 +39,6 @@ test("Todos os pedidos: tabela padrão, só pedidos e busca", async ({
   expect(heads).toEqual([
     "negotiationDate",
     "saleType",
-    "paymentTerm",
-    "paymentMethod",
-    "billing",
-    "vip",
-    "group",
-    "customerCode",
-    "customerName",
     "status",
     "step",
     "sla",
@@ -55,6 +48,14 @@ test("Todos os pedidos: tabela padrão, só pedidos e busca", async ({
     "cbm",
     "value",
     "supplier",
+    // O que vem da encomenda fica no fim (dono, 28/12/2026).
+    "paymentTerm",
+    "paymentMethod",
+    "billing",
+    "vip",
+    "group",
+    "customerCode",
+    "customerName",
   ]);
   await expect(
     row.locator('[data-order-col="negotiationDate"]'),

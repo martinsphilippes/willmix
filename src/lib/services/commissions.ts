@@ -557,7 +557,6 @@ export async function buildOperation(order: Order): Promise<Operation> {
         : {}),
       agency: order.agencyId ?? null,
       broker: order.brokerId ?? null,
-      shipping_line: order.shippingLineId ?? null,
       carrier: order.carrierId ?? null,
       comex: order.comexId ?? null,
       logistics: order.logisticsId ?? null,

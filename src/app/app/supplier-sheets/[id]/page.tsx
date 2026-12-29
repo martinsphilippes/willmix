@@ -32,6 +32,8 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { reviewSupplierSheetAction } from "../../actions/supplier-sheets";
+import { ItemLayout } from "@/components/item-layout";
+import { itemHistoryCard, partyChatCard } from "@/components/item-side";
 
 /*
  * Uma ficha técnica de fornecedor (dono, 20/11/2026; docs/PURCHASE_DEMAND.md,
@@ -172,173 +174,191 @@ export default async function SupplierSheetPage({
           date: formatDate(sheet.confirmedAt, t),
         })}
       />
-      <ActionError t={t}>{errorText}</ActionError>
-      {reviewed ? (
-        <div
-          className="mb-3"
-          role="status"
-          data-supplier-sheet-notice={reviewed}
-        >
-          <Alert tone="success">{t(`supplierSheet.notice.${reviewed}`)}</Alert>
-        </div>
-      ) : null}
-      <Card>
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-700">
-          <Badge tone="neutral">
-            {sheet.soldBefore
-              ? t("supplierSheet.view.soldBefore")
-              : t("supplierSheet.view.firstTime")}
-          </Badge>
-          {quote ? (
-            <Link
-              href={`/app/purchase-quotes/${quote.id}`}
-              className={linkClass}
-              data-supplier-sheet-quote
-            >
-              {t("supplierSheet.view.source.quote", { n: quote.number })}
-            </Link>
-          ) : sheet.orderId ? (
-            <Link href={`/app/orders/${sheet.orderId}`} className={linkClass}>
-              {t("supplierSheet.view.source.purchase_sheet")}
-            </Link>
-          ) : null}
-          {sheet.review ? (
-            <Badge
-              tone={
-                sheet.review === "pending"
-                  ? "warning"
-                  : sheet.review === "accepted"
-                    ? "success"
-                    : "neutral"
-              }
-            >
-              {sheet.reviewedAt
-                ? t("supplierSheet.view.reviewed", {
-                    review: t(`supplierSheet.review.${sheet.review}`),
-                    date: formatDate(sheet.reviewedAt, t),
-                  })
-                : t(`supplierSheet.review.${sheet.review}`)}
-            </Badge>
-          ) : null}
-        </div>
-        {sheet.reviewNote ? (
-          <p className="mb-3 text-sm text-zinc-700" data-supplier-sheet-note>
-            {sheet.reviewNote}
-          </p>
-        ) : null}
-        <Table tools={false}>
-          <thead>
-            <tr>
-              <Th>{t("supplierSheet.view.col.field")}</Th>
-              <Th>{t("supplierSheet.view.col.ours")}</Th>
-              <Th>{t("supplierSheet.view.col.theirs")}</Th>
-              <Th>
-                <span className="sr-only">
-                  {t("supplierSheet.view.changed")}
-                </span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map((row) => {
-              const mine = valueOf(ours, row, false);
-              const theirs = valueOf(sheet.data, row, true);
-              const isChanged = row.fields.some((f) => changed.has(f));
-              const filled = !isChanged && mine === "—" && theirs !== "—";
-              return (
-                <tr
-                  key={row.key}
-                  className={rowClass}
-                  data-supplier-sheet-field={row.key}
-                  data-changed={isChanged ? "true" : undefined}
-                >
-                  <Td className="font-medium">{t(row.label)}</Td>
-                  <Td className="tabular-nums">{mine}</Td>
-                  <Td
-                    className={
-                      isChanged
-                        ? "tabular-nums font-semibold text-amber-900"
-                        : "tabular-nums"
-                    }
-                  >
-                    {theirs}
-                  </Td>
-                  <Td>
-                    {isChanged ? (
-                      <Badge tone="warning">
-                        {t("supplierSheet.view.changed")}
-                      </Badge>
-                    ) : filled ? (
-                      <Badge tone="neutral">
-                        {t("supplierSheet.view.filled")}
-                      </Badge>
-                    ) : null}
-                  </Td>
-                </tr>
-              );
+      <ItemLayout
+        name="supplierSheet"
+        side={
+          <>
+            {await itemHistoryCard({
+              t,
+              user,
+              screen: "supplierSheet",
+              entity: "supplier_product_sheet",
+              entityIds: [sheet.id],
             })}
-          </tbody>
-        </Table>
-        <div className="mt-3">
-          <p className="text-sm font-medium text-zinc-900">
-            {t("supplierSheet.view.photo")}
-          </p>
-          {sheet.scalePhotoDocumentId ? (
-            <a
-              href={`/api/files/${sheet.scalePhotoDocumentId}`}
-              target="_blank"
-              rel="noopener"
-              className="mt-1 inline-block overflow-hidden rounded-lg border border-zinc-200"
-              data-supplier-sheet-photo
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-              <img
-                src={`/api/files/${sheet.scalePhotoDocumentId}`}
-                alt={t("supplierSheet.view.photo")}
-                className="h-24 w-24 object-cover"
-              />
-            </a>
-          ) : (
-            <p className="text-sm text-zinc-600">
-              {t("supplierSheet.view.noPhoto")}
-            </p>
-          )}
-        </div>
-      </Card>
-      {canReview ? (
-        <Card>
-          <p className="mb-3 text-sm text-zinc-700">
-            {t("supplierSheet.view.noSankhya")}
-          </p>
-          <form
-            action={reviewSupplierSheetAction}
-            className="space-y-2"
-            data-supplier-sheet-review-form
+            {await partyChatCard({ t, user, partyId: sheet.supplierId })}
+          </>
+        }
+      >
+        <ActionError t={t}>{errorText}</ActionError>
+        {reviewed ? (
+          <div
+            className="mb-3"
+            role="status"
+            data-supplier-sheet-notice={reviewed}
           >
-            <input type="hidden" name="sheetId" value={sheet.id} />
-            <Field label={t("supplierSheet.rejectNote")}>
-              <Textarea name="note" rows={2} maxLength={2000} />
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <SubmitButton
-                name="decision"
-                value="accept"
-                data-supplier-sheet-accept
+            <Alert tone="success">
+              {t(`supplierSheet.notice.${reviewed}`)}
+            </Alert>
+          </div>
+        ) : null}
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-700">
+            <Badge tone="neutral">
+              {sheet.soldBefore
+                ? t("supplierSheet.view.soldBefore")
+                : t("supplierSheet.view.firstTime")}
+            </Badge>
+            {quote ? (
+              <Link
+                href={`/app/purchase-quotes/${quote.id}`}
+                className={linkClass}
+                data-supplier-sheet-quote
               >
-                {t("supplierSheet.accept")}
-              </SubmitButton>
-              <SubmitButton
-                name="decision"
-                value="reject"
-                variant="secondary"
-                data-supplier-sheet-reject
+                {t("supplierSheet.view.source.quote", { n: quote.number })}
+              </Link>
+            ) : sheet.orderId ? (
+              <Link href={`/app/orders/${sheet.orderId}`} className={linkClass}>
+                {t("supplierSheet.view.source.purchase_sheet")}
+              </Link>
+            ) : null}
+            {sheet.review ? (
+              <Badge
+                tone={
+                  sheet.review === "pending"
+                    ? "warning"
+                    : sheet.review === "accepted"
+                      ? "success"
+                      : "neutral"
+                }
               >
-                {t("supplierSheet.reject")}
-              </SubmitButton>
-            </div>
-          </form>
+                {sheet.reviewedAt
+                  ? t("supplierSheet.view.reviewed", {
+                      review: t(`supplierSheet.review.${sheet.review}`),
+                      date: formatDate(sheet.reviewedAt, t),
+                    })
+                  : t(`supplierSheet.review.${sheet.review}`)}
+              </Badge>
+            ) : null}
+          </div>
+          {sheet.reviewNote ? (
+            <p className="mb-3 text-sm text-zinc-700" data-supplier-sheet-note>
+              {sheet.reviewNote}
+            </p>
+          ) : null}
+          <Table tools={false}>
+            <thead>
+              <tr>
+                <Th>{t("supplierSheet.view.col.field")}</Th>
+                <Th>{t("supplierSheet.view.col.ours")}</Th>
+                <Th>{t("supplierSheet.view.col.theirs")}</Th>
+                <Th>
+                  <span className="sr-only">
+                    {t("supplierSheet.view.changed")}
+                  </span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((row) => {
+                const mine = valueOf(ours, row, false);
+                const theirs = valueOf(sheet.data, row, true);
+                const isChanged = row.fields.some((f) => changed.has(f));
+                const filled = !isChanged && mine === "—" && theirs !== "—";
+                return (
+                  <tr
+                    key={row.key}
+                    className={rowClass}
+                    data-supplier-sheet-field={row.key}
+                    data-changed={isChanged ? "true" : undefined}
+                  >
+                    <Td className="font-medium">{t(row.label)}</Td>
+                    <Td className="tabular-nums">{mine}</Td>
+                    <Td
+                      className={
+                        isChanged
+                          ? "tabular-nums font-semibold text-amber-900"
+                          : "tabular-nums"
+                      }
+                    >
+                      {theirs}
+                    </Td>
+                    <Td>
+                      {isChanged ? (
+                        <Badge tone="warning">
+                          {t("supplierSheet.view.changed")}
+                        </Badge>
+                      ) : filled ? (
+                        <Badge tone="neutral">
+                          {t("supplierSheet.view.filled")}
+                        </Badge>
+                      ) : null}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+          <div className="mt-3">
+            <p className="text-sm font-medium text-zinc-900">
+              {t("supplierSheet.view.photo")}
+            </p>
+            {sheet.scalePhotoDocumentId ? (
+              <a
+                href={`/api/files/${sheet.scalePhotoDocumentId}`}
+                target="_blank"
+                rel="noopener"
+                className="mt-1 inline-block overflow-hidden rounded-lg border border-zinc-200"
+                data-supplier-sheet-photo
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
+                <img
+                  src={`/api/files/${sheet.scalePhotoDocumentId}`}
+                  alt={t("supplierSheet.view.photo")}
+                  className="h-24 w-24 object-cover"
+                />
+              </a>
+            ) : (
+              <p className="text-sm text-zinc-600">
+                {t("supplierSheet.view.noPhoto")}
+              </p>
+            )}
+          </div>
         </Card>
-      ) : null}
+        {canReview ? (
+          <Card>
+            <p className="mb-3 text-sm text-zinc-700">
+              {t("supplierSheet.view.noSankhya")}
+            </p>
+            <form
+              action={reviewSupplierSheetAction}
+              className="space-y-2"
+              data-supplier-sheet-review-form
+            >
+              <input type="hidden" name="sheetId" value={sheet.id} />
+              <Field label={t("supplierSheet.rejectNote")}>
+                <Textarea name="note" rows={2} maxLength={2000} />
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton
+                  name="decision"
+                  value="accept"
+                  data-supplier-sheet-accept
+                >
+                  {t("supplierSheet.accept")}
+                </SubmitButton>
+                <SubmitButton
+                  name="decision"
+                  value="reject"
+                  variant="secondary"
+                  data-supplier-sheet-reject
+                >
+                  {t("supplierSheet.reject")}
+                </SubmitButton>
+              </div>
+            </form>
+          </Card>
+        ) : null}
+      </ItemLayout>
     </div>
   );
 }

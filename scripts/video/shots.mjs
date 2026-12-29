@@ -68,7 +68,6 @@ const A = {
   supplier: "supplier.a@china.com",
   agency: "agencia@design.com",
   broker: "despachante@comex.com",
-  line: "armador@maritima.com",
   carrier: "transportadora@rodo.com",
   comex: "comex@assessoria.com",
   forwarder: "agente@cargo.com",
@@ -117,7 +116,8 @@ export const SHOTS = {
   ocp: ["ocp", "/app"],
   marketing: ["marketing", O2, { sel: "#samples-flow, #samples" }],
   forwarder: ["forwarder", O2, { sel: "#import-flow" }],
-  line: ["line", O2],
+  // O agente de carga no lugar da companhia marítima (dono, 28/12/2026).
+  line: ["forwarder", O2],
   comex: ["comex", O2, { sel: "#import-flow", pad: 48 }],
   broker: ["broker", "/app"],
   carrier: ["carrier", O2],

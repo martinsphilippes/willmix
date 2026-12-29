@@ -2,7 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
-import { findStep, stepHelpKey, stepLabelKey } from "@/lib/flow";
+import {
+  findStep,
+  retiredStepHref,
+  stepHelpKey,
+  stepLabelKey,
+} from "@/lib/flow";
 import {
   flowCasesOf,
   flowPartnerAllFor,
@@ -52,6 +57,8 @@ export default async function FlowStepPage({
   searchParams,
 }: PageProps<"/app/flow/[block]/[step]">) {
   const { block, step: key } = await params;
+  const retired = retiredStepHref(block, key);
+  if (retired) redirect(retired);
   const step = findStep(block, key);
   if (!step || step.badgeOnly) notFound();
   const user = await getCurrentUser();

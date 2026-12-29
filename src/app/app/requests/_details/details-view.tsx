@@ -25,6 +25,7 @@ import {
   moneyValue,
   unitLabel,
 } from "@/components/request-total-cells";
+import { ItemLayout } from "@/components/item-layout";
 
 /*
  * Tela de detalhes da solicitação (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
@@ -467,6 +468,8 @@ export interface RequestDetailsScreenProps {
   /** Sem produtos: o texto no lugar da tabela. */
   empty?: string;
   footer?: ReactNode;
+  /** Histórico e conversa, à direita (docs/ARQUITETURA.md). */
+  side?: ReactNode;
 }
 
 /**
@@ -477,6 +480,32 @@ export interface RequestDetailsScreenProps {
  */
 export function RequestDetailsScreen(props: RequestDetailsScreenProps) {
   const { t } = props;
+  const body = (
+    <>
+      {props.notices}
+      {props.focus}
+      <p className="mb-1 text-sm text-zinc-600">{props.hint}</p>
+      <DetailsSummary t={t} products={props.products} rounds={props.rounds} />
+      <DetailsTotals
+        t={t}
+        totals={props.totals}
+        wellmix={props.wellmix}
+        seeSale={props.seeSale}
+      />
+      {props.items.length === 0 && props.empty ? (
+        <Empty>{props.empty}</Empty>
+      ) : (
+        <DetailsProductsTable
+          t={t}
+          items={props.items}
+          wellmix={props.wellmix}
+          seeSale={props.seeSale}
+          seePurchase={props.seePurchase}
+        />
+      )}
+      {props.footer}
+    </>
+  );
   return (
     <>
       <PageHeader
@@ -500,28 +529,13 @@ export function RequestDetailsScreen(props: RequestDetailsScreenProps) {
         }
         actions={props.actions}
       />
-      {props.notices}
-      {props.focus}
-      <p className="mb-1 text-sm text-zinc-600">{props.hint}</p>
-      <DetailsSummary t={t} products={props.products} rounds={props.rounds} />
-      <DetailsTotals
-        t={t}
-        totals={props.totals}
-        wellmix={props.wellmix}
-        seeSale={props.seeSale}
-      />
-      {props.items.length === 0 && props.empty ? (
-        <Empty>{props.empty}</Empty>
+      {props.side ? (
+        <ItemLayout name="requestBatch" side={props.side}>
+          {body}
+        </ItemLayout>
       ) : (
-        <DetailsProductsTable
-          t={t}
-          items={props.items}
-          wellmix={props.wellmix}
-          seeSale={props.seeSale}
-          seePurchase={props.seePurchase}
-        />
+        body
       )}
-      {props.footer}
     </>
   );
 }

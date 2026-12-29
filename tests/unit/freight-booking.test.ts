@@ -36,10 +36,8 @@ async function bookingDocument(user: User, orderId: string) {
   return doc.id;
 }
 
-/** Packing List, Invoice e BL, cada um no seu campo. */
+/** O draft de BL, o único documento do agente (dono, 28/12/2026). */
 const bookingDocuments = async (user: User, orderId: string) => ({
-  packingList: await bookingDocument(user, orderId),
-  invoice: await bookingDocument(user, orderId),
   bl: await bookingDocument(user, orderId),
 });
 
@@ -49,7 +47,6 @@ const VOYAGE = {
   voyage: "001E",
   etd: "2027-02-01",
   eta: "2027-03-18",
-  cutoffAt: "2027-01-28",
 };
 
 /** Pedido de compra com o marco `milestone` aberto e `cartons` caixas. */
@@ -230,7 +227,7 @@ describe("Solicitação de Container", () => {
       dangerousGoods: false,
     });
     expect(JSON.stringify(seen.sheet)).not.toMatch(/price|value|usd/i);
-    // Os três documentos são obrigatórios (dono, 24/12/2026).
+    // O draft de BL é obrigatório (dono, 28/12/2026).
     const documents = await bookingDocuments(agent, a.id);
     const reply = {
       value: "BK-77",
@@ -241,7 +238,7 @@ describe("Solicitação de Container", () => {
     await expect(
       svc.answerBooking(agent, bookingId, {
         ...reply,
-        documents: { packingList: documents.packingList, bl: documents.bl },
+        documents: {},
       }),
     ).rejects.toThrow("freight_booking_document_required");
     // O Supplier vê a solicitação, mas não responde o booking.
@@ -253,8 +250,6 @@ describe("Solicitação de Container", () => {
       carrier: "Armador",
       vessel: "Navio",
       voyage: "001E",
-      packingListDocumentId: documents.packingList,
-      invoiceDocumentId: documents.invoice,
       blDocumentId: documents.bl,
     });
     // O Supplier da carga vê tudo e abre os documentos; outro, não.
@@ -392,9 +387,6 @@ describe("Solicitação de Container", () => {
       });
     await expect(reply({ ...VOYAGE, eta: "2027-01-30" })).rejects.toThrow(
       "freight_booking_voyage_eta",
-    );
-    await expect(reply({ ...VOYAGE, cutoffAt: "2027-02-02" })).rejects.toThrow(
-      "freight_booking_voyage_cutoff",
     );
     await reply(VOYAGE);
     const row = async () =>

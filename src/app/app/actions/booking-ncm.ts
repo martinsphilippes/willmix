@@ -148,17 +148,18 @@ export async function releaseNcmLotAction(form: FormData) {
   });
 }
 
-/** Preço/kg dos produtos que já estão num pedido (dono, 24/12/2026). */
+/** Preço/kg dos NCM que ainda não têm (dono, 28/12/2026). */
+const PRICE_KEY = z.string().regex(/^(ncm:\d{8}|product:[A-Za-z0-9_-]{1,64})$/);
+
 export async function savePricesPerKgAction(form: FormData) {
   const user = await requireUser();
   await run(NCM_PAGE, async () => {
     const prices = new Map<string, number>();
     for (const [key, value] of form.entries())
       if (key.startsWith("price:") && String(value).trim())
-        prices.set(ID.parse(key.slice(6)), await priceKg(String(value)));
-    const { setProductPricesPerKg } =
-      await import("@/lib/services/product-price-kg");
-    const n = await setProductPricesPerKg(user, prices);
+        prices.set(PRICE_KEY.parse(key.slice(6)), await priceKg(String(value)));
+    const { savePricesPerKg } = await import("@/lib/services/product-price-kg");
+    const n = await savePricesPerKg(user, prices);
     return `${NCM_PAGE}?priced=${n}#price`;
   });
 }

@@ -74,7 +74,6 @@ export const ROLES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   // Fase D: assessoria de comércio exterior e agente de carga (logins próprios).
@@ -93,7 +92,6 @@ export const PARTY_TYPES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   "comex",
@@ -1547,7 +1545,8 @@ export interface Order extends BaseRow {
   erpNumber: string | null;
   agencyId: string | null;
   brokerId: string | null;
-  shippingLineId: string | null;
+  /** Sem uso desde 28/12/2026: a companhia marítima saiu do portal. */
+  shippingLineId?: string | null;
   carrierId: string | null;
   /** Assessoria de comércio exterior e agente de carga (Fase D). Opcionais. */
   comexId?: string | null;
@@ -2526,7 +2525,7 @@ export interface FreightQuote extends BaseRow {
   requestId: string | null;
   /** Pedido a que este frete se refere (até 11/11/2026 era a cotação do fornecedor). */
   orderId: string;
-  /** Companhia marítima (parceiro do tipo shipping_line). */
+  /** Agente de carga que cota o frete (até 28/12/2026, a companhia marítima). */
   carrierId: string;
   status: FreightQuoteStatus;
   /** Carga no momento do pedido de frete (muda se o fornecedor reenviar a ficha). */
@@ -3066,7 +3065,7 @@ export interface FreightTariff extends BaseRow {
   data: FreightTariffData;
   uploadedByUserId: string;
   /**
-   * Companhia marítima dona das tarifas (enviou a própria planilha, ou a
+   * Agente de carga dono das tarifas (enviou a própria planilha, ou a
    * Wellmix importou em nome dela). null = planilha consolidada da Wellmix
    * (várias companhias); os registros de antes deste campo também.
    */
@@ -3585,6 +3584,8 @@ export interface InspectionEvidenceReview {
   reply?: string | null;
   /** Sim que o portal deu sozinho no envio: o dado bate com o do portal. */
   auto?: boolean | null;
+  /** Código (EAN ou DUN) que já é de outro produto: a Wellmix decide. */
+  conflict?: string | null;
 }
 
 export interface InspectionSheetAlerts {
@@ -4696,7 +4697,7 @@ export interface BookingItem extends BaseRow {
    * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
    */
   importLicense?: ImportLicense | null;
-  /** Preço/kg (USD) dito com o NCM; vai para o produto no cadastro. */
+  /** Sem uso desde 28/12/2026: o Preço/kg é do NCM (`ncm_prices`). */
   pricePerKg?: number | null;
   /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
@@ -5332,6 +5333,20 @@ export interface Material extends BaseRow {
   name?: string | null;
   /** Última vez que veio do Sankhya. */
   syncedAt?: string | null;
+}
+
+/**
+ * Preço/kg (USD) do NCM (dono, 28/12/2026; docs/FREIGHT_BOOKING.md, seção 9),
+ * dado pelo despachante. Uma linha por NCM; sem valor, foi só pedido.
+ */
+export interface NcmPrice extends BaseRow {
+  /** 8 dígitos, sem pontos. */
+  ncm: string;
+  pricePerKg: number | null;
+  pricedAt: string | null;
+  pricedByUserId: string | null;
+  /** O despachante foi avisado de que falta. */
+  requestedAt: string | null;
 }
 
 /**
@@ -6374,6 +6389,7 @@ export interface Tables {
   supplier_lines: SupplierLine;
   materials: Material;
   product_families: ProductFamilyRow;
+  ncm_prices: NcmPrice;
   families: Family;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
@@ -8922,6 +8938,17 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_name_key", type: "unique", columns: ["nameKey"] },
       { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
     ],
+  },
+  ncm_prices: {
+    label: "Preço/kg por NCM",
+    columns: {
+      ncm: str(20, true),
+      pricePerKg: float(),
+      pricedAt: datetime(),
+      pricedByUserId: id(false),
+      requestedAt: datetime(),
+    },
+    indexes: [{ key: "by_ncm", type: "unique", columns: ["ncm"] }],
   },
   product_families: {
     label: "Categorias do grupo (Sankhya)",

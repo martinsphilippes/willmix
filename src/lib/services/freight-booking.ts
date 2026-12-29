@@ -49,13 +49,19 @@ import {
   orderDates,
   type OrderDates,
 } from "@/lib/delivery-dates";
-import { inspectionDueOf } from "@/lib/pre-production";
+import { addDaysIso, inspectionDueOf } from "@/lib/pre-production";
+import type { StepEventData, StepEventKind } from "@/lib/step-events";
 import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
 import { audit } from "./audit";
 import { familyIndex } from "./families";
 import { notify, notifyWellmix } from "./notifications";
 import { referenceContainer } from "./request-occupancy";
 import { samplesToValidate } from "./sample-pickup";
+import {
+  recordStepEvent,
+  stepEvents,
+  type StepEventEntry,
+} from "./step-events";
 
 /*
  * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md). As
@@ -233,7 +239,7 @@ interface OrderFacts {
 }
 
 /** Valor dos itens em USD, pelo câmbio do dia; nulo sem preço ou câmbio. */
-function usdOf(
+export function usdOf(
   value: number | null,
   currency: string | null,
   rates: Readonly<Record<string, number>>,
@@ -784,13 +790,85 @@ const portsOf = (list: readonly PoolCandidate[]) =>
     .join(" / ")
     .slice(0, 120) || null;
 
-/** Cargo Ready Date: a data mais tarde entre os pedidos (dono, 22/12/2026). */
-const latestReady = (list: readonly PoolCandidate[]) =>
+/** O ETD mais tarde entre os pedidos (dono, 22/12/2026). */
+const latestEtd = (list: readonly PoolCandidate[]) =>
   list
     .map((c) => c.readyAt?.slice(0, 10))
     .filter((d): d is string => !!d)
     .sort()
     .at(-1) ?? null;
+
+/**
+ * Data estimada de prontidão = ETD + X dias, das Configurações (dono,
+ * 28/12/2026: 2 dias).
+ */
+export async function readyDateOf(etd: string | null): Promise<string | null> {
+  return etd
+    ? addDaysIso(
+        etd.slice(0, 10),
+        (await getSettings()).freightReadyDays,
+      ).slice(0, 10)
+    : null;
+}
+
+/** O histórico da solicitação na coluna da direita (dono, 28/12/2026). */
+const history = (
+  user: User | null,
+  booking: Pick<FreightBooking, "id" | "number">,
+  kind: StepEventKind,
+  data: Partial<StepEventData> = {},
+) =>
+  recordStepEvent(
+    user,
+    booking.id,
+    { step: "production/booking", kind, subject: "booking", ...data },
+    `Solicitação de Container #${booking.number}: ${kind}`,
+  );
+
+/**
+ * Os eventos da solicitação para quem vê. A montagem e a recusa de outro
+ * agente são da Wellmix. A de antes do histórico mostra o que ela guarda: a
+ * criação, o envio e o cancelamento.
+ */
+export async function bookingHistory(
+  user: User,
+  booking: FreightBooking,
+): Promise<StepEventEntry[]> {
+  const events = await stepEvents(booking.id).catch((error: unknown) => {
+    console.error("bookingHistory", booking.id, error);
+    return [];
+  });
+  const stored = (
+    [
+      ["open", booking.createdAt, booking.createdByUserId],
+      ["send", booking.sentAt, booking.sentByUserId],
+      ["cancel", booking.cancelledAt, booking.cancelledByUserId],
+    ] as const
+  ).filter(([kind, at]) => at && !events.some((e) => e.kind === kind));
+  const ids = stored.flatMap(([, , id]) => (id ? [id] : []));
+  const users = ids.length
+    ? await getStore().list("users", { filter: { id: ids } })
+    : [];
+  const all = [
+    ...stored.map(([kind, at, by]): StepEventEntry => {
+      const actor = users.find((u) => u.id === by);
+      return {
+        id: `${booking.id}:${kind}`,
+        at: at!,
+        actor: actor ? { name: actor.name, role: actor.role } : null,
+        round: 0,
+        documents: [],
+        step: "production/booking",
+        kind,
+        subject: "booking",
+      };
+    }),
+    ...events,
+  ];
+  return isWellmix(user)
+    ? all
+    : all.filter((e) => !["open", "change", "decline"].includes(e.kind));
+}
 
 function linesOf(candidates: readonly PoolCandidate[]): FreightBookingLine[] {
   return candidates.flatMap((c) =>
@@ -906,7 +984,7 @@ export async function saveSeaBooking(
     notes: string | null;
     /** Fechamento automático: a regra e o ETD da solicitação. */
     autoReason?: string | null;
-    cargoReadyAt?: string | null;
+    etd?: string | null;
   },
 ): Promise<FreightBooking> {
   if (user) assertCan(user, "freightBooking.manage");
@@ -956,7 +1034,7 @@ export async function saveSeaBooking(
     loadingAddress: first.loadingAddress,
     destinationPort: first.destinationPort,
     category: first.family,
-    cargoReadyAt: input.cargoReadyAt ?? latestReady(picked),
+    cargoReadyAt: await readyDateOf(input.etd ?? latestEtd(picked)),
     autoReason: input.autoReason ?? null,
     logisticsId: input.logisticsId,
     containerCode: pool.container.code,
@@ -985,6 +1063,9 @@ export async function saveSeaBooking(
     saved.id,
     `Solicitação de Container #${saved.number}: ${plan.containers} container(s), ${picked.length} pedido(s)`,
   );
+  await history(user, saved, current ? "change" : "open", {
+    note: `${plan.containers} × ${pool.container.code} · ${picked.map((c) => `#${c.orderCode ?? c.orderNumber}`).join(", ")}`,
+  });
   return saved;
 }
 
@@ -1134,6 +1215,7 @@ export async function sendBooking(
     id,
     `Solicitação de Container #${sent.number} enviada ao agente de carga`,
   );
+  await history(user, sent, "send");
   await notifyAgent(sent);
   await notifySupplier(sent, "sent");
   return sent;
@@ -1169,6 +1251,7 @@ export async function cancelBooking(
     id,
     `Solicitação de Container #${done.number} cancelada: os pedidos voltam para a fila`,
   );
+  await history(user, done, "cancel");
   return done;
 }
 
@@ -1242,7 +1325,7 @@ export async function ensureAirBookings(): Promise<number> {
       loadingAddress: c.loadingAddress,
       destinationPort: c.destinationPort,
       category: c.family,
-      cargoReadyAt: latestReady([c]),
+      cargoReadyAt: await readyDateOf(latestEtd([c])),
       logisticsId: agent,
       containerCode: null,
       containers: null,
@@ -1321,48 +1404,41 @@ export const usesBookingScreen = (user: Pick<User, "role">) =>
   isWellmix(user) || user.role === "logistics" || user.role === "supplier";
 
 /**
- * O arquivo é de uma solicitação que o login vê: um dos três documentos do
- * agente ou a foto de um produto do packing list.
+ * O arquivo é de uma solicitação que o login vê: um documento do agente ou a
+ * foto de um produto do packing list.
  */
 export async function bookingSeesFile(
   user: User,
   documentId: string,
 ): Promise<boolean> {
-  if (user.role === "shipping_line")
-    return shippingLineSeesBl(user, documentId);
   return (await bookingsFor(user)).some(
     (b) =>
-      bookingDocuments(b).some((d) => d.documentId === documentId) ||
-      !!b.packing?.some((r) => r.photoId === documentId),
+      [...bookingDocuments(b), ...oldBookingDocuments(b)].some(
+        (d) => d.documentId === documentId,
+      ) || !!b.packing?.some((r) => r.photoId === documentId),
   );
 }
 
 /**
- * A companhia marítima não vê a solicitação, só o BL do agente, que ela
- * confere nos Documentos do embarque dos pedidos dela (docs/SHIPPING_DOCS.md).
+ * O que o agente carrega com o booking: só o draft de BL (dono, 28/12/2026). A
+ * invoice e o packing list entram depois da estufagem, nos Documentos do
+ * embarque (docs/SHIPPING_DOCS.md).
  */
-async function shippingLineSeesBl(user: User, documentId: string) {
-  const orderIds = (await liveBookings())
-    .filter((b) => b.status === "sent" && b.blDocumentId === documentId)
-    .flatMap((b) => b.orderIds ?? []);
-  if (!orderIds.length) return false;
-  const orders = await getStore().list("orders", { filter: { id: orderIds } });
-  return orders.some((o) => ownsParty(user, o.shippingLineId));
-}
-
-/** Os três documentos que o agente carrega com o booking. */
 export const BOOKING_DOCUMENTS = [
-  "packingList",
-  "invoice",
   "bl",
 ] as const satisfies readonly BookingDocumentKind[];
-export type BookingDocumentKind = "packingList" | "invoice" | "bl";
+export type BookingDocumentKind = "bl";
 
 const DOCUMENT_FIELD = {
-  packingList: "packingListDocumentId",
-  invoice: "invoiceDocumentId",
   bl: "blDocumentId",
 } as const satisfies Record<BookingDocumentKind, keyof FreightBooking>;
+
+/** O packing list e a invoice das respostas de 24 a 28/12/2026: só leitura. */
+export const oldBookingDocuments = (booking: FreightBooking) =>
+  [
+    { kind: "packingList", documentId: booking.packingListDocumentId ?? null },
+    { kind: "invoice", documentId: booking.invoiceDocumentId ?? null },
+  ].filter((d) => d.documentId);
 
 export const bookingDocuments = (booking: FreightBooking) =>
   BOOKING_DOCUMENTS.map((kind) => ({
@@ -1371,8 +1447,8 @@ export const bookingDocuments = (booking: FreightBooking) =>
   }));
 
 /**
- * O pedido está numa solicitação enviada sem o Packing List, a Invoice ou o
- * BL: o booking se responde nela, e não pelo passo do pedido.
+ * O pedido está numa solicitação enviada sem o draft de BL: o booking se
+ * responde nela, e não pelo passo do pedido.
  */
 export async function bookingLacksDocuments(orderId: string) {
   const booking = (await liveBookings()).find(
@@ -1585,7 +1661,7 @@ export interface BookingDetail {
   packing: FreightPackingRow[];
   /** O documento único das respostas de antes de 24/12/2026. */
   oldDocumentId: string | null;
-  /** Data do agendamento do booking (dia ISO). */
+  /** Data de carregamento (dia ISO). */
   bookingDate: string | null;
   orders: Array<{
     id: string;
@@ -1691,6 +1767,19 @@ export async function bookingDetail(
   };
 }
 
+/**
+ * A data estimada de prontidão de um pedido (dono, 28/12/2026): a da
+ * solicitação dele ou, antes dela, o ETD de agora + os dias das Configurações.
+ */
+export async function orderReadyDate(orderId: string): Promise<string | null> {
+  const booking = (await liveBookings()).find((b) =>
+    (b.orderIds ?? []).includes(orderId),
+  );
+  if (booking?.cargoReadyAt) return booking.cargoReadyAt;
+  const [c] = await candidatesOf([orderId]);
+  return c ? readyDateOf(latestEtd([c])) : null;
+}
+
 /** Agentes de carga ativos (para a escolha na solicitação). */
 export async function logisticsAgents() {
   const parties = await getStore().list("parties", {
@@ -1711,14 +1800,11 @@ export async function answerBooking(
   input: {
     /** O número do booking. */
     value: string;
-    /** Data do agendamento (dia ISO), com o número (PR 1161). */
+    /** Data de carregamento (dia ISO): o container no local de envio. */
     bookingDate: string | null;
     /** Armador, navio, viagem e as datas. */
     voyage: BookingVoyage;
-    /**
-     * Packing List, Invoice e BL (dono, 24/12/2026): os três obrigatórios.
-     * Na resposta refeita, o que não veio de novo fica o que está.
-     */
+    /** O draft de BL, obrigatório; na resposta refeita, fica o que está. */
     documents: Partial<Record<BookingDocumentKind, string | null>>;
   },
 ): Promise<number> {
@@ -1761,7 +1847,6 @@ export async function answerBooking(
     voyage: voyage.voyage,
     vesselEtd: voyage.etd,
     vesselEta: voyage.eta,
-    cargoCutoffAt: voyage.cutoffAt,
   });
   for (const o of open)
     await submitStep(user, o.id, "booking", {
@@ -1769,6 +1854,10 @@ export async function answerBooking(
       bookingDate,
       containerCount: detail.booking.containers ?? null,
     });
+  await history(user, detail.booking, "answer", {
+    note: value,
+    files: Object.values(documents).filter((d): d is string => !!d),
+  });
   const text = {
     link: `${FREIGHT_BOOKING_PATH}/${id}`,
     kind: "action" as const,
@@ -1833,6 +1922,7 @@ export async function declineBooking(
     id,
     `Solicitação de Container #${number}: ${detail.agentName ?? "o agente"} não consegue reservar (${reason})`,
   );
+  await history(user, detail.booking, "decline", { note: reason });
   await notifyWellmix({
     link: `${FREIGHT_BOOKING_PATH}/${id}`,
     kind: "action",
@@ -1866,5 +1956,12 @@ export async function reviewBooking(
     n++;
   }
   if (!n) throw new FreightBookingError("freight_booking_nothing_to_review");
+  const ok = decision === "validated";
+  await history(user, detail.booking, "review", {
+    yes: ok ? 1 : 0,
+    no: ok ? 0 : 1,
+    outcome: ok ? "approved" : "rejected",
+    note: ok ? null : reason,
+  });
   return n;
 }

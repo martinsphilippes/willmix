@@ -535,11 +535,11 @@ describe("item de parceiro", () => {
     const order = {
       ...(await getStore().list("orders"))[0],
       ownerUserId: buyer.id,
-      shippingLineId: null,
+      logisticsId: null,
     } as Order;
     const vessel = {
       key: "vessel",
-      role: "shipping_line",
+      role: "logistics",
       status: "pending",
     } as Requirement;
     expect(tl.wellmixRequirementRoute(order, vessel, [vessel], ctx)).toEqual({
@@ -548,7 +548,7 @@ describe("item de parceiro", () => {
     });
     expect(
       tl.wellmixRequirementRoute(
-        { ...order, shippingLineId: "armador" },
+        { ...order, logisticsId: "agente-carga" },
         vessel,
         [vessel],
         ctx,

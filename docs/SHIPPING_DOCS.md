@@ -5,35 +5,38 @@ Mapa do processo, etapa Embarque (R7, R21 a R23). Decisão do dono em
 Tela: pedido → cartão **Documentos do embarque** →
 `/app/orders/<id>/shipping-docs`.
 
-Cada documento aberto conta no passo **Documentos de carga** de quem o faz,
-também no da companhia marítima, que faz o BL (dono, 23/12/2026). No pedido no
+Cada documento aberto conta no passo **Comex** (até 28/12/2026, "Documentos de
+carga") de quem o faz. No pedido no
 passo, o botão "Documentos do embarque" leva à tela.
 
 **A invoice daqui é a do pedido de compra** (do Supplier para a Wellmix) e traz
 o preço de compra. O arquivo só abre para quem vê esse preço
 (`canSeeOrderPurchasePrice`): a Wellmix, o Supplier e o despachante do pedido.
-O comex, a companhia marítima e os outros parceiros não o abrem, nem pelo
+O comex, o agente de carga e os outros parceiros não o abrem, nem pelo
 endereço (dono, 23/12/2026); a página gerada `/app/orders/<id>/invoice` segue a
 mesma regra no pedido de compra. A invoice substituída fica com a Wellmix e com
 quem a enviou.
 
-**O arquivo é o que o agente de carga já carregou** (dono, 24/12/2026). O
-Packing List, a Invoice e o BL da Solicitação de Container (docs/FREIGHT_BOOKING.md)
-entram sozinhos no documento de mesmo nome, com o booking validado pela Wellmix.
-Quem faz o documento abre o arquivo pela tela, confere as linhas e envia; só
-carrega outro se quiser trocar. A conferência linha a linha, o número da
-invoice e do BL e o número do container não mudam. Cada pedido da solicitação
-ganha o seu documento, com o mesmo arquivo. Pedido sem arquivo do agente segue
-pedindo o da Invoice e o do BL.
+**A companhia marítima não entra no portal** (dono, 28/12/2026): o agente de
+carga trata com ela por fora e faz o BL e os dados do embarque (data, ETA,
+navio, "Embarque confirmado"), sempre aprovados pelo analista. Os itens gravados
+com o papel antigo são lidos como do agente (`retiredRole`,
+`src/lib/db/supabase-store.ts`), sem regravar nada; o login antigo não entra
+(`accessBlockFor`).
+
+**O agente de carga só carrega o draft de BL** (dono, 28/12/2026), na
+Solicitação de Container (docs/FREIGHT_BOOKING.md). Ele vale como arquivo do BL
+até entrar o definitivo. A invoice e o packing list são enviados aqui, depois
+da estufagem.
 
 ## Sequência
 
-| #   | Documento           | Quem faz                                                         | Abre quando                                                           | Conferência                                                                                                               |
-| --- | ------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Check list de carga | Fornecedor                                                       | Fotos/vídeos do container vazio enviados (cartão Container na origem) | Em cada item, as caixas que subiram no container, abatendo do pedido até zerar. Não aceita mais caixas do que faltam.     |
-| 2   | Packing list        | Fornecedor                                                       | Check list completo                                                   | As caixas vêm do check list (não são digitadas); ele confere peças, peso líquido e bruto. Arquivo opcional.               |
-| 3   | Invoice             | Trading (entra com o login do fornecedor do pedido)              | Packing list enviado                                                  | Linha a linha com o packing list. Não bateu: fica "Não bateu: refazer", a trading recebe aviso com as diferenças e refaz. |
-| 4   | BL                  | Companhia marítima do pedido (sem marítima designada, a Wellmix) | Invoice conferida                                                     | Linha a linha com a invoice. Não bateu: a marítima é avisada e refaz.                                                     |
+| #   | Documento           | Quem faz                                            | Abre quando                                                           | Conferência                                                                                                               |
+| --- | ------------------- | --------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Check list de carga | Fornecedor                                          | Fotos/vídeos do container vazio enviados (cartão Container na origem) | Em cada item, as caixas que subiram no container, abatendo do pedido até zerar. Não aceita mais caixas do que faltam.     |
+| 2   | Packing list        | Fornecedor                                          | Check list completo                                                   | As caixas vêm do check list (não são digitadas); ele confere peças, peso líquido e bruto. Arquivo opcional.               |
+| 3   | Invoice             | Trading (entra com o login do fornecedor do pedido) | Packing list enviado                                                  | Linha a linha com o packing list. Não bateu: fica "Não bateu: refazer", a trading recebe aviso com as diferenças e refaz. |
+| 4   | BL                  | Agente de carga do pedido (sem agente, a Wellmix)   | Invoice conferida                                                     | Linha a linha com a invoice. Não bateu: o agente é avisado e refaz.                                                       |
 
 Conferência (decisão do dono): **caixas, peças, peso líquido e peso bruto,
 linha a linha** (item a item). Peso bate até o centésimo de kg. Item que
@@ -61,8 +64,8 @@ uma) e a tela avisa "sem caixa master no cadastro".
 - Carga completa → fornecedor: fazer o packing list.
 - Packing list enviado → fornecedor/trading: fazer a invoice.
 - Invoice não bateu → trading: refazer (com o número de diferenças).
-- Invoice conferida → marítima (ou a Wellmix): fazer o BL.
-- BL não bateu → marítima: refazer.
+- Invoice conferida → agente de carga (ou a Wellmix): fazer o BL.
+- BL não bateu → agente de carga: refazer.
 - BL conferido → Wellmix: documentos conferidos, embarque pode ser confirmado.
 
 Em Pendências cada documento aberto aparece para quem o faz, com link direto

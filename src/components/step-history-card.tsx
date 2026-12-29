@@ -5,6 +5,10 @@ import { WELLMIX_ROLES } from "@/lib/auth/permissions";
 import type { StepHistoryEntry } from "@/lib/services/step-history";
 import type { StepHistoryKind } from "@/lib/step-history";
 import type { StepTouchEntry } from "@/lib/services/step-touch";
+import type { ItemHistoryEntry } from "@/lib/services/item-history";
+import type { StepEventEntry } from "@/lib/services/step-events";
+import { stepEventSummary } from "@/lib/step-events";
+import { StepEventBody, stepEventDot } from "./step-event-item";
 import { StepTouchHistoryItem } from "./step-touch-history";
 import { isMoneyRequirement, formatMoneyValue } from "@/lib/workflow/money";
 import { Card, cx, formatDate } from "./ui";
@@ -33,14 +37,19 @@ const DOT: Record<StepHistoryKind, string> = {
 
 type Row =
   | { type: "item"; at: string; e: StepHistoryEntry }
-  | { type: "touch"; at: string; e: StepTouchEntry };
+  | { type: "touch"; at: string; e: StepTouchEntry }
+  | { type: "event"; at: string; e: StepEventEntry }
+  | { type: "action"; at: string; e: ItemHistoryEntry };
 
 export function StepHistoryCard({
   t,
   entries,
   touches = [],
+  events = [],
+  actions = [],
   itemNames,
   product = false,
+  title,
 }: {
   t: Translate;
   entries: StepHistoryEntry[];
@@ -49,10 +58,19 @@ export function StepHistoryCard({
    * 17/12/2026; docs/STEP_TOUCHES.md), no meio dos eventos pela data.
    */
   touches?: StepTouchEntry[];
+  /**
+   * O que não é uma ação do passo (dono, 28/12/2026): as fotos que entraram e
+   * saíram, os envios e as rodadas de validação (src/lib/step-events.ts).
+   */
+  events?: StepEventEntry[];
+  /** As ações da tela que não é de um passo (src/lib/item-history.ts). */
+  actions?: ItemHistoryEntry[];
   /** Nome do produto de cada item (a 1ª vez na tela de um produto). */
   itemNames?: ReadonlyMap<string, string>;
   /** Produto aberto: o histórico só dele (o título diz). */
   product?: boolean;
+  /** Título no lugar de "Histórico do passo". */
+  title?: string;
 }) {
   const shown = (e: StepHistoryEntry, v: string | null) => {
     if (!v) return null;
@@ -72,7 +90,10 @@ export function StepHistoryCard({
   const rows: Row[] = [
     ...entries.map((e) => ({ type: "item" as const, at: e.at, e })),
     ...touches.map((e) => ({ type: "touch" as const, at: e.at, e })),
+    ...events.map((e) => ({ type: "event" as const, at: e.at, e })),
+    ...actions.map((e) => ({ type: "action" as const, at: e.at, e })),
   ].sort((a, b) => b.at.localeCompare(a.at));
+  const summary = stepEventSummary(events);
   const sideOf = (actor: { role: string } | null) =>
     !actor
       ? "system"
@@ -122,10 +143,23 @@ export function StepHistoryCard({
     <Card
       title={
         <span data-step-history-title>
-          {t(product ? "stepHistory.titleProduct" : "stepHistory.title")}
+          {title ??
+            t(product ? "stepHistory.titleProduct" : "stepHistory.title")}
         </span>
       }
     >
+      {summary.rounds ? (
+        <p
+          className="mb-3 rounded-md bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-700"
+          data-step-history-rounds={summary.rounds}
+        >
+          {t("stepEvent.summary", {
+            rounds: String(summary.rounds),
+            yes: String(summary.yes),
+            no: String(summary.no),
+          })}
+        </p>
+      ) : null}
       {rows.length ? (
         <ol
           className="relative ml-2 max-h-[28rem] overflow-y-auto border-l-2 border-zinc-200 pr-1"
@@ -144,6 +178,46 @@ export function StepHistoryCard({
                       : null
                   }
                 />
+              );
+            if (row.type === "event") {
+              const name =
+                !product && row.e.itemId ? itemNames?.get(row.e.itemId) : null;
+              return (
+                <li
+                  key={row.e.id}
+                  className="relative pb-4 pl-5 last:pb-0"
+                  data-step-history-entry={row.e.kind}
+                  data-step-history-event={row.e.subject ?? "product"}
+                >
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "absolute -left-[7px] top-1 h-3 w-3 rounded-full ring-4 ring-white",
+                      stepEventDot(row.e),
+                    )}
+                  />
+                  {header(row.e.at, row.e.actor)}
+                  <StepEventBody t={t} event={row.e} name={name} />
+                </li>
+              );
+            }
+            if (row.type === "action")
+              return (
+                <li
+                  key={row.e.id}
+                  className="relative pb-4 pl-5 last:pb-0"
+                  data-step-history-entry="action"
+                  data-step-history-action={row.e.action}
+                >
+                  <span
+                    aria-hidden
+                    className="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-sky-500 ring-4 ring-white"
+                  />
+                  {header(row.e.at, row.e.actor)}
+                  <p className="mt-0.5 text-sm font-semibold text-zinc-900">
+                    {t(`itemHistory.action.${row.e.action}` as DictionaryKey)}
+                  </p>
+                </li>
               );
             const e = row.e;
             const value = shown(e, e.value);

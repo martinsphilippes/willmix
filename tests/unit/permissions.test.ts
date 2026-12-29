@@ -103,7 +103,7 @@ describe("isolamento entre papéis", () => {
     // companhia (exportador no BL e no despacho) veem.
     expect(canSeeSupplier(by("carrier", "transportador"))).toBe(false);
     expect(canSeeSupplier(by("broker", "despachante"))).toBe(true);
-    expect(canSeeSupplier(by("shipping_line", "armador"))).toBe(true);
+    expect(canSeeSupplier(by("logistics", "agente-carga"))).toBe(true);
     expect(canSeeInternalCosts(customer)).toBe(false);
     expect(canSeeInternalCosts(by("supplier", "fornecedor-a"))).toBe(false);
     expect(canSeeSellPrice(by("supplier", "fornecedor-a"))).toBe(false);

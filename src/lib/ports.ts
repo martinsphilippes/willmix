@@ -84,3 +84,16 @@ export function portsByCountry(
       .map(([name]) => name);
   return out;
 }
+
+/**
+ * A lista de portos das Configurações: um por linha, em maiúsculas, sem
+ * repetir (a grafia igual faz a carga de dois pedidos se juntar).
+ */
+export function parsePortList(text: string | null | undefined): string[] {
+  const seen = new Map<string, string>();
+  for (const line of (text ?? "").split(/\r?\n/)) {
+    const name = line.replace(/\s+/g, " ").trim().slice(0, 120).toUpperCase();
+    if (name && !seen.has(foldCountry(name))) seen.set(foldCountry(name), name);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}

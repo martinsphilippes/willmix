@@ -36,6 +36,8 @@ import {
   decideLotStepAction,
   submitLotStepAction,
 } from "../../../../actions/divergence-lots";
+import { ItemLayout } from "@/components/item-layout";
+import { orderItemSide } from "@/components/item-side";
 
 /*
  * Lote com divergência (mapa E21, E24 a E27; docs/RECEIVING.md): os itens
@@ -274,71 +276,87 @@ export default async function DivergenceLotPage({
           </Link>
         }
       />
-      <ActionError t={t}>{errorText}</ActionError>
-      {submitted ? (
-        <Alert tone="success">{t("lot.done.submitted")}</Alert>
-      ) : decided ? (
-        <Alert tone="success">{t("lot.done.decided")}</Alert>
-      ) : null}
-      <Card
-        title={t("lot.items")}
-        actions={
-          <Badge tone={lot.status === "closed" ? "success" : "warning"}>
-            <span data-lot-status={lot.status}>
-              {t(`lot.status.${lot.status}` as DictionaryKey)}
-            </span>
-          </Badge>
-        }
+      <ItemLayout
+        name="lot"
+        side={await orderItemSide({
+          t,
+          user,
+          order: order,
+          screen: "lot",
+          stepId: "delivery/storage",
+          stepLabel: t("lot.title", { n: String(lot.number) }),
+          returnTo: `/app/orders/${order.id}/lots/${lot.id}`,
+        })}
       >
-        <Table tools={false}>
-          <thead>
-            <tr>
-              <Th>{t("lot.item.product")}</Th>
-              <Th className="text-right">{t("lot.item.expected")}</Th>
-              <Th className="text-right">{t("lot.item.received")}</Th>
-              <Th className="text-right">{t("lot.item.damaged")}</Th>
-              <Th>{t("lot.item.kind")}</Th>
-              <ActionsTh label={t("tableParts.actions")} />
-            </tr>
-          </thead>
-          <tbody>
-            {lot.items.map((i) => (
-              <tr key={i.orderItemId}>
-                <Td>
-                  {i.name}
-                  <ItemCode code={codes.get(i.orderItemId)} />
-                </Td>
-                <Td className="text-right">{i.expected}</Td>
-                <Td className="text-right">{i.received}</Td>
-                <Td className="text-right">{i.damaged}</Td>
-                <Td>
-                  {i.kinds
-                    .map((k) => t(`lot.kind.${k}` as DictionaryKey))
-                    .join(", ")}
-                </Td>
-                {/* P7: a conversa de cada produto na linha. */}
-                <ActionsTd>
-                  <ChatOpenButton
-                    target={{ orderId: order.id, orderItemId: i.orderItemId }}
-                    label={`${t("chat.openItem")}: ${i.name}`}
-                  />
-                </ActionsTd>
+        <ActionError t={t}>{errorText}</ActionError>
+        {submitted ? (
+          <Alert tone="success">{t("lot.done.submitted")}</Alert>
+        ) : decided ? (
+          <Alert tone="success">{t("lot.done.decided")}</Alert>
+        ) : null}
+        <Card
+          title={t("lot.items")}
+          actions={
+            <Badge tone={lot.status === "closed" ? "success" : "warning"}>
+              <span data-lot-status={lot.status}>
+                {t(`lot.status.${lot.status}` as DictionaryKey)}
+              </span>
+            </Badge>
+          }
+        >
+          <Table tools={false}>
+            <thead>
+              <tr>
+                <Th>{t("lot.item.product")}</Th>
+                <Th className="text-right">{t("lot.item.expected")}</Th>
+                <Th className="text-right">{t("lot.item.received")}</Th>
+                <Th className="text-right">{t("lot.item.damaged")}</Th>
+                <Th>{t("lot.item.kind")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      </Card>
-      <Card title={t("lot.step.purchasing")} dense>
-        <p className="text-sm text-emerald-700" data-lot-step="purchasing:done">
-          {t("lot.step.purchasing.done", {
-            date: lot.purchasingNotifiedAt
-              ? formatDate(lot.purchasingNotifiedAt, t)
-              : "—",
-            count: String(lot.purchasingUserIds.length),
-          })}
-        </p>
-      </Card>
-      {LOT_STEPS.map(stepCard)}
+            </thead>
+            <tbody>
+              {lot.items.map((i) => (
+                <tr key={i.orderItemId}>
+                  <Td>
+                    {i.name}
+                    <ItemCode code={codes.get(i.orderItemId)} />
+                  </Td>
+                  <Td className="text-right">{i.expected}</Td>
+                  <Td className="text-right">{i.received}</Td>
+                  <Td className="text-right">{i.damaged}</Td>
+                  <Td>
+                    {i.kinds
+                      .map((k) => t(`lot.kind.${k}` as DictionaryKey))
+                      .join(", ")}
+                  </Td>
+                  {/* P7: a conversa de cada produto na linha. */}
+                  <ActionsTd>
+                    <ChatOpenButton
+                      target={{ orderId: order.id, orderItemId: i.orderItemId }}
+                      label={`${t("chat.openItem")}: ${i.name}`}
+                    />
+                  </ActionsTd>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+        <Card title={t("lot.step.purchasing")} dense>
+          <p
+            className="text-sm text-emerald-700"
+            data-lot-step="purchasing:done"
+          >
+            {t("lot.step.purchasing.done", {
+              date: lot.purchasingNotifiedAt
+                ? formatDate(lot.purchasingNotifiedAt, t)
+                : "—",
+              count: String(lot.purchasingUserIds.length),
+            })}
+          </p>
+        </Card>
+        {LOT_STEPS.map(stepCard)}
+      </ItemLayout>
     </>
   );
 }

@@ -150,6 +150,7 @@ export async function classifyBookingItems(
   const now = new Date().toISOString();
   let matched = 0;
   const newlyToBroker: BookingItem[] = [];
+  const matchedNcms = new Set<string>();
   for (const item of pending) {
     const match = matchNcm(
       {
@@ -168,12 +169,17 @@ export async function classifyBookingItems(
         ncmByUserId: null,
       });
       matched++;
+      matchedNcms.add(match.ncm);
     } else if (!item.ncmRequestedAt) {
       await store.update("booking_items", item.id, { ncmRequestedAt: now });
       newlyToBroker.push(item);
     }
   }
   if (newlyToBroker.length) await notifyBrokers(newlyToBroker);
+  if (matchedNcms.size) {
+    const { requestNcmPrices } = await import("./product-price-kg");
+    await requestNcmPrices(matchedNcms);
+  }
   if (matched) await releaseFinishedNcmLots(pending.map((i) => i.lotId));
   return {
     matched,
@@ -215,7 +221,7 @@ export async function hasBroker(): Promise<boolean> {
 /* ------------------------------------------------------------------------ */
 
 /** Os logins de despachante que recebem a fila do NCM. */
-async function activeBrokers(): Promise<User[]> {
+export async function activeBrokers(): Promise<User[]> {
   return (
     await getStore().list("users", { filter: { role: "broker", active: true } })
   ).filter((u) => !!u.partyId);
@@ -378,7 +384,7 @@ export async function setBookingItemsNcm(
    * docs/ORDER_SIGNATURE.md, 2e). Ausente: a LI gravada não muda.
    */
   importLicense?: ImportLicense | null,
-  /** Preço/kg (USD) dos itens (dono, 24/12/2026). Ausente: não muda. */
+  /** Preço/kg (USD), gravado no NCM (dono, 28/12/2026). Ausente: não muda. */
   pricePerKg?: number,
 ): Promise<{ updated: number; reanalyzed: number }> {
   assertNcmFiller(user);
@@ -433,10 +439,15 @@ export async function setBookingItemsNcm(
       ncmAt: ncm ? now : null,
       ncmByUserId: ncm ? user.id : null,
       ...(importLicense !== undefined ? { importLicense } : {}),
-      ...(pricePerKg !== undefined ? { pricePerKg } : {}),
       updatedByUserId: user.id,
     });
-  if (ncm) await releaseFinishedNcmLots(lotIds);
+  if (ncm) {
+    await releaseFinishedNcmLots(lotIds);
+    const { requestNcmPrices, setNcmPrice } =
+      await import("./product-price-kg");
+    if (pricePerKg !== undefined) await setNcmPrice(user, ncm, pricePerKg);
+    else await requestNcmPrices([ncm], user.id);
+  }
   // Fechado: refaz a previsão de preço dos itens com o NCM novo.
   let reanalyzed = 0;
   const closed = items.filter((i) => {
@@ -599,7 +610,7 @@ export interface NcmDeskRow {
   ncmAt: string | null;
   /** Licença de importação dita com o NCM. */
   importLicense: ImportLicense | null;
-  /** Preço/kg (USD) dito com o NCM. */
+  /** Preço/kg (USD) do NCM. */
   pricePerKg: number | null;
   requestedAt: string | null;
   /** Com quem está o NCM do book (só com mais de um despachante). */
@@ -662,6 +673,8 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
   const brokers = await activeBrokers();
   const locking = brokers.length > 1;
   const rows: NcmDeskRow[] = [];
+  const { ncmPrices } = await import("./product-price-kg");
+  const prices = await ncmPrices(items.map((i) => i.ncm));
   for (const i of items) {
     const lot = lotOf.get(i.lotId);
     const dims = [i.lengthCm, i.widthCm, i.heightCm];
@@ -707,7 +720,7 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
       ncmSource: i.ncmSource ?? null,
       ncmAt: i.ncmAt ?? null,
       importLicense: i.importLicense ?? null,
-      pricePerKg: i.pricePerKg ?? null,
+      pricePerKg: (ncm && prices.get(ncm)?.pricePerKg) || null,
       requestedAt: i.ncmRequestedAt ?? null,
       suggestions: ncm
         ? []

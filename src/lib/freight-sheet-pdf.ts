@@ -63,7 +63,7 @@ export function freightSheetRows(input: FreightSheetInput): [string, string][] {
   return [
     ["Purchase Order", s.orderNumbers.map((n) => `#${n}`).join(", ") || DASH],
     ["Booking Number", printable(input.reference)],
-    ["Booking Date", day(input.bookingDate)],
+    ["Loading Date", day(input.bookingDate)],
     ["Supplier Name", printable(s.supplierName)],
     ["Loading Address", printable(s.loadingAddress)],
     ["Contact Person", printable(s.contactName)],

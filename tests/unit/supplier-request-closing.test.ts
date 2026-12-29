@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   requestClosed,
+  requestDecided,
   requestOrderState,
 } from "@/lib/supplier-request-closing";
 import type { SupplierRequest } from "@/lib/db/schema";
@@ -34,17 +35,17 @@ const row = (over: Partial<Row>): Row => ({
   ...over,
 });
 
-describe("requestClosed", () => {
+describe("requestDecided", () => {
   it("só com todos os produtos decididos", () => {
-    expect(requestClosed([])).toBe(false);
+    expect(requestDecided([])).toBe(false);
     expect(
-      requestClosed([row({}), row({ status: "answered", sampling: null })]),
+      requestDecided([row({}), row({ status: "answered", sampling: null })]),
     ).toBe(false);
-    expect(requestClosed([row({ status: "open", sampling: null })])).toBe(
+    expect(requestDecided([row({ status: "open", sampling: null })])).toBe(
       false,
     );
     expect(
-      requestClosed([
+      requestDecided([
         row({}),
         row({ status: "declined", sampling: null }),
         row({ status: "cancelled", sampling: null }),
@@ -52,37 +53,55 @@ describe("requestClosed", () => {
     ).toBe(true);
   });
 
-  it("aprovada: a amostragem fecha e a consulta encerra (dono, 10/12/2026)", () => {
+  it("aprovada: a amostragem fecha e a consulta decide (dono, 10/12/2026)", () => {
     // Antes (24/11/2026), a aprovada com a amostra pendente seguia em andamento.
-    expect(requestClosed([row({ sampling: sample("pending") })])).toBe(true);
-    expect(requestClosed([row({ sampling: sample("submitted") })])).toBe(true);
-    expect(requestClosed([row({ sampling: sample("rejected") })])).toBe(true);
-    expect(requestClosed([row({ sampling: null })])).toBe(true);
+    expect(requestDecided([row({ sampling: sample("pending") })])).toBe(true);
+    expect(requestDecided([row({ sampling: sample("submitted") })])).toBe(true);
+    expect(requestDecided([row({ sampling: sample("rejected") })])).toBe(true);
+    expect(requestDecided([row({ sampling: null })])).toBe(true);
     // Sem "Necessita amostragem" (o padrão desde 27/11/2026), nada espera
     // a amostra: encerrada.
-    expect(requestClosed([row({ sampling: null, samplingNeed: null })])).toBe(
+    expect(requestDecided([row({ sampling: null, samplingNeed: null })])).toBe(
       true,
     );
     expect(
-      requestClosed([row({ sampling: sample("pending"), samplingNeed: "no" })]),
+      requestDecided([
+        row({ sampling: sample("pending"), samplingNeed: "no" }),
+      ]),
     ).toBe(true);
     // Dispensada (o conhecido do produto) ou já num pedido: encerrada.
     const skipped = {
       ...sample("approved")!,
       skipped: true,
     } as SupplierRequest["sampling"];
-    expect(requestClosed([row({ sampling: skipped })])).toBe(true);
+    expect(requestDecided([row({ sampling: skipped })])).toBe(true);
     expect(
-      requestClosed([row({ sampling: sample("pending"), orderId: "o1" })]),
+      requestDecided([row({ sampling: sample("pending"), orderId: "o1" })]),
     ).toBe(true);
     // Um produto aprovado com a amostra pendente não segura mais a
     // solicitação (dono, 10/12/2026).
     expect(
-      requestClosed([
+      requestDecided([
         row({ id: "a" }),
         row({ id: "b", sampling: sample("pending") }),
       ]),
     ).toBe(true);
+  });
+});
+
+describe("requestClosed", () => {
+  it("a aprovada só encerra depois de virar pedido (dono, 28/12/2026)", () => {
+    expect(requestClosed([row({})])).toBe(false);
+    expect(requestClosed([row({ productId: null })])).toBe(false);
+    expect(requestClosed([row({ orderId: "o1" })])).toBe(true);
+    expect(
+      requestClosed([
+        row({ orderId: "o1" }),
+        row({ status: "declined", sampling: null }),
+      ]),
+    ).toBe(true);
+    expect(requestClosed([row({ status: "cancelled" })])).toBe(true);
+    expect(requestClosed([])).toBe(false);
   });
 });
 

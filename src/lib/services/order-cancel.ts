@@ -103,7 +103,6 @@ async function notifyEveryone(
       [order.supplierId, "supplier"],
       [order.agencyId, "agency"],
       [order.brokerId, "broker"],
-      [order.shippingLineId, "shipping_line"],
       [order.carrierId, "carrier"],
       [order.comexId ?? null, "comex"],
       [order.logisticsId ?? null, "logistics"],

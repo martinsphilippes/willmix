@@ -22,6 +22,7 @@ import {
   autoApprovedEvidence,
   portalValues,
   COMMERCIAL_KEY,
+  INSPECTION_CODE_FIELDS,
   INSPECTION_FIELDS,
   INSPECTION_FIELD_RULES,
   INSPECTION_MODEL,
@@ -35,12 +36,14 @@ import {
   reviewOutcome,
   usesBattery,
   sheetEditable,
+  sheetParts,
   sheetProgress,
   sheetRow,
   sheetStatusOf,
   slotMax,
   withinTolerance,
   type InspectionField,
+  type SheetParts,
   type SheetProgress,
   type SheetRow,
 } from "@/lib/inspection-sheet";
@@ -53,6 +56,7 @@ import {
   SUPPLIER_CONFORMITY_KEY,
 } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
+import { recordStepEvent } from "./step-events";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
@@ -89,6 +93,9 @@ export const isOrderSupplier = (user: User, order: Order) =>
 /** Quem vê a tela: a Wellmix e o fornecedor do pedido (o cliente nunca). */
 export const canViewInspectionSheet = (user: User, order: Order) =>
   isWellmix(user) || isOrderSupplier(user, order);
+
+/** O passo destes eventos no histórico (docs/ARQUITETURA.md). */
+const STEP = "production/inspection";
 
 const hrefOf = (orderId: string) =>
   `/app/flow/production/inspection/${orderId}#inspection-sheet`;
@@ -363,6 +370,75 @@ export async function inspectionSheetView(
   };
 }
 
+/**
+ * As partes enviadas e aprovadas de cada pedido com o relatório começado, para
+ * a completude das listas (dono, 28/12/2026): lê tudo de uma vez.
+ */
+export async function inspectionPartsOf(
+  orders: readonly Order[],
+): Promise<Map<string, SheetParts>> {
+  const out = new Map<string, SheetParts>();
+  const open = orders.filter((o) => isOrderOpen(o.status));
+  if (!open.length) return out;
+  const store = getStore();
+  const sheets = await store.list("inspection_sheets", {
+    filter: { orderId: open.map((o) => o.id) },
+  });
+  const started = open.filter((o) => sheets.some((s) => s.orderId === o.id));
+  if (!started.length) return out;
+  const [items, requests] = await Promise.all([
+    store.list("order_items", {
+      filter: { orderId: started.map((o) => o.id) },
+    }),
+    store.list("supplier_requests", {
+      filter: { orderId: started.map((o) => o.parentOrderId ?? o.id) },
+    }),
+  ]);
+  const productIds = [
+    ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+  ];
+  const [products, battery] = await Promise.all([
+    productIds.length
+      ? store.list("products", { filter: { id: productIds } })
+      : ([] as Product[]),
+    productsWithBattery(productIds),
+  ]);
+  for (const order of started) {
+    const groups = groupsOf(
+      items
+        .filter((i) => i.orderId === order.id)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      requests.filter((r) => r.orderId === (order.parentOrderId ?? order.id)),
+    );
+    const parts = { total: 0, sent: 0, approved: 0 };
+    for (const group of groups) {
+      const own = group
+        .map((i) => products.find((p) => p.id === i.productId))
+        .filter((p): p is Product => !!p);
+      const row = sheetParts(
+        sheetRow({
+          order,
+          item: group[0],
+          product: own[0] ?? null,
+          products: own,
+          variants: group.length,
+          sheet:
+            sheets.find(
+              (s) => s.orderId === order.id && s.orderItemId === group[0].id,
+            ) ?? null,
+          hasCommercial: false,
+          battery: group.some((i) => battery.has(i.productId)),
+        }),
+      );
+      parts.total += row.total;
+      parts.sent += row.sent;
+      parts.approved += row.approved;
+    }
+    out.set(order.id, parts);
+  }
+  return out;
+}
+
 /** Situação do relatório do pedido (o que os itens automáticos conferem). */
 export async function inspectionSheetProgress(
   orderId: string,
@@ -547,6 +623,18 @@ export async function addInspectionPhotos(
     photos: { ...(sheet.photos ?? {}), [slot]: [...current, ...documentIds] },
     ...(reviewed ? { review: reviewed } : {}),
   });
+  await recordStepEvent(
+    user,
+    view.order.id,
+    {
+      step: STEP,
+      kind: "photoAdd",
+      itemId: line.item.id,
+      subject: slot,
+      files: documentIds,
+    },
+    `Inspeção: ${documentIds.length} foto(s) ou vídeo em ${line.item.name}`,
+  );
   // A leitura da IA antes de responder (dono, 20/12/2026, seção 10.9): o
   // peso que ela escreve já aparece no campo quando a tela volta; passou de
   // 25 s, a tela volta sem ela e a leitura termina depois.
@@ -608,6 +696,19 @@ export async function removeInspectionPhoto(
     },
     ...(reviewed ? { review: reviewed } : {}),
   });
+  // A foto que saiu continua à vista no histórico (dono, 28/12/2026).
+  await recordStepEvent(
+    user,
+    view.order.id,
+    {
+      step: STEP,
+      kind: "photoRemove",
+      itemId: line.item.id,
+      subject: slot,
+      files: [documentId],
+    },
+    `Inspeção: foto ou vídeo retirado de ${line.item.name}`,
+  );
 }
 
 async function scheduleAfter(reading: Promise<void>) {
@@ -820,6 +921,7 @@ export async function submitInspectionSheet(
     throw new InspectionSheetError("inspection_sheet_out_of_range");
   const store = getStore();
   const now = new Date().toISOString();
+  const taken = await codesOfOthers(ready);
   for (const line of ready) {
     if (line.needsFix) {
       const { respondSku } = await import("./production");
@@ -841,7 +943,23 @@ export async function submitInspectionSheet(
         prevNote: review[key]?.note ?? null,
         reply: replyOf(line, key) || null,
       };
-    // O dado que bate com o do portal chega à Wellmix como Sim.
+    // Código que já é de outro produto: a Wellmix decide.
+    for (const field of INSPECTION_CODE_FIELDS) {
+      const key = fieldEvidence(field);
+      const conflict = taken.get(`${line.item.id}|${field}`) ?? null;
+      if (review[key]?.conflict || conflict)
+        review[key] = {
+          ...(review[key] ?? {
+            ok: null,
+            note: null,
+            byUserId: null,
+            at: null,
+          }),
+          conflict,
+        };
+    }
+    // O dado que bate com o do portal (e o EAN e o DUN válidos) chega à
+    // Wellmix como Sim.
     for (const key of autoApprovedEvidence(line.row, review))
       review[key] = {
         ok: true,
@@ -873,6 +991,19 @@ export async function submitInspectionSheet(
       submittedByUserId: user.id,
       submittedAt: now,
     });
+    const auto = line.row.evidence.filter((k) => review[k]?.auto).length;
+    await recordStepEvent(
+      user,
+      view.order.id,
+      {
+        step: STEP,
+        kind: "send",
+        itemId: line.item.id,
+        outcome: allApproved ? "approved" : null,
+        yes: auto,
+      },
+      `Inspeção enviada para validação: ${line.item.name}`,
+    );
   }
   await audit(
     user,
@@ -902,6 +1033,41 @@ export async function submitInspectionSheet(
   return ready.length;
 }
 
+/**
+ * Os EAN e DUN informados que já estão no cadastro de outro produto: o código
+ * dele, por linha e dado.
+ */
+async function codesOfOthers(
+  lines: readonly InspectionSheetLine[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const store = getStore();
+  for (const field of INSPECTION_CODE_FIELDS) {
+    const column = field === "ean13" ? "ean" : field;
+    const informed = lines
+      .map((line) => ({
+        line,
+        code: String(line.row.cells[field].informed ?? ""),
+      }))
+      .filter((x) => x.code);
+    if (!informed.length) continue;
+    const others = await store.list("products", {
+      filter: { [column]: [...new Set(informed.map((x) => x.code))] },
+    });
+    for (const { line, code } of informed) {
+      const other = others.find(
+        (p) => p[column] === code && !line.products.some((x) => x.id === p.id),
+      );
+      if (other)
+        out.set(
+          `${line.item.id}|${field}`,
+          other.sku || other.sankhyaCode || other.name,
+        );
+    }
+  }
+  return out;
+}
+
 /** Decisão da Wellmix sobre uma evidência. */
 export interface EvidenceDecision {
   ok: boolean;
@@ -929,7 +1095,7 @@ export async function reviewInspectionEvidence(
     throw new InspectionSheetError("inspection_sheet_not_submitted");
   const now = new Date().toISOString();
   const review: Record<string, InspectionEvidenceReview> = {
-    ...(line.sheet.review ?? {}),
+    ...line.row.reviews,
   };
   let given = 0;
   for (const [key, d] of Object.entries(decisions)) {
@@ -994,6 +1160,30 @@ async function applyOutcome(
           reviewedAt: now,
         }),
   });
+  // A rodada no histórico, com quantos Sim e quantos Não foram dados agora.
+  const given = line.row.evidence.filter((k) => {
+    const before = line.row.reviews[k];
+    return (
+      typeof review[k]?.ok === "boolean" &&
+      (before?.ok !== review[k].ok || before?.at !== review[k].at)
+    );
+  });
+  await recordStepEvent(
+    user,
+    view.order.id,
+    {
+      step: STEP,
+      kind: "review",
+      itemId: line.item.id,
+      outcome,
+      yes: given.filter((k) => review[k].ok).length,
+      no: given.filter((k) => !review[k].ok).length,
+      refused: given
+        .filter((k) => !review[k].ok)
+        .map((key) => ({ key, note: review[key].note })),
+    },
+    `Inspeção validada: ${line.item.name}`,
+  );
   if (outcome === "approved")
     for (const product of line.products)
       await copyToProduct(
@@ -1092,6 +1282,18 @@ export async function reviewInspectionSheet(
         reviewedByUserId: user.id,
         reviewedAt: now,
       });
+      await recordStepEvent(
+        user,
+        view.order.id,
+        {
+          step: STEP,
+          kind: "fail",
+          itemId: line.item.id,
+          no: 1,
+          note: note!.trim(),
+        },
+        `Inspeção em restrição: ${line.item.name}`,
+      );
       await notify(
         { role: "supplier", partyId: view.order.supplierId },
         {
@@ -1110,7 +1312,7 @@ export async function reviewInspectionSheet(
       continue;
     }
     const review: Record<string, InspectionEvidenceReview> = {
-      ...(line.sheet!.review ?? {}),
+      ...line.row.reviews,
     };
     for (const key of line.row.evidence)
       if (typeof review[key]?.ok !== "boolean")
@@ -1225,6 +1427,18 @@ export async function rejectInspectionProduct(
     reviewedByUserId: user.id,
     reviewedAt: new Date().toISOString(),
   });
+  await recordStepEvent(
+    user,
+    view.order.id,
+    {
+      step: STEP,
+      kind: "fail",
+      itemId: line.item.id,
+      no: 1,
+      note: reason,
+    },
+    `Produto reprovado na qualidade: ${line.item.name}`,
+  );
   await syncGates(view.order, user);
 }
 

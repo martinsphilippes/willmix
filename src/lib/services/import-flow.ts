@@ -1659,6 +1659,11 @@ export interface StepView {
    * para quem é de fora.
    */
   assignee?: StepAssignee | null;
+  /**
+   * Data já preenchida no formulário: a do container vazio no local de carga é
+   * a data de carregamento que o agente de carga informou (dono, 28/12/2026).
+   */
+  suggested?: string | null;
 }
 
 export interface StepAssignee {
@@ -1776,6 +1781,12 @@ export async function importFlowView(
           (tpl.key !== "cert_seal_art" || artValidator) &&
           (!ownsUser(user, step.submittedByUserId) || isAdmin(user)),
         assignee: await assigneeOf(tpl, step),
+        suggested:
+          tpl.key === "container_at_factory"
+            ? (steps
+                .find((s) => s.key === "booking")
+                ?.bookingDate?.slice(0, 10) ?? null)
+            : null,
       };
     }),
   );

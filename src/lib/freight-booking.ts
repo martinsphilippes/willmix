@@ -448,8 +448,8 @@ export type ClosingDecision =
       reason: ClosingReason;
       orderIds: string[];
       plan: BookingPlan;
-      /** Data em que a carga da solicitação fica pronta (a mais tarde). */
-      cargoReadyAt: string | null;
+      /** O ETD da solicitação (o mais tarde); a prontidão conta dele. */
+      etd: string | null;
     }
   | {
       action: "wait";
@@ -517,7 +517,7 @@ export function decideClosing(input: {
     orderIds,
     plan,
     // Com o adiantamento aceito, o ETD da solicitação é o novo.
-    cargoReadyAt:
+    etd:
       reason === "advance"
         ? latest([etd, ...accepted.map((a) => a.requestedEtd)])
         : etd,
@@ -655,12 +655,10 @@ export interface BookingVoyage {
   voyage: string;
   etd: string;
   eta: string;
-  cutoffAt: string | null;
 }
 
 /** O que não fecha nas datas do navio; nulo = tudo certo. */
-export function voyageProblem(v: BookingVoyage): "eta" | "cutoff" | null {
+export function voyageProblem(v: BookingVoyage): "eta" | null {
   if (v.eta < v.etd) return "eta";
-  if (v.cutoffAt && v.cutoffAt > v.etd) return "cutoff";
   return null;
 }

@@ -153,22 +153,24 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       ).toHaveCount(0);
     },
 
-    // Produção → Logística (R17/R18): container vazio na fábrica, do
-    // fornecedor.
-    logistics: async ({ orderId }) => {
-      const step = `/app/flow/production/logistics/${orderId}`;
+    // Produção → Carregamento: container vazio no local de carga, do
+    // fornecedor (a Logística da Produção saiu; dono, 28/12/2026).
+    loading: async ({ orderId }) => {
+      const step = `/app/flow/production/loading/${orderId}`;
       await login(page, "admin@wellmix.com");
-      await page.goto(step);
+      // O endereço antigo leva ao Carregamento.
+      await page.goto(`/app/flow/production/logistics/${orderId}`);
+      await page.waitForURL(new RegExp(`${step}$`));
       const action = page.locator(
         '[data-step-action="open"][data-import-step="container_at_factory"]',
       );
       await expect(action).toContainText("Quem faz: Fornecedor");
       await expect(action).toContainText("você registra no lugar dela");
-      expect(await chatParties(page)).toEqual(["supplier", "shipping_line"]);
+      expect(await chatParties(page)).toEqual(["supplier", "logistics"]);
       // Fornecedor: a pendência numa linha por pedido (não em "sem pedido")
       // e a ação dele no pedido no passo.
       await asProfile(page, "role:supplier");
-      await page.goto("/app/flow/production/logistics");
+      await page.goto("/app/flow/production/loading");
       await expect(
         page.locator(`[data-step-order="${orderId}"]`),
       ).toBeVisible();
@@ -374,7 +376,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         has: page.locator("input[name=ricNumber]"),
       });
       await expect(ric).toContainText("você registra no lugar dela");
-      expect(await chatParties(page)).toEqual(["shipping_line", "carrier"]);
+      expect(await chatParties(page)).toEqual(["logistics", "carrier"]);
       // Decisão 4a (dono, 08/12/2026): o pedido encerrado segue em "Todos no
       // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto,
       // com o selo "Encerrado" (segunda rodada) na linha e no pedido no passo.

@@ -550,6 +550,10 @@ async function decideDo(user: User, form: FormData, back: string) {
   const { decideSupplierRequest } =
     await import("@/lib/services/supplier-requests");
   await decideSupplierRequest(user, input.id, input.decision, input.note);
+  // Era a última decisão que faltava: vira pedido (dono, 28/12/2026).
+  const { autoOrderAfterResponse } =
+    await import("@/lib/services/inquiry-auto-order");
+  await autoOrderAfterResponse(input.id);
   return withQuery(back, "decided", input.decision);
 }
 
@@ -583,6 +587,9 @@ export async function resolveLinkedRequestAction(form: FormData) {
     const { resolveLinkedRequest } =
       await import("@/lib/services/supplier-requests");
     await resolveLinkedRequest(user, input.id, input.choice);
+    const { autoOrderAfterResponse } =
+      await import("@/lib/services/inquiry-auto-order");
+    await autoOrderAfterResponse(input.id);
     return withQuery(back, "linked", input.choice);
   });
 }

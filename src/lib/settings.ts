@@ -308,6 +308,13 @@ export const DEFAULT_SETTINGS = {
    * Supplier responder. Agente em branco: o único agente de carga ativo.
    */
   freightTransitDays: 45,
+  /** Data estimada de prontidão = ETD + estes dias (dono, 28/12/2026). */
+  freightReadyDays: 2,
+  /**
+   * Portos de destino, um por linha (dono, 28/12/2026): a lista de busca da
+   * validação da Inspeção. Vazia: o porto segue digitado.
+   */
+  destinationPorts: "",
   /**
    * Prazo de entrega sem programação: a Pre-order + estes dias; e a margem
    * somada ao trânsito no ETA (dono, 22/12/2026; docs/PRODUCTION.md).

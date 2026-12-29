@@ -831,7 +831,6 @@ export async function assignDefaultPartners(
   void options;
   for (const [type, field] of [
     ["broker", "brokerId"],
-    ["shipping_line", "shippingLineId"],
     ["carrier", "carrierId"],
     ["comex", "comexId"],
     ["logistics", "logisticsId"],

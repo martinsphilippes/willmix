@@ -427,11 +427,8 @@ async function shipment(
       voyage: "001E",
       etd: "2027-02-01",
       eta: "2027-03-18",
-      cutoffAt: null,
     },
     documents: {
-      packingList: await doc(agent, id),
-      invoice: await doc(agent, id),
       bl: await doc(agent, id),
     },
   });

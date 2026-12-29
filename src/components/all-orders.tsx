@@ -33,7 +33,9 @@ import {
 import { ChildrenToggle } from "./children-toggle";
 import { ActionsTd, ActionsTh } from "./table-parts";
 import {
+  OrderRequestHeads,
   OrderStandardHeads,
+  REQUEST_COLUMNS,
   OrderTermsTds,
   OrderTotalsTds,
   SituationHeads,
@@ -325,7 +327,7 @@ export async function AllOrders({
           t={t}
           cells={cell}
           createdAt={n.row.createdAt ?? null}
-          compact
+          part="own"
         />
         {statusCell(n)}
         <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
@@ -346,6 +348,12 @@ export async function AllOrders({
             "—"
           )}
         </Td>
+        <OrderTermsTds
+          t={t}
+          cells={cell}
+          createdAt={n.row.createdAt ?? null}
+          part="request"
+        />
         {viewCell(n, child)}
       </tr>
     );
@@ -452,7 +460,12 @@ export async function AllOrders({
             {wellmix ? (
               <tr data-order-table="all-orders">
                 <Th>{orderHeadText(t, "number")}</Th>
-                <OrderStandardHeads t={t} seeValue={seeValue} />
+                <OrderStandardHeads
+                  t={t}
+                  seeValue={seeValue}
+                  omit={REQUEST_COLUMNS}
+                />
+                <OrderRequestHeads t={t} />
                 <ActionsTh label={t("tableParts.actions")} />
               </tr>
             ) : (

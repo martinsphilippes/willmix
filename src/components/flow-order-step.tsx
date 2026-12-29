@@ -160,7 +160,6 @@ const IMPORT_GROUPS = [
 /** Os passos da Produção que já mostram a viagem do container. */
 const TRIP_STEPS = new Set([
   "production/booking",
-  "production/logistics",
   "production/loading",
   "production/cargo-docs",
   "production/shipment",
@@ -324,7 +323,7 @@ export async function FlowOrderInStep({
         r.role === user.role ||
         canSubmitRequirement(user, order, r) ||
         // A aprovação da Wellmix do que é dele (o BL e o embarque da
-        // marítima, a arte da agência): fica à vista como "Aguardando
+        // agente de carga, a arte da agência): fica à vista como "Aguardando
         // Analista", para ele saber que o pedido espera a Wellmix (regras
         // de consistência, docs/FLOW_MENU.md, rodada 3).
         approvesOwn(r) ||
@@ -607,7 +606,7 @@ export async function FlowOrderInStep({
       : null;
   // Frete pelo tarifário (saiu dos marcos do pedido, dono, 06/12/2026): no
   // passo Booking, e no Embarque com o Booking já feito, até o embarque
-  // concluir. A Wellmix compara as companhias; a marítima do pedido manda a
+  // concluir. A Wellmix compara as tabelas; o agente de carga do pedido manda a
   // planilha dela.
   const tariffStep =
     id === "production/booking" || id === "production/shipment";
@@ -639,9 +638,9 @@ export async function FlowOrderInStep({
           }),
       };
     if (
-      user.role === "shipping_line" &&
+      user.role === "logistics" &&
       !!user.partyId &&
-      ownsParty(user, order.shippingLineId)
+      ownsParty(user, order.logisticsId)
     )
       return {
         kind: "upload" as const,
@@ -1191,6 +1190,19 @@ export async function FlowOrderInStep({
       console.error("stepTouchHistory", order.id, error);
       return [];
     });
+  // As fotos que entraram e saíram, os envios e as rodadas de validação
+  // (dono, 28/12/2026).
+  const events = await (
+    await import("@/lib/services/step-events")
+  )
+    .stepEvents(order.id, {
+      step: id,
+      itemId: focusRow ? focusRow.itemId : sheetItemId,
+    })
+    .catch((error: unknown) => {
+      console.error("stepEvents", order.id, error);
+      return [];
+    });
   // Na tabela dos produtos, a 1ª vez de cada produto (a tela só dele e os
   // arquivos dele), pela regra de quem vê.
   const productTouches =
@@ -1232,11 +1244,17 @@ export async function FlowOrderInStep({
       : null;
   const historyCard =
     history &&
-    (history.length || touches.length || focusRow || orderSide || chatCards) ? (
+    (history.length ||
+      touches.length ||
+      events.length ||
+      focusRow ||
+      orderSide ||
+      chatCards) ? (
       <StepHistoryCard
         t={t}
         entries={history}
         touches={touches}
+        events={events}
         itemNames={
           new Map([
             ...productRows.map((p) => [p.itemId, p.name] as const),
@@ -1246,7 +1264,7 @@ export async function FlowOrderInStep({
             ),
           ])
         }
-        product={!!focusRow}
+        product={!!focusRow || !!sheetItemId}
       />
     ) : null;
   // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
@@ -1866,7 +1884,7 @@ export async function FlowOrderInStep({
                 orderId={order.id}
                 anchor="freight-tariff"
                 pagePath={returnTo}
-                shippingLineId={order.shippingLineId}
+                companyId={order.logisticsId ?? null}
                 view={freightTariff.view}
               />
             </div>

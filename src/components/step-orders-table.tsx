@@ -42,7 +42,9 @@ import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { FlowCases, caseDetail, caseTitle } from "./flow-cases";
 import { productPhotoList } from "@/lib/services/product-list";
 import {
+  OrderRequestHeads,
   OrderStandardHeads,
+  REQUEST_COLUMNS,
   OrderTermsTds,
   OrderTotalsTds,
   SituationHeads,
@@ -484,7 +486,7 @@ export async function StepOrdersTable({
                 t={t}
                 cells={cell}
                 createdAt={order.createdAt}
-                compact
+                part="own"
               />
               {situationCells}
               <Td className={num} data-step-order-items>
@@ -621,6 +623,14 @@ export async function StepOrdersTable({
           <Td className={nowrap}>
             {days === null ? "—" : t("flow.cases.days", { n: days })}
           </Td>
+          {wellmix ? (
+            <OrderTermsTds
+              t={t}
+              cells={cell}
+              createdAt={order.createdAt}
+              part="request"
+            />
+          ) : null}
           <ActionsTd>
             <OpenLink
               href={href}
@@ -672,7 +682,7 @@ export async function StepOrdersTable({
                       <OrderStandardHeads
                         t={t}
                         seeValue={seeValue}
-                        omit={["supplier"]}
+                        omit={["supplier", ...REQUEST_COLUMNS]}
                       />
                     </>
                   ) : (
@@ -712,6 +722,7 @@ export async function StepOrdersTable({
                   {preProduction ? <PreProductionHeads t={t} /> : null}
                   <StepTouchHeads t={t} />
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
+                  {wellmix ? <OrderRequestHeads t={t} /> : null}
                   <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>

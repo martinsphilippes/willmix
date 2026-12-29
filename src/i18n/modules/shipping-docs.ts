@@ -44,7 +44,7 @@ export const pt = {
     "A invoice precisa bater com o packing list, linha a linha. Se não bater, ela volta para ser refeita.",
   "shippingDocs.invoice.number": "Nº da invoice",
   "shippingDocs.invoice.submit": "Enviar a invoice",
-  "shippingDocs.bl.title": "4. BL (companhia marítima)",
+  "shippingDocs.bl.title": "4. BL (agente de carga)",
   "shippingDocs.bl.hint":
     "O BL precisa bater com a invoice, linha a linha. Se não bater, ele volta para ser refeito.",
   "shippingDocs.bl.number": "Nº do BL",
@@ -53,7 +53,7 @@ export const pt = {
   "shippingDocs.file": "Arquivo do documento",
   "shippingDocs.fileOptional": "Arquivo (opcional)",
   "shippingDocs.fileReplace": "Trocar o arquivo (opcional)",
-  "shippingDocs.agentFile": "Arquivo carregado pelo agente de carga:",
+  "shippingDocs.agentFile": "Draft de BL do agente de carga:",
   "shippingDocs.waitPrevious": "Aguardando o documento anterior.",
   "shippingDocs.mismatch.title": "Diferenças encontradas",
   "shippingDocs.mismatch.row":
@@ -160,7 +160,7 @@ export const en: Record<keyof typeof pt, string> = {
     "The invoice must match the packing list, line by line. If it doesn't, it goes back to be redone.",
   "shippingDocs.invoice.number": "Invoice no.",
   "shippingDocs.invoice.submit": "Send the invoice",
-  "shippingDocs.bl.title": "4. BL (shipping line)",
+  "shippingDocs.bl.title": "4. BL (freight forwarder)",
   "shippingDocs.bl.hint":
     "The BL must match the invoice, line by line. If it doesn't, it goes back to be redone.",
   "shippingDocs.bl.number": "BL no.",
@@ -169,7 +169,7 @@ export const en: Record<keyof typeof pt, string> = {
   "shippingDocs.file": "Document file",
   "shippingDocs.fileOptional": "File (optional)",
   "shippingDocs.fileReplace": "Replace the file (optional)",
-  "shippingDocs.agentFile": "File uploaded by the freight agent:",
+  "shippingDocs.agentFile": "Draft BL from the freight agent:",
   "shippingDocs.waitPrevious": "Waiting for the previous document.",
   "shippingDocs.mismatch.title": "Differences found",
   "shippingDocs.mismatch.row":
@@ -269,7 +269,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "shippingDocs.invoice.hint": "发票须与装箱单逐行一致，不一致将退回重做。",
   "shippingDocs.invoice.number": "发票号",
   "shippingDocs.invoice.submit": "提交发票",
-  "shippingDocs.bl.title": "4. 提单（船公司）",
+  "shippingDocs.bl.title": "4. 提单（货代）",
   "shippingDocs.bl.hint": "提单须与发票逐行一致，不一致将退回重做。",
   "shippingDocs.bl.number": "提单号",
   "shippingDocs.bl.container": "柜号",
@@ -277,7 +277,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "shippingDocs.file": "单据文件",
   "shippingDocs.fileOptional": "文件（可选）",
   "shippingDocs.fileReplace": "更换文件（可选）",
-  "shippingDocs.agentFile": "货代已上传的文件：",
+  "shippingDocs.agentFile": "货代的提单草稿：",
   "shippingDocs.waitPrevious": "等待上一份单据。",
   "shippingDocs.mismatch.title": "发现的差异",
   "shippingDocs.mismatch.row":

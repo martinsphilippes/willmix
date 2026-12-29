@@ -98,6 +98,7 @@ describe("a solicitação com produtos de verdade", () => {
         masterBoxQty: 10,
         cbm: 0.68,
         active: true,
+        ncm: "9503.00.99",
       } as never)
     ).id;
     // A pilha ou bateria é a do Cadastrar produto.
@@ -172,28 +173,71 @@ describe("a solicitação com produtos de verdade", () => {
     expect(invoiceValue(detail.packing)).toBeNull();
   });
 
-  it("falta o Preço/kg: pendência do despachante, que preenche", async () => {
+  it("falta o Preço/kg do NCM: pendência do despachante, que preenche", async () => {
     const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const product = (await getStore().get("products", productId))!;
+    const ncm = product.ncm!.replace(/\D/g, "");
+    const key = `ncm:${ncm}`;
     const waiting = async () =>
       (await pendingTasksFor(broker)).filter((t) => t.link.endsWith("#price"));
     expect(await waiting()).toHaveLength(1);
     expect(
-      (await prices.productsWithoutPriceKg(broker)).map((r) => r.productId),
-    ).toContain(productId);
+      (await prices.missingPricesPerKg(broker)).map((r) => r.key),
+    ).toContain(key);
     await expect(
-      prices.setProductPricesPerKg(broker, new Map([[productId, 0]])),
+      prices.savePricesPerKg(broker, new Map([[key, 0]])),
     ).rejects.toThrow("price_kg_invalid");
     await expect(
-      prices.setProductPricesPerKg(broker, new Map([["outro", 2]])),
+      prices.savePricesPerKg(broker, new Map([["outro", 2]])),
     ).rejects.toThrow("not_found");
+    expect(await prices.savePricesPerKg(broker, new Map([[key, 2.5]]))).toBe(1);
     expect(
-      await prices.setProductPricesPerKg(broker, new Map([[productId, 2.5]])),
-    ).toBe(1);
-    expect(
-      (await prices.productsWithoutPriceKg(broker)).map((r) => r.productId),
-    ).not.toContain(productId);
+      (await prices.missingPricesPerKg(broker)).map((r) => r.key),
+    ).not.toContain(key);
     const detail = (await svc.bookingDetail(admin, bookingId))!;
     expect(invoiceValue(detail.packing)).toBe(2475);
+  });
+
+  it("o valor do NCM vale para outro produto dele; o do produto vem na frente", async () => {
+    const { ncm } = (await getStore().get("products", productId))!;
+    const got = await prices.productPricesPerKg([
+      { id: "a", ncm },
+      { id: "b", ncm, pricePerKg: 9 },
+      { id: "c", ncm: null },
+    ]);
+    expect([...got.values()]).toEqual([2.5, 9, null]);
+  });
+
+  it("NCM digitado no book sem Preço/kg: aviso na hora, uma vez, e pendência", async () => {
+    const store = getStore();
+    const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
+    const lot = await store.create("booking_lots", {
+      number: 900,
+      status: "draft",
+      supplierId: "fornecedor-a",
+    } as never);
+    const item = await store.create("booking_items", {
+      lotId: lot.id,
+      productId: null,
+      description: "STAINLESS BOTTLE",
+    } as never);
+    const sent = async () =>
+      (
+        await store.list("notifications", { filter: { userId: broker.id } })
+      ).filter((n) => n.link?.endsWith("#price")).length;
+    const before = await sent();
+    await setBookingItemsNcm(admin, [item.id], "7323.93.00");
+    await setBookingItemsNcm(admin, [item.id], "7323.93.00");
+    expect(await sent()).toBe(before + 1);
+    const keys = async () =>
+      (await prices.missingPricesPerKg(broker)).map((r) => r.key);
+    expect(await keys()).toContain("ncm:73239300");
+    // Informado junto com o NCM: vale para o NCM inteiro.
+    await setBookingItemsNcm(broker, [item.id], "73239300", undefined, 3);
+    expect(await keys()).not.toContain("ncm:73239300");
+    expect(
+      (await prices.ncmPrices(["73239300"])).get("73239300"),
+    ).toMatchObject({ pricePerKg: 3, pricedByUserId: broker.id });
   });
 
   it("fornecedor não informa Preço/kg", async () => {
@@ -201,7 +245,7 @@ describe("a solicitação com produtos de verdade", () => {
       (u) => u.role === "supplier",
     )!;
     await expect(
-      prices.setProductPricesPerKg(supplier, new Map([[productId, 1]])),
+      prices.savePricesPerKg(supplier, new Map([["ncm:95066200", 1]])),
     ).rejects.toThrow("forbidden");
   });
 

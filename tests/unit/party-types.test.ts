@@ -22,7 +22,6 @@ describe("Outros parceiros", () => {
       "gp",
       "agency",
       "broker",
-      "shipping_line",
       "carrier",
       "legal",
       "comex",

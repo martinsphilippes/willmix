@@ -9,7 +9,7 @@ import { field, requireUser, run, str, flowReturnTo } from "./helpers";
 import { parseNumberInput } from "@/lib/number-input";
 
 /*
- * Companhia marítima (ou a Wellmix por ela) informa o frete de um pedido de
+ * Agente de carga (ou a Wellmix por ela) informa o frete de um pedido de
  * frete. O serviço confere se o pedido é da companhia do usuário.
  */
 
@@ -26,7 +26,7 @@ export async function answerFreightAction(form: FormData) {
   const back = `/app/freight/${encodeURIComponent(freightId)}`;
   await run(back, async () => {
     ID.parse(freightId);
-    if (!isWellmix(user) && user.role !== "shipping_line")
+    if (!isWellmix(user) && user.role !== "logistics")
       throw new ForbiddenError();
     assertScreen(user, "freight");
     // Valor como as pessoas digitam ("1.250,00", "1,250.00"); recusado aponta o campo.
@@ -55,15 +55,15 @@ export async function answerFreightAction(form: FormData) {
       validUntil,
       notes,
     });
-    // Companhia segue para a lista de fretes: confirmação e o próximo pedido.
-    // A Wellmix (informando por ela) fica no pedido de frete.
-    if (user.role === "shipping_line")
+    // O agente segue para a lista de fretes: confirmação e o próximo pedido.
+    // A Wellmix (informando por ele) fica no pedido de frete.
+    if (user.role === "logistics")
       return `/app/freight?sent=${encodeURIComponent(freightId)}`;
     return `${back}?saved=1`;
   });
 }
 
-/** A Wellmix pede (ou pede de novo) o frete do pedido às companhias marítimas. */
+/** A Wellmix pede (ou pede de novo) o frete do pedido aos agentes de carga. */
 export async function requestOrderFreightAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId").slice(0, 64);

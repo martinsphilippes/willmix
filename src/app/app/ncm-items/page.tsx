@@ -14,7 +14,7 @@ import { Alert, Empty, PageHeader } from "@/components/ui";
 import { NcmDesk, type NcmDeskLabels } from "./_components/ncm-desk";
 import { NcmLots } from "./_components/ncm-lots";
 import { PriceKg } from "./_components/price-kg";
-import { productsWithoutPriceKg } from "@/lib/services/product-price-kg";
+import { missingPricesPerKg } from "@/lib/services/product-price-kg";
 import { recordStepDeskAccess } from "@/lib/services/step-touch";
 
 /*
@@ -101,7 +101,7 @@ export default async function NcmItemsPage({
   const [rows, lots, unpriced] = await Promise.all([
     ncmDeskRows(user),
     ncmLotRows(user),
-    productsWithoutPriceKg(user),
+    missingPricesPerKg(user),
   ]);
   // 1º acesso à Mesa do NCM (dono, 17/12/2026; docs/STEP_TOUCHES.md): o NCM
   // se faz na própria tabela, então a 1ª vez de quem vê conta em cada book

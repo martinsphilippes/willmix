@@ -145,7 +145,7 @@ function sourceName(t: Translate, company: string | null) {
 /**
  * Tarifário de frete marítimo. Wellmix: comparativo das planilhas de todas as
  * companhias (menor custo de cada rota, conferência, CSV do Sankhya, frete
- * por m³) e importação em nome de uma companhia. Companhia marítima: envia a
+ * por m³) e importação em nome de uma companhia. Agente de carga: envia a
  * própria planilha e vê só as dela.
  */
 export default async function FreightTariffPage({
@@ -155,10 +155,10 @@ export default async function FreightTariffPage({
   if (!user) redirect("/login?next=/app/freight/tariff");
   const wellmix = isWellmix(user);
   requireScreen(user, "freightTariff");
-  if (user.role === "shipping_line" && !user.partyId) redirect("/app");
-  // Só a Wellmix e a companhia marítima têm tarifário. Outro login que receba
+  if (user.role === "logistics" && !user.partyId) redirect("/app");
+  // Só a Wellmix e a agente de carga têm tarifário. Outro login que receba
   // a tela (Gestão de telas) abre sem dados: nem erro, nem envio de planilha.
-  const hasTariff = wellmix || user.role === "shipping_line";
+  const hasTariff = wellmix || user.role === "logistics";
   const sp = await searchParams;
   const t = await getT();
   const param = (k: string) => (typeof sp[k] === "string" ? sp[k] : null);
@@ -210,12 +210,12 @@ export default async function FreightTariffPage({
         })
       : Promise.resolve([] as User[]),
     wellmix
-      ? store.list("parties", { filter: { type: "shipping_line" } })
+      ? store.list("parties", { filter: { type: "logistics" } })
       : Promise.resolve([] as Party[]),
   ]);
   const userName = (uid: string) =>
     users.find((u) => u.id === uid)?.name ?? "—";
-  // Companhia marítima: a planilha vai sempre para a dela (o formulário diz qual).
+  // Agente de carga: a planilha vai sempre para a dela (o formulário diz qual).
   const ownLine =
     wellmix || !hasTariff || !user.partyId
       ? null
@@ -408,7 +408,7 @@ export default async function FreightTariffPage({
 /**
  * Importar: a planilha vai inteira para a companhia marcada, com qualquer
  * nome no arquivo. A Wellmix escolhe a companhia (já marcada quando vem do
- * pedido); a companhia marítima vê para qual vai (sempre a dela).
+ * pedido); a agente de carga vê para qual vai (sempre a dela).
  */
 function ImportCard({
   t,
@@ -426,7 +426,7 @@ function ImportCard({
   today: string | undefined;
   /** Companhia já marcada (Wellmix). */
   company: string | null;
-  /** Nome da companhia do usuário (companhia marítima). */
+  /** Nome da companhia do usuário (agente de carga). */
   ownLine: string | null;
 }) {
   const options = [...lines]

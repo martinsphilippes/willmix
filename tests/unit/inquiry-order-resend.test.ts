@@ -133,7 +133,6 @@ async function importOrder(over: Partial<Order> = {}, deliveries = 1) {
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

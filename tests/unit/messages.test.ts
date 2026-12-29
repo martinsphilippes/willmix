@@ -35,7 +35,7 @@ beforeAll(async () => {
   joao = by("joao@lojista.com");
   supplierA = by("supplier.a@china.com");
   supplierB = by("supplier.b@china.com");
-  armador = by("armador@maritima.com");
+  armador = by("agente@cargo.com");
   legal = by("juridico@wellmix.com");
   // Segundo login da mesma empresa do João.
   maria = await getStore().create("users", {

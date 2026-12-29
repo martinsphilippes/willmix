@@ -128,7 +128,7 @@ async function firstPurchase(page: Page): Promise<string> {
   await page.goto(registrationUrl);
   await page.click("[data-request-product-release]");
   await page.waitForURL(/[?&]product=released/);
-  await page.goto("/app/supplier-requests?tab=closed");
+  await page.goto("/app/supplier-requests");
   // O pedido só nasce pela tela de criação do pedido (dono, 01/12/2026;
   // docs/INQUIRY_ORDER.md, seção 8): o botão da linha leva até ela.
   await page.locator(`[data-request-to-order="${requestId}"]`).click();

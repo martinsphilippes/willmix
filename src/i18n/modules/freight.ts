@@ -1,5 +1,5 @@
 /**
- * Dicionário do módulo "freight" (cotação de frete pela companhia marítima):
+ * Dicionário do módulo "freight" (cotação de frete pelo agente de carga):
  * mesmas chaves em pt, en e zh.
  */
 export const pt = {
@@ -16,13 +16,13 @@ export const pt = {
   "freight.col.cargo": "Carga",
   "freight.order.title": "Frete marítimo",
   "freight.order.hint":
-    "Peça o frete às companhias marítimas ativas com a carga do pedido (caixas, volume e peso da ficha de compra e do cadastro). Elas recebem a pendência e informam o valor aqui.",
-  "freight.order.request": "Pedir frete às companhias marítimas",
+    "Peça o frete aos agentes de carga ativos com a carga do pedido (caixas, volume e peso da ficha de compra e do cadastro). Eles recebem a pendência e informam o valor aqui.",
+  "freight.order.request": "Pedir frete aos agentes de carga",
   "freight.order.again": "Pedir de novo (carga atualizada)",
-  "freight.order.sent": "Frete pedido a {n} companhia(s) marítima(s).",
+  "freight.order.sent": "Frete pedido a {n} agente(s) de carga.",
   "freight.order.unchanged":
     "A carga não mudou: os pedidos de frete seguem como estavam.",
-  "freight.error.no_carriers": "Não há companhia marítima ativa cadastrada.",
+  "freight.error.no_carriers": "Não há agente de carga ativo cadastrado.",
   "freight.error.no_cargo":
     "Sem caixas nem volume conhecidos: preencha a ficha de compra ou o cadastro do produto.",
   "freight.col.requestedAt": "Pedido em",
@@ -34,7 +34,7 @@ export const pt = {
   "freight.order.answer": "Informar o frete de {carrier}",
   "freight.orderLabel": "Pedido #{n}",
   "freight.col.value": "Frete",
-  "freight.col.carrier": "Companhia marítima",
+  "freight.col.carrier": "Agente de carga",
   "freight.cargoTitle": "Características da carga",
   "freight.cargo.quantity": "Quantidade",
   "freight.cargo.cartons": "Caixas master",
@@ -91,13 +91,13 @@ export const en: Record<keyof typeof pt, string> = {
   "freight.col.cargo": "Cargo",
   "freight.order.title": "Ocean freight",
   "freight.order.hint":
-    "Request freight from the active shipping lines with the order cargo (cartons, volume and weight from the purchase sheet and the catalog). They get a task and enter the value here.",
-  "freight.order.request": "Request freight from shipping lines",
+    "Request freight from the active freight forwarders with the order cargo (cartons, volume and weight from the purchase sheet and the catalog). They get a task and enter the value here.",
+  "freight.order.request": "Request freight from freight forwarders",
   "freight.order.again": "Request again (updated cargo)",
-  "freight.order.sent": "Freight requested from {n} shipping line(s).",
+  "freight.order.sent": "Freight requested from {n} freight forwarder(s).",
   "freight.order.unchanged":
     "The cargo has not changed: the freight requests stay as they were.",
-  "freight.error.no_carriers": "No active shipping line is registered.",
+  "freight.error.no_carriers": "No active freight forwarder is registered.",
   "freight.error.no_cargo":
     "No known cartons or volume: fill in the purchase sheet or the product catalog.",
   "freight.col.requestedAt": "Requested on",
@@ -109,7 +109,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freight.order.answer": "Enter the freight from {carrier}",
   "freight.orderLabel": "Order #{n}",
   "freight.col.value": "Freight",
-  "freight.col.carrier": "Shipping line",
+  "freight.col.carrier": "Freight forwarder",
   "freight.cargoTitle": "Cargo details",
   "freight.cargo.quantity": "Quantity",
   "freight.cargo.cartons": "Master cartons",
@@ -165,12 +165,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "freight.col.cargo": "货物",
   "freight.order.title": "海运费",
   "freight.order.hint":
-    "按订单货物（采购单和产品资料中的箱数、体积和重量）向启用的船公司询运费。船公司会收到待办并在此填写金额。",
-  "freight.order.request": "向船公司询运费",
+    "按订单货物（采购单和产品资料中的箱数、体积和重量）向启用的货代询运费。货代会收到待办并在此填写金额。",
+  "freight.order.request": "向货代询运费",
   "freight.order.again": "重新 Pre-order（货物已更新）",
-  "freight.order.sent": "已向 {n} 家船公司询运费。",
+  "freight.order.sent": "已向 {n} 家货代询运费。",
   "freight.order.unchanged": "货物未变化：运费请求保持不变。",
-  "freight.error.no_carriers": "没有启用的船公司。",
+  "freight.error.no_carriers": "没有启用的货代。",
   "freight.error.no_cargo": "箱数和体积未知：请填写采购单或产品资料。",
   "freight.col.requestedAt": "Pre-order 日期",
   "freight.col.status": "状态",
@@ -181,7 +181,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freight.order.answer": "填写 {carrier} 的运费",
   "freight.orderLabel": "订单 #{n}",
   "freight.col.value": "运费",
-  "freight.col.carrier": "船公司",
+  "freight.col.carrier": "货代",
   "freight.cargoTitle": "货物信息",
   "freight.cargo.quantity": "数量",
   "freight.cargo.cartons": "外箱数",

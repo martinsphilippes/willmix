@@ -84,6 +84,8 @@ import {
 } from "@/components/replenishment-panels";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ChatPreviewCard } from "@/components/chat-preview-card";
+import { batchChatPreview } from "@/lib/services/request-chat-preview";
 
 /*
  * Lote de solicitações: os produtos pedidos juntos (mesmo groupId) numa
@@ -403,19 +405,6 @@ export default async function RequestBatchPage({
               {t("reqAdd.button")}
             </LinkButton>
           ) : null}
-          {/* A conversa do pedido inteiro (o lote), não a de um produto
-                (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): as
-                mesmas partes da conversa da solicitação. Os produtos seguem
-                com a conversa deles na tabela. */}
-          <span data-batch-chat="">
-            <ChatOpenButton
-              target={{ requestId: rows[0].id, batch: true }}
-              label={t("chat.openBatch")}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              {t("chat.openBatch.text")}
-            </ChatOpenButton>
-          </span>
         </>
       }
       notices={
@@ -614,6 +603,30 @@ export default async function RequestBatchPage({
           ),
         };
       })}
+      side={
+        <>
+          <StepTouchHistoryCard
+            t={t}
+            entries={touchEntries}
+            nameOf={(e) =>
+              e.itemId ? productNameById.get(e.itemId) : undefined
+            }
+          />
+          {/* A conversa do pedido inteiro (o lote), não a de um produto
+              (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12). */}
+          <div data-batch-chat="">
+            <ChatPreviewCard
+              t={t}
+              preview={await batchChatPreview(user, rows[0].id).catch(
+                () => null,
+              )}
+              target={{ requestId: rows[0].id, batch: true }}
+              label={t("chat.openBatch.text")}
+              empty={t("itemChat.empty")}
+            />
+          </div>
+        </>
+      }
       footer={
         <>
           {deletable.length > 1 || deletable.some(inTradeStage) ? (
@@ -631,15 +644,6 @@ export default async function RequestBatchPage({
               </SubmitButton>
             </form>
           ) : null}
-          <div className="mt-4 max-w-3xl">
-            <StepTouchHistoryCard
-              t={t}
-              entries={touchEntries}
-              nameOf={(e) =>
-                e.itemId ? productNameById.get(e.itemId) : undefined
-              }
-            />
-          </div>
         </>
       }
     />

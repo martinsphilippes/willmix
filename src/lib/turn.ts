@@ -28,7 +28,6 @@ export const TURN_PARTIES = [
   "broker",
   "comex",
   "logistics",
-  "shipping_line",
   "carrier",
   "marketing_agency",
   "legal",

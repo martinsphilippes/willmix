@@ -242,6 +242,41 @@ export function OrderShippingCard({
     </p>
   ) : null;
 
+  /** O porto de destino: a lista cadastrada, com busca; sem ela, digitado. */
+  const destinationInput = (props: {
+    form?: string;
+    className?: string;
+    "aria-label"?: string;
+  }) => {
+    const now = view.destinationPort ?? "";
+    return view.destinationPorts.length ? (
+      <Select
+        search
+        name="destinationPort"
+        defaultValue={now}
+        data-shipping-destination-input
+        {...props}
+      >
+        <option value="">—</option>
+        {[...new Set([now, ...view.destinationPorts].filter(Boolean))].map(
+          (p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ),
+        )}
+      </Select>
+    ) : (
+      <Input
+        name="destinationPort"
+        defaultValue={now}
+        maxLength={120}
+        data-shipping-destination-input
+        {...props}
+      />
+    );
+  };
+
   const reviewForm = reviewing ? (
     <form
       id={reviewId}
@@ -253,12 +288,7 @@ export function OrderShippingCard({
       {kind === "sample" && !view.destinationPort ? (
         <label className="block max-w-sm text-xs text-zinc-600">
           {t("orderShipping.destinationInput")}
-          <Input
-            name="destinationPort"
-            maxLength={120}
-            className="mt-0.5"
-            data-shipping-destination-input
-          />
+          {destinationInput({ className: "mt-0.5" })}
         </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -478,14 +508,10 @@ export function OrderShippingCard({
                 // Da Wellmix na validação, e vale o que ela puser (dono,
                 // 23/12/2026).
                 kind === "purchase" && reviewing ? (
-                  <Input
-                    form={reviewId}
-                    name="destinationPort"
-                    defaultValue={view.destinationPort ?? ""}
-                    maxLength={120}
-                    aria-label={t("orderShipping.field.destinationPort")}
-                    data-shipping-destination-input
-                  />
+                  destinationInput({
+                    form: reviewId,
+                    "aria-label": t("orderShipping.field.destinationPort"),
+                  })
                 ) : (
                   <p
                     className="text-sm text-zinc-900"
@@ -561,6 +587,11 @@ export function OrderShippingCard({
                   <thead>
                     <tr>
                       <Th>{t("orderShipping.col.product")}</Th>
+                      {/* A validação é o que há a fazer: logo depois do
+                          produto (dono, 28/12/2026). */}
+                      {reviewColumn ? (
+                        <Th>{t("orderShipping.col.review")}</Th>
+                      ) : null}
                       <Th>{t("orderShipping.col.orderCartons")}</Th>
                       <Th>{t("orderShipping.col.orderPieces")}</Th>
                       <Th>{t("orderShipping.col.cartonsLeft")}</Th>
@@ -572,9 +603,6 @@ export function OrderShippingCard({
                       <Th>{t("orderShipping.col.net")}</Th>
                       <Th>{t("orderShipping.col.gross")}</Th>
                       <Th>{t("orderShipping.col.cbm")}</Th>
-                      {reviewColumn ? (
-                        <Th>{t("orderShipping.col.review")}</Th>
-                      ) : null}
                       <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
@@ -590,6 +618,14 @@ export function OrderShippingCard({
                               code={l.code}
                             />
                           </Td>
+                          {reviewColumn ? (
+                            <Td>
+                              {lineDecision(
+                                lineKey(l.key),
+                                productNameText(t, l.name),
+                              )}
+                            </Td>
+                          ) : null}
                           <Td
                             className="tabular-nums"
                             data-shipping-order-cartons={l.key}
@@ -780,14 +816,6 @@ export function OrderShippingCard({
                               ? number(c * l.cbmPerCarton, 4)
                               : "—"}
                           </Td>
-                          {reviewColumn ? (
-                            <Td>
-                              {lineDecision(
-                                lineKey(l.key),
-                                productNameText(t, l.name),
-                              )}
-                            </Td>
-                          ) : null}
                           {/* P7: a conversa de cada produto na linha (o
                               primeiro item do produto, a chave da linha). */}
                           <ActionsTd>

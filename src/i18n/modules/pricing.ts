@@ -27,7 +27,7 @@ export const pt = {
     "Vale quando o cliente e o grupo do produto não têm margem própria.",
   "pricing.settings.freight": "Frete marítimo estimado por CBM",
   "pricing.settings.freightHint":
-    "Vazio: sem estimativa (o operador informa o frete da companhia marítima).",
+    "Vazio: sem estimativa (o operador informa o frete do agente de carga).",
   "pricing.settings.freightCurrency": "Moeda do frete marítimo",
   "pricing.settings.fx": "Câmbio do dia",
   "pricing.settings.fxManualHint":
@@ -78,7 +78,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Used when neither the customer nor the product group has its own margin.",
   "pricing.settings.freight": "Estimated freight per CBM",
   "pricing.settings.freightHint":
-    "Empty: no estimate (the operator enters the shipping line's freight).",
+    "Empty: no estimate (the operator enters the freight forwarder's quote).",
   "pricing.settings.freightCurrency": "Freight currency",
   "pricing.settings.fx": "Today's exchange rate",
   "pricing.settings.fxManualHint":
@@ -123,7 +123,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "pricing.settings.margin": "默认利润率（%）",
   "pricing.settings.marginHint": "客户和产品分组都没有单独利润率时使用。",
   "pricing.settings.freight": "每立方米预估运费",
-  "pricing.settings.freightHint": "留空：不预估（由操作员填写船公司运费）。",
+  "pricing.settings.freightHint": "留空：不预估（由操作员填写货代运费）。",
   "pricing.settings.freightCurrency": "运费币种",
   "pricing.settings.fx": "当日汇率",
   "pricing.settings.fxManualHint":

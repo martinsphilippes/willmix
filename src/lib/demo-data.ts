@@ -103,13 +103,6 @@ export const DEMO_USERS: Array<{
     locale: "pt",
   },
   {
-    email: "armador@maritima.com",
-    name: "Marítima SA",
-    role: "shipping_line",
-    party: "armador",
-    locale: "en",
-  },
-  {
     email: "transportadora@rodo.com",
     name: "Trans Rodo",
     role: "carrier",
@@ -155,7 +148,7 @@ export const DEMO_USERS: Array<{
 
 export const DEMO_PARTIES: Array<{
   id: string;
-  type: Role | "shipping_line";
+  type: Role;
   name: string;
   country: string;
   email: string;
@@ -229,13 +222,6 @@ export const DEMO_PARTIES: Array<{
     name: "Comex Despachos",
     country: "BR",
     email: "despachante@comex.com",
-  },
-  {
-    id: "armador",
-    type: "shipping_line",
-    name: "Marítima SA",
-    country: "BR",
-    email: "armador@maritima.com",
   },
   {
     id: "transportador",

@@ -444,7 +444,7 @@ export default async function OrderPage({
           };
         })()
       : null;
-  /* Documentos do embarque: a Wellmix, o fornecedor e a marítima do pedido. */
+  /* Documentos do embarque: a Wellmix, o fornecedor e o agente de carga do pedido. */
   const shippingDocsVisible =
     purchaseFlow &&
     [
@@ -609,7 +609,6 @@ export default async function OrderPage({
         order.supplierId,
         order.agencyId,
         order.brokerId,
-        order.shippingLineId,
         order.carrierId,
         order.comexId,
         order.logisticsId,
@@ -620,7 +619,6 @@ export default async function OrderPage({
           type: [
             "agency",
             "broker",
-            "shipping_line",
             "carrier",
             "comex",
             "logistics",
@@ -2064,7 +2062,6 @@ export default async function OrderPage({
                         [
                           ["agencyId", "agency"],
                           ["brokerId", "broker"],
-                          ["shippingLineId", "shipping_line"],
                           ["carrierId", "carrier"],
                           ["comexId", "comex"],
                           ["logisticsId", "logistics"],
@@ -2157,7 +2154,6 @@ export default async function OrderPage({
                       [
                         ["customer", order.customerId],
                         ["supplier", order.supplierId],
-                        ["shipping_line", order.shippingLineId],
                         ["carrier", order.carrierId],
                         ["agency", order.agencyId],
                         ["broker", order.brokerId],
@@ -4365,7 +4361,7 @@ export default async function OrderPage({
                         order.supplierId,
                         order.agencyId,
                         order.brokerId,
-                        order.shippingLineId,
+                        order.logisticsId ?? null,
                         order.carrierId,
                       ]
                         .filter((v): v is string => !!v)
@@ -4617,7 +4613,7 @@ function RequirementRow({
     supplierId: string;
     agencyId: string | null;
     brokerId: string | null;
-    shippingLineId: string | null;
+    logisticsId?: string | null;
     carrierId: string | null;
   };
   user: User;

@@ -68,15 +68,6 @@ export const TEST_PARTIES: readonly TestParty[] = [
   ["agency", "agency", "Agência", "BR", "São Paulo", "role:agency", "agency"],
   ["broker", "broker", "Despachante", "BR", "Itajaí", "role:broker", "broker"],
   [
-    "shipping_line",
-    "shipping_line",
-    "Marítima",
-    "BR",
-    "Santos",
-    "role:shipping_line",
-    "shipping_line",
-  ],
-  [
     "carrier",
     "carrier",
     "Transportadora",

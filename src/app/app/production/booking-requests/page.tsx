@@ -1,4 +1,4 @@
-import { can } from "@/lib/auth/function-access";
+import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -458,11 +458,16 @@ export default async function BookingRequestsPage({
   const opened = pool.groups.find((g) => g.key === get("group")) ?? null;
   // Os produtos de cada inspeção, para dividir o plano (seção 8): só na
   // combinação que dá ao menos um container cheio.
+  const seeValue = canSeePurchasePrice(user);
   const rows = !opened
     ? []
     : container && opened.possible > 0
       ? await withLoadUnits(user, opened.candidates)
-      : opened.candidates.map((c) => ({ ...c, units: [] }));
+      : opened.candidates.map((c) => ({
+          ...c,
+          valueUsd: seeValue ? c.valueUsd : null,
+          units: [],
+        }));
   const texts: BuilderTexts = {
     useSuggestion: t("freightBooking.suggestion.use"),
     colPick: t("freightBooking.col.pick"),
@@ -510,6 +515,16 @@ export default async function BookingRequestsPage({
     splitImpossible: t("freightBooking.split.impossible"),
     splitInspections: t("freightBooking.split.inspections"),
     splitSave: t("freightBooking.split.save"),
+    splitQueue: t("freightBooking.split.queue"),
+    splitMove: t("freightBooking.split.move"),
+    splitMoveTo: t("freightBooking.split.moveTo"),
+    splitMoveCartons: t("freightBooking.split.moveCartons"),
+    splitMoveCancel: t("freightBooking.split.moveCancel"),
+    splitManual: t("freightBooking.split.manual"),
+    splitReset: t("freightBooking.split.reset"),
+    colValue: t("freightBooking.col.value"),
+    colUnitValue: t("freightBooking.col.unitValue"),
+    colActions: t("tableParts.actions"),
   };
   const num = (n: number, d = 2) =>
     n.toLocaleString(t.intl, { maximumFractionDigits: d });
@@ -648,6 +663,7 @@ export default async function BookingRequestsPage({
             defaultAgentId={agents.length === 1 ? agents[0].id : null}
             texts={texts}
             intl={t.intl}
+            seeValue={seeValue}
           />
         ) : null}
         <div className="mt-4" data-freight-opportunities="">

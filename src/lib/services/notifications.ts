@@ -226,7 +226,6 @@ const PARTNER_ROLES: Role[] = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "comex",
   "logistics",

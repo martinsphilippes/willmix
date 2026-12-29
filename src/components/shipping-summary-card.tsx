@@ -25,6 +25,7 @@ export function ShippingSummaryCard({
     [t("orderShipping.field.address"), summary.address ?? "—"],
     [t("orderShipping.field.originPort"), summary.originPort ?? "—"],
     [t("orderShipping.field.destinationPort"), summary.destinationPort ?? "—"],
+    [t("freightBooking.sheet.ready"), formatDate(summary.readyAt, t)],
     ...(summary.pickupDate
       ? ([
           [

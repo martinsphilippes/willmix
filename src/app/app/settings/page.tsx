@@ -193,6 +193,7 @@ type PurchaseDaysField =
   | "purchaseInspectionMaxAttempts"
   | "urgentSampleEtdDays"
   | "freightTransitDays"
+  | "freightReadyDays"
   | "deliveryDeadlineDays"
   | "etaMarginDays"
   | "roundStartSlackDays"
@@ -860,10 +861,26 @@ export default async function SettingsPage({
               )}
             </div>
           </Group>
+          {/* Portos de destino (dono, 28/12/2026; docs/INSPECTION_SHEET.md). */}
+          <Group title={t("orderShipping.settings.ports")}>
+            <Field
+              label={t("orderShipping.settings.ports")}
+              hint={t("orderShipping.settings.portsHint")}
+            >
+              <Textarea
+                name="destinationPorts"
+                rows={6}
+                maxLength={20000}
+                defaultValue={s.destinationPorts}
+                data-settings-destination-ports
+              />
+            </Field>
+          </Group>
           {/* Fechamento automático da Solicitação de Container (dono,
               22/12/2026; docs/FREIGHT_BOOKING.md). */}
           <Group title={t("freightBooking.settings.title")}>
             <div className={grid}>
+              {days("freightReadyDays", t("freightBooking.settings.ready"))}
               {days("freightSlackDays", t("freightBooking.settings.slack"))}
               <Field label={t("freightBooking.settings.value")}>
                 <Input

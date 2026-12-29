@@ -40,7 +40,7 @@ Pedido do dono: juntar os tipos Trading e Supplier. O que havia para um passa a 
 
 ## Regras
 
-1. **Catálogo** (`partnerTypeCatalog`): os quatro em destaque (Trading, Factory, Supplier, GP; vêm primeiro nos filtros e no formulário), os oito de sempre (agência, despachante, companhia marítima, transportador, jurídico, comex, agente de carga, OCP) e os criados no painel. "Supplier" tem a chave `supplier_partner`, porque `supplier` é a do Fornecedor (no CSV, `supplier` continua sendo o Fornecedor). Nada é gravado para os de fábrica até alguém renomear ou inativar um deles: a migração é a própria leitura, pode rodar quantas vezes for.
+1. **Catálogo** (`partnerTypeCatalog`): os quatro em destaque (Trading, Factory, Supplier, GP; vêm primeiro nos filtros e no formulário), os sete de sempre (agência, despachante, transportador, jurídico, comex, agente de carga, OCP) e os criados no painel. "Supplier" tem a chave `supplier_partner`, porque `supplier` é a do Fornecedor (no CSV, `supplier` continua sendo o Fornecedor). Nada é gravado para os de fábrica até alguém renomear ou inativar um deles: a migração é a própria leitura, pode rodar quantas vezes for.
 2. **Identificador estável** (`key`): nos de fábrica é o próprio tipo; nos criados sai do nome na criação (`empresa_de_inspecao`) e não muda ao renomear.
 3. **Tipo criado no painel**: o cadastro fica com `parties.type = "partner"` e `parties.partnerTypeId` apontando para a linha. No formulário e no filtro o valor é `custom:<id>`.
 4. **Renomear um tipo de fábrica** muda o nome nas telas de parceiros (lista, formulário, cadastro, tela de tipos). As outras telas que citam o papel (ex.: "Despachante" no pedido) continuam com o nome de fábrica.

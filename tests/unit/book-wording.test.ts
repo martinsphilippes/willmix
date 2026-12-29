@@ -40,6 +40,7 @@ const SHIP_BOOKING: string[] = [
   "orderShipping.notify.sent.subject",
   "orderShipping.notify.returned.subject",
   "importFlow.shippingSummary",
+  "stepEvent.subject.shipping",
   // Ações da Solicitação de Container e da validação dos dados para o booking
   // (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
   "action.freightBooking.manage",

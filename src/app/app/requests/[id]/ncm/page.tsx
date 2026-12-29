@@ -16,6 +16,7 @@ import { RequestNcmCard } from "@/components/request-ncm-card";
 import { getStore } from "@/lib/db";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { partyChatCard } from "@/components/item-side";
 
 /**
  * NCM da solicitação para o despachante: só a classificação e os dados do
@@ -112,7 +113,10 @@ export default async function RequestNcmPage({
             }
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div
+          className="flex min-w-0 flex-col gap-4"
+          data-item-side="requestNcm"
+        >
           <Card title={t("common.product")}>
             <div data-ncm-product>
               <DescriptionList
@@ -147,6 +151,11 @@ export default async function RequestNcmPage({
             </div>
           </Card>
           <StepTouchHistoryCard t={t} entries={touchEntries} />
+          {await partyChatCard({
+            t,
+            user,
+            partyId: null,
+          })}
         </div>
       </div>
     </>

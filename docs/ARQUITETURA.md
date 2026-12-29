@@ -91,8 +91,8 @@ Tabelas próprias que já ordenam e filtram (Pedidos, Bookings) ganharam só a p
 - **Menu lateral** (decisão do dono, 12/11/2026; blocos do mapa desde 14/11/2026, detalhe em `docs/FLOW_MENU.md`; modelo em `src/lib/nav.ts`, passos em `src/lib/flow.ts`, barra em `src/components/app-nav.tsx`). Barra fixa à esquerda, abaixo do cabeçalho. No alto: Control Tower e Pendências (com o total). Mensagens e Notificações ficam só no cabeçalho (continuam na lista `navFor`, de onde saem o ícone de mensagens e o "Voltar"; a barra lateral e o menu do celular não desenham as duas: `SIDEBAR_HIDDEN` e `sidebarNav`). Depois vêm os blocos na ordem do mapa do processo, cada passo com o contador do que espera ação do login (vermelho quando alguma atrasou):
   - **Produto novo**: Overview → Books → Seleção de itens → Cotações (convites de book) → Negociações (solicitações ao fornecedor).
   - **Pedido**: Overview → Pedidos → Certificação → Material de arte → Arte → Revisão → Contrato.
-  - **Produção**: Overview (`/app/production`) → Pré-produção → Inspeção → Amostra → Produção → Booking → Logística → Carregamento → Documentos de carga → Embarque.
-  - **Entrega**: Overview → LPCO → Presença de carga → Canal cinza ou vermelho → Logística → Nota fiscal → Entrega → Retorno → Armazenagem, e Containers, Fretes e Tarifário de frete no fim.
+  - **Produção**: Overview (`/app/production`) → Pré-produção → Inspeção → Amostra → Produção → Booking → Carregamento → Comex → Embarque.
+  - **Entrega**: Overview → LPCO → Presença de carga → Canal cinza ou vermelho → Nota fiscal → Logística → Entrega → Retorno → Armazenagem, e Containers, Fretes e Tarifário de frete no fim.
   - **Vendas**: Estoque → Amostras → Ofertas → Venda.
   - **Financeiro**: Financeiro, Contas a pagar, Fluxo de caixa, Acordos e comissões, Multas.
   - **Painéis** (sem contador): Painel do dono, Painéis por área, Painel de SLA.
@@ -151,6 +151,19 @@ Padrão P7 de docs/LIMPEZA_GO_LIVE.md (seção 0):
 - Toda linha de tabela que é um produto de um pedido tem o ícone da conversa daquele produto (`ChatOpenButton` com `orderItemId`), na coluna de ações presa à direita (P15), antes do ícone de abrir.
 - A conversa aberta por um produto (a linha ou a tela do produto no passo) fica só nele: o painel (`src/components/chat-drawer.tsx`, `itemFixed`) mostra "Sobre: <produto>", sem a lista dos outros produtos do pedido. A pessoa com quem se fala continua a escolha de sempre (docs/CHAT_IDENTITY.md).
 - Nos passos de arte (Embalagem e Artwork), a linha tem só a conversa do produto entre a Agência e o Supplier (`ProductChatButton`), que é a conversa daquele produto ali.
+
+## Histórico e conversa à direita (dono, 28/12/2026)
+
+O último nível de tela, o de um item com atividades a fazer, tem sempre à direita o **histórico** e a **conversa**. Em cima do trabalho ficam as informações, depois os produtos e, embaixo, a ação.
+
+- **Peça**: `ItemLayout` (`src/components/item-layout.tsx`), com o trabalho à esquerda e a coluna de 22rem à direita, fixa na rolagem. No celular a coluna vem depois; na impressão ela não sai.
+- **O que vai na coluna** (`src/components/item-side.tsx`):
+  - tela de um pedido: `orderItemSide`, com o histórico da tela, o 1º acesso, os eventos do passo e uma conversa por empresa do passo (`stepChatCards`);
+  - outra tela: `itemHistoryCard` e `partyChatCard`, a conversa geral com a empresa do item (um botão por login dela; quem é de fora fala com a Wellmix);
+  - tela com vários pedidos (o container): `orderChatsCard`.
+- **O histórico** lê a auditoria. As ações de cada tela estão em `ITEM_HISTORY_ACTIONS` (`src/lib/item-history.ts`), cada uma com o texto dela. O resumo gravado nunca aparece, porque pode ter preço de compra. Quem é de fora vê só o que a empresa dele, a Wellmix e o portal fizeram. Os eventos do passo (foto que entrou ou saiu, rodada de validação) são os de `src/lib/step-events.ts`.
+- **O passo do pedido** (`flow-order-step.tsx`), a Solicitação de Container, a Pre-order e a encomenda já montavam a coluna e seguem com a delas.
+- **Sem a coluna**: listas, cadastros, documento para imprimir e endereço antigo. Só o histórico: a contagem do estoque (interna) e o envio da Estratégia (vai a vários fornecedores). A lista, com o motivo de cada uma, está em `tests/unit/item-side-rule.test.ts`, que reprova a tela nova sem a coluna. As telas de Marketing e Sourcing, fora do menu, ganham a coluna quando voltarem.
 
 ## Abas num desenho só (dono, 21/12/2026)
 

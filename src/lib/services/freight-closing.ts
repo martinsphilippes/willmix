@@ -134,7 +134,7 @@ async function closeBooking(
     logisticsId: agent,
     notes: null,
     autoReason: decision.reason,
-    cargoReadyAt: decision.cargoReadyAt,
+    etd: decision.etd,
   });
   if (agent)
     try {
