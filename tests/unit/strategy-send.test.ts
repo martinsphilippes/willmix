@@ -322,11 +322,11 @@ describe("por solicitação (dono, 18/11/2026)", () => {
       last: null,
       missingLast: true,
     });
-    // A Trading marcou a família; o A fornece a panela. A Fábrica (sem a
-    // família) e o GP (tipo que não cota) ficam de fora.
-    expect(group.linkedIds).toEqual(
-      expect.arrayContaining([traderParty, "fornecedor-a"]),
-    );
+    // Só quem está cadastrado na família (dono, 29/12/2026): a Trading. O A
+    // fornece a panela e fica na sugestão, sem marcar.
+    expect(group.linkedIds).toContain(traderParty);
+    expect(group.linkedIds).not.toContain("fornecedor-a");
+    expect(group.suggestedIds).toContain("fornecedor-a");
     expect(group.linkedIds).not.toContain(factoryParty);
     expect(group.linkedIds).not.toContain(gpParty);
     // Só uma parte da solicitação: recusado.

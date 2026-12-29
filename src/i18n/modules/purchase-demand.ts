@@ -135,7 +135,7 @@ export const pt = {
   "strategy.error.invalid_input": "Confira os campos.",
   "action.purchaseStrategy.choose": "Escolher a estratégia de compra",
   "action.desc.purchaseStrategy.choose":
-    "Na reposição e na encomenda, escolhe entre o fornecedor da última compra e cotar entre fornecedores.",
+    "Na reposição e na encomenda, escolhe quem recebe a Pre-order e envia (Comprador e Diretoria de compras).",
   "action.purchaseStrategy.approve": "Aprovar a estratégia de compra",
   "action.desc.purchaseStrategy.approve":
     "Aprova ou recusa a estratégia escolhida pelo Comprador (Diretoria de compras).",
@@ -522,7 +522,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.error.invalid_input": "Check the fields.",
   "action.purchaseStrategy.choose": "Choose the purchase strategy",
   "action.desc.purchaseStrategy.choose":
-    "For replenishments and customer orders, chooses between the last purchase's supplier and quoting among suppliers.",
+    "For replenishments and customer orders, chooses who receives the Pre-order and sends it (Buyer and Purchasing board).",
   "action.purchaseStrategy.approve": "Approve the purchase strategy",
   "action.desc.purchaseStrategy.approve":
     "Approves or rejects the strategy chosen by the Buyer (Purchasing board).",
@@ -895,7 +895,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.error.invalid_input": "请检查字段。",
   "action.purchaseStrategy.choose": "选择采购策略",
   "action.desc.purchaseStrategy.choose":
-    "在补货和客户订货中，选择上次采购的供应商或在供应商之间 Pre-order。",
+    "在补货和客户订货中，选择 Pre-order 的接收方并发送（采购员和采购总监）。",
   "action.purchaseStrategy.approve": "批准采购策略",
   "action.desc.purchaseStrategy.approve":
     "批准或拒绝采购员选择的策略（采购总监）。",

@@ -6,6 +6,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  servePartyFamily,
   setAutoQuote,
   sendRequest,
 } from "./helpers";
@@ -69,6 +70,8 @@ test("venda aguardando o cliente: Em aberto e com o cliente; ele confirma pelas 
   await login(page, "admin@wellmix.com");
   // A chave do padrão: a encomenda vira cotação sozinha (dono, 22/11/2026).
   await setAutoQuote(page, true);
+  // Quem recebe é quem está cadastrado na Família (dono, 29/12/2026).
+  await servePartyFamily(page, "fornecedor-b", "10000000");
   const requestId = await newSaleForJoao(page);
 
   // Detalhe: a vez é do cliente e o Próximo passo é Confirmar pedido.
@@ -393,6 +396,8 @@ test("encomenda aberta pelo cliente: vira cotação na hora, sem a Estratégia d
   // como a venda confirmada; ninguém escolhe a estratégia nem envia.
   await login(page, "admin@wellmix.com");
   await setAutoQuote(page, true);
+  // Quem recebe é quem está cadastrado na Família (dono, 29/12/2026).
+  await servePartyFamily(page, "fornecedor-b", "10000000");
   const requestId = await customerEncomenda(page);
   await login(page, "admin@wellmix.com");
   // Sem a pendência "Enviar para cotação" e sem o envio no selo.
