@@ -10,6 +10,7 @@ import {
 import {
   MENU_LINKS,
   isSplitScreen,
+  personLinksOff,
   validLinksOff,
 } from "@/lib/auth/menu-links";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
@@ -98,7 +99,10 @@ const openedLinks = (
   defs: FunctionDef[],
   screens: ReadonlySet<Screen>,
 ) => {
-  const off = accessFromFunctions(person.functions, defs).linksOff ?? [];
+  const off = personLinksOff(
+    person,
+    accessFromFunctions(person.functions, defs),
+  );
   return new Set(
     MENU_LINKS.filter(
       (l) =>

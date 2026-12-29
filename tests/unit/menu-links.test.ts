@@ -11,9 +11,13 @@ import {
   isLinkOff,
   linkMarksOf,
   linkOfPath,
+  linksOffOf,
+  markExceptionsOf,
+  packExceptions,
   splitMarks,
 } from "@/lib/auth/menu-links";
-import { SCREENS, SCREEN_PARENT } from "@/lib/auth/screens";
+import { SCREENS, SCREEN_PARENT, canOpen } from "@/lib/auth/screens";
+import { functionMarks, linkAccessOf } from "@/lib/auth/screen-origin";
 import { functionImpact } from "@/lib/access-impact";
 import { flattenNav, navFooterFor, navFor } from "@/lib/nav";
 import { tasksForFunctions } from "@/lib/task-owner";
@@ -145,6 +149,73 @@ describe("link desmarcado", () => {
       lostLinks: ["orders/contract"],
       gainedLinks: [],
     });
+  });
+});
+
+describe("Personalizado por link do menu (dono, 29/12/2026)", () => {
+  const defs = resolveFunctions(planner(["orders/art"]));
+  const person = (added: string[], removed: string[]) => {
+    const user = {
+      ...operator(["planner"]),
+      screenExceptions: { added, removed },
+    } as User;
+    attachAccess(user, accessFromFunctions(["planner"], defs));
+    return user;
+  };
+
+  it("desmarcar um link fecha só ele; marcar abre o que a função fechou", () => {
+    const user = person(["orders/art"], ["orders/contract"]);
+    expect(linksOffOf(user)).toEqual(["orders/contract"]);
+    const hrefs = menu(user).map((l) => l.href);
+    expect(hrefs).toContain("/app/flow/order/art");
+    expect(hrefs).not.toContain("/app/flow/order/contract");
+  });
+
+  it("um link marcado de uma tela que as funções não abrem: só ele abre", () => {
+    const user = person(["finance/cashflow"], []);
+    expect(canOpen(user, "finance")).toBe(true);
+    expect(isLinkOff(user, "/app/finance")).toBe(true);
+    expect(isLinkOff(user, "/app/dashboards/cashflow")).toBe(false);
+    // O que a função fechou continua fechado.
+    expect(isLinkOff(user, "/app/flow/order/art")).toBe(true);
+  });
+
+  it("a tela da pessoa mostra o mesmo que o menu, link a link", () => {
+    const user = person(["finance/cashflow"], ["orders/contract"]);
+    const rows = linkAccessOf(user, defs);
+    const of = (key: string) => rows.find((r) => r.link.key === key)!;
+    expect(of("finance/cashflow")).toMatchObject({
+      opens: true,
+      origin: { kind: "added" },
+    });
+    expect(of("finance/finance").opens).toBe(false);
+    expect(of("orders/contract")).toMatchObject({
+      opens: false,
+      origin: { kind: "removed" },
+    });
+    expect(of("orders/orders").origin).toEqual({
+      kind: "functions",
+      keys: ["planner"],
+    });
+    for (const r of rows)
+      expect(r.opens, r.link.key).toBe(
+        canOpen(user, r.link.screen) && !linksOffOf(user).includes(r.link.key),
+      );
+  });
+
+  it("todos os links da tela gravam a tela inteira; sem nenhum aberto, ela sai", () => {
+    const inherited = functionMarks(["planner"], defs);
+    const all = (s: string) =>
+      SPLIT_LINKS.filter((l) => l.screen === s).map((l) => l.key);
+    expect(
+      packExceptions({ added: all("finance"), removed: [] }, inherited),
+    ).toEqual({ added: ["finance"], removed: [] });
+    const open = all("orders").filter((k) => inherited.has(k));
+    const packed = packExceptions({ added: [], removed: open }, inherited);
+    expect(packed).toEqual({ added: [], removed: ["orders"] });
+    const user = person(packed.added, packed.removed);
+    expect(canOpen(user, "orders")).toBe(false);
+    expect(markExceptionsOf(user)!.removed).toEqual(all("orders"));
   });
 });
 

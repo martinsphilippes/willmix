@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { TeamArea, TeamPending, TeamPosition, User } from "@/lib/db";
-import { SCREEN_LABEL, WELLMIX_BASE } from "@/lib/auth/screens";
+import { SCREEN_LABEL } from "@/lib/auth/screens";
+import { MARKABLE_LINKS, linkMarksOf } from "@/lib/auth/menu-links";
 import type { FunctionDef } from "@/lib/auth/function-access";
+import { linkName } from "./screens-panel";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import { loginLabel } from "@/lib/auth/login-id";
 import {
@@ -348,10 +350,9 @@ export function FunctionPanel({
       <NotFound t={t} title={t("internalTeam.function.title")} links={links} />
     );
   const people = team.filter((m) => (m.functions ?? []).includes(def.key));
-  const screens = [
-    ...WELLMIX_BASE.filter((s) => !def.baseOff.includes(s)),
-    ...def.screens.filter((s) => !WELLMIX_BASE.includes(s)),
-  ];
+  // As mesmas caixas de Funções e acessos: os links do menu.
+  const marks = new Set(linkMarksOf(def));
+  const screens = MARKABLE_LINKS.filter((l) => marks.has(l.key));
   const actions = def.actions.filter((a) => !isRetiredAction(a));
   const kind = def.archived
     ? t("fn.archived")
@@ -398,7 +399,7 @@ export function FunctionPanel({
           {screens.length ? (
             <div className="flex flex-wrap gap-1.5">
               {screens.map((s) => (
-                <Badge key={s}>{t(SCREEN_LABEL[s])}</Badge>
+                <Badge key={s.key}>{linkName(t, s)}</Badge>
               ))}
             </div>
           ) : (

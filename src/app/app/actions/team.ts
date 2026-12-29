@@ -5,6 +5,7 @@ import { assertRole } from "@/lib/auth/permissions";
 import { DIVISIONS, JOB_LEVELS } from "@/lib/db/schema";
 import { ACTION_KEYS } from "@/lib/auth/function-access";
 import { revalidatePath } from "next/cache";
+import { MARKABLE_LINKS } from "@/lib/auth/menu-links";
 import { SCREENS } from "@/lib/auth/screens";
 import { LOCALES } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
@@ -33,9 +34,19 @@ const screenList = (form: FormData, key: string) =>
     .max(SCREENS.length)
     .parse(form.getAll(key).filter((v): v is string => typeof v === "string"));
 
+/** Telas e links do menu (as caixas de Telas e links; menu-links.ts). */
+const MARK_KEYS: readonly string[] = [
+  ...new Set<string>([...SCREENS, ...MARKABLE_LINKS.map((l) => l.key)]),
+];
+const markList = (form: FormData, key: string) =>
+  z
+    .array(z.string().refine((k) => MARK_KEYS.includes(k)))
+    .max(MARK_KEYS.length)
+    .parse(form.getAll(key).filter((v): v is string => typeof v === "string"));
+
 /**
  * Card "Telas que o login abre": "default" volta ao padrão das funções;
- * "custom" grava as exceções (dono, 14/11/2026): `exAdded` são as telas
+ * "custom" grava as exceções (dono, 14/11/2026): `exAdded` são as caixas
  * marcadas à mão e `exRemoved` as desmarcadas, por cima das funções,
  * inclusive as do Início. Formulário antigo (sem o marcador
  * `screens.__exceptions`): a lista das caixas marcadas, como antes.
@@ -51,8 +62,8 @@ function screensFromForm(form: FormData): {
   if (form.has("screens.__exceptions"))
     return {
       screenExceptions: {
-        added: screenList(form, "exAdded"),
-        removed: screenList(form, "exRemoved"),
+        added: markList(form, "exAdded"),
+        removed: markList(form, "exRemoved"),
       },
     };
   return { screens: screenList(form, "screens") };

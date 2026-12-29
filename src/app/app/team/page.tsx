@@ -101,7 +101,6 @@ import {
   editorTexts,
   inviteTexts,
   passwordTexts,
-  functionLinkGroups,
   functionScreenMarks,
   sameAccessAs,
   permissionGroups,
@@ -454,7 +453,7 @@ function TeamTab({
       mode: next.mode,
       scope: next.mode === "scope" ? next.scope : null,
       id: next.mode === "scope" ? (next.id ?? null) : null,
-      screen: next.mode === "screen" ? next.screen : null,
+      screen: next.mode === "screen" ? next.screen.key : null,
     });
   };
   // Os parâmetros da lista nos formulários do painel (voltam iguais).
@@ -902,7 +901,7 @@ function FunctionsTab({
                   : t("fn.membersIn.many", { n: members(current.key) }),
               kind: kindOf(current),
             }}
-            screenGroups={functionLinkGroups(t)}
+            screenGroups={groups.screens}
             actionGroups={groups.actions}
             initialScreens={functionScreenMarks(current)}
             initialActions={current.actions.filter((a) => !isRetiredAction(a))}

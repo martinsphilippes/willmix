@@ -348,7 +348,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await grantTeamScreen(page, plannerId, plannerName, "quotes");
   // O Cadastro não trabalha books (dono, 01/12/2026): para travar um book,
   // este login ganha a tela Book à parte.
-  await grantTeamScreen(page, plannerId, plannerName, "booking");
+  await grantTeamScreen(page, plannerId, plannerName, "booking/books");
   // Um book fechado ainda por trabalhar, para ele travar e ver na Seleção.
   const codeC = `${TAG}-C`;
   await importAndClose(
