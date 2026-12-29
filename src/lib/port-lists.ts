@@ -34,14 +34,19 @@ export const DEFAULT_DESTINATION_PORTS = [
   "Aeroporto de Guarulhos, Brazil",
 ].join("\n");
 
-/** Embarque (POL): os portos da China. */
+/**
+ * Embarque (POL): os portos da China. GAOSHA e JIANGMEN não estão na planilha:
+ * vêm dos vínculos do Sankhya e entraram por decisão do dono (29/12/2026).
+ */
 export const DEFAULT_ORIGIN_PORTS = [
   "CHIWAN, China",
   "CHONGQING, China",
   "DALIAN, China",
   "FUZHOU, China",
+  "GAOSHA - GUANGDONG, China",
   "HONG KONG, China",
   "HUANGPU, China",
+  "JIANGMEN, China",
   "LIANYUNGANG, China",
   "NANJING, China",
   "NANSHA, China",

@@ -75,10 +75,10 @@ describe("as listas de portos do Cesar (dono, 29/12/2026)", () => {
   const destinations = parsePortList(DEFAULT_DESTINATION_PORTS);
   const origins = parsePortList(DEFAULT_ORIGIN_PORTS);
 
-  it("26 destinos no Brasil e 20 portos de embarque na China, sem perder nenhum", () => {
+  it("26 destinos no Brasil e 22 portos de embarque na China, sem perder nenhum", () => {
     expect(destinations).toHaveLength(26);
-    expect(origins).toHaveLength(20);
-    expect(listedPortsOf(origins, "CN")).toHaveLength(20);
+    expect(origins).toHaveLength(22);
+    expect(listedPortsOf(origins, "CN")).toHaveLength(22);
     expect(listedPortsOf(origins, "Índia")).toEqual([]);
     expect(listedPortsOf(origins, null)).toEqual([]);
   });
@@ -91,10 +91,15 @@ describe("as listas de portos do Cesar (dono, 29/12/2026)", () => {
       "Porto de Navegantes (Portonave), Brazil",
     );
     expect(listedPort("NINGBO", origins)).toBe("NINGBO, China");
+    // Na grafia do Sankhya, os dois que o dono incluiu.
+    expect(listedPort("JIANGMEN", origins)).toBe("JIANGMEN, China");
+    expect(listedPort("GAOSHA - GUANGDONG", origins)).toBe(
+      "GAOSHA - GUANGDONG, China",
+    );
   });
 
   it("fora da lista, fica o que está gravado", () => {
-    expect(listedPort("JIANGMEN", origins)).toBe("JIANGMEN");
+    expect(listedPort("NHAVA SHEVA", origins)).toBe("NHAVA SHEVA");
     expect(listedPort(null, origins)).toBeNull();
     expect(portKey("Shenzhen, Guangdong")).toBe("SHENZHEN GUANGDONG");
   });
