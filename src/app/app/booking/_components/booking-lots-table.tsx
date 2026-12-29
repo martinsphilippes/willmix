@@ -23,10 +23,14 @@ import {
   inputClass,
   linkClass,
   OpenLink,
+  Td,
+  Th,
   type Tone,
 } from "@/components/ui";
 import { TableTools } from "@/components/table-tools";
 import { ClampText } from "@/components/clamp-text";
+import { CompletionBar } from "@/components/situation-cells";
+import { turnTone } from "@/lib/turn";
 import { StepTouchPlainValue } from "@/components/step-touch-plain";
 import {
   lockBookingLotAction,
@@ -133,8 +137,8 @@ type ColumnKey = BookingLotSortKey | "heldDue" | "actions";
  * Uma informação por coluna (dono, 07/12/2026; docs/FLOW_MENU.md, "Tabelas
  * dos passos", regra 1): a pessoa da trava, como está travado (pelo tipo ou
  * pelo book) e o prazo (quanto falta) e a data dele em colunas próprias; a
- * Loja separada da Fábrica; o Incoterm; os itens trabalhados e o percentual
- * em duas colunas; cada sinal da previsão na sua coluna; "Travar",
+ * Loja separada da Fábrica; o Incoterm; a completude (o percentual, logo
+ * depois do prazo) e os itens trabalhados em duas colunas; cada sinal da previsão na sua coluna; "Travar",
  * "Liberar" e o ícone de abrir na coluna Ações, no fim.
  */
 const COLUMNS: Array<{ key: ColumnKey; numeric?: boolean }> = [
@@ -147,6 +151,7 @@ const COLUMNS: Array<{ key: ColumnKey; numeric?: boolean }> = [
   { key: "lockScope" },
   { key: "heldMinutes", numeric: true },
   { key: "heldDue" },
+  { key: "workedPct", numeric: true },
   { key: "origin" },
   { key: "factory" },
   { key: "factoryStore" },
@@ -156,7 +161,6 @@ const COLUMNS: Array<{ key: ColumnKey; numeric?: boolean }> = [
   { key: "fileName" },
   { key: "itemCount", numeric: true },
   { key: "workedCount", numeric: true },
-  { key: "workedPct", numeric: true },
   { key: "pendingItems", numeric: true },
   { key: "viable", numeric: true },
   { key: "below", numeric: true },
@@ -180,13 +184,12 @@ const TOUCH_KIND = {
 
 /**
  * Visão do fornecedor (Supplier/Trading, Factory, Fornecedor; dono,
- * 07/12/2026): as mesmas colunas, sem as internas da Wellmix (trava, com quem
- * está, prazo, incompletos, previsão de preço e responsável).
+ * 07/12/2026): as mesmas colunas, sem as internas da Wellmix (trava, data do
+ * prazo, incompletos, previsão de preço e responsável). "Com quem está" e
+ * "Prazo" dizem de quem é a vez (dono, 24/12/2026), sem o nome da pessoa.
  */
 const PARTNER_HIDDEN = new Set<ColumnKey>([
-  "holder",
   "lockScope",
-  "heldMinutes",
   "heldDue",
   "pendingItems",
   "viable",
@@ -342,25 +345,31 @@ export function BookingLotsTable({
         // Itens trabalhados na Seleção de itens (o total é a coluna Itens).
         return preparing ? muted : String(row.workedCount);
       case "workedPct":
-        return preparing ? (
+        // Completude: os itens trabalhados; na lista do fornecedor, enquanto
+        // ele preenche, os itens com tudo o que o book pede e o envio.
+        return (
           <span
             {...(partner
-              ? { "data-partner-booking-worked": row.workedPct }
-              : { "data-booking-lot-worked": row.workedPct })}
+              ? { "data-partner-booking-worked": row.completion?.percent ?? 0 }
+              : { "data-booking-lot-worked": row.completion?.percent ?? 0 })}
           >
-            {muted}
-          </span>
-        ) : (
-          <span
-            className="whitespace-nowrap font-semibold"
-            {...(partner
-              ? { "data-partner-booking-worked": row.workedPct }
-              : { "data-booking-lot-worked": row.workedPct })}
-          >
-            {row.workedPct}%
+            <CompletionBar c={row.completion} />
           </span>
         );
       case "holder":
+        // O fornecedor vê de quem é a vez: "Aguardando você" ou "Aguardando
+        // Wellmix".
+        if (partner)
+          return row.turn ? (
+            <span
+              data-row-turn={row.turn.party}
+              data-row-turn-you={row.turn.you ? "" : undefined}
+            >
+              <Badge tone={turnTone(row.turn.party)}>{row.turn.text}</Badge>
+            </span>
+          ) : (
+            muted
+          );
         // Com quem está: a pessoa ou "Livre" (Travar e Liberar ficam em Ações).
         return (
           <span
@@ -377,11 +386,20 @@ export function BookingLotsTable({
       case "lockScope":
         return row.lockId ? plain(row.lockScope) : muted;
       case "heldMinutes": {
+        const due = row.due ? (
+          <span className="whitespace-nowrap" data-row-sla={row.due.state}>
+            {row.due.node}
+          </span>
+        ) : (
+          muted
+        );
+        if (partner) return due;
         // Quanto falta, quanto está atrasado ou há quanto tempo está feito
         // (dono, 24/11/2026); no balão, o prazo e há quanto tempo está com a
         // pessoa. A data fica na coluna seguinte (dono, 07/12/2026).
         const clock = clockOf(row);
-        if (!clock) return muted;
+        // Sem trava, o prazo da atividade do book (dono, 24/12/2026).
+        if (!clock) return due;
         const text = bookClockText(clock, labels.clock);
         const tone = CLOCK_TONE[clock.stage];
         const title =
@@ -489,9 +507,6 @@ export function BookingLotsTable({
     }
   };
 
-  const headClass =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-
   return (
     <div
       className="space-y-2"
@@ -517,6 +532,7 @@ export function BookingLotsTable({
       </div>
       {shown.length ? (
         <TableTools
+          dense
           tableClassName={partner ? "min-w-[80rem]" : "min-w-[108rem]"}
           sortable={false}
           searchable={false}
@@ -526,21 +542,18 @@ export function BookingLotsTable({
               {columns.map(({ key, numeric }) => {
                 if (key === "heldDue" || key === "actions")
                   return (
-                    <th
+                    <Th
                       key={key}
-                      className={cx(
-                        headClass,
-                        key === "actions" && "text-right",
-                      )}
+                      className={cx(key === "actions" && "text-right")}
                     >
                       {key === "actions" ? labels.actions : labels.heldDue}
-                    </th>
+                    </Th>
                   );
                 const active = sort?.key === key;
                 const touch =
                   key === "firstAccess" || key === "firstDownload" ? key : null;
                 return (
-                  <th
+                  <Th
                     key={key}
                     data-step-touch-head={touch ? TOUCH_KIND[touch] : undefined}
                     aria-sort={
@@ -550,11 +563,7 @@ export function BookingLotsTable({
                           : "descending"
                         : "none"
                     }
-                    className={cx(
-                      headClass,
-                      numeric && "text-right",
-                      FROZEN[key],
-                    )}
+                    className={cx(numeric && "text-right", FROZEN[key])}
                   >
                     <button
                       type="button"
@@ -577,7 +586,7 @@ export function BookingLotsTable({
                         {active ? (sort?.dir === "asc" ? "▲" : "▼") : "↕"}
                       </span>
                     </button>
-                  </th>
+                  </Th>
                 );
               })}
             </tr>
@@ -595,10 +604,10 @@ export function BookingLotsTable({
                   : { "data-booking-lot-row": row.id })}
               >
                 {columns.map(({ key, numeric }) => (
-                  <td
+                  <Td
                     key={key}
                     className={cx(
-                      "h-9 border-b border-zinc-100 px-2 py-1.5 align-middle text-xs leading-snug text-zinc-800",
+                      "h-9 align-middle leading-snug",
                       (numeric || key === "actions") &&
                         "text-right tabular-nums",
                       FROZEN[key] &&
@@ -607,7 +616,7 @@ export function BookingLotsTable({
                     data-booking-frozen={FROZEN[key] ? key : undefined}
                   >
                     {cell(row, key)}
-                  </td>
+                  </Td>
                 ))}
               </tr>
             ))}

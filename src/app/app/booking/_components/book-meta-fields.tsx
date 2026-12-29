@@ -49,7 +49,6 @@ export function BookMetaFields({
   exwValue = null,
   withIncoterm = true,
   required = true,
-  listId = "book-item-types",
   layout = "grid",
   itemTypeHintId,
   suppliers = [],
@@ -67,7 +66,6 @@ export function BookMetaFields({
   withIncoterm?: boolean;
   /** Na importação o tipo de item é obrigatório; no book antigo, não. */
   required?: boolean;
-  listId?: string;
   /**
    * "grid": FOB ou EXW e os três campos com a dica (o de sempre); "inline":
    * só os três campos (o FOB ou EXW fica com quem chama).

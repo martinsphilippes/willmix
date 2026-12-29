@@ -5,7 +5,7 @@ import {
   CERT_APPOINTMENT_KINDS,
   CERT_APPOINTMENT_STATUSES,
 } from "@/lib/db/schema";
-import { flowReturnTo, requireUser, run, str } from "./helpers";
+import { flowReturnTo, requireUser, run, str, field } from "./helpers";
 
 /*
  * Agenda da certificação do pedido (dono, 04/12/2026, card H05;
@@ -60,7 +60,7 @@ export async function setCertAppointmentStatusAction(form: FormData) {
   const to = back(form);
   await run(`${to}#cert-agenda`, async () => {
     const id = ID.parse(str(form, "appointmentId"));
-    const status = z.enum(CERT_APPOINTMENT_STATUSES).parse(str(form, "status"));
+    const status = field(form, "status", z.enum(CERT_APPOINTMENT_STATUSES));
     const { setCertAppointmentStatus } =
       await import("@/lib/services/cert-agenda");
     await setCertAppointmentStatus(user, id, status);

@@ -6,7 +6,6 @@ import {
   SUPPLIER_STEPS,
   agencyGroup,
   TASK_DUE_FILTERS,
-  daysUntil,
   filterTasks,
   isRetiredSupplierGroup,
   milestoneOfGroup,
@@ -16,6 +15,7 @@ import {
   taskGroups,
   type Task,
 } from "@/lib/services/tasks";
+import { daysUntil } from "@/lib/due";
 import { tasksForFunctions } from "@/lib/task-owner";
 import { taskTextValues } from "@/lib/task-text";
 import { milestoneTitle } from "@/lib/milestones";
@@ -42,6 +42,7 @@ import type { ResponsibleFix } from "@/lib/request-responsible";
 import { taskFixes } from "@/lib/services/request-fix";
 import { TaskFixButton } from "./request-responsible-tip";
 import { pinnedColumns } from "./pinned-columns";
+import { ActionsTd, ActionsTh } from "./table-parts";
 
 /*
  * Pendências: a lista vem do serviço já ordenada pelo prazo (atrasadas,
@@ -84,22 +85,9 @@ export async function TaskList({
   const supplier = user.role === "supplier";
   // Agência: os mesmos filtros por etapa, com o caminho dela.
   const agency = user.role === "agency";
-  // Cliente tem poucas ações próprias: a ajuda fala só delas.
-  const help =
-    user.role === "customer"
-      ? {
-          body: "help.tasks.customer.body" as const,
-          steps: "help.tasks.customer.steps" as const,
-        }
-      : {
-          body: "help.tasks.body" as const,
-          steps: "help.tasks.steps" as const,
-        };
   return (
     <>
       <PageHeader
-        help={help}
-        t={t}
         title={t("tasks.title")}
         subtitle={t("home.welcome", { name: user.name })}
       />
@@ -531,9 +519,7 @@ export function TaskItems({
           ) : null}
           <Th>{t("common.due")}</Th>
           <Th>{t("tasks.col.left")}</Th>
-          <Th className="text-right">
-            <span className="sr-only">{t("tasks.open")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -659,21 +645,20 @@ export function TaskItems({
               >
                 {relative ?? dash}
               </Td>
-              <Td className="whitespace-nowrap text-right">
-                <span className="inline-flex items-center gap-1.5">
-                  <OpenLink
-                    href={task.link}
-                    label={`${t("tasks.open")}: ${title}`}
+              {/* Conversa do pedido/solicitação e abrir: a última coluna,
+                  presa à direita (P15). */}
+              <ActionsTd>
+                {(task.chat ?? chatTargetFromHref(task.link)) ? (
+                  <ChatOpenButton
+                    target={(task.chat ?? chatTargetFromHref(task.link))!}
+                    label={t("chat.open")}
                   />
-                  {/* Conversa do pedido/solicitação: sempre no fim da linha. */}
-                  {(task.chat ?? chatTargetFromHref(task.link)) ? (
-                    <ChatOpenButton
-                      target={(task.chat ?? chatTargetFromHref(task.link))!}
-                      label={t("chat.open")}
-                    />
-                  ) : null}
-                </span>
-              </Td>
+                ) : null}
+                <OpenLink
+                  href={task.link}
+                  label={`${t("tasks.open")}: ${title}`}
+                />
+              </ActionsTd>
             </tr>
           );
         })}

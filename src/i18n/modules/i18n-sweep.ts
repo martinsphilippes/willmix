@@ -5,7 +5,6 @@
  */
 const settingsPt = {
   customerCanCreateRequest: "Cliente pode criar solicitação",
-  agencyValidationEnabled: "Arte da embalagem feita pela agência",
   packagingBriefAt: "Quando a embalagem (faca e arte) começa",
   packagingBriefRequired: "Entregáveis obrigatórios da embalagem",
   packagingBriefDueDays: "Prazo do briefing de embalagem (dias)",
@@ -17,16 +16,12 @@ const settingsPt = {
   weightTolerancePercent: "Tolerância de peso (%)",
   downPaymentPercent: "Sinal (%)",
   reminderDaysBeforeDue: "Lembrete antes do vencimento (dias)",
-  sankhyaMode: "Integração Sankhya",
   dimensionTolerancePercent: "Tolerância de dimensões (%)",
   cbmTolerancePercent: "Tolerância de CBM e peso (%)",
   quantityTolerancePercent: "Tolerância de quantidade (%)",
-  inspectionExtendedChecks: "Checagens estendidas na inspeção",
-  reviewOnZeroPrice: "Revisar pedidos com FOB zero",
   containerMaxOccupancyPercent: "Ocupação máxima do container (%)",
   containerAllowMultiCustomer: "Container com vários clientes",
   certificationExpiryWarningDays: "Aviso de vencimento de certificação (dias)",
-  complianceGateEnabled: "Bloqueio por conformidade",
   afterSalesEnabled: "Pós-venda ativo",
   aiMode: "Modo da IA",
   aiModel: "Modelo da IA",
@@ -34,12 +29,9 @@ const settingsPt = {
   marketingKitCurrency: "Moeda do kit de marketing",
   importerName: "Importadora",
   marketingEnabled: "Marketing studio ativo",
-  radarGateEnabled: "Bloqueio por RADAR",
-  lookupPaused: "Busca automática pausada",
 };
 const settingsEn: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "Customer can create requests",
-  agencyValidationEnabled: "Packaging artwork made by the agency",
   packagingBriefAt: "When packaging (dieline and artwork) starts",
   packagingBriefRequired: "Required packaging deliverables",
   packagingBriefDueDays: "Packaging brief due (days)",
@@ -51,16 +43,12 @@ const settingsEn: Record<keyof typeof settingsPt, string> = {
   weightTolerancePercent: "Weight tolerance (%)",
   downPaymentPercent: "Down payment (%)",
   reminderDaysBeforeDue: "Reminder before due date (days)",
-  sankhyaMode: "Sankhya integration",
   dimensionTolerancePercent: "Dimension tolerance (%)",
   cbmTolerancePercent: "CBM and weight tolerance (%)",
   quantityTolerancePercent: "Quantity tolerance (%)",
-  inspectionExtendedChecks: "Extended inspection checks",
-  reviewOnZeroPrice: "Review orders with zero FOB",
   containerMaxOccupancyPercent: "Maximum container occupancy (%)",
   containerAllowMultiCustomer: "Several customers per container",
   certificationExpiryWarningDays: "Certification expiry warning (days)",
-  complianceGateEnabled: "Compliance gate",
   afterSalesEnabled: "After-sales enabled",
   aiMode: "AI mode",
   aiModel: "AI model",
@@ -68,12 +56,9 @@ const settingsEn: Record<keyof typeof settingsPt, string> = {
   marketingKitCurrency: "Marketing kit currency",
   importerName: "Importer",
   marketingEnabled: "Marketing studio enabled",
-  radarGateEnabled: "RADAR gate",
-  lookupPaused: "Automatic lookup paused",
 };
 const settingsZh: Record<keyof typeof settingsPt, string> = {
   customerCanCreateRequest: "客户可创建需求",
-  agencyValidationEnabled: "包装设计稿由设计公司制作",
   packagingBriefAt: "包装（刀模与设计稿）何时开始",
   packagingBriefRequired: "包装必交交付物",
   packagingBriefDueDays: "包装任务期限（天）",
@@ -85,16 +70,12 @@ const settingsZh: Record<keyof typeof settingsPt, string> = {
   weightTolerancePercent: "重量允差（%）",
   downPaymentPercent: "定金比例（%）",
   reminderDaysBeforeDue: "到期前提醒（天）",
-  sankhyaMode: "Sankhya 集成",
   dimensionTolerancePercent: "尺寸允差（%）",
   cbmTolerancePercent: "CBM 与重量允差（%）",
   quantityTolerancePercent: "数量允差（%）",
-  inspectionExtendedChecks: "验货扩展检查",
-  reviewOnZeroPrice: "FOB 为零时复核",
   containerMaxOccupancyPercent: "集装箱最大装载率（%）",
   containerAllowMultiCustomer: "一箱多客户",
   certificationExpiryWarningDays: "认证到期提醒（天）",
-  complianceGateEnabled: "合规门槛",
   afterSalesEnabled: "启用售后",
   aiMode: "AI 模式",
   aiModel: "AI 模型",
@@ -102,8 +83,6 @@ const settingsZh: Record<keyof typeof settingsPt, string> = {
   marketingKitCurrency: "营销套件币种",
   importerName: "进口商",
   marketingEnabled: "启用营销工作室",
-  radarGateEnabled: "RADAR 门槛",
-  lookupPaused: "暂停自动查询",
 };
 const prefix = (o: Record<string, string>) =>
   Object.fromEntries(
@@ -119,16 +98,14 @@ export const pt = {
   "settings.option.MANUAL": "Manual",
   "settings.option.AUTO": "Automático",
   "settings.fixedModes":
-    "Pagamento: {payment} · WhatsApp: {whatsapp} · E-mail: {email} (fixos até haver integração)",
-  "app.demoBanner":
-    "Modo demonstração: dados em memória, não persistentes. Configure o Appwrite para produção.",
+    "Pagamento: {payment} (fixo até haver integração). O e-mail dos avisos tem quadro próprio, logo abaixo.",
+  "app.demoBanner": "Modo demonstração: dados em memória, não persistentes.",
   "app.description":
     "Portal Wellmix: importação do pedido à entrega, com cliente, fornecedor e parceiros no mesmo fluxo.",
   "error.page.title": "Não foi possível abrir esta página",
   "error.page.body":
     "Seu perfil não tem acesso a ela ou ocorreu um erro. Volte ao início ou tente de novo.",
   "error.page.retry": "Tentar de novo",
-  "login.roles": "Papéis",
   "parties.phone": "Telefone / WhatsApp",
   "parties.taxId": "CNPJ / Tax ID",
   "docType.manual": "Manual",
@@ -144,7 +121,6 @@ export const pt = {
   "docType.other": "Outro",
   "lines.requirementsHint":
     "chave | rótulo | tipo (file, photo, text, number, date, confirm) | obrigatório (1/0)",
-  "lines.requirementsExample": "purchase_sheet | Ficha de compra | text | 1",
   "common.intlLocale": "pt-BR",
   "docType.print_ready": "Arquivos para a gráfica",
   "docType.packaging_sample": "Foto da embalagem física",
@@ -159,16 +135,14 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.option.MANUAL": "Manual",
   "settings.option.AUTO": "Auto",
   "settings.fixedModes":
-    "Payment: {payment} · WhatsApp: {whatsapp} · E-mail: {email} (fixed until there is an integration)",
-  "app.demoBanner":
-    "Demo mode: in-memory data, not persisted. Configure Appwrite for production.",
+    "Payment: {payment} (fixed until there is an integration). The notification e-mails have their own box, just below.",
+  "app.demoBanner": "Demo mode: in-memory data, not persisted.",
   "app.description":
     "Wellmix Portal: imports from order to delivery, with customer, supplier and partners in one flow.",
   "error.page.title": "This page could not be opened",
   "error.page.body":
     "Your profile does not have access to it or an error occurred. Go back to home or try again.",
   "error.page.retry": "Try again",
-  "login.roles": "Roles",
   "parties.phone": "Phone / WhatsApp",
   "parties.taxId": "Tax ID (CNPJ)",
   "docType.manual": "Manual",
@@ -184,7 +158,6 @@ export const en: Record<keyof typeof pt, string> = {
   "docType.other": "Other",
   "lines.requirementsHint":
     "key | label | type (file, photo, text, number, date, confirm) | required (1/0)",
-  "lines.requirementsExample": "purchase_sheet | Purchase sheet | text | 1",
   "common.intlLocale": "en-US",
   "docType.print_ready": "Print-ready files",
   "docType.packaging_sample": "Photo of the physical packaging",
@@ -199,15 +172,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.option.MANUAL": "手动",
   "settings.option.AUTO": "自动",
   "settings.fixedModes":
-    "付款：{payment} · WhatsApp：{whatsapp} · 邮件：{email}（接入集成前固定）",
-  "app.demoBanner":
-    "演示模式：数据仅保存在内存中，不会持久化。生产环境请配置 Appwrite。",
+    "付款：{payment}（接入集成前固定）。通知邮件有单独的设置，见下方。",
+  "app.demoBanner": "演示模式：数据仅保存在内存中，不会持久化。",
   "app.description":
     "Wellmix 门户：从下单到交付的进口管理，客户、供应商与合作伙伴在同一流程中。",
   "error.page.title": "无法打开此页面",
   "error.page.body": "您的账号无权访问该页面，或发生了错误。请返回首页或重试。",
   "error.page.retry": "重试",
-  "login.roles": "角色",
   "parties.phone": "电话 / WhatsApp",
   "parties.taxId": "税号 (CNPJ)",
   "docType.manual": "说明书",
@@ -223,7 +194,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "docType.other": "其他",
   "lines.requirementsHint":
     "键 | 标签 | 类型（file、photo、text、number、date、confirm）| 必填（1/0）",
-  "lines.requirementsExample": "purchase_sheet | 采购单 | text | 1",
   "common.intlLocale": "zh-CN",
   "docType.print_ready": "印刷文件",
   "docType.packaging_sample": "实物包装照片",

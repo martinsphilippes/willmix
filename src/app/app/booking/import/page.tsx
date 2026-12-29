@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { isWellmix } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -8,7 +9,6 @@ import { getSettings } from "@/lib/settings";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import {
-  Alert,
   Card,
   Field,
   Input,
@@ -84,11 +84,10 @@ export default async function BookingImportPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.import.title")}
         subtitle={t("bookingLots.import.subtitle")}
         actions={
-          // Modelo da planilha de book, ao lado do voltar (dono, 24/11/2026).
+          // Modelo da planilha de book (dono, 24/11/2026).
           <>
             <LinkButton
               href="/modelos/modelo-book-wellmix-2026.xls"
@@ -103,15 +102,12 @@ export default async function BookingImportPage({
             <LinkButton href="/app/booking/batch" data-booking-batch-open>
               {t("bookingBatch.open")}
             </LinkButton>
-            <LinkButton href="/app/booking">
-              {t("bookingLots.backToList")}
-            </LinkButton>
           </>
         }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
@@ -147,10 +143,13 @@ export default async function BookingImportPage({
                 numa linha; celular em duas, com a moeda compacta). Com o
                 card largo, a dica da moeda fica sob as três primeiras
                 colunas e a do tipo sob o próprio campo; mais estreito, as
-                duas ficam abaixo da linha. */}
+                duas ficam abaixo da linha. A linha única começa nos 450 px
+                do card (não 470): com o espaçamento lateral de 32 px do main
+                (#1153), o card no iPad deitado (1080) tem 460 px, e supplier
+                e tipo ainda ficam com 102 px cada. */}
             <div className="@container">
               <div
-                className="grid grid-cols-2 gap-x-3 gap-y-2.5 @[470px]:grid-cols-[110px_110px_minmax(0,1fr)_minmax(0,1fr)] @[590px]:grid-cols-[112px_124px_minmax(0,1fr)_minmax(0,1fr)] @[590px]:gap-x-4"
+                className="grid grid-cols-2 gap-x-3 gap-y-2.5 @[450px]:grid-cols-[110px_110px_minmax(0,1fr)_minmax(0,1fr)] @[590px]:grid-cols-[112px_124px_minmax(0,1fr)_minmax(0,1fr)] @[590px]:gap-x-4"
                 data-book-import-row
               >
                 <div className="min-w-0 space-y-1">
@@ -192,14 +191,14 @@ export default async function BookingImportPage({
                 />
                 <p
                   id={CURRENCY_HINT_ID}
-                  className="col-span-2 text-xs text-zinc-600 @[470px]:col-span-4 @[590px]:col-span-3"
+                  className="col-span-2 text-xs text-zinc-600 @[450px]:col-span-4 @[590px]:col-span-3"
                   data-book-import-currency-hint
                 >
                   {t("bookingLots.import.currencyDefaultNote")}
                 </p>
                 <p
                   id={ITEM_TYPE_HINT_ID}
-                  className="col-span-2 -mt-1 text-xs text-zinc-600 @[470px]:col-span-4 @[590px]:col-span-1 @[590px]:mt-0"
+                  className="col-span-2 -mt-1 text-xs text-zinc-600 @[450px]:col-span-4 @[590px]:col-span-1 @[590px]:mt-0"
                   data-book-import-type-hint
                 >
                   {/* Longe do campo (abaixo da linha), a dica diz de qual é. */}

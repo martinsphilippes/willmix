@@ -1,9 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": [
-    "gru1"
-  ],
+  "regions": ["gru1"],
   "crons": [
     {
       "path": "/api/jobs/reminders",
@@ -16,6 +14,10 @@
     {
       "path": "/api/jobs/summaries",
       "schedule": "5 3 * * *"
+    },
+    {
+      "path": "/api/jobs/summaries?missing=1",
+      "schedule": "47 * * * *"
     },
     {
       "path": "/api/jobs/customer-sales",
@@ -32,6 +34,26 @@
     {
       "path": "/api/jobs/registration-fields",
       "schedule": "41 * * * *"
+    },
+    {
+      "path": "/api/jobs/gp-books",
+      "schedule": "23 * * * *"
+    },
+    {
+      "path": "/api/jobs/agency-locks",
+      "schedule": "7,37 * * * *"
+    },
+    {
+      "path": "/api/jobs/freight-bookings",
+      "schedule": "52 * * * *"
+    },
+    {
+      "path": "/api/jobs/test-seed",
+      "schedule": "13 */2 * * *"
+    },
+    {
+      "path": "/api/jobs/purchase-quotes",
+      "schedule": "11,26,41,56 * * * *"
     }
   ]
 }

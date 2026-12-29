@@ -10,7 +10,6 @@ export const pt = {
   "bookingLots.partner.empty":
     "Nenhum book da sua empresa ainda. Quando a Wellmix carregar uma planilha sua, ela aparece aqui.",
   "bookingLots.partner.lot": "Book nº {n}",
-  "bookingLots.partner.back": "Voltar aos books",
   "bookingLots.partner.col.line": "Nº da linha",
   "bookingLots.partner.col.name": "Nome do item",
   "bookingLots.partner.col.sku": "SKU / Código da fábrica",
@@ -36,7 +35,6 @@ export const pt = {
   "bookingLots.partner.launch": "Lançar book",
   "bookingLots.partner.launch.subtitle":
     "Envie a planilha do seu book. Depois você confere os campos na tela e envia para a Wellmix conferir.",
-  "bookingLots.partner.launch.submit": "Carregar planilha",
   "bookingLots.partner.launch.after":
     'Depois de carregar, todos os campos aparecem na tela, já preenchidos, para você conferir e corrigir. A Wellmix só recebe o book quando você apertar "Enviar para Wellmix Conferir".',
   "bookingLots.partner.unsent": "Novo book (não enviado)",
@@ -76,8 +74,6 @@ export const pt = {
   "bookingLots.subtitle":
     "Planilhas de book dos fornecedores. Suba a planilha, confira fornecedor, data e itens e feche: a API de preço do Sankhya prevê todos os itens.",
   "bookingLots.import": "Importar book",
-  "bookingLots.productsQueue": "Fila de produtos",
-  "bookingLots.backToList": "Voltar aos books",
   "bookingLots.search": "Buscar em qualquer coluna",
   "bookingLots.searchPlaceholder": "Fornecedor, origem, nº, planilha, status…",
   "bookingLots.count": "{n} de {total} books",
@@ -85,7 +81,7 @@ export const pt = {
     "Nenhum book carregado ainda. Clique em Importar book para subir a primeira planilha.",
   "bookingLots.noMatch": "Nenhum book com esse texto.",
   "bookingLots.schemaMissing":
-    "As tabelas do book ainda não foram publicadas no banco (npm run appwrite:push). Até lá não dá para subir planilhas.",
+    "As tabelas do book ainda não foram publicadas no banco. Até lá não dá para subir planilhas.",
   "bookingLots.sortBy": "Ordenar por {col}",
   "bookingLots.col.number": "Nº",
   "bookingLots.col.status": "Status",
@@ -104,8 +100,6 @@ export const pt = {
   "bookingLots.status.in_progress": "Em andamento",
   "bookingLots.status.done": "Concluído",
   "bookingLots.status.cancelled": "Cancelado",
-  "bookingLots.signals.none": "Sem análise",
-  "bookingLots.supplierNone": "Sem fornecedor",
   "bookingLots.supplierSheet": "Da planilha: {name}",
 
   "bookingLots.import.title": "Importar book",
@@ -288,7 +282,6 @@ export const pt = {
     "Fotos buscadas na planilha: {photos} foto(s) acrescentada(s) em {filled} item(ns).",
   "bookingLots.photos.reloadedNone":
     "A planilha não tem foto que os itens ainda não tenham. O que faltar, carregue pelo + na coluna Foto.",
-  "bookingLots.photos.reloadedAll": "Todos os itens já têm foto.",
   "bookingLots.photos.reloadedFailed": "{n} planilha(s) não abriram.",
   "bookingLots.error.booking_item_photos_max":
     "O item já tem o máximo de fotos. Tire alguma antes de carregar mais.",
@@ -337,7 +330,7 @@ export const pt = {
   "bookingLots.error.booking_lot_not_closed":
     "Só um book fechado tem análise para refazer.",
   "bookingLots.error.schema_outdated":
-    "As tabelas do book ainda não foram publicadas no banco (npm run appwrite:push).",
+    "As tabelas do book ainda não foram publicadas no banco.",
   // Preenchimento em massa (dono, 16/11/2026): as caixas das linhas, os
   // campos acima das colunas e o "Carregar".
   "bookingLots.bulk.hint":
@@ -370,7 +363,6 @@ export const en: typeof pt = {
   "bookingLots.partner.empty":
     "No book from your company yet. When Wellmix loads one of your spreadsheets, it shows up here.",
   "bookingLots.partner.lot": "Book no. {n}",
-  "bookingLots.partner.back": "Back to books",
   "bookingLots.partner.col.line": "Line no.",
   "bookingLots.partner.col.name": "Item name",
   "bookingLots.partner.col.sku": "SKU / Factory code",
@@ -396,7 +388,6 @@ export const en: typeof pt = {
   "bookingLots.partner.launch": "Submit book",
   "bookingLots.partner.launch.subtitle":
     "Send your book spreadsheet. Then you check the fields on screen and send it to Wellmix for review.",
-  "bookingLots.partner.launch.submit": "Load spreadsheet",
   "bookingLots.partner.launch.after":
     'After loading, every field shows on screen, already filled in, for you to check and fix. Wellmix only receives the book when you press "Send to Wellmix for review".',
   "bookingLots.partner.unsent": "New book (not sent)",
@@ -436,8 +427,6 @@ export const en: typeof pt = {
   "bookingLots.subtitle":
     "Suppliers' book spreadsheets. Upload the spreadsheet, check supplier, date and items, then close: Sankhya's price API forecasts every item.",
   "bookingLots.import": "Import book",
-  "bookingLots.productsQueue": "Product queue",
-  "bookingLots.backToList": "Back to books",
   "bookingLots.search": "Search any column",
   "bookingLots.searchPlaceholder": "Supplier, origin, no., file, status…",
   "bookingLots.count": "{n} of {total} books",
@@ -445,7 +434,7 @@ export const en: typeof pt = {
     "No books uploaded yet. Click Import book to upload the first spreadsheet.",
   "bookingLots.noMatch": "No book matches this text.",
   "bookingLots.schemaMissing":
-    "The book tables are not published in the database yet (npm run appwrite:push). Until then spreadsheets cannot be uploaded.",
+    "The book tables are not published in the database yet. Until then spreadsheets cannot be uploaded.",
   "bookingLots.sortBy": "Sort by {col}",
   "bookingLots.col.number": "No.",
   "bookingLots.col.status": "Status",
@@ -464,8 +453,6 @@ export const en: typeof pt = {
   "bookingLots.status.in_progress": "In progress",
   "bookingLots.status.done": "Done",
   "bookingLots.status.cancelled": "Cancelled",
-  "bookingLots.signals.none": "Not analyzed",
-  "bookingLots.supplierNone": "No supplier",
   "bookingLots.supplierSheet": "From the spreadsheet: {name}",
 
   "bookingLots.import.title": "Import book",
@@ -647,7 +634,6 @@ export const en: typeof pt = {
     "Photos fetched from the sheet: {photos} photo(s) added to {filled} item(s).",
   "bookingLots.photos.reloadedNone":
     "The sheet has no photo the items don't already have. For anything missing, upload with the + in the Photo column.",
-  "bookingLots.photos.reloadedAll": "Every item already has a photo.",
   "bookingLots.photos.reloadedFailed": "{n} sheet(s) could not be opened.",
   "bookingLots.error.booking_item_photos_max":
     "The item already has the maximum number of photos. Remove one before uploading more.",
@@ -696,7 +682,7 @@ export const en: typeof pt = {
   "bookingLots.error.booking_lot_not_closed":
     "Only a closed book has an analysis to redo.",
   "bookingLots.error.schema_outdated":
-    "The book tables are not published in the database yet (npm run appwrite:push).",
+    "The book tables are not published in the database yet.",
   "bookingLots.bulk.hint":
     "For several rows at once: fill in the field above the column and press Load (or Enter). With no row ticked the value goes to every row; with ticked rows, only to them. Arrow down and up move between rows.",
   "bookingLots.bulk.selectAll": "Tick or untick all rows",
@@ -727,7 +713,6 @@ export const zh: typeof pt = {
   "bookingLots.partner.empty":
     "暂无贵公司的 Book。Wellmix 导入贵公司的表格后会显示在这里。",
   "bookingLots.partner.lot": "Book {n}",
-  "bookingLots.partner.back": "返回 Book 列表",
   "bookingLots.partner.col.line": "行号",
   "bookingLots.partner.col.name": "品名",
   "bookingLots.partner.col.sku": "SKU / 工厂货号",
@@ -753,7 +738,6 @@ export const zh: typeof pt = {
   "bookingLots.partner.launch": "提交 Book",
   "bookingLots.partner.launch.subtitle":
     "上传贵公司的 Book 表格。之后您在页面上核对各字段，再提交给 Wellmix 核对。",
-  "bookingLots.partner.launch.submit": "上传表格",
   "bookingLots.partner.launch.after":
     "上传后，所有字段会显示在页面上并已填好，供您核对和修改。只有在您点击“提交给 Wellmix 核对”后，Wellmix 才会收到该 Book。",
   "bookingLots.partner.unsent": "新 Book（未提交）",
@@ -790,15 +774,13 @@ export const zh: typeof pt = {
   "bookingLots.subtitle":
     "供应商的 Book 表格。上传表格，核对供应商、日期和条目，然后关闭：Sankhya 价格 API 会预测所有条目。",
   "bookingLots.import": "导入 Book",
-  "bookingLots.productsQueue": "产品队列",
-  "bookingLots.backToList": "返回 Book 列表",
   "bookingLots.search": "搜索任意列",
   "bookingLots.searchPlaceholder": "供应商、产地、编号、表格、状态…",
   "bookingLots.count": "{n} / {total} 个 Book",
   "bookingLots.empty": "还没有上传 Book。点击“导入 Book”上传第一张表格。",
   "bookingLots.noMatch": "没有符合此文字的 Book。",
   "bookingLots.schemaMissing":
-    "Book 数据表尚未发布到数据库（npm run appwrite:push）。在此之前无法上传表格。",
+    "Book 数据表尚未发布到数据库。在此之前无法上传表格。",
   "bookingLots.sortBy": "按{col}排序",
   "bookingLots.col.number": "编号",
   "bookingLots.col.status": "状态",
@@ -817,8 +799,6 @@ export const zh: typeof pt = {
   "bookingLots.status.in_progress": "进行中",
   "bookingLots.status.done": "已完成",
   "bookingLots.status.cancelled": "已取消",
-  "bookingLots.signals.none": "未分析",
-  "bookingLots.supplierNone": "无供应商",
   "bookingLots.supplierSheet": "表格中：{name}",
 
   "bookingLots.import.title": "导入 Book",
@@ -994,7 +974,6 @@ export const zh: typeof pt = {
     "已从表格读取照片：为 {filled} 个商品补上了 {photos} 张照片。",
   "bookingLots.photos.reloadedNone":
     "表格中没有商品尚未拥有的照片。缺少的请用照片列的 + 上传。",
-  "bookingLots.photos.reloadedAll": "所有商品都已有照片。",
   "bookingLots.photos.reloadedFailed": "{n} 个表格无法打开。",
   "bookingLots.error.booking_item_photos_max":
     "该商品照片已达上限。请先移除一张再上传。",
@@ -1037,8 +1016,7 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_lot_move_invalid": "该状态不能接在当前状态之后。",
   "bookingLots.error.booking_lot_not_closed":
     "只有已关闭的 Book 才能重新分析。",
-  "bookingLots.error.schema_outdated":
-    "Book 数据表尚未发布到数据库（npm run appwrite:push）。",
+  "bookingLots.error.schema_outdated": "Book 数据表尚未发布到数据库。",
   "bookingLots.bulk.hint":
     "一次填写多行：在列上方的字段中填写，然后点击“载入”（或按回车）。未勾选任何行时，数值填入所有行；勾选了行时，只填入勾选的行。上下方向键可切换行。",
   "bookingLots.bulk.selectAll": "勾选或取消全部行",

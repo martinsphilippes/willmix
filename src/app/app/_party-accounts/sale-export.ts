@@ -4,23 +4,17 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { getT } from "@/i18n/server";
 import { loadSaleSheet } from "@/lib/services/sale-sheet";
-import type { AccountSide } from "@/lib/services/customer-accounts";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
 /**
- * Linhas do pedido em lista em CSV (venda ao cliente ou compra do
- * fornecedor). Só a Wellmix com a tela Cadastros; preço e valor só para
- * quem abre Finanças.
+ * Linhas do pedido de venda em lista em CSV. Só a Wellmix com a tela
+ * Cadastros; preço e valor só para quem abre Finanças.
  */
-export async function exportSaleSheet(
-  side: AccountSide,
-  id: string,
-  orderId: string,
-) {
+export async function exportSaleSheet(id: string, orderId: string) {
   const user = await getCurrentUser();
   if (!user || !isWellmix(user) || !canOpen(user, "parties"))
     return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const sheet = await loadSaleSheet(id, orderId, side);
+  const sheet = await loadSaleSheet(id, orderId);
   if (!sheet) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const t = await getT();
   const money = canSeeMoney(user);
@@ -59,7 +53,7 @@ export async function exportSaleSheet(
   return new NextResponse(`﻿${out.join("\r\n")}\r\n`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${side === "supplier" ? "compra" : "pedido"}-${sheet.order.number}.csv"`,
+      "Content-Disposition": `attachment; filename="pedido-${sheet.order.number}.csv"`,
       "Cache-Control": "private, no-store",
     },
   });

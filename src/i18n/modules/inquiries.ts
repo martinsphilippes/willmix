@@ -1,15 +1,13 @@
 /**
  * Dicionário do módulo "inquiries" (Consultas, dono, 27/11/2026): a lista
- * única do fornecedor (convites de book, solicitações e cotações de compra)
+ * única do fornecedor (solicitações e cotações de compra)
  * com a coluna de completude, a marca "Necessita amostragem" da consulta, a
  * tela do item do fornecedor reorganizada e a conta corrente no menu do
  * parceiro. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "inquiries.col.completion": "Completude",
   "inquiries.col.product": "Produto",
   "inquiries.moreProducts": "+{n}",
-  "inquiries.completion.hint": "{done} de {total} etapas resolvidas",
   "inquiries.kind.quote": "Pre-order de compra",
   "inquiries.photosTitle": "Fotos do produto",
   "inquiries.samplingNeed.label": "Necessita amostragem",
@@ -38,10 +36,8 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "inquiries.col.completion": "Completion",
   "inquiries.col.product": "Product",
   "inquiries.moreProducts": "+{n}",
-  "inquiries.completion.hint": "{done} of {total} steps resolved",
   "inquiries.kind.quote": "Purchase Pre-order",
   "inquiries.photosTitle": "Product photos",
   "inquiries.samplingNeed.label": "Sampling required",
@@ -70,10 +66,8 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "inquiries.col.completion": "完成度",
   "inquiries.col.product": "产品",
   "inquiries.moreProducts": "+{n}",
-  "inquiries.completion.hint": "已完成 {done}/{total} 个步骤",
   "inquiries.kind.quote": "采购 Pre-order",
   "inquiries.photosTitle": "产品照片",
   "inquiries.samplingNeed.label": "需要打样",

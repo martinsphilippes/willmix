@@ -1,10 +1,10 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -21,6 +21,9 @@ import {
   Th,
   rowClass,
 } from "@/components/ui";
+import { orderHeadText } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import {
   STANDINGS,
   loadPortfolio,
@@ -110,7 +113,7 @@ export default async function PortfolioPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
 
@@ -175,7 +178,7 @@ export default async function PortfolioPage({
       </form>
 
       {view.rows.length ? (
-        <Table>
+        <Table searchable={false}>
           <thead>
             <tr>
               <Th>{t("portfolio.col.customer")}</Th>
@@ -189,6 +192,8 @@ export default async function PortfolioPage({
                 {t("portfolio.col.daysWithoutPurchase")}
               </Th>
               <Th>{t("portfolio.col.status")}</Th>
+              <Th>{orderHeadText(t, "sla")}</Th>
+              <Th>{orderHeadText(t, "completion")}</Th>
               <Th>{t("portfolio.col.pending")}</Th>
               <StepTouchHeads t={t} />
             </tr>
@@ -242,6 +247,21 @@ export default async function PortfolioPage({
                     </Badge>
                   </span>
                 </Td>
+                {/* Prazo do próximo atendimento (Configurações). */}
+                <SlaTd t={t} dueAt={r.dueDay} />
+                {/* Completude: atendimento registrado e confirmado pelo
+                    cliente dentro do prazo. */}
+                <CompletionTd
+                  t={t}
+                  c={completion(
+                    r.status === "ok" || r.status === "due_soon"
+                      ? 2
+                      : r.pending
+                        ? 1
+                        : 0,
+                    2,
+                  )}
+                />
                 <Td>
                   {r.pending ? t("portfolio.pending", { n: r.pending }) : "—"}
                 </Td>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { autosaveRequestDraftAction } from "@/app/app/actions/request-drafts";
+import { formatTime } from "@/lib/dates";
 
 /** Evento para pedir um rascunho novo quando algo saiu da tela sem digitação. */
 export const REQUEST_DRAFT_TOUCH = "request-draft-touch";
@@ -151,15 +152,7 @@ export function RequestDraftAutosave({
         className="text-xs text-zinc-500"
         data-request-autosaved={savedAt ? "1" : undefined}
       >
-        {savedAt
-          ? savedText.replace(
-              "{time}",
-              new Date(savedAt).toLocaleTimeString(undefined, {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            )
-          : null}
+        {savedAt ? savedText.replace("{time}", formatTime(savedAt)) : null}
       </span>
     </>
   );

@@ -11,6 +11,7 @@ import {
 } from "@/lib/services/sankhya-daily";
 import { sankhyaDailyStartAction } from "../../actions/sankhya-integration";
 import { one } from "./_shared";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Rodada diária do Sankhya (aba Carga do Sankhya; docs/SANKHYA.md, "Rodada
@@ -31,10 +32,7 @@ export async function DailyCard({ t, q }: { t: Translate; q: Params }) {
     getFullLoadProgress("productImages"),
   ]);
   const running = dailyRunning(daily);
-  const fmt = (iso: string | null | undefined) =>
-    iso
-      ? new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" })
-      : "—";
+  const fmt = (iso: string | null | undefined) => formatDateTime(iso, t);
   const entity = (e: string) =>
     t(`sankhyaLoad.full.entity.${e}` as DictionaryKey);
   const started = one(q.daily);

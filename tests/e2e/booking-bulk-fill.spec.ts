@@ -109,7 +109,7 @@ async function importBooking(page: Page) {
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("tr[data-booking-item]")).toHaveCount(ROWS);
   // Todas as linhas na mesma página.
-  await page.locator("[data-table-page-size]").selectOption("50");
+  await page.locator("[data-pager-size]").selectOption("50");
   await expect(page.locator("tr[data-booking-item]:visible")).toHaveCount(ROWS);
   return new URL(page.url()).pathname;
 }
@@ -376,6 +376,57 @@ test("Book: falha no Carregar avisa o que não gravou e tenta de novo", async ({
   await expect(
     line(page, 3).locator('[data-booking-item-field$=":incoterm"] select'),
   ).toHaveValue("FOB");
+});
+
+test("Book: a vassoura no título do NCM limpa as linhas abaixo depois de perguntar", async ({
+  page,
+}) => {
+  // Dono, 18/12/2026: botão pequeno ao lado de "NCM" no título; só no
+  // rascunho (o book fechado exige NCM).
+  await login(page, "admin@wellmix.com");
+  await importBooking(page);
+  const ncmOf = (n: number) =>
+    line(page, n).locator("input[data-booking-item-ncm]");
+  for (const n of [1, 2, 3])
+    await line(page, n).locator("[data-bulk-check]").check();
+  await head(page).locator('[data-bulk-field="ncm"]').fill("7013.37.00");
+  await head(page).locator("[data-bulk-load]").click();
+  await expect(head(page).locator('[data-bulk-status="ok"]')).toContainText(
+    "Itens atualizados: 3.",
+  );
+  for (const n of [1, 2, 3]) await expect(ncmOf(n)).not.toHaveValue("");
+  await head(page).locator("[data-bulk-dismiss]").click();
+  // Sem linha marcada: a vassoura vale para todas as linhas com NCM.
+  await head(page).locator("[data-bulk-select-all]").click();
+  await expect(head(page).locator("[data-bulk-selected]")).toHaveAttribute(
+    "data-bulk-selected",
+    "0",
+  );
+  const broom = head(page).locator("[data-bulk-clear-ncm]");
+  await expect(broom).toHaveAttribute("data-bulk-clear-ncm", "3");
+  // Cancelar a pergunta não muda nada.
+  const asked: string[] = [];
+  page.once("dialog", (dialog) => {
+    asked.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await broom.click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe("Limpar o NCM de todas as linhas abaixo (3)?");
+  for (const n of [1, 2, 3]) await expect(ncmOf(n)).not.toHaveValue("");
+  // Confirmar limpa as três; o clique não ordena a coluna.
+  page.once("dialog", (dialog) => void dialog.accept());
+  await broom.click();
+  await expect(head(page).locator('[data-bulk-status="ok"]')).toContainText(
+    "Itens atualizados: 3.",
+  );
+  for (const n of [1, 2, 3]) await expect(ncmOf(n)).toHaveValue("");
+  await expect(
+    head(page).locator("th:has([data-bulk-clear-ncm])"),
+  ).toHaveAttribute("data-table-sort", "none");
+  // Nada mais a limpar: a vassoura fica desligada.
+  await expect(broom).toHaveAttribute("data-bulk-clear-ncm", "0");
+  await expect(broom).toBeDisabled();
 });
 
 for (const [name, viewport] of [

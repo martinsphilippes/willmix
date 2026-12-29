@@ -66,11 +66,6 @@ export function ownScreenOf(
       label: "flow.work.openMemorial",
     };
   }
-  if (key === "purchase_sheet")
-    return {
-      href: `/app/orders/${orderId}/purchase-sheet`,
-      label: "flow.work.openSheet",
-    };
   return null;
 }
 

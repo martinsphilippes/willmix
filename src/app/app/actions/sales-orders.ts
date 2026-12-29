@@ -5,12 +5,12 @@ import { assertScreen } from "@/lib/auth/screens";
 import { parseNumberInput } from "@/lib/number-input";
 import {
   field,
-  files,
   flowReturnTo,
   requireUser,
   run,
   str,
   withQuery,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -120,7 +120,9 @@ async function purchaseOrderIdOf(raw: string): Promise<string | null> {
   if (!text) return null;
   const n = z.coerce.number().int().positive().parse(text);
   const { getStore } = await import("@/lib/db");
-  const [order] = await getStore().list("orders", { filter: { number: n } });
+  const [order] = await getStore().list("orders", {
+    filter: { number: n, splitOfOrderId: null },
+  });
   if (!order) throw new Error("purchase_order_not_found");
   return order.id;
 }
@@ -210,7 +212,7 @@ const dayOf = (form: FormData, key: string) =>
 
 /** Arquivo do formulário (NF ou comprovante), interno da Wellmix. */
 async function uploadOf(form: FormData, key: string) {
-  const [file] = files(form, key);
+  const file = await oneFile(form, key);
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
   return (
@@ -338,7 +340,7 @@ export async function registerReturnInvoiceAction(form: FormData) {
     const returnId = ID.parse(str(form, "returnId"));
     const { canInvoice } = await import("@/lib/services/sales-orders");
     if (!canInvoice(user)) throw new Error("forbidden");
-    const number = NUMBER.parse(str(form, "invoiceNumber"));
+    const number = field(form, "invoiceNumber", NUMBER);
     const documentId = await uploadOf(form, "invoiceFile");
     const { registerReturnInvoice } =
       await import("@/lib/services/sales-returns");

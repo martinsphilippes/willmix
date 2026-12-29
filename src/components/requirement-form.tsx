@@ -10,12 +10,14 @@ import { Input, Textarea } from "./ui";
 import { SubmitButton } from "./submit-button";
 import { PhotoInput } from "./photo-input";
 import { FileAutoInput } from "./file-auto-input";
-import { DateRangeInput } from "./date-range-input";
+import { BoundedDateInput } from "./bounded-date-input";
 import type { DateBounds } from "@/lib/workflow/engine";
 import { MoneyInput } from "./money-input";
 import { CURRENCIES } from "@/lib/currencies";
 import { isMoneyRequirement, parseMoneyValue } from "@/lib/workflow/money";
 import { REJECT_NOTE_MIN } from "@/lib/workflow/reject-note";
+import { formatDate } from "@/lib/dates";
+import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
 
 /**
  * Formulário inline de um requisito, conforme o tipo. Só renderizado para quem pode preencher.
@@ -143,7 +145,6 @@ export function RequirementForm({
         <PhotoInput
           name="file"
           multiple={false}
-          capture={false}
           // Documento ou arte fotografados precisam continuar legíveis.
           maxDimension={requirement.type === "file" ? 2400 : 1600}
           quality={requirement.type === "file" ? 0.88 : 0.82}
@@ -159,12 +160,14 @@ export function RequirementForm({
       </form>
     );
     if (requirement.type === "photo") return photo;
+    // O vídeo da amostra: só vídeo, sem o botão de foto (dono, 23/12/2026).
+    const video = baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo;
     return (
       <div
         className="flex w-full flex-col gap-1.5 @sm:flex-row @sm:flex-wrap @sm:items-start @3xl:w-auto @3xl:justify-end"
         data-requirement-upload=""
       >
-        {photo}
+        {video ? null : photo}
         <form
           action={action ?? submitRequirementAction}
           className={`flex flex-wrap items-center gap-1.5 ${wide}`}
@@ -172,7 +175,8 @@ export function RequirementForm({
           {target}
           <FileAutoInput
             name="file"
-            label={t("requirement.file.add")}
+            accept={video ? "video/*" : undefined}
+            label={t(video ? "requirement.video.add" : "requirement.file.add")}
             pendingLabel={t("requirement.sending")}
             uploadingLabel={t("requirement.file.uploading")}
             tooBigLabel={t("requirement.file.tooBig")}
@@ -246,7 +250,7 @@ export function RequirementForm({
       {requirement.type === "date" ? (
         // Limites das outras datas do pedido (chegada nunca antes do embarque):
         // o calendário bloqueia os dias de fora e o aviso aparece na hora.
-        <DateRangeInput
+        <BoundedDateInput
           name="value"
           min={dateBounds?.min}
           max={dateBounds?.max}
@@ -256,7 +260,7 @@ export function RequirementForm({
           className="w-40"
         >
           {submit}
-        </DateRangeInput>
+        </BoundedDateInput>
       ) : (
         submit
       )}
@@ -272,9 +276,7 @@ function boundMessage(
 ): string | undefined {
   if (!code || !day) return undefined;
   const text = t(`orders.error.${code}` as DictionaryKey);
-  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString(t.intl, {
-    timeZone: "UTC",
-  });
+  const date = formatDate(day, t);
   return t("orders.error.boundWithDate", {
     text: text.replace(/[.。]$/, ""),
     date,

@@ -1,5 +1,5 @@
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { isOrderOpen } from "@/lib/order-status";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
@@ -7,6 +7,7 @@ import { listByIds, listColumns } from "@/lib/db/lookup";
 import { matchesQuery } from "@/lib/table-tools";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
+import { followupDays, withActivityDue } from "./activity-due";
 import { pendingTasksFor, type Task } from "./tasks";
 import { tasksForFunctions } from "@/lib/task-owner";
 import {
@@ -27,6 +28,7 @@ import { receivingApplies } from "./receiving";
 import { compactMilestones } from "@/lib/milestones";
 import {
   flowClosedCounts,
+  importStepReached,
   orderFlowEntries,
   type OrderFlowInput,
 } from "./flow-contribution";
@@ -66,7 +68,6 @@ export type FlowCase = Omit<Task, "kind"> & {
     | Task["kind"]
     | "receiving_storage"
     | "receiving_return"
-    | "preproduction_plan"
     | "sales_sample"
     | "sales_product"
     | "sales_sale"
@@ -135,18 +136,25 @@ export const flowContractCasesFor = cache(
     const { can } = await import("@/lib/auth/function-access");
     const { ownsParty } = await import("@/lib/auth/profile-view");
     const out: FlowCase[] = [];
-    for (const { order, wellmix: w, supplier: sup } of
-      await heldContractChildren()) {
+    for (const {
+      order,
+      wellmix: w,
+      supplier: sup,
+    } of await heldContractChildren()) {
       const wellmixDone = w?.status === "done";
       const side = !wellmixDone
         ? wellmix && can(user, "contract.sign")
           ? "wellmix"
           : null
-        : sup && sup.status !== "done" && !wellmix && ownsParty(user, order.supplierId)
+        : sup &&
+            sup.status !== "done" &&
+            !wellmix &&
+            ownsParty(user, order.supplierId)
           ? "supplier"
           : null;
       if (!side) continue;
-      const since = side === "wellmix" ? order.createdAt : (w?.submittedAt ?? null);
+      const since =
+        side === "wellmix" ? order.createdAt : (w?.submittedAt ?? null);
       out.push({
         kind: "contract_sign",
         title: `Pedido #${order.number}`,
@@ -289,6 +297,9 @@ export const flowPreProductionCasesFor = cache(
       return [];
     if (!wellmix && !user.partyId) return [];
     const { ownsParty } = await import("@/lib/auth/profile-view");
+    const { preProductionApplies } = await import("./flow-contribution");
+    const { autoPreProduction, preProductionDone, restInPreProduction } =
+      await import("@/lib/pre-production");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -304,9 +315,18 @@ export const flowPreProductionCasesFor = cache(
     const out: FlowCase[] = [];
     for (const order of orders) {
       if (!LIVE(order.status) || order.held) continue;
+      // Nunca o Master control nem a amostra emergencial (dono, 18/12/2026).
+      if (!preProductionApplies(order)) continue;
       if (!wellmix && !ownsParty(user, order.supplierId)) continue;
       const track = tracks.find((x) => x.orderId === order.id) ?? null;
-      if (track?.etd) continue;
+      // Pedido de compra (dono, 18/12/2026): nada a fazer do lado da
+      // Wellmix; o Supplier dá ciência de que a produção começou.
+      const auto = autoPreProduction(order);
+      if (auto ? wellmix || preProductionDone(track, order) : !!track?.etd)
+        continue;
+      // O que faltou da inspeção parcial espera o Supplier abrir a nova
+      // inspeção, na tela do pedido no passo (dono, 23/12/2026).
+      const rest = auto && restInPreProduction(track);
       const since = paid.find((r) => r.orderId === order.id);
       out.push({
         kind: "preproduction_plan",
@@ -314,17 +334,27 @@ export const flowPreProductionCasesFor = cache(
         detail: "",
         text: {
           title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
+          detail: rest
+            ? "flow.preproduction.restMine"
+            : auto
+              ? "flow.preproduction.ackMine"
+              : "flow.preproduction.detail",
           values: { n: order.number },
         },
-        link: `/app/orders/${order.id}#production`,
+        link: auto
+          ? `/app/flow/production/pre-production${rest ? `/${order.id}` : ""}`
+          : `/app/orders/${order.id}#production`,
         dueAt: null,
         overdue: false,
         orderNumber: order.number,
         orderId: order.id,
         customerId: order.customerId,
         ownerUserId: order.ownerUserId ?? null,
-        sinceAt: since?.submittedAt ?? since?.updatedAt ?? null,
+        sinceAt:
+          (rest ? track?.restAwaitingAt : null) ??
+          since?.submittedAt ??
+          since?.updatedAt ??
+          null,
         group: "preproduction_plan",
         due: "none",
         daysLeft: null,
@@ -548,7 +578,7 @@ export const flowBookCasesFor = cache(
             detail: "flow.books.preparing.detail",
             values: { name: lot.fileName },
           },
-          link: `/app/booking/${lot.id}`,
+          link: `/app/booking/lots/${lot.id}`,
           sinceAt: lot.createdAt,
           group: "partner_book_preparing",
         }));
@@ -564,10 +594,13 @@ export const flowBookCasesFor = cache(
         // O dono do book e, de todos, quem supervisiona os books (o
         // administrador também; dono, 11/12/2026: com os books de outro
         // login, o balão não aparecia).
+        // O de produtos novos de uma TS, até ter Supplier, já conta pela
+        // pendência dele (docs/WANTED_PRODUCTS.md).
         .filter(
           (lot) =>
-            supervisor ||
-            (!!lot.ownerUserId && ownsUser(user, lot.ownerUserId)),
+            !(lot.demandKey && !lot.partnerId) &&
+            (supervisor ||
+              (!!lot.ownerUserId && ownsUser(user, lot.ownerUserId))),
         )
         .map((lot): FlowCase => ({
           ...looseCase,
@@ -579,7 +612,7 @@ export const flowBookCasesFor = cache(
             detail: "flow.books.draft.detail",
             values: { n: lot.number, name: lot.fileName },
           },
-          link: `/app/booking/${lot.id}`,
+          link: `/app/booking/lots/${lot.id}`,
           ownerUserId: lot.ownerUserId ?? null,
           sinceAt: lot.statusChangedAt ?? lot.createdAt,
           group: "book_draft",
@@ -664,7 +697,7 @@ export const flowInquiryOrderCasesFor = cache(
       out.push({
         ...looseCase,
         kind: "inquiry_order",
-        title: `Consulta nº ${anchor.number}`,
+        title: `Pre-order nº ${anchor.number}`,
         detail: "",
         text: {
           title: "flow.inquiryOrder.title",
@@ -682,16 +715,24 @@ export const flowInquiryOrderCasesFor = cache(
 );
 
 /** Todos os casos do menu do login: as pendências e os recebimentos abertos. */
-export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
+export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> =>
+  // Todo caso tem prazo, como as Pendências (dono, 24/12/2026).
+  withActivityDue(await looseCasesFor(user)),
+);
+
+const looseCasesFor = async (user: User): Promise<FlowCase[]> => [
   ...(await flowTasksFor(user)),
   ...(await flowReceivingCasesFor(user).catch((error: unknown) => {
     console.error("flowReceivingCasesFor failed", error);
     return [];
   })),
-  ...(await flowPreProductionCasesFor(user).catch((error: unknown) => {
-    console.error("flowPreProductionCasesFor failed", error);
-    return [];
-  })),
+  // A do fornecedor já vem nas Pendências (dono, 23/12/2026).
+  ...(isWellmix(user)
+    ? await flowPreProductionCasesFor(user).catch((error: unknown) => {
+        console.error("flowPreProductionCasesFor failed", error);
+        return [];
+      })
+    : []),
   ...(await flowSalesCasesFor(user).catch((error: unknown) => {
     console.error("flowSalesCasesFor failed", error);
     return [];
@@ -708,7 +749,7 @@ export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
     console.error("flowContractCasesFor failed", error);
     return [];
   })),
-]);
+];
 
 /** Contadores do menu: `bloco/passo` → quantas esperam e quantas atrasaram. */
 export async function flowCountsFor(
@@ -916,10 +957,14 @@ async function loadFlowAll(
   const lpco = await importFlow.lpcoOrderIds(orders.map((o) => o.id));
   const noSealArt = await importFlow.ordersWithoutSealArt(orders);
   const certNeeded = await importFlow.purchaseOrdersNeedingCert(orders);
+  const bookingHeld = await (
+    await import("./freight-booking")
+  ).bookingHeldIds(orders);
   // Fase 5g: a situação dos marcos (completude por bloco), calculada agora.
   const { ordersRelease } = await import("./order-milestones");
   const views = await ordersRelease(orders.map((o) => o.id));
   const sales = await closedFlow.salesPendingByOrder();
+  const followDays = await followupDays();
   for (const order of orders) {
     const input: OrderFlowInput = {
       order,
@@ -936,6 +981,8 @@ async function loadFlowAll(
       sealArt: !noSealArt.has(order.id),
       sales: sales.get(order.id) ?? null,
       certNeeded: certNeeded.has(order.id),
+      bookingHeld: bookingHeld.has(order.id),
+      followDays,
     };
     progress.set(order.id, orderProgress(input.views, input.milestones, now));
     for (const e of orderFlowEntries(input))
@@ -949,9 +996,6 @@ async function loadFlowAll(
   );
   return { entities, progress };
 }
-
-/** Pedidos por página na aba "Todos no passo". */
-export const FLOW_STEP_PAGE = 50;
 
 /**
  * Texto da busca de um pedido no "Todos no passo" (dono, 17/11/2026): o
@@ -1048,7 +1092,13 @@ async function searchEntities(
 export async function flowStepEntities(
   user: User,
   step: Pick<FlowStep, "block" | "key">,
-  options: { page?: number; load?: boolean; q?: string } = {},
+  options: {
+    page?: number;
+    load?: boolean;
+    q?: string;
+    /** Pedidos por página, os escolhidos no aparelho (`currentPageSize`). */
+    size: number;
+  },
 ): Promise<{
   entities: FlowEntity[];
   total: number;
@@ -1110,7 +1160,8 @@ async function stepEntities(
     page = 1,
     load = true,
     q = "",
-  }: { page?: number; load?: boolean; q?: string } = {},
+    size,
+  }: { page?: number; load?: boolean; q?: string; size: number },
 ): Promise<{
   entities: FlowEntity[];
   total: number;
@@ -1152,10 +1203,10 @@ async function stepEntities(
         )
       ).entities.get(id) ?? [];
     const found = query ? await searchEntities(all, query) : all;
-    const pages = Math.max(1, Math.ceil(found.length / FLOW_STEP_PAGE));
+    const pages = Math.max(1, Math.ceil(found.length / size));
     const at = Math.min(Math.max(1, page), pages);
     return {
-      entities: found.slice((at - 1) * FLOW_STEP_PAGE, at * FLOW_STEP_PAGE),
+      entities: found.slice((at - 1) * size, at * size),
       total: all.length,
       matched: found.length,
       page: at,
@@ -1167,11 +1218,11 @@ async function stepEntities(
     const texts = await summarySearchTexts();
     ids = ids.filter((x) => matchesQuery(texts.get(x) ?? "", query));
   }
-  const pages = Math.max(1, Math.ceil(ids.length / FLOW_STEP_PAGE));
+  const pages = Math.max(1, Math.ceil(ids.length / size));
   const at = Math.min(Math.max(1, page), pages);
   if (!load)
     return { entities: [], total, matched: ids.length, page: at, pages };
-  const slice = ids.slice((at - 1) * FLOW_STEP_PAGE, at * FLOW_STEP_PAGE);
+  const slice = ids.slice((at - 1) * size, at * size);
   const rank = new Map(slice.map((x, i) => [x, i]));
   const entities = (
     (await loadFlowAll(user, slice)).entities.get(id) ?? []
@@ -1317,8 +1368,8 @@ export const newProductEntities = cache(
 );
 
 /**
- * As linhas do Produto novo e os prazos que mudam o atraso delas (convite
- * vencido, SLA da negociação). Sem login (`null`): todas, para os
+ * As linhas do Produto novo e os prazos que mudam o atraso delas (o SLA
+ * da negociação). Sem login (`null`): todas, para os
  * indicadores prontos (flow-kpis.ts); com login, só as telas que ele abre.
  * `overall`: a completude geral dos pedidos em andamento, por id (ou a
  * função que a lê, com os ids dos pedidos das solicitações).
@@ -1332,7 +1383,7 @@ export async function newProductData(
 ): Promise<{ rows: OverviewEntity[]; dues: number[] }> {
   const store = getStore();
   const sees = (screen: "booking" | "quotes") => !user || canOpen(user, screen);
-  const [lots, invites, requests, minutes] = await Promise.all([
+  const [lots, requests, minutes] = await Promise.all([
     sees("booking")
       ? store.list("booking_lots", {
           filter: {
@@ -1341,29 +1392,12 @@ export async function newProductData(
         })
       : Promise.resolve([]),
     sees("quotes")
-      ? store
-          .list("booking_invites", { filter: { status: "open" } })
-          .catch(() => [])
-      : Promise.resolve([]),
-    sees("quotes")
       ? store.list("supplier_requests", {
           filter: { status: ["open", "answered", "approved"] },
         })
       : Promise.resolve([]),
     (async () => (await getSettings()).supplierRequestSlaMinutes)(),
   ]);
-  // Book já concluído com convite de book concorrente ainda aberto.
-  const missing = [
-    ...new Set(
-      invites
-        .map((i) => i.bookingLotId)
-        .filter((id) => !lots.some((l) => l.id === id)),
-    ),
-  ];
-  if (missing.length)
-    lots.push(
-      ...(await store.list("booking_lots", { filter: { id: missing } })),
-    );
   const orderIds = [
     ...new Set(requests.map((r) => r.orderId).filter((x): x is string => !!x)),
   ];
@@ -1384,9 +1418,7 @@ export async function newProductData(
       .filter((o): o is number => o !== undefined);
   for (const lot of lots) {
     const step = bookStep(lot.status);
-    const open = invites.filter((i) => i.bookingLotId === lot.id);
-    if (!step && !open.length) continue;
-    for (const i of open) dues.push(Date.parse(i.dueAt));
+    if (!step) continue;
     const orders = ordersOfLot(lot.id);
     out.push({
       kind: "book",
@@ -1394,13 +1426,10 @@ export async function newProductData(
       number: lot.number,
       href: `/app/booking/lots/${lot.id}#entity-timeline`,
       partyId: lot.supplierId ?? lot.partnerId ?? null,
-      steps: [
-        ...(step ? [step] : []),
-        ...(open.length ? ["negotiations"] : []),
-      ],
+      steps: [step],
       statusKey: `bookingLots.status.${lot.status}`,
       since: lot.statusChangedAt ?? lot.createdAt ?? null,
-      lateDays: Math.max(0, ...open.map((i) => lateDaysSince(i.dueAt, now))),
+      lateDays: 0,
       percent: BOOK_PERCENT[lot.status] ?? 0,
       overall: overallOf(
         BOOK_PERCENT[lot.status] ?? 0,
@@ -1551,6 +1580,7 @@ export const flowPartnerAllFor = cache(
         Promise.resolve(downPayments.filter((r) => r.status === "done")),
       ]);
       const { productionFlowEntries } = await import("./flow-contribution");
+      const followDays = await followupDays();
       for (const order of orders) {
         if (!ownsParty(user, order.supplierId)) continue;
         for (const e of productionFlowEntries({
@@ -1558,6 +1588,7 @@ export const flowPartnerAllFor = cache(
           track: tracks.find((x) => x.orderId === order.id) ?? null,
           downPayment: paid.find((r) => r.orderId === order.id) ?? null,
           milestones: milestoneRows.filter((m) => m.orderId === order.id),
+          followDays,
         }))
           add(e.step, order.id, e.item, e.since);
       }
@@ -1581,7 +1612,16 @@ export const flowPartnerAllFor = cache(
       })) {
         if (!flow.canSeeStep(user, order, key)) continue;
         const step = flowStepOfImportKey(key);
-        if (step)
+        if (
+          step &&
+          importStepReached(
+            order,
+            milestoneRows.filter((m) => m.orderId === order.id),
+            stepId(step),
+            key,
+            steps,
+          )
+        )
           add(
             stepId(step),
             order.id,
@@ -1589,6 +1629,27 @@ export const flowPartnerAllFor = cache(
             order.updatedAt ?? null,
           );
       }
+    }
+    // Documentos do embarque (dono, 23/12/2026): o check list, o packing list,
+    // a invoice e o BL também contam no passo de quem os faz.
+    if (mine.has("production/cargo-docs")) {
+      const { shippingDocTasks } = await import("./shipping-docs");
+      for (const task of await shippingDocTasks(user))
+        add(
+          "production/cargo-docs",
+          task.order.id,
+          {
+            kind: "case",
+            title: {
+              title: `shippingDocs.task.${task.kind}.title`,
+              detail: task.redo
+                ? "shippingDocs.task.redo.detail"
+                : `shippingDocs.task.${task.kind}.detail`,
+              values: { n: String(task.order.number) },
+            },
+          },
+          task.order.updatedAt ?? null,
+        );
     }
     // Pedido → Pedidos é a lista dos pedidos do parceiro (dono, 17/12/2026:
     // a tela do fornecedor ficava vazia sem nada aberto dele no passo, e a

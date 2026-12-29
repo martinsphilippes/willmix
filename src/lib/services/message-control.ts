@@ -13,7 +13,9 @@ import {
   type User,
 } from "@/lib/db";
 import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { MESSAGE_SLA_BUSINESS_DAYS, businessDeadline } from "@/lib/sla";
+import { ACTIVITY_DUES } from "@/lib/activity-due";
+import { businessDeadline } from "@/lib/sla";
+import { activityDays } from "./activity-due";
 import { isSchemaMissing } from "@/lib/db/errors";
 import { topicHref } from "./messages";
 
@@ -21,7 +23,7 @@ import { topicHref } from "./messages";
  * Controladoria de mensagens (docs/SLA_PANEL.md, "Mensagens"): toda conversa com uma
  * empresa, assunto por assunto, com "quem está com a bola" (quem escreveu
  * por último passou a vez ao outro lado), há quanto tempo o outro lado
- * espera e o prazo de 1 dia útil para responder. O que a Wellmix deve e já
+ * espera e o prazo para responder (dias úteis, das Configurações). O que a Wellmix deve e já
  * passou do prazo vira pendência do analista (tasks) e entra no painel de
  * SLA. Indicadores: o que está com a Wellmix, o que está atrasado, o que
  * está com a empresa e o % respondido no prazo nos últimos 30 dias. Visão
@@ -54,6 +56,8 @@ export interface MessageControlRow {
   /** Produtos do assunto (item: um; pedido: os itens; solicitação: o dela). */
   productIds: string[];
   productNames: string[];
+  /** Código Wellmix de cada um, na mesma ordem (P17). */
+  productCodes: Array<string | null>;
   messages: number;
   lastAt: string;
   lastSide: MessageSide;
@@ -63,7 +67,7 @@ export interface MessageControlRow {
   ball: Ball;
   /** Horas que o outro lado já espera. */
   waitingHours: number;
-  /** Prazo de resposta (1 dia útil depois da última mensagem). */
+  /** Prazo de resposta (dias úteis depois da última mensagem). */
   dueAt: string;
   overdue: boolean;
   /**
@@ -92,6 +96,8 @@ export interface MessageControlStats {
 export interface MessageControlProduct {
   productId: string;
   name: string;
+  /** Código Wellmix, em cinza embaixo do nome (P17). */
+  code: string | null;
   topics: number;
   withWellmix: number;
   overdue: number;
@@ -138,7 +144,7 @@ function analystOf(messages: Message[]): string | null {
  */
 export function wellmixResponses(
   messages: Message[],
-  slaDays = MESSAGE_SLA_BUSINESS_DAYS,
+  slaDays: number = ACTIVITY_DUES.message_reply.days,
 ): Array<{ askedAt: string; answeredAt: string; onTime: boolean }> {
   const out: Array<{ askedAt: string; answeredAt: string; onTime: boolean }> =
     [];
@@ -188,6 +194,7 @@ async function loadAll(now: Date): Promise<Loaded> {
     const messages = await store.list("messages", {
       filter: { topicId: active.map((t) => t.id) },
     });
+    const slaDays = (await activityDays()).message_reply;
     const threads = new Map<string, Message[]>();
     for (const m of messages) {
       const list = threads.get(m.topicId) ?? [];
@@ -256,8 +263,8 @@ async function loadAll(now: Date): Promise<Loaded> {
     const products = allProductIds.length
       ? await store.list("products", { filter: { id: allProductIds } })
       : [];
-    const productName = (id: string) =>
-      products.find((p) => p.id === id)?.name ?? "—";
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const productName = (id: string) => productById.get(id)?.name ?? "—";
     const userName = (id: string | null) =>
       id ? (users.find((u) => u.id === id)?.name ?? "—") : null;
 
@@ -271,9 +278,7 @@ async function loadAll(now: Date): Promise<Loaded> {
         ? parties.find((p) => p.id === conv.partyId)
         : null;
       const owner = conv && !conv.partyId ? userName(conv.userId) : null;
-      const dueAt =
-        businessDeadline(last.createdAt, MESSAGE_SLA_BUSINESS_DAYS) ??
-        last.createdAt;
+      const dueAt = businessDeadline(last.createdAt, slaDays) ?? last.createdAt;
       const productIds = productIdsOf(topic);
       const analystId = conv?.wellmixUserId ?? analystOf(thread);
       const external = conv?.externalUserId
@@ -302,6 +307,7 @@ async function loadAll(now: Date): Promise<Loaded> {
         orderItemId: topic.orderItemId ?? null,
         productIds,
         productNames: productIds.map(productName),
+        productCodes: productIds.map((id) => productById.get(id)?.sku ?? null),
         messages: thread.length,
         lastAt: last.createdAt,
         lastSide: last.authorSide,
@@ -360,13 +366,17 @@ export async function messageControlFor(
   const scope: "mine" | "all" = admin ? (filter.scope ?? "all") : "mine";
   const { rows: all, threads } = await loadAll(now);
   const mine = visibleTo(user, all, scope);
+  const slaBusinessDays = (await activityDays()).message_reply;
 
   const since = now.getTime() - 30 * 86_400_000;
   let answered30d = 0;
   let onTime30d = 0;
   let totalHours = 0;
   for (const r of mine)
-    for (const resp of wellmixResponses(threads.get(r.topicId) ?? [])) {
+    for (const resp of wellmixResponses(
+      threads.get(r.topicId) ?? [],
+      slaBusinessDays,
+    )) {
       if (time(resp.answeredAt) < since) continue;
       answered30d++;
       if (resp.onTime) onTime30d++;
@@ -387,6 +397,7 @@ export async function messageControlFor(
       const p = byProduct.get(id) ?? {
         productId: id,
         name: r.productNames[i] ?? "—",
+        code: r.productCodes[i] ?? null,
         topics: 0,
         withWellmix: 0,
         overdue: 0,
@@ -427,13 +438,13 @@ export async function messageControlFor(
     products,
     parties,
     scope,
-    slaBusinessDays: MESSAGE_SLA_BUSINESS_DAYS,
+    slaBusinessDays,
   };
 }
 
 /**
  * O que a Wellmix deve responder (pendências e painel de SLA): assuntos com
- * a bola na Wellmix, com o prazo de 1 dia útil. Todos os logins da Wellmix
+ * a bola na Wellmix, com o prazo das Configurações. Todos os logins da Wellmix
  * veem; o painel de SLA agrupa pelo analista (quem escreveu por último).
  */
 export async function wellmixMessageDebts(

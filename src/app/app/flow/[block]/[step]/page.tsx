@@ -3,28 +3,32 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import {
-  FLOW_OVERVIEW_BLOCKS,
-  blockLabelKey,
   findStep,
-  overviewHref,
+  retiredStepHref,
   stepHelpKey,
   stepLabelKey,
 } from "@/lib/flow";
 import {
-  FLOW_STEP_PAGE,
   flowCasesOf,
   flowPartnerAllFor,
   flowStepEntities,
 } from "@/lib/services/flow";
 import { ServerPager } from "@/components/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { FlowAll } from "@/components/flow-all";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
-import { partnerStepsOf, stepId } from "@/lib/flow";
+import { hasOrdersTab, partnerStepsOf, stepId } from "@/lib/flow";
 import { StepOrdersTable } from "@/components/step-orders-table";
 import { partyOfRole } from "@/lib/turn";
+import {
+  AgencyWorkHistory,
+  AgencyWorkNotice,
+  AgencyWorkTable,
+} from "@/components/agency-work";
 import { FlowSalesWork } from "@/components/flow-step-forms";
 import { Alert, Button, Input } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
@@ -53,6 +57,8 @@ export default async function FlowStepPage({
   searchParams,
 }: PageProps<"/app/flow/[block]/[step]">) {
   const { block, step: key } = await params;
+  const retired = retiredStepHref(block, key);
+  if (retired) redirect(retired);
   const step = findStep(block, key);
   if (!step || step.badgeOnly) notFound();
   const user = await getCurrentUser();
@@ -67,6 +73,9 @@ export default async function FlowStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
+  // Passo com tela própria (Books, Pre-order, Estoque, Solicitação de Container…):
+  // uma lista só, a dela (dono, 24/12/2026).
+  if (step.href) redirect(step.href);
   const {
     tab,
     page,
@@ -75,6 +84,7 @@ export default async function FlowStepPage({
     saved,
     error,
     signed,
+    done,
   } = await searchParams;
   const t = await getT();
   // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
@@ -96,11 +106,40 @@ export default async function FlowStepPage({
       redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
     }
   }
+  // Pré-produção automática (dono, 18/12/2026): o pedido com o sinal pago
+  // ganha o início, o ETD e a fábrica antes da lista.
+  if (stepId(step) === "production/pre-production") {
+    const { ensurePendingAutoPlans } =
+      await import("@/lib/services/order-signature");
+    if ((await ensurePendingAutoPlans().catch(() => 0)) > 0) {
+      const query = new URLSearchParams();
+      for (const [k, v] of Object.entries(await searchParams))
+        if (typeof v === "string") query.set(k, v);
+      const qs = query.toString();
+      redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
+    }
+  }
+  // Pedidos de amostras de antes: as fotos, o vídeo e a aprovação de cada
+  // produto entram antes da lista (dono, 23/12/2026).
+  if (stepId(step) === "production/sample") {
+    const { adoptAllSamplePickupLanes } =
+      await import("@/lib/services/sample-pickup");
+    if ((await adoptAllSamplePickupLanes().catch(() => 0)) > 0) {
+      const query = new URLSearchParams();
+      for (const [k, v] of Object.entries(await searchParams))
+        if (typeof v === "string") query.set(k, v);
+      const qs = query.toString();
+      redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
+    }
+  }
+  // O Booking do agente de carga são as solicitações que ele recebe (dono,
+  // 22/12/2026; docs/FREIGHT_BOOKING.md, seção 5).
+  if (stepId(step) === "production/booking" && user.role === "logistics")
+    redirect("/app/production/booking-requests");
   const all = await flowCasesOf(user, step);
   const filter = (DUES as readonly string[]).includes(String(due))
     ? String(due)
     : null;
-  const tasks = filter ? all.filter((x) => x.due === filter) : all;
   const base = `/app/flow/${block}/${key}`;
   // Aba "Todos no passo": a Wellmix vê todos; o parceiro, os pedidos dele,
   // só com o que é dele.
@@ -114,9 +153,20 @@ export default async function FlowStepPage({
   // colunas (marco, com quem está, produto, cliente, prazo…), também dos
   // concluídos e cancelados e, para a Wellmix, das solicitações que ainda
   // não viraram pedido; era a tela antiga /app/orders, que leva para cá.
-  const showList = allFirst && tab === "list";
+  // Os parceiros sem o passo Pedidos (dono, 23/12/2026) têm a lista em cada
+  // passo, com os concluídos: o "Pedidos" saiu do menu deles.
+  const listTab = allFirst || (!wellmix && hasOrdersTab(user.role));
+  const showList = listTab && tab === "list";
+  // Pré-produção (dono, 18/12/2026): nada a fazer do lado da Wellmix, que
+  // abre direto em "Todos no passo"; as Pendências ficam a um clique.
+  // Produção (dono, 23/12/2026): o que foi inspecionado e ainda não está no
+  // container; pendência, só o acompanhamento no dia dele.
+  const watchOnly =
+    stepId(step) === "production/production" ||
+    (wellmix && stepId(step) === "production/pre-production");
+  const allDefault = allFirst || watchOnly;
   const showAll =
-    !showList && (tab === "all" || (allFirst && tab !== "pending"));
+    !showList && (tab === "all" || (allDefault && tab !== "pending"));
   const current = showList ? "list" : showAll ? "all" : "pending";
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
@@ -128,10 +178,12 @@ export default async function FlowStepPage({
     showAll && typeof rawQuery === "string"
       ? rawQuery.trim().slice(0, 120)
       : "";
+  const pageSize = await currentPageSize();
   const stepAll = wellmix
     ? await flowStepEntities(user, step, {
         page: pageNumber,
         load: showAll,
+        size: pageSize,
         q: query,
       })
     : null;
@@ -139,60 +191,69 @@ export default async function FlowStepPage({
     ? stepAll.entities
     : ((await flowPartnerAllFor(user)).get(stepId(step)) ?? []);
   const allCount = stepAll ? stepAll.total : entities.length;
-  // Voltar ao Overview (Wellmix). O "Criar pedido" saiu do passo Pedidos
-  // (dono, 18/11/2026); continua no Overview e na lista de pedidos.
-  const headerActions = (
-    <>
-      {wellmix && FLOW_OVERVIEW_BLOCKS.includes(step.block) ? (
-        <TextLink href={overviewHref(step.block)} data-flow-back>
-          {t("flow.step.back", { block: t(blockLabelKey(step.block)) })}
-        </TextLink>
-      ) : null}
-      {/* Calendário da programação (dono, 04/12/2026): o passo Pedidos é a
-          tela de Pedidos do menu da Wellmix. */}
-      {stepId(step) === "order/orders" ? (
-        <OrdersViewToggle view="list" t={t} listHref={base} />
-      ) : null}
-    </>
-  );
+  // O "Criar pedido" saiu do passo Pedidos (dono, 18/11/2026); continua no
+  // Overview e na lista de pedidos. Calendário da programação (dono,
+  // 04/12/2026): o passo Pedidos é a tela de Pedidos do menu da Wellmix.
+  const headerActions =
+    stepId(step) === "order/orders" ? (
+      <OrdersViewToggle view="list" t={t} listHref={base} />
+    ) : null;
+  // Os trabalhos da agência (dono, 23/12/2026; docs/AGENCY_POOL.md): no
+  // passo Artwork, o que está com ela e o bolsão são a aba Pendências.
+  const work =
+    stepId(step) === "order/art" && (wellmix || user.role === "agency")
+      ? await (await import("@/lib/services/agency-work")).agencyWork(user, all)
+      : null;
+  const pending = work
+    ? (await import("@/lib/services/agency-work")).casesOutsideWork(work, all)
+    : all;
+  const pendingCount = work
+    ? (await import("@/lib/services/agency-work")).agencyWorkCount(
+        work,
+        pending,
+      )
+    : all.length;
+  const tasks = filter ? pending.filter((x) => x.due === filter) : pending;
+  const workTouches =
+    work && current === "pending"
+      ? await (
+          await import("@/lib/services/step-touch")
+        )
+          .stepTouchCells({
+            user,
+            subject: "order",
+            subjectIds: work.rows
+              .filter((r) => r.origin === "order")
+              .map((r) => r.id),
+            stepIds: [stepId(step)],
+          })
+          .catch(() => null)
+      : null;
   const tabs = (
-    <nav
-      aria-label={t("flow.tabs")}
-      className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-      data-flow-tabs
-    >
-      {(
+    <LinkTabs
+      label={t("flow.tabs")}
+      data-flow-tabs=""
+      tabs={(
         [
-          ["pending", allFirst ? `${base}?tab=pending` : base, all.length],
+          ["pending", allDefault ? `${base}?tab=pending` : base, pendingCount],
           ["all", `${base}?tab=all`, allCount],
-          ...(allFirst ? [["list", `${base}?tab=list`, null] as const] : []),
+          ...(listTab ? [["list", `${base}?tab=list`, null] as const] : []),
         ] as const
-      ).map(([id, href, n]) => {
-        const active = id === current;
-        return (
-          <a
-            key={id}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            data-flow-tab={id}
-            className={`-mb-px border-b-2 px-3 py-2 ${
-              active
-                ? "border-brand-600 font-semibold text-brand-700"
-                : "border-transparent text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            {t(
-              id === "all"
-                ? "flow.tab.all"
-                : id === "list"
-                  ? "flow.tab.list"
-                  : "flow.tab.pending",
-            )}
-            {n === null ? null : ` (${n})`}
-          </a>
-        );
-      })}
-    </nav>
+      ).map(([id, href, count]) => ({
+        id,
+        href,
+        count,
+        active: id === current,
+        label: t(
+          id === "all"
+            ? "flow.tab.all"
+            : id === "list"
+              ? "flow.tab.list"
+              : "flow.tab.pending",
+        ),
+        data: { "data-flow-tab": id },
+      }))}
+    />
   );
   // Contrato (dono, 18/12/2026): a tela de trabalho do passo, uma linha por
   // contrato, com o PDF, o Excel e o envio do assinado na linha.
@@ -211,35 +272,23 @@ export default async function FlowStepPage({
           subtitle={t(stepHelpKey(step))}
           actions={headerActions}
         />
-        <nav
-          aria-label={t("flow.tabs")}
-          className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-          data-flow-tabs
-        >
-          {(
+        <LinkTabs
+          label={t("flow.tabs")}
+          data-flow-tabs=""
+          tabs={(
             [
               ["pending", base, mine.length],
               ["all", `${base}?tab=all`, rows.length],
             ] as const
-          ).map(([id, href, n]) => {
-            const active = (id === "all") === allTab;
-            return (
-              <a
-                key={id}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                data-flow-tab={id}
-                className={`-mb-px border-b-2 px-3 py-2 ${
-                  active
-                    ? "border-brand-600 font-semibold text-brand-700"
-                    : "border-transparent text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                {t(id === "all" ? "flow.tab.all" : "flow.tab.pending")} ({n})
-              </a>
-            );
-          })}
-        </nav>
+          ).map(([id, href, count]) => ({
+            id,
+            href,
+            count,
+            active: (id === "all") === allTab,
+            label: t(id === "all" ? "flow.tab.all" : "flow.tab.pending"),
+            data: { "data-flow-tab": id },
+          }))}
+        />
         {typeof signed === "string" && signed ? (
           <div className="mb-3">
             <Alert tone="success">{t("flow.contract.signed")}</Alert>
@@ -247,20 +296,22 @@ export default async function FlowStepPage({
         ) : null}
         {typeof error === "string" && error ? (
           <div className="mb-3">
-            <ActionError
-              t={t}
-              code={error}
-              text={(() => {
+            <ActionError t={t}>
+              {(() => {
                 const k = `orderSign.error.${error}` as DictionaryKey;
                 const text = t(k);
                 return text !== k ? text : t("flow.work.error");
               })()}
-              fields={null}
-            />
+            </ActionError>
           </div>
         ) : null}
         <p className="mb-2 text-sm text-zinc-600">{t("contractDesk.hint")}</p>
-        <ContractDesk t={t} rows={shown} back={deskBack} />
+        <ContractDesk
+          t={t}
+          rows={shown}
+          back={deskBack}
+          viewer={wellmix && allTab ? null : partyOfRole(user.role)}
+        />
       </div>
     );
   }
@@ -298,16 +349,13 @@ export default async function FlowStepPage({
         ) : null}
         {typeof error === "string" && error ? (
           <div className="mb-3">
-            <ActionError
-              t={t}
-              code={error}
-              text={(() => {
+            <ActionError t={t}>
+              {(() => {
                 const key = `orderSign.error.${error}` as DictionaryKey;
                 const text = t(key);
                 return text !== key ? text : t("flow.work.error");
               })()}
-              fields={null}
-            />
+            </ActionError>
           </div>
         ) : null}
         {stepAll ? (
@@ -354,6 +402,7 @@ export default async function FlowStepPage({
           partner={!wellmix}
           seeValue={wellmix && canSeeMoney(user)}
           paged={!!stepAll}
+          pages={stepAll?.pages}
           emptyText={query ? t("flow.all.searchEmpty") : undefined}
           back={(() => {
             const params = new URLSearchParams({ tab: "all" });
@@ -362,14 +411,16 @@ export default async function FlowStepPage({
             return `${base}?${params.toString()}`;
           })()}
         />
-        {stepAll && stepAll.pages > 1 ? (
+        {stepAll ? (
           <ServerPager
             page={{
               page: stepAll.page - 1,
               pages: stepAll.pages,
-              from: (stepAll.page - 1) * FLOW_STEP_PAGE + 1,
-              to: Math.min(stepAll.matched, stepAll.page * FLOW_STEP_PAGE),
+              from: (stepAll.page - 1) * pageSize + 1,
+              to: Math.min(stepAll.matched, stepAll.page * pageSize),
               matched: stepAll.matched,
+              total: stepAll.total,
+              size: pageSize,
             }}
             href={(n) => {
               const params = new URLSearchParams({ tab: "all" });
@@ -380,6 +431,7 @@ export default async function FlowStepPage({
             t={t}
           />
         ) : null}
+        {work ? <AgencyWorkHistory t={t} view={work.view} /> : null}
       </div>
     );
   return (
@@ -390,47 +442,64 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
-      <nav
-        aria-label={t("flow.cases.filter")}
-        className="mb-3 flex flex-wrap gap-2 text-sm"
-      >
-        {[null, ...DUES].map((d) => {
-          const n = d ? all.filter((x) => x.due === d).length : all.length;
-          const active = d === filter;
-          return (
-            <a
-              key={d ?? "all"}
-              href={d ? `${base}?due=${d}` : base}
-              aria-current={active ? "page" : undefined}
-              data-flow-filter={d ?? "all"}
-              className={`rounded-full border px-3 py-1 ${
-                active
-                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                  : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
-              }`}
-            >
-              {t(`flow.due.${d ?? "all"}` as const)} ({n})
-            </a>
-          );
-        })}
-      </nav>
-      {saved === "1" ? (
-        <div className="mb-3">
-          <Alert tone="success">{t("flow.work.saved")}</Alert>
+      {work ? (
+        <div className="mb-4">
+          <AgencyWorkNotice
+            t={t}
+            done={typeof done === "string" ? done : null}
+            error={typeof error === "string" ? error : null}
+          />
+          <AgencyWorkTable t={t} work={work} touches={workTouches} />
         </div>
       ) : null}
-      {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
+      {/* Com os trabalhos na tabela, só o que sobrar fica embaixo. */}
+      {work && !pending.length ? null : (
+        <>
+          <nav
+            aria-label={t("flow.cases.filter")}
+            className="mb-3 flex flex-wrap gap-2 text-sm"
+          >
+            {[null, ...DUES].map((d) => {
+              const n = d
+                ? pending.filter((x) => x.due === d).length
+                : pending.length;
+              const active = d === filter;
+              return (
+                <a
+                  key={d ?? "all"}
+                  href={d ? `${base}?due=${d}` : base}
+                  aria-current={active ? "page" : undefined}
+                  data-flow-filter={d ?? "all"}
+                  className={`rounded-full border px-3 py-1 ${
+                    active
+                      ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                  }`}
+                >
+                  {t(`flow.due.${d ?? "all"}` as const)} ({n})
+                </a>
+              );
+            })}
+          </nav>
+          {saved === "1" ? (
+            <div className="mb-3">
+              <Alert tone="success">{t("flow.work.saved")}</Alert>
+            </div>
+          ) : null}
+          {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
           em todo passo, uma linha por pedido, como a Consulta; o pedido abre
           os produtos ou os itens dele no passo. */}
-      <StepOrdersTable
-        user={user}
-        step={step}
-        tasks={tasks}
-        t={t}
-        wellmix={wellmix}
-        viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
-        seeValue={wellmix && canSeeMoney(user)}
-      />
+          <StepOrdersTable
+            user={user}
+            step={step}
+            tasks={tasks}
+            t={t}
+            wellmix={wellmix}
+            viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
+            seeValue={wellmix && canSeeMoney(user)}
+          />
+        </>
+      )}
       {/* Vendas → Amostras e Ofertas (Wellmix): o registro de a quem foi
           oferecido e o histórico só existem aqui (não repetem a lista), então
           seguem também no "só a lista". */}

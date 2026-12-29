@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ORDERS_PAGE_SIZE,
   filterOrderRows,
   ordersPage,
   ordersPhaseFilter,
@@ -62,14 +61,18 @@ describe("filtro e página da tela Pedidos (servidor e navegador)", () => {
   });
 
   it("página: dentro do total, e a última quando pedem além", () => {
-    expect(ordersPage(undefined, 120)).toEqual({ page: 1, pages: 3, start: 0 });
-    expect(ordersPage("2", 120)).toEqual({
+    expect(ordersPage(undefined, 120, 50)).toEqual({
+      page: 1,
+      pages: 3,
+      start: 0,
+    });
+    expect(ordersPage("2", 120, 50)).toEqual({
       page: 2,
       pages: 3,
-      start: ORDERS_PAGE_SIZE,
+      start: 50,
     });
-    expect(ordersPage("99", 120).page).toBe(3);
-    expect(ordersPage("abc", 0)).toEqual({ page: 1, pages: 1, start: 0 });
+    expect(ordersPage("99", 120, 50).page).toBe(3);
+    expect(ordersPage("abc", 0, 50)).toEqual({ page: 1, pages: 1, start: 0 });
   });
 
   it("filtro de marco (fase 4a): link antigo pela etapa vira o marco dela", () => {

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
-import { field, files, requireUser, run, str } from "./helpers";
+import { field, files, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Fotos e vídeos reais do produto (docs/SAMPLE_FLOW.md): a agência de
@@ -26,7 +26,7 @@ export async function sendRealMediaAction(form: FormData) {
     const input = z
       .object({ orderId: z.string().regex(ID), itemId: z.string().regex(ID) })
       .parse({ orderId, itemId: str(form, "itemId") });
-    const chosen = files(form, "files").slice(0, MAX_FILES);
+    const chosen = (await files(form, "files")).slice(0, MAX_FILES);
     if (!chosen.length) throw new Error("real_media_empty");
     const svc = await import("@/lib/services/sample-flow");
     // Confere antes de subir: quem não envia não grava arquivo.
@@ -100,7 +100,7 @@ export async function receiveShowroomAction(form: FormData) {
     const note = field(form, "note", z.string().trim().max(1000)) || null;
     const { isWellmix } = await import("@/lib/auth/permissions");
     if (!isWellmix(user)) throw new Error("forbidden");
-    const [file] = files(form, "photo");
+    const file = await oneFile(form, "photo");
     let documentId: string | null = null;
     if (file) {
       const { uploadDocument } = await import("@/lib/services/documents");

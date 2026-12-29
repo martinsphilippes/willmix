@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildImportNote,
   defaultTerms,
+  deliveryFromDue,
   deliveryFromEtd,
   mergeTerms,
   missingTerms,
@@ -16,11 +17,12 @@ import {
  * da tela, o rascunho por cima, o que falta para o Sankhya e o documento
  * como o técnico testou (pai e filho).
  */
+const RULES = { deadlineDays: 120, transitDays: 45, marginDays: 3 };
 const base = () =>
   defaultTerms({
-    today: "2026-12-01",
+    preOrderAt: "2026-12-01",
+    rules: RULES,
     roundDates: ["2027-01-20", "2027-02-19"],
-    leadTimeDays: 35,
     originCurrency: "RMB",
     orderCurrency: "USD",
     fxRate: 5.25,
@@ -33,11 +35,16 @@ const base = () =>
   });
 
 describe("dados do pedido de importação", () => {
-  it("padrão: uma entrega por data, chegada 50 dias depois e Wellmix 10 depois", () => {
+  it("padrão: uma entrega por data; ETA = Prazo de entrega, ETD − 48 dias, Wellmix + 10", () => {
     const t = base();
     expect(t.deliveries).toEqual([
-      { etd: "2027-01-20", eta: "2027-03-11", wellmixAt: "2027-03-21" },
-      deliveryFromEtd("2027-02-19"),
+      {
+        dueAt: "2027-01-20",
+        etd: "2026-12-03",
+        eta: "2027-01-20",
+        wellmixAt: "2027-01-30",
+      },
+      deliveryFromDue("2027-02-19", RULES),
     ]);
     expect(t).toMatchObject({
       buyerCode: "572",
@@ -53,11 +60,11 @@ describe("dados do pedido de importação", () => {
     expect(missingTerms(t)).toEqual([]);
   });
 
-  it("sem programação: uma entrega, pelo prazo; mesma moeda, taxa de origem 1", () => {
+  it("sem programação: uma entrega, Pre-order + 120 dias; mesma moeda, taxa de origem 1", () => {
     const t = defaultTerms({
-      today: "2026-12-01",
+      preOrderAt: "2026-12-01",
+      rules: RULES,
       roundDates: [],
-      leadTimeDays: 30,
       originCurrency: "USD",
       orderCurrency: "USD",
       fxRate: null,
@@ -67,7 +74,11 @@ describe("dados do pedido de importação", () => {
       buyerCode: null,
       paymentCode: null,
     });
-    expect(t.deliveries.map((d) => d.etd)).toEqual(["2026-12-31"]);
+    expect(t.deliveries.map((d) => [d.dueAt, d.etd])).toEqual([
+      ["2027-03-31", "2027-02-11"],
+    ]);
+    // A amostra emergencial parte do ETD dela.
+    expect(deliveryFromEtd("2026-12-04", RULES).eta).toBe("2027-01-21");
     expect(t.originRate).toBe("1");
     expect(t.replenishment).toBe(true);
     // Reposição e book: normal; encomenda de Vendas TS: trading encomenda
@@ -76,9 +87,9 @@ describe("dados do pedido de importação", () => {
     expect(base().importType).toBe("N");
     expect(
       defaultTerms({
-        today: "2026-12-01",
+        preOrderAt: "2026-12-01",
+        rules: RULES,
         roundDates: [],
-        leadTimeDays: 30,
         originCurrency: "USD",
         orderCurrency: "USD",
         fxRate: 5,
@@ -119,12 +130,12 @@ describe("dados do pedido de importação", () => {
     expect(t.originCurrency).toBe("RMB");
     expect(t.deliveries).toHaveLength(2);
     expect(t.deliveries[0].etd).toBe("2027-01-25");
-    expect(t.deliveries[1]).toEqual(deliveryFromEtd("2027-02-19"));
+    expect(t.deliveries[1]).toEqual(deliveryFromDue("2027-02-19", RULES));
   });
 
   it("datas fora de ordem faltam", () => {
     const t = base();
-    t.deliveries[0].eta = "2027-01-01";
+    t.deliveries[0].eta = "2026-12-01";
     expect(missingTerms(t)).toEqual(["deliveries"]);
   });
 
@@ -157,10 +168,10 @@ describe("dados do pedido de importação", () => {
       AD_CODDESPACHANTE: "80",
       AD_PORTOEMBARQUE: "62",
       AD_INCOTERM: "FOB",
-      AD_DTETD: "20/01/2027",
-      AD_DTETA: "11/03/2027",
-      DTPREVENT: "21/03/2027",
-      AD_DTPREVWELLMIX: "21/03/2027",
+      AD_DTETD: "03/12/2026",
+      AD_DTETA: "20/01/2027",
+      DTPREVENT: "30/01/2027",
+      AD_DTPREVWELLMIX: "30/01/2027",
       AD_REPOSICAO: "N",
     });
     expect(parent.header).not.toHaveProperty("AD_NUNOTAPAI");
@@ -215,7 +226,7 @@ describe("dados do pedido de importação", () => {
       parentNunota: "1555237",
     });
     expect(child.header.AD_NUNOTAPAI).toBe("1555237");
-    expect(child.header.AD_DTETD).toBe("19/02/2027");
+    expect(child.header.AD_DTETD).toBe("02/01/2027");
     // Tipo de importação: o da tela no pedido; amostra na mesma TOP, tipo A
     // (técnico do Sankhya, 17/12/2026: a 1003 não é mais usada).
     expect(parent.header.AD_TIPOIMPORTACAO).toBe("N");

@@ -11,7 +11,7 @@ import {
 import { loginLabel } from "@/lib/auth/login-id";
 import { headers } from "next/headers";
 import { sendTeamInvite, teamInviteLink } from "@/lib/services/team-invite";
-import { errorCode, requireUser, run, str, withQuery } from "./helpers";
+import { errorCode, requireUser, run, str, withQuery, field } from "./helpers";
 
 /*
  * Estados de cadastro e login (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md,
@@ -26,8 +26,8 @@ function backOf(form: FormData): string {
   // A lista da Equipe Externa, a ficha do cliente ou do fornecedor e, desde
   // 06/12/2026 (os logins ficam só no Editar), o cadastro do parceiro
   // (/app/parties/<id>) e o do cliente (/app/customers/<id>/edit), com a
-  // âncora da aba Acesso.
-  return /^\/app\/(parties(\/[A-Za-z0-9_-]{1,64})?|customers\/[A-Za-z0-9_-]{1,64}(\/edit)?|suppliers\/[A-Za-z0-9_-]{1,64})(\?[^#\s]*)?(#[A-Za-z0-9_-]{1,40})?$/.test(
+  // âncora da aba Acesso. E a tela do master (Usuários da empresa).
+  return /^\/app\/(company-users|parties(\/[A-Za-z0-9_-]{1,64})?|customers\/[A-Za-z0-9_-]{1,64}(\/edit)?|suppliers\/[A-Za-z0-9_-]{1,64})(\?[^#\s]*)?(#[A-Za-z0-9_-]{1,40})?$/.test(
     back,
   )
     ? back
@@ -59,7 +59,7 @@ export async function changeLoginEmailAction(form: FormData) {
   const back = backOf(form);
   await run(back, async () => {
     const userId = z.string().min(1).max(100).parse(str(form, "userId"));
-    const login = z.string().min(3).max(254).parse(str(form, "login"));
+    const login = field(form, "login", z.string().min(3).max(254));
     const updated = await changeLoginEmail(user, userId, login);
     return withQuery(
       withQuery(
@@ -163,6 +163,50 @@ export async function teamInviteAction(input: {
     }
     const { target, link } = await teamInviteLink(user, parsed.userId, origin);
     return { ok: true, login: loginLabel(target.email), link };
+  } catch (error) {
+    return { ok: false, error: errorCode("/app/team", error) };
+  }
+}
+
+export type TeamPasswordResult =
+  { ok: true; login: string } | { ok: false; error: string };
+
+/**
+ * Senha definida pelo administrador (dono, 21/12/2026; docs/EQUIPE_ACESSOS.md,
+ * seção 16): o administrador escreve a senha nova de um login da equipe
+ * interna e ela já vale; `mustChange` pede a troca no próximo acesso. Só o
+ * administrador (o serviço confere). A tela fica onde está.
+ */
+export async function teamPasswordAction(input: {
+  userId: string;
+  password: string;
+  mustChange: boolean;
+}): Promise<TeamPasswordResult> {
+  const user = await requireUser();
+  try {
+    const { PORTAL_MIN_PASSWORD } =
+      await import("@/lib/services/portal-access");
+    if (
+      typeof input.password === "string" &&
+      input.password.length < PORTAL_MIN_PASSWORD
+    )
+      throw new Error("user_password_short");
+    const parsed = z
+      .object({
+        userId: z.string().min(1).max(100),
+        password: z.string().min(PORTAL_MIN_PASSWORD).max(128),
+        mustChange: z.boolean(),
+      })
+      .parse(input);
+    const { setTeamMemberPassword } =
+      await import("@/lib/services/team-password");
+    const target = await setTeamMemberPassword(
+      user,
+      parsed.userId,
+      parsed.password,
+      parsed.mustChange,
+    );
+    return { ok: true, login: loginLabel(target.email) };
   } catch (error) {
     return { ok: false, error: errorCode("/app/team", error) };
   }

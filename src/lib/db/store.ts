@@ -4,7 +4,7 @@ import type { BaseRow, TableName, Tables } from "./schema";
 /**
  * Camada de dados mínima. Duas implementações:
  * - MemoryStore: JSON em disco (.data/), para desenvolvimento e testes;
- * - AppwriteStore: TablesDB + Storage, para produção.
+ * - SupabaseStore: PostgREST + Storage, para produção (docs/SUPABASE.md).
  *
  * Filtros são igualdade simples (ou lista de valores). Consultas mais ricas
  * (atrasos, agregações) são feitas em memória sobre listas pequenas.
@@ -43,6 +43,16 @@ export interface ListOptions<T> {
    * src/lib/sankhya-origin.ts). Só a própria carga e a limpeza usam.
    */
   includeSankhyaLoad?: boolean;
+  /**
+   * Interna: o `CachedStore` liga quando a regra acima vale para a tabela, e o
+   * banco devolve a lista já sem as linhas da carga. Quem lê uma lista não usa.
+   */
+  withoutSankhyaLoad?: boolean;
+  /**
+   * Em `users`: traz também os logins da carga de teste, ocultos das listas
+   * (docs/CARGA_TESTE.md). Só a visão por perfil e a própria carga usam.
+   */
+  includeTestLogins?: boolean;
 }
 
 /** As colunas JSON da linha só com as chaves de `jsonKeys` (ausente: nula). */
@@ -108,7 +118,7 @@ export function matchesWords(value: unknown, words: readonly string[]) {
  */
 export const likeWord = (word: string) => word.replace(/[aeiouc]/g, "_");
 
-/** Busca do modo memória e do Appwrite: todas as palavras, sem caixa nem acento. */
+/** Busca do modo memória: todas as palavras, sem caixa nem acento. */
 export function matchesSearch<T extends object>(
   row: T,
   search?: { column: keyof T & string; text: string },
@@ -164,7 +174,7 @@ export interface StoredFile {
 }
 
 export interface Store {
-  readonly mode: "memory" | "appwrite" | "supabase";
+  readonly mode: "memory" | "supabase";
   list<K extends TableName>(
     table: K,
     options?: ListOptions<Tables[K]>,
@@ -199,6 +209,19 @@ export interface Store {
     filter: Filter<Tables[K]>,
     patch: Patch<Tables[K]>,
   ): Promise<void>;
+  /**
+   * Carga de teste (docs/CARGA_TESTE.md): apaga as linhas em que uma das
+   * colunas começa com `tst-` e devolve as chaves de arquivo delas (só em
+   * `documents`). Nunca toca outra linha. Opcional.
+   */
+  removeTestRows?(table: TableName, columns: string[]): Promise<string[]>;
+  /** Grava a linha como veio, com id e datas (carga de teste). Opcional. */
+  upsertRaw?<K extends TableName>(
+    table: K,
+    rows: Record<string, unknown>[],
+  ): Promise<void>;
+  /** Arquivo com a chave escolhida; substitui se existir. Opcional. */
+  putFileAt?(key: string, bytes: Uint8Array, mime: string): Promise<void>;
   /** Quantas linhas casam com o filtro, sem trazê-las. Opcional. */
   count?<K extends TableName>(
     table: K,
@@ -257,18 +280,6 @@ export function pickColumns<T extends object, C extends keyof T & string>(
   for (const key of ["id", "createdAt", "updatedAt", ...columns])
     if (key in row) out[key] = (row as Record<string, unknown>)[key];
   return out as never;
-}
-
-/**
- * Teste de uma linha contra o filtro. Para filtrar muitas linhas, use
- * `rowMatcher` (monta os conjuntos do "igual a um destes" uma vez só: com
- * milhares de ids, o `includes` linha a linha levava segundos).
- */
-export function matchesFilter<T extends object>(
-  row: T,
-  filter?: Filter<T>,
-): boolean {
-  return rowMatcher(filter)(row);
 }
 
 export function rowMatcher<T extends object>(

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { blockLabelKey } from "@/lib/flow";
@@ -7,6 +8,7 @@ import {
   type MilestoneView,
 } from "@/lib/milestones";
 import { PercentBar } from "./flow-entities";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Badge,
   OpenLink,
@@ -63,9 +65,7 @@ export function OrderMilestoneTable({
             <Th>{t("milestone.col.progress")}</Th>
             <Th>{t("milestone.col.due")}</Th>
             <Th>{t("milestone.col.holder")}</Th>
-            <Th className="w-12">
-              <span className="sr-only">{t("milestone.col.step")}</span>
-            </Th>
+            <ActionsTh label={t("milestone.col.step")} />
           </tr>
         </thead>
         <tbody>
@@ -126,7 +126,18 @@ function MilestoneLine({ row, t }: { row: MilestoneTableRow; t: Translate }) {
       data-milestone-mine={row.mine ?? undefined}
     >
       <Td className="text-right tabular-nums text-zinc-500">
-        {MILESTONE_KEYS.indexOf(m.key) + 1}
+        {/* O nº e o nome abrem a tela do passo, como o ícone da linha
+            (P16; como na tabela dos produtos do passo). */}
+        {row.stepHref ? (
+          <Link
+            href={row.stepHref}
+            className="hover:text-brand-700 hover:underline"
+          >
+            {MILESTONE_KEYS.indexOf(m.key) + 1}
+          </Link>
+        ) : (
+          MILESTONE_KEYS.indexOf(m.key) + 1
+        )}
       </Td>
       <Td
         className={cx(
@@ -138,7 +149,17 @@ function MilestoneLine({ row, t }: { row: MilestoneTableRow; t: Translate }) {
               : "text-zinc-500",
         )}
       >
-        <span data-milestone-name>{name}</span>
+        {row.stepHref ? (
+          <Link
+            href={row.stepHref}
+            className="hover:text-brand-700 hover:underline"
+            data-milestone-name
+          >
+            {name}
+          </Link>
+        ) : (
+          <span data-milestone-name>{name}</span>
+        )}
       </Td>
       <Td className="whitespace-nowrap">
         <Badge tone={TONE[m.state]}>
@@ -185,7 +206,16 @@ function MilestoneLine({ row, t }: { row: MilestoneTableRow; t: Translate }) {
           ? row.holders.join(", ")
           : "—"}
       </Td>
-      <Td className="text-right">
+      {/* A cor da linha também na coluna presa à direita (P15). */}
+      <ActionsTd
+        className={cx(
+          row.mine === "now" &&
+            "bg-[color-mix(in_srgb,var(--color-amber-50)_60%,white)]",
+          m.state === "active" &&
+            row.mine !== "now" &&
+            "bg-[color-mix(in_srgb,var(--color-brand-50)_30%,white)]",
+        )}
+      >
         {row.stepHref ? (
           <OpenLink
             href={row.stepHref}
@@ -193,7 +223,7 @@ function MilestoneLine({ row, t }: { row: MilestoneTableRow; t: Translate }) {
             data-milestone-step-href={row.stepHref}
           />
         ) : null}
-      </Td>
+      </ActionsTd>
     </tr>
   );
 }

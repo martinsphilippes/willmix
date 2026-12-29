@@ -9,7 +9,7 @@ import {
   canViewRequest,
   isWellmix,
 } from "@/lib/auth/permissions";
-import { isProfileView, ownsParty } from "@/lib/auth/profile-view";
+import { isProfileView, ownsParty, viewActsOn } from "@/lib/auth/profile-view";
 import { flowStepsOf, stepId as stepIdOf } from "@/lib/flow";
 import { itemIdOf } from "@/lib/purchase-lanes";
 import { isStockCustomer } from "@/lib/services/stock-party";
@@ -130,11 +130,6 @@ export async function resolveStepContext(
       });
       return mine.some((r) => ownsParty(user, r.supplierId)) ? ctx : null;
     }
-    case "booking_invite": {
-      const invite = await store.get("booking_invites", ctx.subjectId);
-      if (!invite) return null;
-      return wellmix || ownsParty(user, invite.partnerId) ? ctx : null;
-    }
     default:
       return null;
   }
@@ -146,8 +141,8 @@ export async function recordStepTouch(
   ctx: StepTouchContext,
   input: { kind: StepTouchKind; target: string; label?: string | null },
 ): Promise<StepTouch | null> {
-  // Visão por perfil do administrador: só consulta, nada em nome de ninguém.
-  if (isProfileView(user)) return null;
+  // Visão por perfil do administrador: só nos itens de teste.
+  if (isProfileView(user) && !viewActsOn(user, ctx.subjectId)) return null;
   const store = getStore();
   const row = {
     kind: input.kind,
@@ -207,7 +202,10 @@ export function recordStepDeskAccess(
   screen: string,
   rows: ReadonlyArray<Omit<StepTouchContext, "screen">>,
 ): void {
-  if (!rows.length || isProfileView(user)) return;
+  // Visão por perfil do administrador: só nos itens de teste.
+  if (isProfileView(user))
+    rows = rows.filter((r) => viewActsOn(user, r.subjectId));
+  if (!rows.length) return;
   later(async () => {
     try {
       const store = getStore();

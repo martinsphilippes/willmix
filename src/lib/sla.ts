@@ -1,3 +1,5 @@
+import { brasiliaDay } from "@/lib/dates";
+
 /**
  * SLA de resposta da encomenda (antes "da cotação"): a Wellmix define em Configurações quantos dias
  * úteis tem para responder uma solicitação; o prazo vira o `deadline` da
@@ -7,16 +9,6 @@
 
 export const QUOTE_SLA_MIN_DAYS = 1;
 export const QUOTE_SLA_MAX_DAYS = 60;
-
-/** Data de hoje (AAAA-MM-DD) no fuso de Brasília. */
-function todayInBrazil(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
 
 /** Soma dias úteis (seg–sex) a uma data AAAA-MM-DD. */
 export function addBusinessDays(isoDate: string, days: number): string {
@@ -32,25 +24,21 @@ export function addBusinessDays(isoDate: string, days: number): string {
 
 /** Prazo de resposta de uma solicitação criada agora. */
 export function quoteSlaDeadline(days: number, now = new Date()): string {
-  return addBusinessDays(todayInBrazil(now), days);
+  return addBusinessDays(brasiliaDay(now), days);
+}
+
+function isWeekendInBrazil(ms: number): boolean {
+  const weekday = new Date(
+    `${brasiliaDay(new Date(ms))}T12:00:00Z`,
+  ).getUTCDay();
+  return weekday === 0 || weekday === 6;
 }
 
 /**
- * Prazo de resposta de uma mensagem (Controladoria de mensagens): dias
- * úteis contados do instante da última mensagem, pulando sábado e domingo
- * (Brasília). Sexta 15h + 1 dia útil = segunda 15h.
+ * Instante (ISO) `days` dias úteis depois de `fromIso`, pulando sábado e
+ * domingo (Brasília): sexta 15h + 1 dia útil = segunda 15h. É o prazo de
+ * resposta de uma mensagem. Nulo se a data é inválida.
  */
-export const MESSAGE_SLA_BUSINESS_DAYS = 1;
-
-function isWeekendInBrazil(ms: number): boolean {
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    weekday: "short",
-  }).format(new Date(ms));
-  return weekday === "Sat" || weekday === "Sun";
-}
-
-/** Instante (ISO) `days` dias úteis depois de `fromIso`; nulo se a data é inválida. */
 export function businessDeadline(fromIso: string, days: number): string | null {
   let ms = Date.parse(fromIso);
   if (Number.isNaN(ms)) return null;

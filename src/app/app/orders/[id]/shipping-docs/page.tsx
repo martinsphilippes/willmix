@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { orderItemCodes } from "@/lib/services/product-codes";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -7,7 +7,7 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore, type ShippingDoc, type ShippingDocLine } from "@/lib/db";
 import { linesTotals } from "@/lib/shipping-docs";
-import { shippingDocsView } from "@/lib/services/shipping-docs";
+import { agentFileOf, shippingDocsView } from "@/lib/services/shipping-docs";
 import {
   Alert,
   Badge,
@@ -19,16 +19,19 @@ import {
   Td,
   Th,
   formatDate,
-  linkClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 import {
   addLoadAction,
   submitBlAction,
   submitInvoiceAction,
   submitPackingListAction,
 } from "../../../actions/shipping-docs";
+import { ItemLayout } from "@/components/item-layout";
+import { orderItemSide } from "@/components/item-side";
 
 type T = Awaited<ReturnType<typeof getT>>;
 type DocKind = "packing_list" | "invoice" | "bl";
@@ -36,7 +39,7 @@ type DocKind = "packing_list" | "invoice" | "bl";
 /*
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md): check
  * list de carga, packing list, invoice e BL, na ordem do mapa. Abrem a
- * Wellmix, o fornecedor (e a trading, que entra como ele) e a marítima.
+ * Wellmix, o fornecedor (e a trading, que entra como ele) e o agente de carga.
  */
 export default async function ShippingDocsPage({
   params,
@@ -50,7 +53,11 @@ export default async function ShippingDocsPage({
   const view = await shippingDocsView(user, id);
   if (!view) notFound();
   const t = await getT();
+  const codes = await orderItemCodes([id]);
   const { order, docs, load, open, can } = view;
+  // O draft de BL do agente de carga, enquanto o BL definitivo não entra.
+  const agentBl =
+    can.bl && !docs.bl?.documentId ? await agentFileOf(order.id) : null;
   const errorCode = typeof error === "string" ? error : "";
   const errorKey = `shippingDocs.error.${errorCode}` as DictionaryKey;
   const errorText = errorCode && t(errorKey) !== errorKey ? t(errorKey) : null;
@@ -98,128 +105,155 @@ export default async function ShippingDocsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("shippingDocs.title", { n: String(order.number) })}
         subtitle={t("shippingDocs.subtitle")}
-        actions={
-          <Link href={`/app/orders/${order.id}`} className={linkClass}>
-            {t("shippingDocs.back")}
-          </Link>
-        }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
-      {t(doneKey as DictionaryKey) !== doneKey ? (
-        <Alert tone="success">{t(doneKey as DictionaryKey)}</Alert>
-      ) : null}
+      <ItemLayout
+        name="shippingDocs"
+        side={await orderItemSide({
+          t,
+          user,
+          order: order,
+          screen: "shippingDocs",
+          stepId: "production/cargo-docs",
+          stepLabel: t("shippingDocs.title", { n: String(order.number) }),
+          returnTo: `/app/orders/${order.id}/shipping-docs`,
+        })}
+      >
+        <ActionError t={t}>{errorText}</ActionError>
+        {t(doneKey as DictionaryKey) !== doneKey ? (
+          <Alert tone="success">{t(doneKey as DictionaryKey)}</Alert>
+        ) : null}
 
-      <div id="load" data-shipping-doc="load">
-        <Card title={t("shippingDocs.load.title")} actions={badge("load")}>
-          <p className="mb-3 text-sm text-zinc-600">
-            {view.loadDone
-              ? t("shippingDocs.load.done")
-              : open.load
-                ? t("shippingDocs.load.hint")
-                : t("shippingDocs.load.waiting")}
-          </p>
-          <form action={addLoadAction} data-shipping-load-form>
-            <input type="hidden" name="orderId" value={order.id} />
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("shippingDocs.col.item")}</Th>
-                  <Th className="text-right">
-                    {t("shippingDocs.col.expected")}
-                  </Th>
-                  <Th className="text-right">{t("shippingDocs.col.loaded")}</Th>
-                  <Th className="text-right">
-                    {t("shippingDocs.col.remaining")}
-                  </Th>
-                  {can.load ? (
-                    <Th className="text-right">{t("shippingDocs.col.add")}</Th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {load.map((l) => (
-                  <tr key={l.itemId} data-load-line={l.itemId}>
-                    <Td>
-                      {productNameText(t, l.name)}
-                      {l.expected === null ? (
-                        <span className="ml-1 text-xs text-amber-700">
-                          ({t("shippingDocs.noBox")})
-                        </span>
-                      ) : null}
-                    </Td>
-                    <Td className="text-right">{l.expected ?? "—"}</Td>
-                    <Td className="text-right" data-load-loaded>
-                      {l.loaded}
-                    </Td>
-                    <Td className="text-right font-medium" data-load-remaining>
-                      {l.remaining ?? "—"}
-                    </Td>
+        <div id="load" data-shipping-doc="load">
+          <Card title={t("shippingDocs.load.title")} actions={badge("load")}>
+            <p className="mb-3 text-sm text-zinc-600">
+              {view.loadDone
+                ? t("shippingDocs.load.done")
+                : open.load
+                  ? t("shippingDocs.load.hint")
+                  : t("shippingDocs.load.waiting")}
+            </p>
+            <form action={addLoadAction} data-shipping-load-form>
+              <input type="hidden" name="orderId" value={order.id} />
+              <Table tools={false}>
+                <thead>
+                  <tr>
+                    <Th>{t("shippingDocs.col.item")}</Th>
+                    <Th className="text-right">
+                      {t("shippingDocs.col.expected")}
+                    </Th>
+                    <Th className="text-right">
+                      {t("shippingDocs.col.loaded")}
+                    </Th>
+                    <Th className="text-right">
+                      {t("shippingDocs.col.remaining")}
+                    </Th>
                     {can.load ? (
-                      <Td className="text-right">
-                        <input type="hidden" name="itemId" value={l.itemId} />
-                        <Input
-                          dense
-                          type="number"
-                          min={0}
-                          max={l.remaining ?? undefined}
-                          step={1}
-                          name={`add_${l.itemId}`}
-                          aria-label={t("shippingDocs.col.add")}
-                          className="w-24 text-right"
-                          disabled={l.remaining === 0}
-                        />
-                      </Td>
+                      <Th className="text-right">
+                        {t("shippingDocs.col.add")}
+                      </Th>
                     ) : null}
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
-                ))}
-              </tbody>
-            </Table>
-            {can.load ? (
-              <div className="mt-3">
-                <SubmitButton>{t("shippingDocs.load.submit")}</SubmitButton>
-              </div>
-            ) : null}
-          </form>
-        </Card>
-      </div>
+                </thead>
+                <tbody>
+                  {load.map((l) => (
+                    <tr key={l.itemId} data-load-line={l.itemId}>
+                      <Td>
+                        {productNameText(t, l.name)}
+                        {l.expected === null ? (
+                          <span className="ml-1 text-xs text-amber-700">
+                            ({t("shippingDocs.noBox")})
+                          </span>
+                        ) : null}
+                        <ItemCode code={codes.get(l.itemId)} />
+                      </Td>
+                      <Td className="text-right">{l.expected ?? "—"}</Td>
+                      <Td className="text-right" data-load-loaded>
+                        {l.loaded}
+                      </Td>
+                      <Td
+                        className="text-right font-medium"
+                        data-load-remaining
+                      >
+                        {l.remaining ?? "—"}
+                      </Td>
+                      {can.load ? (
+                        <Td className="text-right">
+                          <input type="hidden" name="itemId" value={l.itemId} />
+                          <Input
+                            dense
+                            type="number"
+                            min={0}
+                            max={l.remaining ?? undefined}
+                            step={1}
+                            name={`add_${l.itemId}`}
+                            aria-label={t("shippingDocs.col.add")}
+                            className="w-24 text-right"
+                            disabled={l.remaining === 0}
+                          />
+                        </Td>
+                      ) : null}
+                      {/* P7: a conversa de cada produto na linha. */}
+                      <ActionsTd>
+                        <ChatOpenButton
+                          target={{ orderId: order.id, orderItemId: l.itemId }}
+                          label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                        />
+                      </ActionsTd>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+              {can.load ? (
+                <div className="mt-3">
+                  <SubmitButton>{t("shippingDocs.load.submit")}</SubmitButton>
+                </div>
+              ) : null}
+            </form>
+          </Card>
+        </div>
 
-      <DocCard
-        t={t}
-        kind="packing_list"
-        orderId={order.id}
-        doc={docs.packing_list}
-        open={open.packing_list}
-        can={can.packing_list}
-        suggestion={view.suggestion}
-        badge={badge("packing_list")}
-        sentBy={sentBy(docs.packing_list)}
-      />
-      <DocCard
-        t={t}
-        kind="invoice"
-        orderId={order.id}
-        doc={docs.invoice}
-        open={open.invoice}
-        can={can.invoice}
-        suggestion={view.suggestion}
-        badge={badge("invoice")}
-        sentBy={sentBy(docs.invoice)}
-        currency={order.fobCurrency ?? null}
-      />
-      <DocCard
-        t={t}
-        kind="bl"
-        orderId={order.id}
-        doc={docs.bl}
-        open={open.bl}
-        can={can.bl}
-        suggestion={view.suggestion}
-        badge={badge("bl")}
-        sentBy={sentBy(docs.bl)}
-      />
+        <DocCard
+          codes={codes}
+          t={t}
+          kind="packing_list"
+          orderId={order.id}
+          doc={docs.packing_list}
+          open={open.packing_list}
+          can={can.packing_list}
+          suggestion={view.suggestion}
+          badge={badge("packing_list")}
+          sentBy={sentBy(docs.packing_list)}
+        />
+        <DocCard
+          codes={codes}
+          t={t}
+          kind="invoice"
+          orderId={order.id}
+          doc={docs.invoice}
+          open={open.invoice}
+          can={can.invoice}
+          suggestion={view.suggestion}
+          badge={badge("invoice")}
+          sentBy={sentBy(docs.invoice)}
+          currency={order.fobCurrency ?? null}
+        />
+        <DocCard
+          codes={codes}
+          t={t}
+          kind="bl"
+          orderId={order.id}
+          doc={docs.bl}
+          open={open.bl}
+          can={can.bl}
+          suggestion={view.suggestion}
+          badge={badge("bl")}
+          agentFile={agentBl}
+          sentBy={sentBy(docs.bl)}
+        />
+      </ItemLayout>
     </>
   );
 }
@@ -249,23 +283,29 @@ function DocCard({
   t,
   kind,
   orderId,
+  codes,
   doc,
   open,
   can,
   suggestion,
   badge,
   sentBy,
+  agentFile = null,
   currency,
 }: {
   t: T;
   kind: DocKind;
   orderId: string;
+  /** Código de cada produto, em cinza embaixo do nome (P17). */
+  codes: ReadonlyMap<string, string>;
   doc: ShippingDoc | null;
   open: boolean;
   can: boolean;
   suggestion: ShippingDocLine[];
   badge: React.ReactNode;
   sentBy: React.ReactNode;
+  /** O draft de BL do agente: vale sem enviar de novo. */
+  agentFile?: { id: string; name: string } | null;
   currency?: string | null;
 }) {
   // Refazendo (ou ainda por fazer): o formulário vem com o último envio ou com o documento anterior.
@@ -361,6 +401,7 @@ function DocCard({
                       {currency ? ` (${currency})` : ""}
                     </Th>
                   ) : null}
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -371,6 +412,7 @@ function DocCard({
                         <input type="hidden" name="itemId" value={l.itemId} />
                       ) : null}
                       {productNameText(t, name(l.itemId))}
+                      <ItemCode code={codes.get(l.itemId)} />
                     </Td>
                     <Td className="text-right">
                       {/* No packing list as caixas são as do check list. */}
@@ -382,6 +424,13 @@ function DocCard({
                     {withPrice ? (
                       <Td className="text-right">{cell(l, "unitPrice")}</Td>
                     ) : null}
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId, orderItemId: l.itemId }}
+                        label={`${t("chat.openItem")}: ${productNameText(t, name(l.itemId))}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 ))}
                 {!can ? (
@@ -398,12 +447,28 @@ function DocCard({
                       {totals.grossKg}
                     </Td>
                     {withPrice ? <Td /> : null}
+                    <ActionsTd>{null}</ActionsTd>
                   </tr>
                 ) : null}
               </tbody>
             </Table>
             {can ? (
               <>
+                {agentFile ? (
+                  <p className="text-sm text-zinc-700">
+                    {t("shippingDocs.agentFile")}{" "}
+                    <a
+                      href={`/api/files/${agentFile.id}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="font-medium text-brand-700 underline"
+                      data-shipping-agent-file={kind}
+                      data-no-translate
+                    >
+                      {agentFile.name}
+                    </a>
+                  </p>
+                ) : null}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {kind !== "packing_list" ? (
                     <Field
@@ -436,15 +501,21 @@ function DocCard({
                   ) : null}
                   <Field
                     label={t(
-                      kind === "packing_list" || doc?.documentId
-                        ? "shippingDocs.fileOptional"
-                        : "shippingDocs.file",
+                      agentFile
+                        ? "shippingDocs.fileReplace"
+                        : kind === "packing_list" || doc?.documentId
+                          ? "shippingDocs.fileOptional"
+                          : "shippingDocs.file",
                     )}
                   >
                     <Input
                       type="file"
                       name="file"
-                      required={kind !== "packing_list" && !doc?.documentId}
+                      required={
+                        kind !== "packing_list" &&
+                        !doc?.documentId &&
+                        !agentFile
+                      }
                     />
                   </Field>
                 </div>

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { canOpen } from "@/lib/auth/screens";
 import type { User } from "@/lib/db";
-import { cx } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 
 /*
  * Área Equipe Acessos e Parceiros em duas telas (dono, 17/11/2026;
@@ -59,27 +58,16 @@ export function TeamAreaNav({
   const allowed = new Set(teamAreaSections(user));
   const current = active === "partners" ? "partners" : "team";
   return (
-    <nav
-      aria-label={t("nav.teamAccess")}
-      className="mb-4 flex flex-wrap gap-1 border-b border-zinc-200"
-      data-team-area-nav
-    >
-      {SECTIONS.filter((s) => allowed.has(s.key)).map((s) => (
-        <Link
-          key={s.key}
-          href={s.href}
-          aria-current={current === s.key ? "page" : undefined}
-          className={cx(
-            "rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold transition",
-            current === s.key
-              ? "border-brand-600 text-brand-700"
-              : "border-transparent text-zinc-500 hover:text-zinc-800",
-          )}
-          data-team-area={s.key}
-        >
-          {t(s.label)}
-        </Link>
-      ))}
-    </nav>
+    <LinkTabs
+      label={t("nav.teamAccess")}
+      data-team-area-nav=""
+      tabs={SECTIONS.filter((s) => allowed.has(s.key)).map((s) => ({
+        id: s.key,
+        href: s.href,
+        active: current === s.key,
+        label: t(s.label),
+        data: { "data-team-area": s.key },
+      }))}
+    />
   );
 }

@@ -21,6 +21,7 @@ import { reschedule } from "@/lib/consulta-rounds";
 import { sameValue } from "@/lib/same-value";
 import { audit } from "./audit";
 import { SupplierRequestError } from "./supplier-requests";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Programação e preço do item da Consulta depois de estruturada (dono,
@@ -68,7 +69,7 @@ const quantityKey = (s: RequestSchedule | null | undefined) =>
 /** Texto curto, sem tradução (o Histórico traduz na tela). */
 function scheduleText(s: RequestSchedule | null | undefined, qty: number) {
   return s?.items.length
-    ? `${s.items.length} entrega(s): ${s.items.map((i) => `${i.quantity.toLocaleString("pt-BR")} em ${i.expectedAt.split("-").reverse().join("/")}`).join("; ")}`
+    ? `${s.items.length} entrega(s): ${s.items.map((i) => `${i.quantity.toLocaleString("pt-BR")} em ${formatDate(i.expectedAt)}`).join("; ")}`
     : `entrega única de ${qty.toLocaleString("pt-BR")}`;
 }
 
@@ -179,9 +180,7 @@ export async function applyRequestTerms(
     return { request: updated, changed: false };
   }
   const reopens =
-    priceChanged ||
-    (scheduleChanged && !datesOnly) ||
-    otherChanged;
+    priceChanged || (scheduleChanged && !datesOnly) || otherChanged;
   const answered = request.status !== "open" && reopens;
   const history = [...(request.negotiation ?? [])];
   // A resposta antiga, de antes do histórico, entra nele antes de sair dos
@@ -206,9 +205,9 @@ export async function applyRequestTerms(
       text: request.supplierNote ?? null,
       onBehalf: false,
     });
-  const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Consulta"}: ${lines.join("; ")}.${
+  const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Pre-order"}: ${lines.join("; ")}.${
     answered && request.status === "approved" && request.decidedAt
-      ? ` A aprovação de ${request.decidedAt.slice(0, 10).split("-").reverse().join("/")} volta para nova resposta do fornecedor.`
+      ? ` A aprovação de ${formatDate(request.decidedAt)} volta para nova resposta do fornecedor.`
       : answered
         ? " A resposta anterior fica acima; o fornecedor responde de novo."
         : request.status !== "open"
@@ -264,7 +263,7 @@ export async function applyRequestTerms(
     "supplier_request.terms",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: ${text}${answered ? ` (${request.status} → open: volta para o fornecedor responder)` : ""}`,
+    `Pre-order nº ${request.number}: ${text}${answered ? ` (${request.status} → open: volta para o fornecedor responder)` : ""}`,
     {
       status: request.status,
       price: request.item.price ?? null,

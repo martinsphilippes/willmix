@@ -3,8 +3,8 @@ import type { MultiCreate } from "../_components/lookup-fields";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canOpen } from "@/lib/auth/screens";
-import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { canOpenLink } from "@/lib/auth/phase";
+import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -22,10 +22,16 @@ import {
   registrationField,
 } from "@/lib/product-registration";
 import { VariantFamily } from "../_components/variant-family";
-import { FieldErrors } from "@/components/field-errors";
-import { fieldNamesParam } from "@/components/action-error";
+import { ActionError } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { Alert, Badge, Card, formatDate, linkClass } from "@/components/ui";
+import {
+  PageHeader,
+  Alert,
+  Badge,
+  Card,
+  formatDate,
+  linkClass,
+} from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
   DealSummary,
@@ -33,6 +39,8 @@ import {
 } from "../../supplier-requests/_components/request-product";
 import {
   RegistrationForm,
+  colorCreateLabels,
+  registrationGroupLabels,
   type FormExtras,
 } from "../_components/registration-form";
 import { groupTuple, type GroupTuple } from "@/lib/sankhya-registry";
@@ -41,11 +49,8 @@ import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
-import {
-  portalTestCopyAction,
-  registrationLockAction,
-} from "../../actions/product-registration";
-import { formatDateTime } from "@/components/inspection-result-card";
+import { registrationLockAction } from "../../actions/product-registration";
+import { formatDateTime } from "@/lib/dates";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
 
@@ -121,7 +126,6 @@ export default async function ProductRegistrationDetailPage({
     : errorKey
       ? t(errorKey)
       : fallbackError(t, error);
-  const errorFields = fieldNamesParam(sp.fields);
   const notices: string[] = [];
   if (one("registration") === "saved")
     notices.push(t("productRegistration.notice.saved"));
@@ -228,18 +232,7 @@ export default async function ProductRegistrationDetailPage({
   }
   // "Incluir na lista de cores do Sankhya" (dono, 15/12/2026).
   const colorCreate: MultiCreate | null =
-    ctx.registry.canCreate && !readOnly
-      ? {
-          label: t("productRegistration.multi.createColor"),
-          busy: t("productRegistration.multi.creatingColor"),
-          errors: {
-            forbidden: t("registry.error.forbidden"),
-            sankhya_off: t("registry.error.sankhya_off"),
-            invalid: t("productRegistration.multi.colorInvalid"),
-            failed: t("registry.error.failed"),
-          },
-        }
-      : null;
+    ctx.registry.canCreate && !readOnly ? colorCreateLabels(t) : null;
   const extras: FormExtras = {
     fiscal,
     lines: ctx.lines,
@@ -254,24 +247,7 @@ export default async function ProductRegistrationDetailPage({
     },
     family: ctx.family,
     hiddenFields: variants ? VARIANT_FIELDS : undefined,
-    groupLabels: {
-      picker: {
-        placeholder: t("productRegistration.picker.placeholder"),
-        typeMore: t("productRegistration.picker.typeMore"),
-        none: t("productRegistration.picker.none"),
-        loading: t("productRegistration.picker.loading"),
-        pick: t("productRegistration.picker.pick"),
-        clear: t("productRegistration.picker.clear"),
-      },
-      group: t("productRegistration.groupInfo.group"),
-      subgroup: t("productRegistration.groupInfo.subgroup"),
-      collection: t("productRegistration.groupInfo.collection"),
-      category: t("productRegistration.groupInfo.category"),
-      fromFamily: t("productRegistration.groupInfo.fromFamily"),
-      otherFamilies: t("productRegistration.groupInfo.otherFamilies"),
-      mismatch: t("productRegistration.groupInfo.mismatch"),
-      family: t("productRegistration.groupInfo.family"),
-    },
+    groupLabels: registrationGroupLabels(t),
   };
   const deal = seesPrice
     ? agreedConditions(r)
@@ -379,10 +355,10 @@ export default async function ProductRegistrationDetailPage({
 
   return (
     <div data-product-registration={r.id}>
-      <h1 className="mb-1 text-xl font-semibold tracking-tight text-zinc-900">
-        {t("productRegistration.detail.title", { n: r.number })}
-      </h1>
-      <p className="mb-3 text-sm text-zinc-600">{productNameText(t, name)}</p>
+      <PageHeader
+        title={t("productRegistration.detail.title", { n: r.number })}
+        subtitle={productNameText(t, name)}
+      />
       {r.portalOnly ? (
         <div className="mb-3">
           <Badge tone="warning">
@@ -394,6 +370,7 @@ export default async function ProductRegistrationDetailPage({
         <SimilarModal
           requestId={r.id}
           similar={similar.similar}
+          showProduct={canOpenLink(user, "products")}
           fields={similar.fields}
           current={ctx.values}
           t={t}
@@ -411,19 +388,7 @@ export default async function ProductRegistrationDetailPage({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 space-y-2" data-registration-notices>
-            {errorText ? (
-              errorFields.length ? (
-                <FieldErrors
-                  names={errorFields}
-                  before={t("form.invalid.before")}
-                  fallback={errorText}
-                  hint={t("sheet.missingHint")}
-                  token={one("at") || undefined}
-                />
-              ) : (
-                <Alert tone="danger">{errorText}</Alert>
-              )
-            ) : null}
+            <ActionError t={t}>{errorText}</ActionError>
             {notices.map((n) => (
               <Alert key={n} tone="success">
                 {n}
@@ -593,7 +558,7 @@ export default async function ProductRegistrationDetailPage({
                   </span>
                   {/* Só os atalhos das telas que quem vê abre (o GP só
                       consultando pode não ter todas). */}
-                  {canOpen(user, "quotes") ? (
+                  {canOpenLink(user, "quotes", "/app/supplier-requests") ? (
                     <Link
                       href={`/app/supplier-requests/${r.id}?view=item`}
                       className={linkClass}
@@ -601,7 +566,7 @@ export default async function ProductRegistrationDetailPage({
                       {t("productRegistration.detail.quote")}
                     </Link>
                   ) : null}
-                  {ctx.lot && canOpen(user, "booking") ? (
+                  {ctx.lot && canOpenLink(user, "booking") ? (
                     <Link
                       href={`/app/booking/lots/${ctx.lot.id}`}
                       className={linkClass}
@@ -611,7 +576,7 @@ export default async function ProductRegistrationDetailPage({
                       })}
                     </Link>
                   ) : null}
-                  {ctx.product && canOpen(user, "products") ? (
+                  {ctx.product && canOpenLink(user, "products") ? (
                     <Link
                       href={`/app/products/${ctx.product.id}`}
                       className={linkClass}
@@ -774,7 +739,7 @@ export default async function ProductRegistrationDetailPage({
                         colorCreate={colorCreate}
                         readOnly={readOnly}
                         singleHref={`/app/product-registration/${r.id}?single=1`}
-                        showProducts={canOpen(user, "products")}
+                        showProducts={canOpenLink(user, "products")}
                         t={t}
                       />
                     ),
@@ -810,24 +775,6 @@ export default async function ProductRegistrationDetailPage({
               t={t}
             />
           )}
-          {/* Cópia de teste só no portal (dono, 15/12/2026): só o administrador. */}
-          {isAdmin(user) && !r.portalOnly ? (
-            <Card
-              className="mt-4"
-              dense
-              title={t("productRegistration.testCopy.title")}
-            >
-              <p className="mb-3 text-xs text-zinc-600">
-                {t("productRegistration.testCopy.body")}
-              </p>
-              <form action={portalTestCopyAction}>
-                <input type="hidden" name="id" value={r.id} />
-                <SubmitButton variant="secondary">
-                  {t("productRegistration.testCopy.button")}
-                </SubmitButton>
-              </form>
-            </Card>
-          ) : null}
         </aside>
       </div>
     </div>

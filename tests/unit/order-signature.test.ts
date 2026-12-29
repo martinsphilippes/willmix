@@ -5,6 +5,7 @@ import {
   signOrderAs,
   validateSealArt,
   withTempStore,
+  agencyTakesOrder,
 } from "./setup";
 
 /*
@@ -64,7 +65,9 @@ async function newOrder(name: string) {
     sellPrice: 10_000,
     downPaymentAmount: 3000,
   });
-  return order;
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência; aqui
+  // a agência assume o pedido, como ao iniciar o trabalho no bolsão.
+  return agencyTakesOrder(order.id);
 }
 
 const reqOf = async (orderId: string, key: string) =>

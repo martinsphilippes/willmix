@@ -37,12 +37,18 @@ import {
   type TouchTexts,
 } from "./strategy-card";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
-import { StrategyTable, StrategyTableRow } from "./strategy-view";
+import {
+  StrategyTable,
+  StrategyTableRow,
+  type StrategySituation,
+} from "./strategy-view";
 import { QuickDialog } from "@/components/quick-dialog";
 import {
-  PartnerLoginFix,
-  type PartnerLoginFixTexts,
-} from "@/components/partner-login-fix";
+  fetchRecipientCheck,
+  RecipientRow,
+  type PartnerLoginSetup,
+  type RecipientTexts,
+} from "./recipient-row";
 
 /*
  * Estratégia de Compra (dono, 18/11/2026; docs/PURCHASE_DEMAND.md,
@@ -120,7 +126,7 @@ export interface StrategyGroupData {
   touch?: StepTouchPlain | null;
 }
 
-export interface StrategyTexts {
+export interface StrategyTexts extends RecipientTexts {
   /** Lista do País × Família ("Fornecedores de {origin}"). */
   originList: string;
   originNone: string;
@@ -150,15 +156,9 @@ export interface StrategyTexts {
   none: string;
   search: string;
   added: string;
-  checking: string;
   allOk: string;
   clear: string;
-  logins: string;
-  ok: string;
   lastBadge: string;
-  issues: Record<string, string>;
-  warnings: Record<string, string>;
-  fix: string;
   review: string;
   reviewNone: string;
   /** Abaixo do card sem escolha: o que falta para enviar esta solicitação. */
@@ -171,7 +171,6 @@ export interface StrategyTexts {
   noRecipient: string;
   missingRecipient: string;
   confirm: string;
-  back: string;
   fixFirst: string;
   note: string;
   working: string;
@@ -218,12 +217,6 @@ const fill = (text: string, values: Record<string, string | number>) =>
     key in values ? String(values[key]) : all,
   );
 
-/** Cadastro do parceiro para regularizar (o Fornecedor tem a tela dele). */
-const recordHref = (check: RecipientCheck) =>
-  check.type === "supplier"
-    ? `/app/suppliers/${check.partyId}?tab=info`
-    : `/app/parties/${check.partyId}`;
-
 export function StrategyQueue({
   lines,
   groups,
@@ -247,6 +240,8 @@ export function StrategyQueue({
      * 06/12/2026): só para quem vê o preço de compra (`canSeePurchasePrice`).
      */
     showLastPrice: boolean;
+    /** Com quem está, prazo e completude (docs/ORDER_TABLES.md). */
+    situation: StrategySituation;
   } | null;
   lines: StrategyLineData[];
   groups: StrategyGroupData[];
@@ -257,7 +252,7 @@ export function StrategyQueue({
    * Gerar o login do parceiro aqui (dono, 20/11/2026): só o administrador
    * (nulo para os outros, que seguem pelo "Abrir o cadastro").
    */
-  partnerLogin?: { texts: PartnerLoginFixTexts; minPassword: number } | null;
+  partnerLogin?: PartnerLoginSetup | null;
 }) {
   const [state, formAction, pending] = useActionState(
     sendStrategyAction,
@@ -355,11 +350,8 @@ export function StrategyQueue({
    * busca (o mesmo padrão de quem já vinha Apto).
    */
   const recheck = async (partyId: string) => {
-    const res = await fetch(
-      `/api/purchase-strategy/recipient?id=${encodeURIComponent(partyId)}`,
-    );
-    if (!res.ok) return;
-    const { check } = (await res.json()) as { check: RecipientCheck };
+    const check = await fetchRecipientCheck(partyId);
+    if (!check) return;
     setChecks((prev) => ({ ...prev, [partyId]: check }));
     if (!check.ok) return;
     setByLine((prev) =>
@@ -392,13 +384,8 @@ export function StrategyQueue({
     if (checks[partyId]) return;
     setChecking((c) => [...c, partyId]);
     try {
-      const res = await fetch(
-        `/api/purchase-strategy/recipient?id=${encodeURIComponent(partyId)}`,
-      );
-      if (res.ok) {
-        const { check } = (await res.json()) as { check: RecipientCheck };
-        setChecks((prev) => ({ ...prev, [partyId]: check }));
-      }
+      const check = await fetchRecipientCheck(partyId);
+      if (check) setChecks((prev) => ({ ...prev, [partyId]: check }));
     } finally {
       setChecking((c) => c.filter((x) => x !== partyId));
     }
@@ -409,97 +396,37 @@ export function StrategyQueue({
     id: string,
     s: LineState,
     selectable: boolean,
-  ) => {
-    const check = checks[id];
-    const marked = s.recipients.includes(id);
-    return (
-      <li
-        key={id}
-        className="flex flex-wrap items-start gap-x-2 gap-y-0.5 py-1"
-        data-strategy-recipient={id}
-        data-strategy-recipient-ok={check?.ok ? "1" : "0"}
-      >
-        {selectable ? (
-          <input
-            type="checkbox"
-            checked={marked}
-            onChange={(e) =>
+  ) => (
+    <RecipientRow
+      key={id}
+      id={id}
+      check={checks[id]}
+      checking={checking.includes(id)}
+      marked={s.recipients.includes(id)}
+      onMark={
+        selectable
+          ? (on) =>
               set(line.key, {
-                recipients: e.target.checked
+                recipients: on
                   ? [...s.recipients, id]
                   : s.recipients.filter((x) => x !== id),
               })
-            }
-            className="mt-0.5 h-3.5 w-3.5 accent-brand-600 pointer-coarse:h-5 pointer-coarse:w-5"
-            aria-label={check?.name ?? id}
-            data-strategy-recipient-box={id}
-          />
-        ) : null}
-        <span className="min-w-0 flex-1 text-xs">
-          <span className="break-words font-medium text-zinc-900">
-            {check?.name ?? id}
-          </span>
-          {check ? (
-            <span className="text-xs text-zinc-500">
-              {" "}
-              · {check.typeLabel}
-              {check.country ? ` · ${check.country}` : ""} ·{" "}
-              {fill(texts.logins, { n: check.logins })}
-            </span>
-          ) : null}
-          {line.last?.supplierId === id ? (
-            <Badge tone="brand" className="ml-1">
-              {texts.lastBadge}
-            </Badge>
-          ) : null}
-          {checking.includes(id) && !check ? (
-            <span className="block text-xs text-zinc-500">
-              {texts.checking}
-            </span>
-          ) : null}
-          {check ? (
-            <span className="block text-xs">
-              {check.ok ? (
-                <span className="text-emerald-700">{texts.ok}</span>
-              ) : (
-                <span className="text-amber-800" data-strategy-recipient-issues>
-                  {check.issues.map((i) => texts.issues[i] ?? i).join(" ")}{" "}
-                  <Link href={recordHref(check)} className={linkClass}>
-                    {texts.fix}
-                  </Link>
-                </span>
-              )}
-              {check.warnings.map((w) => (
-                <span key={w} className="block text-zinc-500">
-                  {texts.warnings[w] ?? w}
-                </span>
-              ))}
-            </span>
-          ) : null}
-          {/* Gerar o login aqui (administrador; dono, 20/11/2026). */}
-          {partnerLogin &&
-          check &&
-          (check.issues.includes("no_login") ||
-            loginFixOpen.includes(`${line.key}:${id}`)) ? (
-            <PartnerLoginFix
-              partyId={id}
-              partyName={check.name}
-              minPassword={partnerLogin.minPassword}
-              texts={partnerLogin.texts}
-              onOpen={() =>
-                setLoginFixOpen((open) =>
-                  open.includes(`${line.key}:${id}`)
-                    ? open
-                    : [...open, `${line.key}:${id}`],
-                )
-              }
-              onCreated={() => void recheck(id)}
-            />
-          ) : null}
-        </span>
-      </li>
-    );
-  };
+          : null
+      }
+      badge={line.last?.supplierId === id ? texts.lastBadge : null}
+      texts={texts}
+      partnerLogin={partnerLogin}
+      loginOpen={loginFixOpen.includes(`${line.key}:${id}`)}
+      onLoginOpen={() =>
+        setLoginFixOpen((open) =>
+          open.includes(`${line.key}:${id}`)
+            ? open
+            : [...open, `${line.key}:${id}`],
+        )
+      }
+      onLoginCreated={() => void recheck(id)}
+    />
+  );
 
   const details = (line: StrategyLineData): ReactNode => (
     <dl className="mt-1 grid gap-x-4 gap-y-0.5 text-xs text-zinc-700 sm:grid-cols-2 lg:grid-cols-4">
@@ -1073,7 +1000,11 @@ export function StrategyQueue({
             // Tabela: uma linha por solicitação; "Abrir" mostra embaixo o
             // mesmo card, com a escolha, os destinatários e o envio.
             <StrategyTable
-              heads={[...tableTexts.heads, ...touchHeads(texts.card.touch)]}
+              heads={[
+                ...tableTexts.heads,
+                ...tableTexts.situation.heads,
+                ...touchHeads(texts.card.touch),
+              ]}
               marker="queue"
             >
               {groups.map((line) => {
@@ -1102,7 +1033,11 @@ export function StrategyQueue({
                     rowKey={line.key}
                     // As colunas, as duas do 1º acesso e do 1º download e
                     // a do botão.
-                    columns={tableTexts.heads.length + 3}
+                    columns={
+                      tableTexts.heads.length +
+                      tableTexts.situation.heads.length +
+                      3
+                    }
                     labels={{ open: tableTexts.open, close: tableTexts.close }}
                     highlight={choice !== "skip"}
                     cells={[
@@ -1147,6 +1082,7 @@ export function StrategyQueue({
                       ) : (
                         texts.choices[choice]
                       ),
+                      ...(tableTexts.situation.cells[line.key] ?? []),
                       ...touchCells(line.touch),
                     ]}
                   >

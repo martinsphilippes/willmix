@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { login, sendRequest } from "./helpers";
+import { login, sendRequest, wantedByPhoto } from "./helpers";
 
 /*
  * Totais de Encomendas (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md, seção
@@ -74,9 +74,7 @@ async function sendMix(page: Page) {
   await pickCatalog(page, 1, "piscina", "prod-piscina");
   await fillCartons(page, 1, [265, 265, 265], 6);
   await page.click("[data-add-request-item]");
-  await page.check('[data-request-item="2"] input[name="p2.sourcingDemand"]');
-  await page.fill('input[name="p2.productName"]', `Copo de vidro ${TAG}`);
-  await page.fill('textarea[name="p2.description"]', "Copo de vidro 300 ml");
+  await wantedByPhoto(page, 2, `Copo de vidro ${TAG}`);
   await fillRounds(page, 2, [100, 100, 100]);
   await sendRequest(page);
   await page.waitForURL(/\/app\/requests\/batch\/[^?]+\?created=3$/);

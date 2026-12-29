@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { MAIN_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,12 +13,10 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { dictionaries } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import {
-  Alert,
   Card,
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Select,
   TextLink,
@@ -72,17 +71,12 @@ export default async function ProductSheetImportPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sheetImport.body" }}
-        t={t}
         title={t("sheetImport.title")}
         subtitle={t("sheetImport.subtitle")}
-        actions={
-          <LinkButton href="/app/products">{t("products.title")}</LinkButton>
-        }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">

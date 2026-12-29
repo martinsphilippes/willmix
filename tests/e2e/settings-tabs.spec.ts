@@ -29,7 +29,7 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   // saíram desta tela.
   await expect(page.locator("[data-tab-bar] [data-tab]")).toHaveText([
     "Book e Pre-order",
-    "Encomendas e vendas",
+    "Trade Sales e vendas",
     "Pedido e produção",
     "Entrega e containers",
     "Preços e fiscal",
@@ -63,12 +63,31 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   await tab(page, "acesso").click();
   await expect(page.locator("[data-setting-partner-account]")).toBeVisible();
   await expect(page.locator("[data-demo-accounts]")).toBeVisible();
+  // E-mail dos avisos (dono, 21/12/2026, D11): nasce desligado, a senha é
+  // só escrita (o campo vem vazio) e o teste fica fora do formulário.
+  await expect(page.locator("[data-settings-email]")).toBeVisible();
+  await expect(page.locator("[data-setting-email-enabled]")).toHaveValue(
+    "false",
+  );
+  await expect(page.locator("[data-setting-email-password]")).toHaveValue("");
+  await expect(
+    page.locator("form[data-settings-form] [data-email-test]"),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-email-test]")).toBeVisible();
   // As ferramentas em blocos, à vista (sem quadro recolhido), e sem o bloco
-  // "Go-live gradual": o botão do alto da tela basta.
+  // "Go-live gradual": o botão do alto da tela basta. O histórico em espera,
+  // a cópia do Supabase e as limpezas de teste saíram (21/12/2026, D2 e D3
+  // do dono, docs/LIMPEZA_GO_LIVE.md): fica o resumo dos pedidos.
   await expect(
     page.locator("[data-settings-tools] [data-settings-tool]"),
-  ).toHaveCount(4);
-  await expect(page.locator('[data-settings-tool="reset"] a')).toBeVisible();
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-settings-tool="summaries"] a'),
+  ).toBeVisible();
+  for (const gone of ["go-live", "supabase", "reset"])
+    await expect(page.locator(`a[href="/app/settings/${gone}"]`)).toHaveCount(
+      0,
+    );
   await expect(page.locator('a[href="/app/settings/phase"]')).toHaveCount(1);
   // A barra do Salvar é a última coisa da aba, abaixo dos quadros com
   // formulário próprio (aqui, as contas de demonstração).
@@ -246,4 +265,49 @@ test("Integração Sankhya: item próprio do menu, abaixo de Configurações e s
   await expect(
     page.locator('[data-nav-link="/app/payment-conditions"]'),
   ).toHaveCount(0);
+});
+
+test("Prazo de cada atividade: um campo por atividade na aba do assunto, vazio volta ao padrão, e nada fica sem prazo", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/settings");
+  const save = page.locator("[data-settings-save-bar] button[type=submit]");
+
+  // O grupo está nas quatro abas de atividade, com o padrão à vista.
+  for (const id of ["book", "vendas", "pedido", "entrega"]) {
+    await tab(page, id).click();
+    const group = page.locator(`[data-activity-due="${id}"]`);
+    await expect(group).toBeVisible();
+    await expect(group.locator("input").first()).toHaveAttribute(
+      "placeholder",
+      /^\d+$/,
+    );
+  }
+  const count = page.locator('input[name="activityDueDays.stock_count"]');
+  await expect(count).toHaveValue("");
+  await count.fill("9");
+  await save.click();
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+  await expect(count).toHaveValue("9");
+  await openSettingsTab(page, "entrega");
+  await count.fill("");
+  await save.click();
+  await expect(count).toHaveValue("");
+  await page.goto("/app/settings");
+  await expect(count).toHaveValue("");
+
+  // As Pendências e as listas de nível 1: nenhuma linha "Sem prazo".
+  for (const path of [
+    "/app/tasks",
+    "/app/requests",
+    "/app/supplier-requests",
+    "/app/booking",
+    "/app/flow/order/orders",
+    "/app/flow/order/art",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator('[data-row-sla="none"]'), path).toHaveCount(0);
+  }
 });

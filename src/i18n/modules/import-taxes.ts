@@ -64,7 +64,6 @@ export const pt = {
     "Nenhum despachante com login ativo: por enquanto a Wellmix confirma aqui.",
   "ncm.work.title": "Classificar NCM",
   "ncm.work.subtitleNumber": "Solicitação nº {n} · {product}",
-  "ncm.work.backToTasks": "Voltar às pendências",
   "ncm.work.closed":
     "Esta solicitação já virou pedido ou foi encerrada: o NCM não muda mais por aqui.",
   "ncm.work.supplierHs": "HS informado pelo fornecedor",
@@ -77,10 +76,6 @@ export const pt = {
   "ncm.notify.many.body":
     "Produtos novos sem NCM. Abra as pendências e classifique cada um.",
   "tasks.group.ncm_classify": "Classificar NCM",
-  "tasks.group.purchase_schedule": "Programação de compra",
-  "tasks.schedule.title": "Fazer a programação de compra: pedido #{n}",
-  "tasks.schedule.detail":
-    "Informe os lotes (caixas e dias de saída) na ficha de compra do pedido",
   "tasks.ncm.title": "Classificar NCM: {product}",
   "tasks.ncm.detail":
     "Solicitação nº {n} · confira as sugestões e confirme o NCM",
@@ -121,18 +116,6 @@ export const pt = {
   "pricing.error.ncm_not_in_table":
     "Este NCM não existe na tabela fiscal (TEC/TIPI) carregada. Confira o código.",
   "pricing.error.request_closed": "Solicitação cancelada.",
-  "pricing.calc.insurance": "Seguro ({pct}%)",
-  "pricing.calc.customsValue": "Valor aduaneiro",
-  "pricing.calc.pis": "PIS-importação ({pct}%)",
-  "pricing.calc.cofins": "COFINS-importação ({pct}%)",
-  "pricing.calc.icms": "ICMS ({pct}%)",
-  "pricing.calc.missing.icms":
-    "ICMS não configurado (Configurações): fora da conta.",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "ficha",
-  "pricing.calc.taxSource.classification": "cadastro do produto",
-  "pricing.calc.ncmPending":
-    "NCM não confirmado: II e IPI em 0%. Confirme o NCM no quadro de classificação fiscal.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -196,7 +179,6 @@ export const en: Record<keyof typeof pt, string> = {
     "No customs broker with an active login: for now Wellmix confirms here.",
   "ncm.work.title": "Classify NCM",
   "ncm.work.subtitleNumber": "Request no. {n} · {product}",
-  "ncm.work.backToTasks": "Back to tasks",
   "ncm.work.closed":
     "This request already became an order or was closed: the NCM no longer changes here.",
   "ncm.work.supplierHs": "HS code given by the supplier",
@@ -209,10 +191,6 @@ export const en: Record<keyof typeof pt, string> = {
   "ncm.notify.many.body":
     "New products without an NCM. Open your tasks and classify each one.",
   "tasks.group.ncm_classify": "Classify NCM",
-  "tasks.group.purchase_schedule": "Purchase schedule",
-  "tasks.schedule.title": "Fill in the purchase schedule: order #{n}",
-  "tasks.schedule.detail":
-    "Enter the lots (cartons and departure days) on the order's purchase sheet",
   "tasks.ncm.title": "Classify NCM: {product}",
   "tasks.ncm.detail":
     "Request no. {n} · check the suggestions and confirm the NCM",
@@ -252,18 +230,6 @@ export const en: Record<keyof typeof pt, string> = {
   "pricing.error.ncm_not_in_table":
     "This NCM is not in the loaded tax table (TEC/TIPI). Check the code.",
   "pricing.error.request_closed": "Request cancelled.",
-  "pricing.calc.insurance": "Insurance ({pct}%)",
-  "pricing.calc.customsValue": "Customs value",
-  "pricing.calc.pis": "PIS on imports ({pct}%)",
-  "pricing.calc.cofins": "COFINS on imports ({pct}%)",
-  "pricing.calc.icms": "ICMS ({pct}%)",
-  "pricing.calc.missing.icms":
-    "ICMS not configured (Settings): left out of the calculation.",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "sheet",
-  "pricing.calc.taxSource.classification": "product record",
-  "pricing.calc.ncmPending":
-    "NCM not confirmed: duty and IPI at 0%. Confirm the NCM in the tax classification box.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -323,7 +289,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "ncm.queue.none": "没有可登录的报关行：暂由 Wellmix 在此确认。",
   "ncm.work.title": "NCM 归类",
   "ncm.work.subtitleNumber": "需求单 {n} · {product}",
-  "ncm.work.backToTasks": "返回待办",
   "ncm.work.closed": "该需求单已转为订单或已关闭：NCM 不能再在此修改。",
   "ncm.work.supplierHs": "供应商提供的 HS 编码",
   "ncm.work.description": "描述",
@@ -333,9 +298,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "ncm.notify.many.subject": "{count} 个产品需要 NCM 归类",
   "ncm.notify.many.body": "新产品尚无 NCM。请打开待办，逐个归类。",
   "tasks.group.ncm_classify": "NCM 归类",
-  "tasks.group.purchase_schedule": "采购计划",
-  "tasks.schedule.title": "填写采购计划：订单 #{n}",
-  "tasks.schedule.detail": "在订单采购单中填写各批次（箱数和出货天数）",
   "tasks.ncm.title": "NCM 归类：{product}",
   "tasks.ncm.detail": "需求单 {n} · 查看建议并确认 NCM",
   "tasks.ncm.detailNoNumber": "查看建议并确认 NCM",
@@ -370,15 +332,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "pricing.error.ncm_not_in_table":
     "该 NCM 不在已加载的税率表（TEC/TIPI）中。请核对代码。",
   "pricing.error.request_closed": "需求已取消。",
-  "pricing.calc.insurance": "保险（{pct}%）",
-  "pricing.calc.customsValue": "完税价格",
-  "pricing.calc.pis": "进口 PIS（{pct}%）",
-  "pricing.calc.cofins": "进口 COFINS（{pct}%）",
-  "pricing.calc.icms": "ICMS（{pct}%）",
-  "pricing.calc.missing.icms": "未配置 ICMS（设置）：未计入。",
-  "pricing.calc.taxSource.table": "TEC/TIPI · NCM {ncm}",
-  "pricing.calc.taxSource.sheet": "表格",
-  "pricing.calc.taxSource.classification": "产品档案",
-  "pricing.calc.ncmPending":
-    "NCM 未确认：进口税和 IPI 按 0%。请在税则分类中确认 NCM。",
 };

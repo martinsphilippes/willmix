@@ -1,3 +1,5 @@
+import { portKey } from "@/lib/ports";
+
 /*
  * Campos fixos do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
  * seção 17): condição de pagamento, porto de embarque e despachante não são
@@ -78,9 +80,9 @@ export function portFromAnswer(
     .map((p) => p.trim())
     .find(Boolean);
   if (!first) return null;
-  const key = foldText(first);
+  const key = portKey(first);
   return (
-    options.find((o) => foldText(o.name) === key) ??
+    options.find((o) => portKey(o.name) === key) ??
     options.find((o) => o.code === first) ??
     null
   );
@@ -136,6 +138,29 @@ export interface ExwCharges {
   plusChargeCurrency: number | null;
   /** Condição de compra do fornecedor (INCOTERM_PADRAO). */
   supplierIncoterm: string | null;
+  /** O valor é por container, o da resposta na Pre-order de compra. */
+  perContainer?: boolean;
+}
+
+/**
+ * O plus charge que o fornecedor respondeu na Pre-order de compra (por
+ * container; dono, 23/12/2026) no lugar do que está no cadastro dele.
+ */
+export function withQuotedPlus(
+  exw: ExwCharges | null,
+  quoted: { value: number; currency: string } | null | undefined,
+): ExwCharges | null {
+  if (!exw || !quoted) return exw;
+  const currency = Object.entries(PLUS_CHARGE_CURRENCIES).find(
+    ([, name]) => name === quoted.currency,
+  );
+  if (!currency) return exw;
+  return {
+    ...exw,
+    plusCharge: quoted.value,
+    plusChargeCurrency: Number(currency[0]),
+    perContainer: true,
+  };
 }
 
 /** Moedas do plus charge no Sankhya (técnico, 16/12/2026). */

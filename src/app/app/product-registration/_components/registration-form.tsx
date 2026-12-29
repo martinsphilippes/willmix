@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import type { ReactNode } from "react";
 import type { ProductLine } from "@/lib/db/schema";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -80,7 +81,7 @@ export interface FormExtras {
     /** "Incluir na lista de cores do Sankhya" (15/12/2026); nulo: sem. */
     color?: MultiCreate | null;
   };
-  family: { code: string; name: string } | null;
+  family: { name: string; categories: readonly string[] } | null;
   groupLabels: GroupLabels;
   /**
    * Campos fora do formulário: no produto pai, a cor solicitada e o Pantone
@@ -616,6 +617,145 @@ export function sectionFields(section: RegistrationSection) {
   return [...fields].sort((a, b) => rank(a.id) - rank(b.id));
 }
 
+/** Um campo do cadastro: o rótulo, o campo e a coluna do Sankhya embaixo. */
+function FieldCell({
+  field,
+  values,
+  columns,
+  extras,
+  t,
+  className,
+}: {
+  field: RegistrationField;
+  values: RegistrationValues;
+  columns: Record<string, ColumnResolution>;
+  extras: FormExtras;
+  t: Translate;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cx(
+        "group/field min-w-0",
+        className,
+        // Obrigatório vazio: rótulo e campo em amarelo.
+        (field.required || REQUIRED_IF[field.id]) &&
+          "data-[missing]:[&_[data-field-label]]:text-amber-800",
+      )}
+      data-registration-field={field.id}
+      {...requiredAttrs(field, values)}
+    >
+      {/* Rótulo com o campo dentro: o aviso de erro acha o nome. */}
+      <FieldBox
+        list={
+          field.type === "lookup" ||
+          field.type === "multi" ||
+          field.type === "partner"
+        }
+      >
+        <span
+          className="block truncate text-xs font-medium leading-5 text-zinc-700"
+          title={fieldLabel(t, field.id)}
+          data-field-label=""
+        >
+          {fieldLabel(t, field.id)}
+          {field.required || REQUIRED_IF[field.id] ? (
+            <span
+              className="text-red-600 group-data-[required-off]/field:hidden"
+              aria-hidden
+            >
+              {" *"}
+            </span>
+          ) : null}
+        </span>
+        <FieldControl
+          field={field}
+          values={values}
+          resolution={columns[field.id]}
+          extras={extras}
+          t={t}
+        />
+      </FieldBox>
+      <ColumnHint field={field} resolution={columns[field.id]} t={t} />
+    </div>
+  );
+}
+
+/**
+ * Os campos de um bloco numa coluna estreita (a ficha do produto, dono,
+ * 18/12/2026: as Características ao lado do quadro Fornecedor e
+ * negociação): os mesmos campos do Cadastrar produto, três por linha, e as
+ * listas na linha inteira.
+ */
+export function CompactRegistrationFields({
+  fields,
+  values,
+  columns,
+  extras,
+  t,
+}: {
+  fields: readonly RegistrationField[];
+  values: RegistrationValues;
+  columns: Record<string, ColumnResolution>;
+  extras: FormExtras;
+  t: Translate;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3">
+      {fields.map((field) => (
+        <FieldCell
+          key={field.id}
+          field={field}
+          values={values}
+          columns={columns}
+          extras={extras}
+          t={t}
+          className={cx(
+            field.type === "multi" ? "col-span-full" : "col-span-1",
+            ROW_START.has(field.id) && "col-start-1",
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Os textos da busca nas listas e do quadro do Grupo. */
+export function registrationGroupLabels(t: Translate): GroupLabels {
+  return {
+    picker: {
+      placeholder: t("productRegistration.picker.placeholder"),
+      typeMore: t("productRegistration.picker.typeMore"),
+      none: t("productRegistration.picker.none"),
+      loading: t("productRegistration.picker.loading"),
+      pick: t("productRegistration.picker.pick"),
+      clear: t("productRegistration.picker.clear"),
+    },
+    group: t("productRegistration.groupInfo.group"),
+    subgroup: t("productRegistration.groupInfo.subgroup"),
+    collection: t("productRegistration.groupInfo.collection"),
+    category: t("productRegistration.groupInfo.category"),
+    fromFamily: t("productRegistration.groupInfo.fromFamily"),
+    otherFamilies: t("productRegistration.groupInfo.otherFamilies"),
+    mismatch: t("productRegistration.groupInfo.mismatch"),
+    family: t("productRegistration.groupInfo.family"),
+  };
+}
+
+/** "Incluir na lista de cores do Sankhya" (dono, 15/12/2026): os textos. */
+export function colorCreateLabels(t: Translate): MultiCreate {
+  return {
+    label: t("productRegistration.multi.createColor"),
+    busy: t("productRegistration.multi.creatingColor"),
+    errors: {
+      forbidden: t("registry.error.forbidden"),
+      sankhya_off: t("registry.error.sankhya_off"),
+      invalid: t("productRegistration.multi.colorInvalid"),
+      failed: t("registry.error.failed"),
+    },
+  };
+}
+
 function SectionCard({
   section,
   values,
@@ -642,52 +782,18 @@ function SectionCard({
         data-registration-section={section}
       >
         {fields.map((field) => (
-          <div
+          <FieldCell
             key={field.id}
+            field={field}
+            values={values}
+            columns={columns}
+            extras={extras}
+            t={t}
             className={cx(
-              "group/field min-w-0",
               SPAN_CLASS[FIELD_SPAN[field.id] ?? TYPE_SPAN[field.type]],
               ROW_START.has(field.id) && "lg:col-start-1",
-              // Obrigatório vazio: rótulo e campo em vermelho.
-              (field.required || REQUIRED_IF[field.id]) &&
-                "data-[missing]:[&_[data-field-label]]:text-red-700 data-[missing]:[&_input:not([type=hidden])]:border-red-500 data-[missing]:[&_select]:border-red-500 data-[missing]:[&_textarea]:border-red-500",
             )}
-            data-registration-field={field.id}
-            {...requiredAttrs(field, values)}
-          >
-            {/* Rótulo com o campo dentro: o aviso de erro acha o nome. */}
-            <FieldBox
-              list={
-                field.type === "lookup" ||
-                field.type === "multi" ||
-                field.type === "partner"
-              }
-            >
-              <span
-                className="block truncate text-xs font-medium leading-5 text-zinc-700"
-                title={fieldLabel(t, field.id)}
-                data-field-label=""
-              >
-                {fieldLabel(t, field.id)}
-                {field.required || REQUIRED_IF[field.id] ? (
-                  <span
-                    className="text-red-600 group-data-[required-off]/field:hidden"
-                    aria-hidden
-                  >
-                    {" *"}
-                  </span>
-                ) : null}
-              </span>
-              <FieldControl
-                field={field}
-                values={values}
-                resolution={columns[field.id]}
-                extras={extras}
-                t={t}
-              />
-            </FieldBox>
-            <ColumnHint field={field} resolution={columns[field.id]} t={t} />
-          </div>
+          />
         ))}
       </div>
       {section === "identity" ? (
@@ -819,7 +925,7 @@ export function RegistrationForm({
         className={cx(
           "min-w-0 space-y-3",
           // Só leitura (dono, 01/12/2026): os campos acinzentados, sem o
-          // vermelho do obrigatório (o GP não preenche).
+          // amarelo do obrigatório (o GP não preenche).
           "[&_input:not([type=hidden])]:!border-zinc-200 [&_input:not([type=hidden])]:!bg-zinc-100 [&_input:not([type=hidden])]:!text-zinc-600",
           "[&_select]:!border-zinc-200 [&_select]:!bg-zinc-100 [&_select]:!text-zinc-600",
           "[&_textarea]:!border-zinc-200 [&_textarea]:!bg-zinc-100 [&_textarea]:!text-zinc-600",
@@ -862,22 +968,24 @@ export function RegistrationForm({
       ))}
       {family?.node}
       <RequiredWatcher formId="cadastro" />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-sm backdrop-blur">
-        <span
-          className="mr-auto text-xs text-zinc-600"
-          data-registration-legend
-        >
-          <span className="text-red-600">*</span>{" "}
-          {t("productRegistration.requiredLegend")}
-        </span>
-        <RegistrationAutosave
-          formId="cadastro"
-          labels={{
-            saving: t("productRegistration.autosave.saving"),
-            saved: t("productRegistration.autosave.saved"),
-            failed: t("productRegistration.autosave.failed"),
-          }}
-        />
+      <SaveBar
+        start={
+          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-xs text-zinc-600" data-registration-legend>
+              <span className="text-red-600">*</span>{" "}
+              {t("productRegistration.requiredLegend")}
+            </span>
+            <RegistrationAutosave
+              formId="cadastro"
+              labels={{
+                saving: t("productRegistration.autosave.saving"),
+                saved: t("productRegistration.autosave.saved"),
+                failed: t("productRegistration.autosave.failed"),
+              }}
+            />
+          </div>
+        }
+      >
         <SubmitButton
           name="intent"
           value="draft"
@@ -912,7 +1020,7 @@ export function RegistrationForm({
               : t("productRegistration.register")}
           </SubmitButton>
         )}
-      </div>
+      </SaveBar>
     </form>
   );
 }

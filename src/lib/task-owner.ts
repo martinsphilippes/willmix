@@ -1,6 +1,7 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import { can, type ActionKey } from "@/lib/auth/function-access";
 import { canOpen, type Screen } from "@/lib/auth/screens";
+import { isLinkOff } from "@/lib/auth/menu-links";
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isPathReleased } from "@/lib/rollout";
 import type { Role, StageKey, User } from "@/lib/db/schema";
@@ -108,8 +109,6 @@ export function kindGate(
     // Inner do cliente a definir na cotação (dono, 21/11/2026): o Comprador.
     case "purchase_quote_inner":
       return { action: "purchaseQuote.choose" };
-    case "purchase_quote_approve":
-      return { action: "purchaseQuote.approve" };
     case "supplier_sheet_review":
       return { action: "supplierSheet.review" };
     case "review":
@@ -118,6 +117,13 @@ export function kindGate(
     // de quem pediu (docs/NEW_PRODUCT.md); a aprovação é na tela Produtos.
     case "product_approve":
       return { screen: "products" };
+    // Foto comercial sem pedido (docs/AGENCY_POOL.md): quem pegou faz; quem
+    // valida a arte aprova.
+    case "photo_request":
+    case "order_photo":
+      return { action: "art.design" };
+    case "photo_request_review":
+      return { action: "art.validate" };
     // Produto da cotação a cadastrar (docs/PRODUCT_REGISTRATION.md): quem
     // abre a tela Cadastrar produto.
     case "product_registration":
@@ -129,6 +135,11 @@ export function kindGate(
     case "attendance_confirm":
     case "trade_activity":
       return { screen: "portfolio" };
+    // Book de produtos novos de uma TS (docs/WANTED_PRODUCTS.md).
+    case "demand_book":
+      return { screen: "booking" };
+    case "demand_final":
+      return { screen: "requestTs" };
     case "sourcing_demand":
       return { screen: "sourcing" };
     case "sampling":
@@ -139,11 +150,20 @@ export function kindGate(
     // Criar o pedido da consulta: quem gera o pedido de compra.
     case "inquiry_order":
       return { action: "purchaseOrder.generate" };
+    // Montar a Solicitação de Container (dono, 23/12/2026).
+    case "freight_booking":
+      return { action: "freightBooking.manage" };
+    // Mudança do ETD (dono, 23/12/2026): a Diretoria de compras aprova.
+    case "etd_change":
+      return { action: "approve.purchasingDirector" };
+    case "freight_answer":
+    case "freight_advance":
+    case "preproduction_plan":
+      return { screen: "production" };
     case "production_follow":
     case "sku_inspection":
       return COMPRAS;
     case "supplier_payment":
-    case "purchase_schedule":
     // Venda aguardando o cliente sem login que possa confirmar: quem cria o
     // acesso do cliente (docs/TURNS.md).
     case "customer_login":
@@ -184,6 +204,8 @@ interface Filterable {
   stepKey?: string | null;
   items?: TaskItem[];
   ownerUserId?: string | null;
+  /** Ação que quem resolve precisa ter, além da tela da pendência. */
+  needs?: ActionKey;
   /** Para onde a pendência leva (o go-live gradual confere a área). */
   link?: string;
 }
@@ -192,7 +214,10 @@ interface Filterable {
  * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, a pendência que leva
  * a uma área ainda não liberada não aparece para quem não é administrador.
  */
-function tasksInPhase<T extends Filterable>(user: Who, tasks: T[]): T[] {
+function tasksInPhase<T extends Filterable>(user: Who, all: T[]): T[] {
+  // Também a que leva a um link desmarcado nas funções do login (dono,
+  // 23/12/2026; src/lib/auth/menu-links.ts).
+  const tasks = all.filter((task) => !task.link || !isLinkOff(user, task.link));
   const lens = rolloutOf(user);
   if (!lens) return tasks;
   return tasks.filter(
@@ -259,6 +284,7 @@ export function tasksForFunctions<T extends Filterable>(
         out.push(task);
       continue;
     }
+    if (task.needs && !can(user, task.needs)) continue;
     const gate = kindGate(task.kind, task.stepKey);
     if (!gate || passesGate(user, gate)) out.push(task);
   }

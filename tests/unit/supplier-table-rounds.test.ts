@@ -189,9 +189,9 @@ describe("tabela da solicitação: Foto Marketing", () => {
 
 /*
  * Colunas da consulta (dono, 07/12/2026): "Preço do book" logo depois da
- * "Moeda" e "ETD" (a data de cada programação) no lugar de "Programações".
+ * "Moeda" e "Prazo de entrega" (a data de cada programação) no lugar de "Programações".
  */
-describe("tabela da solicitação: Moeda, Preço do book e ETD", () => {
+describe("tabela da solicitação: Moeda, Preço do book e Prazo de entrega", () => {
   const renderPrice = (rows: SupplierRequest[]) =>
     flat(
       renderToStaticMarkup(
@@ -218,10 +218,10 @@ describe("tabela da solicitação: Moeda, Preço do book e ETD", () => {
     expect(head.slice(moeda, price).match(/<th/g)).toHaveLength(1);
   });
 
-  it("ETD com a data de cada programação, sem o título Programações", () => {
+  it("Prazo de entrega com a data de cada programação, sem o título Programações", () => {
     const html = render([request({ variant: null })]);
     const head = html.slice(0, html.indexOf("</thead>"));
-    expect(head).toContain(">ETD<");
+    expect(head).toContain(">Prazo de entrega<");
     expect(head).not.toContain(">Programações<");
     const cell = html.match(
       /data-supplier-table-etd="sr-6"[^>]*><span[^>]*>([^<]*)</,
@@ -229,7 +229,7 @@ describe("tabela da solicitação: Moeda, Preço do book e ETD", () => {
     expect(cell?.[1]).toBe("10/01/2027 / 09/02/2027 / 11/03/2027");
   });
 
-  it("sem programação, ETD em branco (—)", () => {
+  it("sem programação, Prazo de entrega em branco (—)", () => {
     const html = render([request({ variant: null, schedule: null })]);
     const cell = html.match(
       /data-supplier-table-etd="sr-6"[^>]*><span[^>]*>([^<]*)</,
@@ -260,7 +260,7 @@ describe("programação da consulta: caixas, cubagem e peso bruto", () => {
     expect(totals.grossKg).toBeNull();
   });
 
-  it("a tabela da seção 3 com ETD, Cubagem e Peso bruto", async () => {
+  it("a tabela da seção 3 com Prazo de entrega, Cubagem e Peso bruto", async () => {
     const { PurchaseScheduleTable } =
       await import("@/components/purchase-rounds");
     const r = request({ variant: null });
@@ -273,7 +273,7 @@ describe("programação da consulta: caixas, cubagem e peso bruto", () => {
         }),
       ),
     );
-    expect(html).toContain(">ETD<");
+    expect(html).toContain(">Prazo de entrega<");
     expect(html).not.toContain(">Pedido em<");
     const head = html.slice(0, html.indexOf("</thead>"));
     expect(head.indexOf("Cubagem (m³)")).toBeGreaterThan(

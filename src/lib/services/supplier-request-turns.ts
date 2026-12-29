@@ -2,13 +2,14 @@ import "server-only";
 
 import { getStore, type SupplierRequest, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
+import { activityDays } from "./activity-due";
 import {
   responsibleOf,
   withFix,
   type Responsible,
 } from "@/lib/request-responsible";
 import {
-  samplingDueAt,
+  samplingStepDueAt,
   samplingOf,
   samplingTurn,
   supplierRequestTurn,
@@ -58,6 +59,7 @@ export async function supplierRequestResponsibles(
     customerName: () => null,
     translate: options.translate,
   });
+  const days = await activityDays();
   const { fixDirectory } = await import("./request-fix");
   const fixDir = await fixDirectory(viewer, {
     users,
@@ -80,7 +82,11 @@ export async function supplierRequestResponsibles(
           sampling: samplingTurn(sampling),
           supplierId: r.supplierId,
           negotiationDueAt: supplierRequestSlaDue(r, options.slaMinutes),
-          samplingDueAt: samplingDueAt(sampling, options.samplingDays),
+          samplingDueAt: samplingStepDueAt(
+            sampling,
+            options.samplingDays,
+            days,
+          ),
         },
       ],
     };

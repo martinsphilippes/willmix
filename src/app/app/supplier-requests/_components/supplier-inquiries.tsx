@@ -5,6 +5,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { User } from "@/lib/db";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
 import { listSupplierRequests } from "@/lib/services/supplier-requests";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
 import {
   slaOf,
   supplierRequestSlaMinutes,
@@ -18,19 +19,21 @@ import {
   soldBeforeProducts,
   supplierQuotesCbm,
 } from "@/lib/services/supplier-sheets";
-import { inviteLate, listInvitesFor } from "@/lib/services/booking-invites";
 import { groupRequests } from "@/lib/supplier-requests";
 import { requestClosed } from "@/lib/supplier-request-closing";
 import {
+  samplingOf,
+  samplingStepDueAt,
   supplierRequestStepHref,
   supplierRequestTurn,
 } from "@/lib/supplier-request-sampling";
+import { activityDays } from "@/lib/services/activity-due";
+import { samplingSlaDays } from "@/lib/services/supplier-request-sampling";
 import { requestItemSpecs } from "@/lib/supplier-request-specs";
+import type { Completion } from "@/lib/completion";
 import {
-  inviteCompletion,
   quoteResponseCompletion,
   requestCompletion,
-  type Completion,
 } from "@/lib/inquiry-completion";
 import {
   Alert,
@@ -47,36 +50,32 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { orderHeadText } from "@/components/order-standard-cells";
 import { QuoteDeadline } from "../../purchase-quotes/_time";
 import { STATUS_TONE } from "./status";
 import { SlaBadge } from "./negotiation";
 import { requestRounds } from "./request-load";
-import { CompletionTd } from "./completion";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
 import { pinnedColumns } from "@/components/pinned-columns";
 import { productNameText } from "@/i18n";
 import { stepTouchCells } from "@/lib/services/step-touch";
+import { productCodes } from "@/lib/services/product-codes";
 import type { StepTouchSubject } from "@/lib/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
  * Consultas do fornecedor (dono, 27/11/2026): o mesmo passo do fluxo que a
- * Wellmix já vê numa tela só (docs/QUOTATION.md) também junto para ele. Os
- * convites de book, as solicitações sobre os itens dos books dele e as
- * cotações de compra (antes em /app/purchase-quotes) numa tabela só, a
+ * Wellmix já vê numa tela só (docs/QUOTATION.md) também junto para ele. As
+ * solicitações sobre os itens dos books dele e as cotações de compra (antes
+ * em /app/purchase-quotes) numa tabela só, a
  * tabela padrão de pedidos do fornecedor (docs/ORDER_TABLES.md: as colunas
  * na ordem padrão; as condições de venda e o cliente final da Wellmix não
  * saem para quem é de fora, "—"; para ele o cliente é a Wellmix), e no fim
  * as colunas da tela: Tipo e Completude. Abas "Em negociação" e
  * "Encerradas", como antes.
  */
-
-/** Cor da situação do convite de book (a mesma da tabela dos convites). */
-const INVITE_TONE: Record<string, "warning" | "success" | "neutral"> = {
-  open: "warning",
-  answered: "success",
-  cancelled: "neutral",
-};
 
 const num = "whitespace-nowrap text-right tabular-nums";
 const pin = pinnedColumns(["3.5rem", "7.5rem", "13rem"]);
@@ -89,7 +88,6 @@ interface Row {
   href: string;
   number: number;
   marks: Record<string, string>;
-  numberMarks?: Record<string, string>;
   status: ReactNode;
   step: ReactNode;
   deadline: ReactNode;
@@ -102,11 +100,13 @@ interface Row {
   kind: DictionaryKey;
   /** O produto (ou o primeiro e "+N"), para ele achar a consulta. */
   product: string;
+  /** O produto do nome mostrado, para o código em cinza embaixo (P17). */
+  productId: string | null;
   completion: Completion;
   openMarks?: Record<string, string>;
   /**
    * A linha nas colunas "1º acesso" e "1º download" (dono, 17/12/2026;
-   * docs/STEP_TOUCHES.md): a cotação, o convite ou o grupo da consulta.
+   * docs/STEP_TOUCHES.md): a cotação ou o grupo da consulta.
    */
   touch: { subject: StepTouchSubject; id: string };
 }
@@ -122,11 +122,15 @@ export async function SupplierInquiries({
 }) {
   const now = new Date();
   await sweepQuotes(now).catch(() => null);
-  const [entries, invites, quotes, slaMinutes] = await Promise.all([
+  // A cotação de compra some com a área dela fechada na fase do go-live
+  // (dono, 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md).
+  const quotesOpen = purchaseQuotesInPhase(user);
+  const [entries, quotes, slaMinutes, samplingDays, days] = await Promise.all([
     listSupplierRequests(user),
-    listInvitesFor(user).then((x) => x ?? []),
-    supplierInvitations(user, now),
+    quotesOpen ? supplierInvitations(user, now) : Promise.resolve([]),
     supplierRequestSlaMinutes(),
+    samplingSlaDays(),
+    activityDays(),
   ]);
   const quoteProductIds = [
     ...new Set(quotes.flatMap((q) => q.quote.items.map((i) => i.productId))),
@@ -174,11 +178,12 @@ export async function SupplierInquiries({
   // Cotações de compra (mapa B13): a resposta dele a cada convite.
   for (const { quote, response, state } of quotes) {
     const href = `/app/purchase-quotes/${quote.id}`;
-    const running = quote.status === "open" || quote.status === "chosen";
+    const running = quote.status === "open";
     const closed = !(running && (state === "open" || state === "answered"));
     const proposal =
       state === "answered" &&
       quote.status === "open" &&
+      !quote.round &&
       pendingQuoteProposals(response).length > 0;
     const total = (response.prices ?? []).reduce((sum, p) => {
       const item = quote.items.find((i) => i.productId === p.productId);
@@ -216,52 +221,9 @@ export async function SupplierInquiries({
           : null,
       kind: "inquiries.kind.quote",
       product: productsText(quote.items.map((i) => productNameText(t, i.name))),
+      productId: quote.items[0]?.productId ?? null,
       completion: quoteResponseCompletion(quote, response, known),
       touch: { subject: "purchase_quote", id: quote.id },
-    });
-  }
-
-  // Convites de book: subir o book concorrente de um item.
-  for (const i of invites) {
-    const href = `/app/supplier-requests/invites/${i.id}`;
-    rows.push({
-      key: `i:${i.id}`,
-      at: i.createdAt,
-      closed: i.status !== "open",
-      href,
-      number: i.number,
-      marks: {
-        "data-booking-invite-row": i.status,
-        "data-customer-request-invite": i.id,
-      },
-      numberMarks: { "data-booking-invite-open": i.id },
-      status: i.status === "open" ? waiting("you", href) : "—",
-      step: (
-        <span className="flex flex-col gap-0.5">
-          <span className="flex flex-wrap gap-1">
-            <Badge tone={INVITE_TONE[i.status]}>
-              {t(`bookingInvites.status.${i.status}` as DictionaryKey)}
-            </Badge>
-            {inviteLate(i) ? (
-              <Badge tone="danger">{t("bookingInvites.late")}</Badge>
-            ) : null}
-          </span>
-        </span>
-      ),
-      deadline:
-        i.status === "open" ? (
-          <QuoteDeadline t={t} dueAt={i.dueAt} now={now} />
-        ) : (
-          "—"
-        ),
-      items: 1,
-      rounds: null,
-      cbm: null,
-      value: null,
-      kind: "customerRequests.kind.invite",
-      product: i.item.description ?? i.item.productName ?? "—",
-      completion: inviteCompletion(i),
-      touch: { subject: "booking_invite", id: i.id },
     });
   }
 
@@ -343,7 +305,21 @@ export async function SupplierInquiries({
           ))}
         </span>
       ),
-      deadline: sla ? <SlaBadge sla={sla} t={t} /> : "—",
+      deadline: sla ? (
+        <SlaBadge sla={sla} t={t} />
+      ) : turn ? (
+        <SlaText
+          t={t}
+          dueAt={
+            turnProduct
+              ? samplingStepDueAt(samplingOf(turnProduct), samplingDays, days)
+              : null
+          }
+          now={now}
+        />
+      ) : (
+        "—"
+      ),
       items: new Set(products.map((p) => p.bookingItemId ?? p.id)).size,
       itemsMark: { "data-supplier-request-products": r.id },
       rounds: requestRounds(products),
@@ -364,6 +340,7 @@ export async function SupplierInquiries({
             "—",
         ),
       ),
+      productId: r.productId ?? null,
       completion: requestCompletion(products),
       openMarks: { "data-supplier-request-open": r.id },
       touch: { subject: "supplier_request", id: r.batchId || r.id },
@@ -375,10 +352,10 @@ export async function SupplierInquiries({
   const tabRows = (closedTab ? closedRows : openRows).sort((a, b) =>
     b.at.localeCompare(a.at),
   );
+  const codes = await productCodes(tabRows.map((x) => x.productId));
   // A 1ª vez da empresa dele em cada linha (a regra de quem vê, no servidor).
   const touchSubjects: StepTouchSubject[] = [
     "purchase_quote",
-    "booking_invite",
     "supplier_request",
   ];
   const touchMaps = new Map(
@@ -404,39 +381,26 @@ export async function SupplierInquiries({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("customerRequests.title")}
         subtitle={t("customerRequests.subtitle")}
       />
-      <nav
-        aria-label={t("supplierRequests.tabs.label")}
-        className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-        data-supplier-request-tabs
-      >
-        {(
+      <LinkTabs
+        label={t("supplierRequests.tabs.label")}
+        data-supplier-request-tabs=""
+        tabs={(
           [
             ["open", "/app/supplier-requests", openRows.length],
             ["closed", "/app/supplier-requests?tab=closed", closedRows.length],
           ] as const
-        ).map(([id, href, n]) => {
-          const active = (id === "closed") === closedTab;
-          return (
-            <Link
-              key={id}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              data-supplier-request-tab={id}
-              className={`-mb-px border-b-2 px-3 py-2 ${
-                active
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900"
-              }`}
-            >
-              {t(`supplierRequests.tabs.${id}` as DictionaryKey)} ({n})
-            </Link>
-          );
-        })}
-      </nav>
+        ).map(([id, href, count]) => ({
+          id,
+          href,
+          count,
+          active: (id === "closed") === closedTab,
+          label: t(`supplierRequests.tabs.${id}` as DictionaryKey),
+          data: { "data-supplier-request-tab": id },
+        }))}
+      />
       {entries === null ? (
         <div className="mb-3">
           <Alert tone="warning">
@@ -480,7 +444,7 @@ export async function SupplierInquiries({
                   </Th>
                 ))}
                 <Th className="whitespace-nowrap">
-                  {t("inquiries.col.completion")}
+                  {orderHeadText(t, "completion")}
                 </Th>
                 {(["items", "deliveries", "cbm", "value"] as const).map(
                   (key) => (
@@ -493,9 +457,7 @@ export async function SupplierInquiries({
                   {orderHeadText(t, "negotiationDate")}
                 </Th>
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -503,11 +465,7 @@ export async function SupplierInquiries({
                 <tr key={x.key} className={cx(rowClass, pin.row)} {...x.marks}>
                   <Td className={pin.cell(0)} style={pin.style(0)}>
                     <div style={pin.box(0)} className="tabular-nums">
-                      <Link
-                        href={x.href}
-                        className={linkClass}
-                        {...(x.numberMarks ?? {})}
-                      >
+                      <Link href={x.href} className={linkClass}>
                         {x.number}
                       </Link>
                     </div>
@@ -526,12 +484,15 @@ export async function SupplierInquiries({
                     style={pin.style(2)}
                     data-inquiry-product
                   >
-                    <div
-                      style={pin.box(2)}
-                      className="line-clamp-2 whitespace-normal"
-                      title={x.product}
-                    >
-                      {x.product}
+                    <div style={pin.box(2)}>
+                      <ItemName
+                        name={
+                          <span className="line-clamp-2" title={x.product}>
+                            {x.product}
+                          </span>
+                        }
+                        code={x.productId ? codes.get(x.productId) : null}
+                      />
                     </div>
                   </Td>
                   <Td className="whitespace-nowrap" data-order-col="status">
@@ -565,13 +526,13 @@ export async function SupplierInquiries({
                     {formatDate(x.at, t)}
                   </Td>
                   <StepTouchTds t={t} cells={touchOf(x)} />
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={x.href}
                       label={t("tasks.open")}
                       {...(x.openMarks ?? {})}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
             </tbody>

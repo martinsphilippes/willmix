@@ -347,8 +347,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ]);
   await grantTeamScreen(page, plannerId, plannerName, "quotes");
   // O Cadastro não trabalha books (dono, 01/12/2026): para travar um book,
-  // este login ganha a tela Book à parte.
-  await grantTeamScreen(page, plannerId, plannerName, "booking");
+  // este login ganha os links Book e Seleção de itens à parte.
+  await grantTeamScreen(page, plannerId, plannerName, "booking/books");
+  await grantTeamScreen(page, plannerId, plannerName, "booking/selection");
   // Um book fechado ainda por trabalhar, para ele travar e ver na Seleção.
   const codeC = `${TAG}-C`;
   await importAndClose(
@@ -399,6 +400,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // itens dele aparecem.
   await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);
   await expect(page.locator("[data-selection-no-lock]")).toBeVisible();
+  await expect(page.getByText("Nenhum book travado para você.")).toBeVisible();
   await expect(page.locator("[data-selection-item]")).toHaveCount(0);
   await page.goto("/app/booking");
   await page
@@ -761,7 +763,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     player.locator("[data-registration-video-message=ended]"),
   ).toBeVisible({ timeout: 15_000 });
-  await player.locator("[data-registration-video-close]").click();
+  await player.locator("[data-dialog-close]").click();
   await expect(
     page.locator("[data-registration-video-state=watched]"),
   ).toBeVisible();
@@ -791,9 +793,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // 6. Pedido de compra (docs/PURCHASE_ORDER.md): o produto aprovado vira o
   // pedido do fornecedor, que já abre as três raias na Preparação.
   await login(page, "admin@wellmix.com");
-  // Encerrada (dono, 18/11/2026): sai de "Em negociação" e vai para a aba
-  // "Encerradas", com "Gerar pedido".
-  await page.goto("/app/supplier-requests?tab=closed");
+  // Confirmada, com o container incompleto: o portal não força o pedido, e
+  // ela segue em "Em andamento", com "Criar pedido" (dono, 28/12/2026).
+  await page.goto("/app/supplier-requests");
   // Lista: produtos distintos e a finalização (aprovada) com o SLA.
   await expect(page.locator("[data-supplier-request-count]")).toBeVisible();
   await expect(
@@ -802,7 +804,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).not.toHaveText("—");
   const requestId = requestUrl.split("/").pop()!;
-  // A linha encerrada ainda oferece o "Gerar pedido" de sempre.
+  // A linha oferece o "Criar pedido".
   await expect(
     page.locator(`[data-request-to-order="${requestId}"]`),
   ).toBeVisible();
@@ -869,7 +871,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-inquiry-order-save-draft]");
   await page.waitForURL(/[?&]draft=saved/);
   await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
-  await page.goto("/app/supplier-requests?tab=closed");
+  await page.goto("/app/supplier-requests");
   const draftButton = page.locator(`[data-request-to-order="${requestId}"]`);
   await expect(draftButton).toHaveAttribute("data-request-order-draft", "1");
   await expect(draftButton).toHaveText("Abrir rascunho do pedido");
@@ -940,10 +942,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "href",
     `/app/orders/${orderId}`,
   );
-  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude do
-  // marco atual, os marcos concluídos e há quantos dias o pedido existe.
+  // Visão gerencial (dono, 17/12/2026): sem o marco atual; a completude
+  // dele, com quem está e o prazo (dono, 24/12/2026), os marcos concluídos e há quantos dias o pedido existe.
   await expect(page.locator('[data-order-head="step"]')).toHaveCount(0);
-  await expect(stepRow.locator("[data-flow-all-completion]")).toBeVisible();
+  await expect(stepRow.locator("[data-row-completion]")).toBeVisible();
   await expect(stepRow.locator("[data-flow-all-milestones]")).not.toHaveText(
     "—",
   );

@@ -32,6 +32,12 @@ describe("quem usa o Guia", () => {
       }),
     ).toBe(true);
     expect(GUIDE_EMAILS).toContain("marialuiza.wensel@wellmix.com.br");
+    expect(
+      canUseGuide({
+        role: "operator",
+        email: "Cesar.Antonello@wellmix.com.br",
+      }),
+    ).toBe(true);
   });
   it("mais ninguém", () => {
     expect(
@@ -261,5 +267,41 @@ describe("modelo do chat do balão", () => {
     for (const dict of [pt, en, zh])
       for (const k of ["opus", "sonnet", "haiku"])
         expect(dict[`guide.chat.model.${k}` as keyof typeof pt]).toBeTruthy();
+  });
+});
+
+/* Balão arrastável (dono, 23/12/2026). */
+describe("arrastar o balão", () => {
+  it("o deslocamento prende o botão e o painel juntos dentro da tela", async () => {
+    const { clampGuideOffset, parseGuideOffset } =
+      await import("@/lib/guide/drag");
+    const view = { width: 1000, height: 800 };
+    // Botão no canto de baixo à direita e o painel acima dele.
+    const button = { left: 936, top: 700, right: 988, bottom: 752 };
+    const panel = { left: 600, top: 100, right: 984, bottom: 650 };
+    // Para a esquerda e para cima à vontade, até a borda.
+    expect(
+      clampGuideOffset({ x: -300, y: -50 }, [button, panel], view),
+    ).toEqual({
+      x: -300,
+      y: -50,
+    });
+    // O painel não passa do alto nem da esquerda.
+    expect(
+      clampGuideOffset({ x: -900, y: -500 }, [button, panel], view),
+    ).toEqual({ x: -592, y: -92 });
+    // O botão sozinho (painel fechado) vai mais alto.
+    expect(clampGuideOffset({ x: 0, y: -900 }, [button], view)).toEqual({
+      x: 0,
+      y: -692,
+    });
+    // Nada para a direita nem para baixo além da borda.
+    expect(clampGuideOffset({ x: 50, y: 60 }, [button], view)).toEqual({
+      x: 4,
+      y: 40,
+    });
+    expect(parseGuideOffset('{"x":-10,"y":-20}')).toEqual({ x: -10, y: -20 });
+    expect(parseGuideOffset("lixo")).toEqual({ x: 0, y: 0 });
+    expect(parseGuideOffset(null)).toEqual({ x: 0, y: 0 });
   });
 });

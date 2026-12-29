@@ -7,9 +7,8 @@ import type {
 } from "./db/schema";
 
 /*
- * Contas de demonstração (logins e empresas), separadas da carga inicial para
- * que o mesmo cadastro sirva ao portal (src/lib/seed.ts) e ao script que cria
- * as contas direto no Appwrite pelo GitHub (scripts/appwrite-demo-accounts.ts).
+ * Contas de demonstração (logins e empresas) da carga inicial do modo
+ * memória (src/lib/seed.ts).
  * Só dados: nada aqui lê banco nem depende do Next.
  */
 
@@ -104,13 +103,6 @@ export const DEMO_USERS: Array<{
     locale: "pt",
   },
   {
-    email: "armador@maritima.com",
-    name: "Marítima SA",
-    role: "shipping_line",
-    party: "armador",
-    locale: "en",
-  },
-  {
     email: "transportadora@rodo.com",
     name: "Trans Rodo",
     role: "carrier",
@@ -156,7 +148,7 @@ export const DEMO_USERS: Array<{
 
 export const DEMO_PARTIES: Array<{
   id: string;
-  type: Role | "shipping_line";
+  type: Role;
   name: string;
   country: string;
   email: string;
@@ -232,13 +224,6 @@ export const DEMO_PARTIES: Array<{
     email: "despachante@comex.com",
   },
   {
-    id: "armador",
-    type: "shipping_line",
-    name: "Marítima SA",
-    country: "BR",
-    email: "armador@maritima.com",
-  },
-  {
     id: "transportador",
     type: "carrier",
     name: "Trans Rodo",
@@ -300,7 +285,7 @@ export function demoPartyFields(party: DemoParty) {
   };
 }
 
-/** Campos do login de demonstração (a senha fica no Appwrite Auth ou, no modo memória, em passwordHash). */
+/** Campos do login de demonstração (no modo memória, a senha fica em passwordHash). */
 export function demoUserFields(u: DemoUser) {
   return {
     email: u.email,

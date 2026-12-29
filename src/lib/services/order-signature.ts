@@ -1,6 +1,13 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import {
+  PRODUCTION_START_AFTER_PAYMENT_DAYS,
+  addDaysIso,
+  autoEtdOf,
+  autoPreProduction,
+  leadTimeDaysOf,
+} from "@/lib/pre-production";
+import {
   LANE_KEYS,
   baseKeyOf,
   isRetiredInspectionItem,
@@ -34,11 +41,10 @@ import { canSubmitRequirement, submitRequirement } from "@/lib/workflow/engine";
 import { DOWN_PAYMENT_KEY, SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
 import { contractDocumentReady } from "@/lib/purchase-rounds";
-import {
-  WELLMIX_SIGNATURE_NAME,
-} from "@/lib/wellmix-signature";
+import { WELLMIX_SIGNATURE_NAME } from "@/lib/wellmix-signature";
 import { notify, notifyWellmix } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Documento do pedido com duas assinaturas (docs/ORDER_SIGNATURE.md): a
@@ -306,7 +312,11 @@ function parseSignature(
       hash: v.hash,
       onBehalf: v.onBehalf === true,
       method:
-        v.method === "file" ? "file" : v.method === "stamp" ? "stamp" : "accept",
+        v.method === "file"
+          ? "file"
+          : v.method === "stamp"
+            ? "stamp"
+            : "accept",
       documentId: typeof v.documentId === "string" ? v.documentId : null,
     };
   } catch {
@@ -767,23 +777,13 @@ export async function signOrderDocument(
         erp.synced
           ? `Pedido gerado no Sankhya: ${erp.erpNumber}.`
           : erp.importOrder
-            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da consulta. Não inclua o pedido à mão no Sankhya.'
+            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da Pre-order. Não inclua o pedido à mão no Sankhya.'
             : "Pedido autorizado: gere-o no Sankhya e informe o número no pedido."
       }`,
       link: erp.importOrderLink ?? `/app/orders/${order.id}/purchase-order`,
     });
   }
   return signature;
-}
-
-/** Dia civil em Brasília (AAAA-MM-DD) de um instante. */
-function dayInBrazil(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
 }
 
 export interface ProductionStart {
@@ -816,6 +816,24 @@ export async function productionStartFor(
     ? settings.productionStartDaysBySupplier?.[order.supplierId]
     : undefined;
   const days = typeof own === "number" ? own : settings.productionStartDays;
+  // Pedido de compra (dono, 18/12/2026; docs/PRODUCTION.md, "Pré-produção
+  // automática"): o início é o dia do pagamento do sinal + 1, sempre.
+  if (order && autoPreProduction(order) && reqs.downPayment) {
+    const paid =
+      reqs.downPayment.status === "done"
+        ? (reqs.downPayment.submittedAt ?? reqs.downPayment.updatedAt ?? null)
+        : null;
+    return {
+      auto: true,
+      days: PRODUCTION_START_AFTER_PAYMENT_DAYS,
+      at: paid
+        ? addDaysIso(
+            `${brasiliaDay(paid)}T00:00:00.000Z`,
+            PRODUCTION_START_AFTER_PAYMENT_DAYS,
+          )
+        : null,
+    };
+  }
   const signed = parseSignature(reqs.supplier);
   if (!signed) return { auto: !!reqs.supplier, days, at: null };
   // Pedido de compra com o item do sinal: a produção começa quando ele fecha
@@ -827,7 +845,7 @@ export async function productionStartFor(
     : signed.at;
   if (!released) return { auto: true, days, at: null };
   const base = released > signed.at ? released : signed.at;
-  const start = new Date(`${dayInBrazil(base)}T00:00:00.000Z`);
+  const start = new Date(`${brasiliaDay(base)}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() + days);
   return { auto: true, days, at: start.toISOString() };
 }
@@ -868,6 +886,83 @@ export async function setSupplierProductionStartDays(
 }
 
 /**
+ * O ETD e a fábrica automáticos do pedido de compra (dono, 18/12/2026): o
+ * ETD é o início + o prazo de produção da Embalagem; a fábrica é a Factory
+ * do book quando o pedido está em nome do Supplier, senão o próprio
+ * fornecedor.
+ */
+async function autoPlanOf(order: Order, startAt: string) {
+  const { supplierFactory, bookingFactory } = await import("./production");
+  const requirements = await getStore().list("requirements", {
+    filter: { orderId: order.id },
+  });
+  const leadDays = leadTimeDaysOf(requirements);
+  const factory = await bookingFactory(order).catch(() => null);
+  const own = factory ? null : await supplierFactory(order);
+  return {
+    leadDays,
+    etd: autoEtdOf(startAt, leadDays),
+    mode: (factory ? "trade" : "factory") as "trade" | "factory",
+    factoryName: factory?.name ?? own?.name ?? null,
+    factoryAddress: factory?.address ?? own?.address ?? null,
+  };
+}
+
+/**
+ * Pré-produção automática de pedidos que ainda não a têm (o sinal pago antes
+ * desta regra, ou gravado fora da tela): grava o início, o ETD e a fábrica.
+ * Não refaz o que já está gravado.
+ */
+export async function ensureAutoPlans(orderIds: readonly string[]) {
+  if (!orderIds.length) return 0;
+  const store = getStore();
+  const ids = [...new Set(orderIds)];
+  const [orders, tracks] = await Promise.all([
+    store.list("orders", { filter: { id: ids } }),
+    store
+      .list("production_tracks", { filter: { orderId: ids } })
+      .catch(() => []),
+  ]);
+  let applied = 0;
+  for (const order of orders) {
+    if (!autoPreProduction(order) || order.held) continue;
+    if (!isOrderOpen(order.status)) continue;
+    const track = tracks.find((x) => x.orderId === order.id);
+    if (track?.productionStartAt && track.etd) continue;
+    const { at } = await productionStartFor(order.id);
+    if (!at) continue;
+    // Com o início gravado e sem prazo de produção declarado, não há o que
+    // acrescentar (o ETD fica em branco até o prazo existir).
+    if (track?.productionStartAt === at) {
+      const lead = leadTimeDaysOf(
+        await store.list("requirements", { filter: { orderId: order.id } }),
+      );
+      if (lead === null) continue;
+    }
+    await applyProductionStart(null, order.id);
+    applied += 1;
+  }
+  if (applied) {
+    const { syncMilestones } = await import("./order-milestones");
+    for (const id of ids) await syncMilestones(id).catch(() => null);
+  }
+  return applied;
+}
+
+/**
+ * Todo pedido de compra com o sinal pago e ainda sem a Pré-produção
+ * automática gravada (tela do passo; o sinal pago antes desta regra).
+ */
+export async function ensurePendingAutoPlans(): Promise<number> {
+  const paid = await getStore()
+    .list("requirements", {
+      filter: { key: DOWN_PAYMENT_KEY, status: "done" },
+    })
+    .catch(() => []);
+  return ensureAutoPlans(paid.map((r) => r.orderId));
+}
+
+/**
  * Contrato assinado: grava o início da produção na ficha de compra e no
  * acompanhamento da produção (de onde contam os follows de 5, 15 e 25 dias).
  * Nunca derruba a assinatura: falha aqui fica no log e a ficha continua
@@ -890,10 +985,47 @@ export async function applyProductionStart(user: User | null, orderId: string) {
       filter: { orderId },
       limit: 1,
     });
+    // Pedido de compra (dono, 18/12/2026): o ETD e a fábrica também entram
+    // sozinhos, uma vez (o ETD já informado não é trocado aqui).
+    const order = await store.get("orders", orderId);
+    const plan =
+      order && autoPreProduction(order) && !track?.etd
+        ? await autoPlanOf(order, at)
+        : null;
+    const etdPatch = plan?.etd
+      ? {
+          etd: plan.etd,
+          etdOriginal: track?.etdOriginal ?? plan.etd,
+          etdHistory: [
+            ...(track?.etdHistory ?? []),
+            {
+              from: null,
+              to: plan.etd,
+              at: new Date().toISOString(),
+              byUserId: user?.id ?? "",
+              reason: `Automático: início da produção + ${plan.leadDays} dia(s) do prazo de produção`,
+            },
+          ],
+        }
+      : {};
+    const factoryPatch =
+      plan && !track?.factoryName?.trim()
+        ? {
+            mode: track?.mode ?? plan.mode,
+            factoryName: plan.factoryName,
+            factoryAddress: track?.factoryAddress ?? plan.factoryAddress,
+          }
+        : {};
     if (track) {
-      if (track.productionStartAt !== at)
+      if (
+        track.productionStartAt !== at ||
+        Object.keys(etdPatch).length ||
+        Object.keys(factoryPatch).length
+      )
         await store.update("production_tracks", track.id, {
           productionStartAt: at,
+          ...etdPatch,
+          ...factoryPatch,
           updatedByUserId: user?.id ?? null,
         });
     } else {
@@ -909,6 +1041,8 @@ export async function applyProductionStart(user: User | null, orderId: string) {
         followups: [],
         inspectionScheduledAt: null,
         inspectionNote: null,
+        ...etdPatch,
+        ...factoryPatch,
         updatedByUserId: user?.id ?? null,
       });
     }
@@ -953,7 +1087,9 @@ export async function sendOrderToErp(
     const { importOrderOf } = await import("./import-order");
     const importParent = await importOrderOf(order);
     // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
-    if (order.portalOnly) return { synced: false, erpNumber: null };
+    // A parte de uma inspeção parcial também não (dono, 21/12/2026).
+    if (order.portalOnly || order.splitOfOrderId)
+      return { synced: false, erpNumber: null };
     if (importParent) {
       const [inquiry] = await store
         .list("supplier_requests", {
@@ -1200,9 +1336,7 @@ export async function autoSignWellmix(orderId: string): Promise<boolean> {
       },
     ).catch(() => undefined);
     const { syncMilestones } = await import("./order-milestones");
-    await syncMilestones(order.id, { shadow: !!order.held }).catch(
-      () => null,
-    );
+    await syncMilestones(order.id, { shadow: !!order.held }).catch(() => null);
     return true;
   } catch (error) {
     console.error("[order-signature] assinatura da Wellmix", orderId, error);

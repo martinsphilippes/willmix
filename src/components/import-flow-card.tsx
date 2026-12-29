@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { ReactNode } from "react";
 import type { Order } from "@/lib/db";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -65,7 +66,6 @@ const PARTY_ROLES = new Set([
   "broker",
   "comex",
   "logistics",
-  "shipping_line",
   "carrier",
   "customer",
   "marketing_agency",
@@ -150,9 +150,16 @@ export function ImportFlowCard({
      designar, com o link de onde designar. */
   const assigneeLine = (a: StepAssignee) => (
     <span className="mt-1 block" data-import-assignee={a.via}>
-      {t(a.validating ? "certFlow.assignee.validate" : "certFlow.assignee.do", {
-        name: a.label ?? t("certFlow.assignee.team"),
-      })}
+      {/* A arte no bolsão das agências (D6b) não está com ninguém: só o
+          aviso do bolsão, abaixo. */}
+      {a.via === "pool"
+        ? null
+        : t(
+            a.validating
+              ? "certFlow.assignee.validate"
+              : "certFlow.assignee.do",
+            { name: a.label ?? t("certFlow.assignee.team") },
+          )}
       {a.missing ? (
         <span
           className="mt-0.5 block font-medium text-amber-700"
@@ -239,6 +246,36 @@ export function ImportFlowCard({
           placeholder={t(`importFlow.ph.${tpl.key}` as DictionaryKey)}
         />
       ) : null}
+      {/* Booking (dono, 21/12/2026): com o número, a data do agendamento e
+          quantos containers; exigidos na entrega e no pedido de amostras. */}
+      {tpl.key === "booking" ? (
+        <>
+          <label className="text-xs text-zinc-600">
+            {t("importFlow.bookingDate")}
+            <Input
+              type="date"
+              name="bookingDate"
+              required={!!(order.sampleOrder || order.parentOrderId)}
+              defaultValue={step?.bookingDate ?? ""}
+              className="mt-0.5"
+              data-booking-date
+            />
+          </label>
+          <label className="text-xs text-zinc-600">
+            {t("importFlow.containerCount")}
+            <Input
+              type="number"
+              name="containerCount"
+              min={1}
+              max={999}
+              required={!!(order.sampleOrder || order.parentOrderId)}
+              defaultValue={step?.containerCount ?? ""}
+              className="mt-0.5 w-24"
+              data-booking-containers
+            />
+          </label>
+        </>
+      ) : null}
       {tpl.input === "file_text" ? (
         <Input
           name="value"
@@ -252,7 +289,11 @@ export function ImportFlowCard({
           type="date"
           name="value"
           required
-          defaultValue={step?.value?.slice(0, 10) ?? ""}
+          defaultValue={
+            step?.value?.slice(0, 10) ??
+            steps.find((v) => v.template.key === tpl.key)?.suggested ??
+            ""
+          }
         />
       ) : null}
       {tpl.input === "channel" ? (
@@ -376,6 +417,16 @@ export function ImportFlowCard({
         t(`importFlow.channel.${step.value}` as DictionaryKey)
       ) : tpl.input === "date" ? (
         formatDate(step.value, t)
+      ) : tpl.key === "booking" && (step.bookingDate || step.containerCount) ? (
+        <span data-booking-info>
+          {step.value}
+          <span className="block text-xs text-zinc-500">
+            {t("importFlow.bookingInfo", {
+              date: step.bookingDate ? formatDate(step.bookingDate, t) : "—",
+              n: String(step.containerCount ?? "—"),
+            })}
+          </span>
+        </span>
       ) : (
         step.value
       );
@@ -631,7 +682,7 @@ export function ImportFlowCard({
       ) : null}
       {error && !failedTop ? (
         <div className="mb-3" data-import-error={anchor}>
-          <Alert tone="danger">{error}</Alert>
+          <ActionError t={t}>{error}</ActionError>
         </div>
       ) : null}
       {tops.length ? (

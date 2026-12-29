@@ -184,6 +184,7 @@ export function processOwner(
   const pick = (fn: string) => (known.has(fn) ? fn : null);
   switch (c.kind) {
     case "book_draft":
+    case "demand_book":
     case "sourcing_demand":
       return pick("product_manager");
     case "product_registration":
@@ -192,6 +193,7 @@ export function processOwner(
     case "replenishment_request":
       return pick("planner");
     case "new_request":
+    case "demand_final":
       return pick("sales");
   }
   if (

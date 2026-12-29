@@ -114,7 +114,7 @@ describe("troca do fornecedor principal", () => {
     ]);
   });
 
-  it("atualização vazia não vai ao banco (Appwrite recusa)", async () => {
+  it("atualização vazia não vai ao banco", async () => {
     const store = getStore();
     const real = store.update.bind(store);
     const spy = vi
@@ -399,7 +399,7 @@ describe("troca do fornecedor principal", () => {
     expect([kept.price, kept.currency, kept.moq]).toEqual([4.4, "USD", 2500]);
   });
 
-  it("tabela ausente no Appwrite vira schema_outdated", () => {
+  it("tabela ausente no banco vira schema_outdated", () => {
     expect(
       errorCode(
         "/x",

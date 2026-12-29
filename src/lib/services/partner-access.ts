@@ -1,6 +1,6 @@
 import "server-only";
 import { listByIds } from "@/lib/db/lookup";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import { getStore, type Party, type User } from "@/lib/db";
 import { canonicalPartyType, FEATURED_PARTY_TYPES } from "@/lib/party-types";

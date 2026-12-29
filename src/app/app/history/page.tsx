@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
 import { redirect } from "next/navigation";
@@ -11,7 +12,6 @@ import { loadCommercialHistory, type HistoryRow } from "@/lib/services/history";
 import { getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
 import {
-  Alert,
   Badge,
   Empty,
   LinkButton,
@@ -35,7 +35,10 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { productCodes } from "@/lib/services/product-codes";
 
 const interestTone = (v: string | null) =>
   v === "yes" ? "success" : v === "maybe" ? "warning" : "neutral";
@@ -121,12 +124,6 @@ export default async function HistoryPage({
     r.avgIntervalDays !== null
       ? t("history.days", { days: r.avgIntervalDays })
       : "—";
-  const productCell = (r: HistoryRow) =>
-    r.productId && wellmix ? (
-      <TextLink href={`/app/products/${r.productId}`}>{r.product}</TextLink>
-    ) : (
-      r.product
-    );
   // Lista longa: busca, ordem e página no servidor (auditoria de performance,
   // 14/11/2026: com o histórico do Sankhya a tela tinha 266 MB de HTML, a
   // tabela e os cartões do celular com todas as linhas). Curta: como antes.
@@ -169,9 +166,18 @@ export default async function HistoryPage({
   const shown = serverTable(rows, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
+  // O código em cinza embaixo do nome (P17), só das linhas da página.
+  const codes = await productCodes(shown.rows.map((r) => r.productId));
+  const productCell = (r: HistoryRow) => (
+    <ItemName
+      name={r.product}
+      href={r.productId && wellmix ? `/app/products/${r.productId}` : null}
+      code={r.productId ? codes.get(r.productId) : null}
+    />
+  );
   const listHref = (patch: { sort?: string | null; page?: number }) => {
     const params = new URLSearchParams();
     if (customerId) params.set("customerId", customerId);
@@ -202,14 +208,9 @@ export default async function HistoryPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.history.body", steps: "help.history.steps" }}
-        t={t}
-        title={t("history.title")}
-        subtitle={t("history.subtitle")}
-      />
+      <PageHeader title={t("history.title")} subtitle={t("history.subtitle")} />
       {error ? (
-        <Alert tone="danger">{fallbackError(t, String(error))}</Alert>
+        <ActionError t={t}>{fallbackError(t, String(error))}</ActionError>
       ) : null}
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         {wellmix ? (
@@ -272,7 +273,7 @@ export default async function HistoryPage({
                   )}
                   {header(t("history.repurchase"), "repurchase")}
                   {header(t("history.lastOrder"), "order")}
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -326,12 +327,12 @@ export default async function HistoryPage({
                         </div>
                       ) : null}
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
                       <ChatOpenButton
                         target={{ orderId: r.lastOrderId }}
                         label={t("chat.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -347,9 +348,9 @@ export default async function HistoryPage({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-zinc-900">
+                    <div className="font-semibold text-zinc-900">
                       {productCell(r)}
-                    </p>
+                    </div>
                     {wellmix ? (
                       <p className="mt-0.5 text-xs text-zinc-500">
                         {r.customer}

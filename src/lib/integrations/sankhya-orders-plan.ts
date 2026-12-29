@@ -155,9 +155,6 @@ export const realTrackOf = (
   const track = String(row.data?.track ?? row.key ?? "").trim();
   return /^\d+$/.test(track) ? track : null;
 };
-
-export const sankhyaItemId = (leaf: string | number, seq: number) =>
-  `snk-${leaf}-${seq}`;
 export const sankhyaContainerId = (nunota: string | number) =>
   `snk-35-${nunota}`;
 export const sankhyaContainerItemId = (

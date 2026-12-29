@@ -15,7 +15,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
-    h.redirects.push(to);
+    // O `at` do erro (P5) muda a cada envio.
+    h.redirects.push(to.replace(/&at=[^&#]*/, ""));
   },
   notFound: () => {
     throw new Error("not_found");
@@ -29,6 +30,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: async () => h.current,
+  // O idioma da tela é o do login de verdade (src/i18n/server.ts).
+  getSessionUser: async () => h.current,
 }));
 // A conferência das condições (país, família, transportadora) tem os testes
 // dela (tests/unit/order-terms.test.ts); aqui, o que a tela manda conferir.
@@ -55,7 +58,7 @@ vi.mock("@/lib/services/order-terms", async (importOriginal) => {
         redispatchRequired: false,
         originCountry: "CHINA",
         originCountryName: "CHINA",
-        productFamily: "fm:UTILIDADES",
+        productFamily: "20000000",
         productFamilyName: "UTILIDADES",
         noReturnsNotice: true,
         confirmation: null,
@@ -457,6 +460,8 @@ describe("rascunhos nas listas (dono, 17/11/2026)", () => {
     await expect(
       drafts.saveRequestDraft(otherBuyer, form("Bule 2"), theirs.id, "ts"),
     ).rejects.toThrow("draft_not_found");
+    // Nem exclui pela lista do Trade Sales (dono, 22/12/2026).
+    expect(await drafts.deleteListedDraft(otherBuyer, theirs.id)).toBe(false);
     // O administrador completa e salva: o rascunho continua de quem o salvou
     // (não sai da lista dele), com o mesmo número.
     const completed = await drafts.saveRequestDraft(
@@ -476,7 +481,10 @@ describe("rascunhos nas listas (dono, 17/11/2026)", () => {
         (d) => d.draft.id,
       ),
     ).toEqual([theirs.id]);
-    await drafts.deleteRequestDraft(buyer, theirs.id, "ts");
+    // Quem salvou exclui pela lista, sem dizer de qual tela ele veio.
+    expect(await drafts.deleteListedDraft(buyer, theirs.id)).toBe(true);
+    expect(await getStore().get("request_drafts", theirs.id)).toBeNull();
+    expect(await drafts.deleteListedDraft(buyer, theirs.id)).toBe(false);
     for (const [d, screen] of [
       [legacy, null],
       [ts, "ts"],
@@ -536,7 +544,7 @@ describe("enviar: o tipo de operação é o da tela", () => {
       carrierCaller: "customer",
       redispatch: "no",
       originCountry: "CHINA",
-      productFamily: "fm:UTILIDADES",
+      productFamily: "20000000",
       paymentPlanId: planId,
       contactsEdit: "1",
       "contact.partner.phone": "(47) 99999-0001",

@@ -39,6 +39,7 @@ import {
 } from "../../actions/processes";
 import { listPendingSync } from "@/lib/integrations/sankhya-sync";
 import { one } from "./_shared";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Configurações → Processos (só o administrador; docs/PROCESSES.md): para cada
@@ -82,8 +83,7 @@ export async function ProcessTab({ t, q }: { t: Translate; q: Params }) {
   const syncRan = one(q.sync);
   const saved = one(q.saved);
   const error = one(q.error);
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" });
+  const fmt = (iso: string) => formatDateTime(iso, t);
 
   return (
     <div className="grid gap-4">

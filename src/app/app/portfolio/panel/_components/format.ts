@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { formatDate } from "@/lib/dates";
 
 /** Números do painel no idioma da tela. */
 export function formatters(t: Translate) {
@@ -25,9 +26,7 @@ export function formatters(t: Translate) {
     brl: (n: number | null) => (n === null ? "—" : brl.format(n)),
     /** R$ curto para os cartões ("R$ 1,02 mi"). */
     brlShort: (n: number | null) => (n === null ? "—" : brlShort.format(n)),
-    /** AAAA-MM-DD → dd/mm/aaaa */
-    day: (d: string | null) =>
-      d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "—",
+    day: (d: string | null) => formatDate(d, t),
     /** AAAA-MM → mm/aaaa */
     month: (m: string) => `${m.slice(5, 7)}/${m.slice(0, 4)}`,
   };

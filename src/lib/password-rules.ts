@@ -1,6 +1,6 @@
 /*
  * Regras da senha nova na troca de senha (função pura; a tela e o serviço
- * usam a mesma). O Appwrite exige 8 ou mais caracteres.
+ * usam a mesma). São 8 ou mais caracteres.
  */
 
 export const PASSWORD_MIN = 8;

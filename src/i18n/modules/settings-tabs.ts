@@ -8,7 +8,7 @@ export const pt = {
   "nav.sankhya": "Integração Sankhya",
   "settingsTabs.label": "Assuntos das Configurações",
   "settingsTabs.tab.book": "Book e Pre-order",
-  "settingsTabs.tab.sales": "Encomendas e vendas",
+  "settingsTabs.tab.sales": "Trade Sales e vendas",
   "settingsTabs.tab.order": "Pedido e produção",
   "settingsTabs.tab.delivery": "Entrega e containers",
   "settingsTabs.tab.pricing": "Preços e fiscal",
@@ -17,8 +17,8 @@ export const pt = {
   "settingsTabs.saveHint": "Salva as configurações de todas as abas.",
   "settingsTabs.group.book": "Book",
   "settingsTabs.group.inquiry": "Pre-order",
-  "settingsTabs.group.demands": "Encomendas",
-  "settingsTabs.group.purchaseQuote": "Cotação de compra",
+  "settingsTabs.group.demands": "Trade Sales",
+  "settingsTabs.group.purchaseQuote": "Pre-order de compra",
   "settingsTabs.group.sale": "Venda e pós-venda",
   "settingsTabs.group.art": "Arte e certificação",
   "settingsTabs.group.contract": "Contrato e sinal",
@@ -33,12 +33,6 @@ export const pt = {
   "settingsTabs.tool.open": "Abrir",
   "settingsTabs.tool.summaries":
     "Refaz os resumos e os indicadores dos pedidos que a Control Tower lê.",
-  "settingsTabs.tool.history":
-    "Os pedidos da carga do histórico do Sankhya ficam em espera (sem pendências, lembretes nem SLA) até serem liberados aqui.",
-  "settingsTabs.tool.supabase":
-    "A cópia dos dados do Appwrite para o Supabase, feita na troca do banco.",
-  "settingsTabs.tool.reset":
-    "Apaga os dados de teste. Não tem volta: leia a tela antes de confirmar.",
   "settingsTabs.sankhya.registration": "Campos do cadastro de produto",
   "settingsTabs.sankhya.tab.integration": "Integração",
   "settingsTabs.sankhya.tab.load": "Carga",
@@ -58,7 +52,7 @@ export const en: Record<keyof typeof pt, string> = {
   "nav.sankhya": "Sankhya integration",
   "settingsTabs.label": "Settings subjects",
   "settingsTabs.tab.book": "Book and Pre-order",
-  "settingsTabs.tab.sales": "Orders and sales",
+  "settingsTabs.tab.sales": "Trade Sales and sales",
   "settingsTabs.tab.order": "Purchase order and production",
   "settingsTabs.tab.delivery": "Delivery and containers",
   "settingsTabs.tab.pricing": "Pricing and tax",
@@ -67,8 +61,8 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.saveHint": "Saves the settings of every tab.",
   "settingsTabs.group.book": "Book",
   "settingsTabs.group.inquiry": "Pre-order",
-  "settingsTabs.group.demands": "Customer orders",
-  "settingsTabs.group.purchaseQuote": "Purchase quote",
+  "settingsTabs.group.demands": "Trade Sales",
+  "settingsTabs.group.purchaseQuote": "Purchase Pre-order",
   "settingsTabs.group.sale": "Sale and after-sales",
   "settingsTabs.group.art": "Artwork and certification",
   "settingsTabs.group.contract": "Contract and down payment",
@@ -83,12 +77,6 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.tool.open": "Open",
   "settingsTabs.tool.summaries":
     "Rebuilds the order summaries and indicators that the Control Tower reads.",
-  "settingsTabs.tool.history":
-    "Orders from the Sankhya history load stay on hold (no tasks, reminders or SLA) until they are released here.",
-  "settingsTabs.tool.supabase":
-    "The copy of the data from Appwrite to Supabase, done when the database was switched.",
-  "settingsTabs.tool.reset":
-    "Deletes the test data. It cannot be undone: read the screen before confirming.",
   "settingsTabs.sankhya.registration": "Product registration fields",
   "settingsTabs.sankhya.tab.integration": "Integration",
   "settingsTabs.sankhya.tab.load": "Load",
@@ -109,7 +97,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.sankhya": "Sankhya 集成",
   "settingsTabs.label": "设置主题",
   "settingsTabs.tab.book": "Book 与 Pre-order",
-  "settingsTabs.tab.sales": "订货与销售",
+  "settingsTabs.tab.sales": "Trade Sales 与销售",
   "settingsTabs.tab.order": "采购订单与生产",
   "settingsTabs.tab.delivery": "交付与集装箱",
   "settingsTabs.tab.pricing": "价格与税务",
@@ -118,8 +106,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.saveHint": "保存所有页签的设置。",
   "settingsTabs.group.book": "Book",
   "settingsTabs.group.inquiry": "Pre-order",
-  "settingsTabs.group.demands": "客户订货",
-  "settingsTabs.group.purchaseQuote": "采购报价",
+  "settingsTabs.group.demands": "Trade Sales",
+  "settingsTabs.group.purchaseQuote": "采购 Pre-order",
   "settingsTabs.group.sale": "销售与售后",
   "settingsTabs.group.art": "设计稿与认证",
   "settingsTabs.group.contract": "合同与定金",
@@ -133,11 +121,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.group.supplierMenu": "供应商菜单",
   "settingsTabs.tool.open": "打开",
   "settingsTabs.tool.summaries": "重建 Control Tower 读取的订单摘要和指标。",
-  "settingsTabs.tool.history":
-    "Sankhya 历史导入的订单处于暂停状态（不产生待办、提醒或 SLA），直到在此释放。",
-  "settingsTabs.tool.supabase":
-    "更换数据库时从 Appwrite 到 Supabase 的数据复制。",
-  "settingsTabs.tool.reset": "删除测试数据。无法撤销：确认前请先阅读页面说明。",
   "settingsTabs.sankhya.registration": "产品登记字段",
   "settingsTabs.sankhya.tab.integration": "集成",
   "settingsTabs.sankhya.tab.load": "导入",

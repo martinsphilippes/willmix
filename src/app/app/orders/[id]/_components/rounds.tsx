@@ -3,7 +3,7 @@ import type { Translate } from "@/i18n";
 import type { Order } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { isRoundsParent } from "@/lib/purchase-rounds";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import { OrderRoundsCard } from "@/components/purchase-rounds";
 import { Alert, Card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -13,8 +13,9 @@ import {
   spawnUrgentSamplesAction,
   splitSampleOrderAction,
 } from "../../../actions/purchase-rounds";
-import { childKindLabel } from "@/lib/order-kind";
+import { childKindLabel, inspectionTag } from "@/lib/order-kind";
 import { MasterOverview } from "./master-overview";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Programação de compra no pedido (docs/PURCHASE_SCHEDULE.md): no pai, as
@@ -40,6 +41,24 @@ export async function OrderRoundsSection({
   t: Translate;
 }) {
   const store = getStore();
+  // A inspeção leva ao pedido dela, não ao Master control.
+  if (order.splitOfOrderId) {
+    return (
+      <div className="mb-3" data-order-inspection-of={order.splitOfOrderId}>
+        <Alert tone="info">
+          <Link
+            href={`/app/orders/${order.splitOfOrderId}`}
+            className="font-medium underline underline-offset-2"
+          >
+            {t("inspectionSplit.partOf", {
+              part: inspectionTag(order),
+              n: order.number,
+            })}
+          </Link>
+        </Alert>
+      </div>
+    );
+  }
   if (order.parentOrderId) {
     const parent = await store.get("orders", order.parentOrderId);
     if (!parent) return null;
@@ -71,7 +90,7 @@ export async function OrderRoundsSection({
   const productIds = [
     ...new Set(rounds.flatMap((r) => r.items.map((i) => i.productId))),
   ];
-  const [children, products, prep, sampleChildren, settings] =
+  const [children, products, prep, sampleChildren, settings, starts] =
     await Promise.all([
       childIds.length
         ? store.list("orders", { filter: { id: childIds } })
@@ -87,6 +106,9 @@ export async function OrderRoundsSection({
           )
         : Promise.resolve([] as Order[]),
       import("@/lib/settings").then((m) => m.getSettings()),
+      import("@/lib/services/purchase-rounds").then((m) =>
+        m.roundStarts(order),
+      ),
     ]);
   const urgentDone = sampleChildren.some((o) => o.sampleUrgent);
   const canUrgent =
@@ -94,11 +116,13 @@ export async function OrderRoundsSection({
     order.status !== "CANCELLED" &&
     sampleChildren.length > 0 &&
     !urgentDone;
-  const today = todayIso();
+  const today = brasiliaDay();
   const preparationDone = prep
     .slice(0, 4)
     .every((v) => v.state === "done" || v.state === "na");
-  const due = rounds.some((r) => !r.orderId && r.expectedAt <= today);
+  const due = rounds.some(
+    (r) => !r.orderId && (starts.get(r.index) ?? r.expectedAt) <= today,
+  );
   return (
     <>
       {/* Visão geral do Master control (dono, 18/12/2026): todos os filhos
@@ -130,6 +154,7 @@ export async function OrderRoundsSection({
             )
           }
           products={new Map(products.map((p) => [p.id, p.name]))}
+          starts={starts}
           today={today}
           preparationDone={preparationDone}
           t={t}

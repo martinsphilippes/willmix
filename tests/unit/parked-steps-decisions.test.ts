@@ -38,6 +38,7 @@ const track = (over: Partial<ProductionTrack> = {}) =>
     orderId: "o1",
     etd: "2026-12-30",
     productionStartAt: "2026-12-01T00:00:00.000Z",
+    startAckAt: "2026-12-01T10:00:00.000Z",
     followups: [],
     ...over,
   }) as unknown as ProductionTrack;
@@ -74,7 +75,14 @@ describe("Produção: próximo acompanhamento", () => {
     expect(nextFollowupOf(track({ productionStartAt: null }))).toBeNull();
     expect(nextFollowupOf(track())).toEqual({
       day: 5,
+      days: 5,
       dueAt: "2026-12-06T00:00:00.000Z",
+    });
+    // Os dias mudam nas Configurações (dono, 24/12/2026); o follow é o mesmo.
+    expect(nextFollowupOf(track(), [8, 15, 25])).toEqual({
+      day: 5,
+      days: 8,
+      dueAt: "2026-12-09T00:00:00.000Z",
     });
     expect(
       nextFollowupOf(
@@ -99,7 +107,9 @@ describe("Produção: próximo acompanhamento", () => {
   it("a linha diz 'Próximo acompanhamento em DD/MM'; a pendência só no dia", () => {
     const milestones = [
       { key: "pre-production", status: "done", startedAt: AT, dueAt: null },
-      { key: "inspection", status: "active", startedAt: AT, dueAt: null },
+      { key: "inspection", status: "done", startedAt: AT, dueAt: null },
+      { key: "production", status: "active", startedAt: AT, dueAt: null },
+      { key: "booking", status: "active", startedAt: AT, dueAt: null },
     ];
     const [entry] = productionFlowEntries({
       order: order("INSPECTION"),

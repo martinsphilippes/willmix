@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { requireUser, run, str, withQuery } from "./helpers";
+import { requireUser, run, str, withQuery, field } from "./helpers";
 
 /*
  * Gestão de telas (docs/PARTNER_ACCESS.md), hoje a aba Acessos externos de
@@ -100,8 +100,8 @@ export async function copyPartnerAccessAction(form: FormData) {
   await run(back, async () => {
     const source = PROFILE.parse(from);
     const target = PROFILE.parse(to);
-    const mode = z.enum(["add", "replace"]).parse(str(form, "mode"));
-    const expect = z.string().max(4000).parse(str(form, "expect"));
+    const mode = field(form, "mode", z.enum(["add", "replace"]));
+    const expect = field(form, "expect", z.string().max(4000));
     const { copyProfileScreens } =
       await import("@/lib/services/partner-access");
     const changes = await copyProfileScreens(

@@ -3,19 +3,13 @@ export const pt = {
   "reviews.title": "Itens para revisão",
   "reviews.subtitle":
     "Tudo o que violou uma regra: esperado × encontrado, quem resolve e o que fazer.",
-  "help.reviews.body":
-    "Cada item nasce de uma regra determinística (nunca IA): inspeção fora da tolerância, pedido com preço zerado, container acima da capacidade ou do peso. O item mostra o que era esperado, o que foi encontrado, o responsável e a ação necessária. Resolver registra que o problema foi tratado; Dispensar registra que a divergência foi aceita. Os dois ficam no histórico com quem decidiu e quando.",
-  "help.reviews.steps":
-    "Abrir: vai para o pedido ou container de origem.\nResolver: use depois de corrigir a causa (ajustar itens, aprovar a inspeção, informar o preço).\nDispensar: aceita a divergência sem correção; escreva o motivo na observação.\nFiltro: alterne entre abertos, resolvidos e dispensados para ver o histórico.",
   "reviews.filter.open": "Abertos",
   "reviews.filter.resolved": "Resolvidos",
   "reviews.filter.dismissed": "Dispensados",
   "reviews.none.open": "Nenhum item aberto. Nada fora da regra por enquanto.",
   "reviews.none": "Nenhum item nesta situação.",
-  "reviews.count": "{count} item(ns)",
   "reviews.rule": "Regra",
   "reviews.entity": "Entidade",
-  "reviews.problem": "Problema",
   "reviews.expected": "Esperado",
   "reviews.found": "Encontrado",
   "reviews.action": "Ação necessária",
@@ -47,26 +41,20 @@ export const pt = {
   "reviews.rule.container.overCapacity": "Container: acima da capacidade",
   "reviews.rule.container.overWeight": "Container: acima do peso",
   "reviews.error.review_not_found": "Item de revisão não encontrado.",
-  "reviews.error.invalid": "Dados inválidos. Verifique os campos.",
+  "reviews.error.invalid_input": "Dados inválidos. Verifique os campos.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
   "reviews.title": "Items for review",
   "reviews.subtitle":
     "Everything that broke a rule: expected vs. found, who resolves it and what to do.",
-  "help.reviews.body":
-    "Each item comes from a deterministic rule (never AI): inspection outside tolerance, order with zero price, container over capacity or weight. The item shows what was expected, what was found, who is responsible and the required action. Resolve records that the problem was handled; Dismiss records that the divergence was accepted. Both stay in the history with who decided and when.",
-  "help.reviews.steps":
-    "Open: goes to the source order or container.\nResolve: use after fixing the cause (adjust items, approve the inspection, enter the price).\nDismiss: accepts the divergence without a fix; write the reason in the note.\nFilter: switch between open, resolved and dismissed to see the history.",
   "reviews.filter.open": "Open",
   "reviews.filter.resolved": "Resolved",
   "reviews.filter.dismissed": "Dismissed",
   "reviews.none.open": "No open items. Nothing outside the rules for now.",
   "reviews.none": "No items with this status.",
-  "reviews.count": "{count} item(s)",
   "reviews.rule": "Rule",
   "reviews.entity": "Entity",
-  "reviews.problem": "Problem",
   "reviews.expected": "Expected",
   "reviews.found": "Found",
   "reviews.action": "Required action",
@@ -98,25 +86,19 @@ export const en: Record<keyof typeof pt, string> = {
   "reviews.rule.container.overCapacity": "Container: over capacity",
   "reviews.rule.container.overWeight": "Container: over weight",
   "reviews.error.review_not_found": "Review item not found.",
-  "reviews.error.invalid": "Invalid data. Check the fields.",
+  "reviews.error.invalid_input": "Invalid data. Check the fields.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
   "reviews.title": "待复核事项",
   "reviews.subtitle": "所有违反规则的事项：预期与实测、负责人以及处理方式。",
-  "help.reviews.body":
-    "每个事项都来自确定的规则（绝非 AI）：验货超出容差、订单价格为零、集装箱超过容量或重量。事项显示预期值、实测值、负责人和需要采取的措施。“解决”表示问题已处理；“忽略”表示接受该偏差。两者都会连同决定人和时间保留在历史记录中。",
-  "help.reviews.steps":
-    "打开：跳转到来源订单或集装箱。\n解决：在修正原因后使用（调整货物、批准验货、填写价格）。\n忽略：不做修正而接受偏差；请在备注中写明原因。\n筛选：在未处理、已解决和已忽略之间切换以查看历史。",
   "reviews.filter.open": "未处理",
   "reviews.filter.resolved": "已解决",
   "reviews.filter.dismissed": "已忽略",
   "reviews.none.open": "没有未处理的事项。目前一切符合规则。",
   "reviews.none": "该状态下没有事项。",
-  "reviews.count": "{count} 项",
   "reviews.rule": "规则",
   "reviews.entity": "对象",
-  "reviews.problem": "问题",
   "reviews.expected": "预期",
   "reviews.found": "实测",
   "reviews.action": "需采取的措施",
@@ -147,5 +129,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "reviews.rule.container.overCapacity": "集装箱：超过容量",
   "reviews.rule.container.overWeight": "集装箱：超重",
   "reviews.error.review_not_found": "未找到复核事项。",
-  "reviews.error.invalid": "数据无效，请检查各字段。",
+  "reviews.error.invalid_input": "数据无效，请检查各字段。",
 };

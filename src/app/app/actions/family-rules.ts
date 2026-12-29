@@ -6,8 +6,8 @@ import { assertScreen } from "@/lib/auth/screens";
 import {
   getStore,
   REQUIREMENT_TYPES,
+  type Family,
   type LinePrompts,
-  type ProductFamilyRow,
   type RequirementTemplate,
   type User,
 } from "@/lib/db";
@@ -16,7 +16,7 @@ import { audit } from "@/lib/services/audit";
 import { field, requireUser, run, str } from "./helpers";
 
 /*
- * Regras pela Família (dono, 03/12/2026): Cadastros → Famílias (Categoria),
+ * Regras pela Família (dono, 03/12/2026): Cadastros → Famílias,
  * `/app/registry/family`. O checklist da Preparação, as certificações
  * obrigatórias, a agência de arte e os prompts de IA ficam na família e valem
  * para todos os produtos dos grupos dela (src/lib/family-rules.ts). A divisão
@@ -34,11 +34,11 @@ const familyCode = z
   .regex(/^[\w.-]+$/);
 
 /** A família do formulário, com a checagem de papel e de tela. */
-async function familyOf(user: User, form: FormData): Promise<ProductFamilyRow> {
+async function familyOf(user: User, form: FormData): Promise<Family> {
   assertWellmix(user);
   assertScreen(user, "lines");
-  const code = familyCode.parse(str(form, "familyCode"));
-  const [family] = await getStore().list("product_families", {
+  const code = field(form, "familyCode", familyCode);
+  const [family] = await getStore().list("families", {
     filter: { code },
   });
   if (!family) throw new Error("family_not_found");
@@ -58,7 +58,67 @@ function editBack(form: FormData): string {
   return code.success ? familyPage(code.data) : PAGE;
 }
 
-const back = (family: ProductFamilyRow, extra = "") =>
+/** Os três nomes da Família (só o em português é obrigatório). */
+const readNames = (form: FormData) => {
+  const name = z.string().trim().max(160);
+  return {
+    name: field(form, "familyName", name),
+    nameEn: field(form, "familyNameEn", name) || null,
+    nameZh: field(form, "familyNameZh", name) || null,
+  };
+};
+
+/** Família nova (dono, 23/12/2026), ainda sem Categoria do grupo. */
+export async function createFamilyAction(form: FormData) {
+  const user = await requireUser();
+  await run(PAGE, async () => {
+    const { createFamily } = await import("@/lib/services/families");
+    await createFamily(user, readNames(form));
+    return `${PAGE}?created=1`;
+  });
+}
+
+/**
+ * A Família de cada Categoria do grupo do Sankhya, a tabela inteira num
+ * Salvar só (dono, 23/12/2026).
+ */
+export async function saveCategoryFamiliesAction(form: FormData) {
+  const user = await requireUser();
+  await run(PAGE, async () => {
+    const choices = new Map<string, string>();
+    for (const key of form.keys())
+      if (key.startsWith("category."))
+        choices.set(
+          familyCode.parse(key.slice("category.".length)),
+          field(form, key, familyCode),
+        );
+    const { setCategoryFamilies } = await import("@/lib/services/families");
+    const moved = await setCategoryFamilies(user, choices);
+    return `${PAGE}?mapped=${moved}#categories`;
+  });
+}
+
+/** Os Suppliers marcados na Família. */
+const readSuppliers = (form: FormData): string[] =>
+  z.array(z.string().max(64)).max(1000).parse(form.getAll("supplierId"));
+
+/** Os Suppliers de uma Família, direto na lista (dono, 23/12/2026). */
+export async function saveFamilySuppliersAction(form: FormData) {
+  const user = await requireUser();
+  await run(PAGE, async () => {
+    const family = await familyOf(user, form);
+    const { applyFamilySuppliers, planFamilySuppliers } =
+      await import("@/lib/services/product-families");
+    await applyFamilySuppliers(
+      user,
+      family,
+      await planFamilySuppliers(user, family, readSuppliers(form)),
+    );
+    return `${PAGE}?suppliers=${encodeURIComponent(family.code)}`;
+  });
+}
+
+const back = (family: Family, extra = "") =>
   `${familyPage(family.code)}?saved=1${extra}`;
 
 /** "chave | rótulo | tipo | obrigatório" por linha → checklist da Preparação. */
@@ -102,16 +162,16 @@ function readRequirements(form: FormData): RequirementTemplate[] {
 
 async function applyRequirements(
   user: User,
-  family: ProductFamilyRow,
+  family: Family,
   requirements: RequirementTemplate[],
 ) {
-  await getStore().update("product_families", family.id, {
+  await getStore().update("families", family.id, {
     requirements: requirements.length ? requirements : null,
   });
   await audit(
     user,
     "family.requirements",
-    "product_family",
+    "family",
     family.code,
     `${family.name}: ${requirements.map((r) => r.key).join(", ") || "padrão"}`,
     { requirements: family.requirements ?? null },
@@ -134,18 +194,14 @@ function readCertifications(form: FormData): string[] {
     });
 }
 
-async function applyCertifications(
-  user: User,
-  family: ProductFamilyRow,
-  list: string[],
-) {
-  await getStore().update("product_families", family.id, {
+async function applyCertifications(user: User, family: Family, list: string[]) {
+  await getStore().update("families", family.id, {
     requiredCertifications: list.length ? list : null,
   });
   await audit(
     user,
     "family.certifications",
-    "product_family",
+    "family",
     family.code,
     `${family.name}: ${list.join(", ") || "nenhuma"}`,
     { requiredCertifications: family.requiredCertifications ?? null },
@@ -167,16 +223,16 @@ async function readAgency(form: FormData): Promise<string | null> {
 /** Grava a agência; os pedidos abertos ainda sem agência a recebem. */
 async function applyAgency(
   user: User,
-  family: ProductFamilyRow,
+  family: Family,
   agencyId: string | null,
 ): Promise<number> {
-  await getStore().update("product_families", family.id, { agencyId });
+  await getStore().update("families", family.id, { agencyId });
   const { applyFamilyAgency } = await import("@/lib/services/line-agency");
   const applied = agencyId ? await applyFamilyAgency(family.code) : 0;
   await audit(
     user,
     "family.agency",
-    "product_family",
+    "family",
     family.code,
     `${family.name}: ${agencyId ?? "sem agência"}; pedidos abertos atualizados: ${applied}`,
     { agencyId: family.agencyId ?? null },
@@ -213,14 +269,14 @@ function readPrompts(form: FormData): LinePrompts | null {
 
 async function applyPrompts(
   user: User,
-  family: ProductFamilyRow,
+  family: Family,
   prompts: LinePrompts | null,
 ) {
-  await getStore().update("product_families", family.id, { prompts });
+  await getStore().update("families", family.id, { prompts });
   await audit(
     user,
     "family.prompts",
-    "product_family",
+    "family",
     family.code,
     `${family.name}: ${prompts ? `atributos ${prompts.requiredAttributes?.join(", ") || "—"}` : "sem configuração"}`,
     { prompts: family.prompts ?? null },
@@ -228,55 +284,12 @@ async function applyPrompts(
   );
 }
 
-/** Checklist da Preparação da família (vazio = o padrão). */
-export async function saveFamilyRequirementsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyRequirements(user, family, readRequirements(form));
-    return back(family);
-  });
-}
-
-/** Lista separada por vírgula → certificações obrigatórias (nulo quando vazia). */
-export async function setFamilyCertificationsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyCertifications(user, family, readCertifications(form));
-    return back(family);
-  });
-}
-
-/**
- * Agência de arte da família: os pedidos dos grupos dela a herdam; ao salvar,
- * os pedidos abertos ainda sem agência a recebem.
- */
-export async function setFamilyAgencyAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    const applied = await applyAgency(user, family, await readAgency(form));
-    return back(family, `&agencyApplied=${applied}`);
-  });
-}
-
-/** Configuração de IA e regras da família (nulo quando tudo vazio). */
-export async function saveFamilyPromptsAction(form: FormData) {
-  const user = await requireUser();
-  await run(editBack(form), async () => {
-    const family = await familyOf(user, form);
-    await applyPrompts(user, family, readPrompts(form));
-    return back(family);
-  });
-}
-
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * Salvar único da página da família (dono, 06/12/2026): checklist,
- * certificações, agência e IA de uma vez. Tudo é validado antes de gravar
+ * Salvar único da página da família (dono, 06/12/2026): nome, checklist,
+ * Suppliers, certificações, agência e IA de uma vez. Tudo é validado antes de gravar
  * (um campo recusado não deixa nada pela metade), e só a parte que mudou
  * é gravada e vai para a auditoria. A agência, quando há, é aplicada de novo
  * aos pedidos abertos sem agência, como no Salvar da agência de antes.
@@ -285,10 +298,21 @@ export async function saveFamilyAction(form: FormData) {
   const user = await requireUser();
   await run(editBack(form), async () => {
     const family = await familyOf(user, form);
+    const names = readNames(form);
     const requirements = readRequirements(form);
     const certifications = readCertifications(form);
     const agencyId = await readAgency(form);
     const prompts = readPrompts(form);
+    const { applyFamilySuppliers, planFamilySuppliers } =
+      await import("@/lib/services/product-families");
+    const suppliers = await planFamilySuppliers(
+      user,
+      family,
+      readSuppliers(form),
+    );
+    const { renameFamily } = await import("@/lib/services/families");
+    await renameFamily(user, family, names);
+    await applyFamilySuppliers(user, family, suppliers);
     if (!same(requirements.length ? requirements : null, family.requirements))
       await applyRequirements(user, family, requirements);
     if (
@@ -311,7 +335,7 @@ export async function saveFamilyAction(form: FormData) {
   });
 }
 
-/** Atualizar o cadastro de famílias pelo Sankhya (administrador). */
+/** Ler de novo as Categorias do grupo do Sankhya (administrador). */
 export async function refreshFamilyRulesAction() {
   const user = await requireUser();
   await run(PAGE, async () => {

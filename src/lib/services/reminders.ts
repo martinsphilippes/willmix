@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId } from "@/lib/test-seed/ids";
 
 import { fromSankhyaLoad } from "@/lib/sankhya-origin";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
@@ -6,7 +7,7 @@ import { isHeld } from "@/lib/db/store";
 import { indexBy, listByIds } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
 import { ROLE_PARTY_FIELD } from "@/lib/workflow/templates";
-import { requirementLabel, type Translate } from "@/i18n";
+import { requirementLabel } from "@/i18n";
 import {
   legacyGroupOfItem,
   milestoneTitle,
@@ -31,6 +32,7 @@ import {
   type NotifyMessage,
   type NotifyTarget,
 } from "./notifications";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pendência + prazo + lembrete. O job diário junta os marcos vencidos, ou a
@@ -83,7 +85,7 @@ const taskItem = (r: Requirement): TaskItem => ({
  */
 async function loadTeam() {
   const [
-    { loadRoutingContext, seesLaneTask },
+    { loadRoutingContext, receivesLaneTask },
     { accessFromFunctions },
     { attachAccess },
   ] = await Promise.all([
@@ -96,7 +98,7 @@ async function loadTeam() {
   for (const u of team)
     if (u.role === "operator")
       attachAccess(u, accessFromFunctions(u.functions, ctx.defs));
-  return { ctx, team, seesLaneTask };
+  return { ctx, team, receivesLaneTask };
 }
 
 export async function runReminders(now: Date = new Date()) {
@@ -140,6 +142,8 @@ export async function runReminders(now: Date = new Date()) {
     // Pedido do histórico do Sankhya em espera: sem avisos (docs/SANKHYA.md;
     // o resumo não leva ao pedido, e `notify` não o barraria pelo link).
     if (!order || !isOrderOpen(order.status) || isHeld(order)) continue;
+    // Carga de teste (docs/CARGA_TESTE.md): fica nas Pendências, sem lembrete.
+    if (isTestId(order.id)) continue;
     // Pedido que veio da carga do Sankhya: sem lembrete, a não ser que as
     // Configurações liguem (dono, 02/12/2026; docs/REMINDERS.md, seção 4).
     if (!settings.sankhyaOrderReminders && fromSankhyaLoad(order)) continue;
@@ -178,7 +182,7 @@ export async function runReminders(now: Date = new Date()) {
   const seesItem = (user: User, w: Entry, key: string) =>
     !loaded ||
     !isRoutedLaneKey(key) ||
-    loaded.seesLaneTask(
+    loaded.receivesLaneTask(
       user,
       key,
       w.order,
@@ -302,15 +306,6 @@ export async function runReminders(now: Date = new Date()) {
   };
 }
 
-/** Dia do prazo no idioma de quem lê (Brasília). */
-const dueDate = (t: Translate, dueAt: string) =>
-  new Intl.DateTimeFormat(t.intl, {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(dueAt));
-
 /**
  * O aviso de uma pessoa. Um marco só: o aviso de sempre, que abre o pedido.
  * Vários: o resumo, com os atrasados primeiro (o mais antigo no alto), que
@@ -362,7 +357,7 @@ function digestMessage(entries: readonly Entry[]): NotifyMessage {
           t(e.overdue ? "notif.remind.line.overdue" : "notif.remind.line.due", {
             n: e.order.number,
             stage: milestoneTitle(t, e.row.key as MilestoneKey),
-            date: dueDate(t, e.row.dueAt as string),
+            date: formatDate(e.row.dueAt, t),
           }),
         ),
         ...(list.length > DIGEST_LINES

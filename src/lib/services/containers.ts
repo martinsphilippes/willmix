@@ -1,4 +1,7 @@
 import "server-only";
+import { orderCode } from "@/lib/order-kind";
+
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { isOrderOpen } from "@/lib/order-status";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 
@@ -24,7 +27,7 @@ import { openReview, resolveReviews } from "./reviews";
 
 /**
  * Container: capacidade por tipo (configurável), itens com caixas e CBM,
- * ocupação determinística e regra de consolidação (docs/EVOLUTION_PLAN.md):
+ * ocupação determinística e regra de consolidação (docs/historico/EVOLUTION_PLAN.md):
  * vários produtos do MESMO cliente podem dividir o container; clientes diferentes
  * só manualmente, e apenas se settings.containerAllowMultiCustomer permitir.
  */
@@ -147,6 +150,9 @@ export async function addContainerItem(
 
   const order = input.orderId ? await store.get("orders", input.orderId) : null;
   if (input.orderId && !order) throw new ContainerError("order_not_found");
+  // A carga é de cada entrega; a do Master control seria contada duas vezes.
+  if (order && isRoundsParent(order))
+    throw new ContainerError("container_master_control");
   // Regra de consolidação: não misturar clientes sem permissão explícita.
   if (order) {
     if (!container.customerId) {
@@ -280,7 +286,7 @@ export interface ContainerView {
   /** Valor de venda dos pedidos presentes (moeda do primeiro), para a visão comercial. */
   soldValue: number;
   soldCurrency: string;
-  orderNumbers: Record<string, number>;
+  orderNumbers: Record<string, string>;
 }
 
 export async function loadContainer(id: string): Promise<ContainerView | null> {
@@ -311,7 +317,7 @@ export async function loadContainer(id: string): Promise<ContainerView | null> {
     customerName: customer?.name ?? null,
     soldValue,
     soldCurrency,
-    orderNumbers: Object.fromEntries(orders.map((o) => [o.id, o.number])),
+    orderNumbers: Object.fromEntries(orders.map((o) => [o.id, orderCode(o)])),
   };
 }
 
@@ -334,7 +340,9 @@ export async function listContainers(
       ? []
       : await store.list(
           "container_items",
-          scoped ? { filter: { containerId: containers.map((c) => c.id) } } : {},
+          scoped
+            ? { filter: { containerId: containers.map((c) => c.id) } }
+            : {},
         );
   const itemsOf = new Map<string, typeof items>();
   for (const i of items) {
@@ -390,13 +398,18 @@ export async function listOrderItemChoices(): Promise<OrderItemChoice[]> {
   // Só as colunas usadas (antes: pedidos e itens inteiros, com a cópia do
   // registro do ERP; ~8 mil pedidos e ~100 mil itens).
   const [orders, items] = await Promise.all([
-    listColumns(store, "orders", ["number", "status", "customerId"], {
-      orderBy: "number",
-      direction: "desc",
-    }),
+    listColumns(
+      store,
+      "orders",
+      ["number", "status", "customerId", "purchaseRounds"],
+      { orderBy: "number", direction: "desc" },
+    ),
     listColumns(store, "order_items", ["orderId", "name", "quantity", "unit"]),
   ]);
-  const open = orders.filter((o) => isOrderOpen(o.status));
+  // O Master control fica fora: a carga é das entregas (dono, 23/12/2026).
+  const open = orders.filter(
+    (o) => isOrderOpen(o.status) && !isRoundsParent(o),
+  );
   // Só os clientes dos pedidos abertos (antes: a tabela inteira, ~32 mil).
   const parties = indexBy(
     await listByIds(

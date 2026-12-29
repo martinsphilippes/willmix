@@ -15,9 +15,6 @@ export const pt = {
   "orders.panel.state.blocked": "Bloqueado",
   "orders.panel.state.done": "Concluído",
   "orders.panel.state.cancelled": "Cancelado",
-  "orders.panel.progress.none": "Sem início (0%)",
-  "orders.panel.progress.partial": "Em curso (1–99%)",
-  "orders.panel.progress.full": "Concluída (100%)",
   "orders.panel.due.overdue": "Atrasados",
   "orders.panel.due.week": "Vencem em 7 dias",
   "orders.panel.due.none": "Sem prazo",
@@ -25,9 +22,6 @@ export const pt = {
   "orders.panel.updated.week": "Últimos 7 dias",
   "orders.panel.updated.month": "Últimos 30 dias",
   "orders.panel.count": "{shown} de {total}",
-  "orders.panel.pageOf": "Página {page} de {pages}",
-  "orders.panel.pagePrev": "Anterior",
-  "orders.panel.pageNext": "Próxima",
   "orders.panel.clear": "Limpar filtros",
   "orders.panel.empty": "Nenhum pedido com esses filtros.",
   "orders.panel.sortBy": "Ordenar por",
@@ -73,23 +67,13 @@ export const pt = {
 
   /* Inspeção cega e resultado */
   "orders.inspection.title": "Resultado da inspeção",
-  "orders.inspection.hint":
-    "Comparação determinística do que o fornecedor encontrou com o snapshot da compra, usando as tolerâncias das configurações. O fornecedor não vê os valores esperados.",
-  "orders.inspection.result.APPROVED": "Aprovada",
-  "orders.inspection.result.DIVERGENT": "Divergente",
-  "orders.inspection.result.REVIEW_REQUIRED": "Revisão necessária",
   "orders.inspection.attribute": "Atributo",
   "orders.inspection.expected": "Esperado",
   "orders.inspection.found": "Encontrado",
   "orders.inspection.tolerance": "Tolerância",
   "orders.inspection.ok": "OK",
   "orders.inspection.divergent": "Divergente",
-  "orders.inspection.comparedAt": "Comparado em",
   "orders.inspection.measuredBy": "Medido por",
-  "orders.inspection.noResult":
-    "Nenhuma comparação ainda: aguardando as medidas do fornecedor (ou o pedido não tem snapshot).",
-  "orders.inspection.openReviews": "Itens em revisão",
-  "orders.inspection.noOpenReviews": "Nenhum item aberto na fila de revisão.",
   "orders.inspection.reviewsLink": "Abrir fila de revisão",
   "orders.inspection.blindHint":
     "Inspeção cega: informe exatamente o que encontrou (peso, medidas, caixa, material, cor). Os valores esperados não são exibidos; a Wellmix faz a comparação e avisa se houver divergência.",
@@ -115,7 +99,6 @@ export const pt = {
   "orders.containers.none": "Este pedido ainda não está em nenhum container.",
   "orders.containers.eta": "ETA",
   "orders.containers.etd": "ETD",
-  "orders.containers.open": "Abrir container",
   "orders.containers.status.planning": "Planejamento",
   "orders.containers.status.loading": "Em carregamento",
   "orders.containers.status.shipped": "Embarcado",
@@ -126,7 +109,6 @@ export const pt = {
   "orders.ack.sent": "Enviado",
   "orders.ack.viewed": "Visualizado",
   "orders.ack.confirmed": "Confirmado",
-  "orders.ack.pending": "ainda não",
   // Ainda não visto / confirmado, numa frase só (em chinês a ordem muda:
   // "已确认 尚未" lia "confirmado: ainda não" palavra por palavra).
   "orders.ack.notViewed": "Visualizado ainda não",
@@ -218,10 +200,6 @@ export const pt = {
   "afterSales.title": "Pós-venda",
   "afterSales.subtitle":
     "Avaliações dos clientes após a entrega: nota, problemas e interesse em recompra.",
-  "help.afterSales.body":
-    "Ao concluir a entrega, cada pedido abre um pós-venda e o cliente é convidado a avaliar a compra. Aqui a Wellmix acompanha as respostas, trata os problemas e encerra o registro com uma observação. O interesse em recompra alimenta o histórico comercial.",
-  "help.afterSales.steps":
-    "Aguardando cliente: ainda sem resposta; o cliente foi notificado.\nRespondido: leia nota, problemas e sugestões; abra o pedido para agir.\nEncerrar: no pedido, registre o que foi feito e encerre.\nRecompra: use o histórico comercial para propor a reposição.",
   "afterSales.filter.open": "Aguardando cliente",
   "afterSales.filter.answered": "Respondidos",
   "afterSales.filter.closed": "Encerrados",
@@ -239,17 +217,11 @@ export const pt = {
   "history.title": "Histórico comercial",
   "history.subtitle":
     "Cliente → produto → compras → quantidade → preço → data → frequência → reposição.",
-  "help.history.body":
-    "Só dados lançados no portal: pedidos criados, seus itens, solicitações de recompra e respostas de pós-venda. Nada é estimado. A frequência é a média de dias entre as datas de criação dos pedidos do mesmo cliente para o mesmo produto (com uma compra só, fica em branco).",
-  "help.history.steps":
-    "Filtrar por cliente (Wellmix): escolha o cliente para ver só os produtos dele; o cliente vê só o próprio histórico.\nÚltimo pedido: abre o pedido mais recente daquele produto.\nComprar de novo / Nova proposta: leva ao pedido para abrir a solicitação pré-preenchida.\nRecompra: o interesse vem do último pós-venda respondido.",
   "history.purchases": "Compras",
   "history.totalQuantity": "Qtd. total",
   "history.lastQuantity": "Última qtd.",
   "history.lastSellUnit": "Último preço unit. (venda)",
   "history.lastFobUnit": "Último FOB unit.",
-  "history.firstAt": "Primeira compra",
-  "history.lastAt": "Última compra",
   "history.period": "Primeira / última compra",
   "history.avgInterval": "Frequência média",
   "history.days": "{days} dias",
@@ -297,9 +269,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.panel.state.blocked": "Blocked",
   "orders.panel.state.done": "Completed",
   "orders.panel.state.cancelled": "Cancelled",
-  "orders.panel.progress.none": "Not started (0%)",
-  "orders.panel.progress.partial": "Under way (1–99%)",
-  "orders.panel.progress.full": "Done (100%)",
   "orders.panel.due.overdue": "Overdue",
   "orders.panel.due.week": "Due in 7 days",
   "orders.panel.due.none": "No due date",
@@ -307,9 +276,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.panel.updated.week": "Last 7 days",
   "orders.panel.updated.month": "Last 30 days",
   "orders.panel.count": "{shown} of {total}",
-  "orders.panel.pageOf": "Page {page} of {pages}",
-  "orders.panel.pagePrev": "Previous",
-  "orders.panel.pageNext": "Next",
   "orders.panel.clear": "Clear filters",
   "orders.panel.empty": "No orders match these filters.",
   "orders.panel.sortBy": "Sort by",
@@ -354,23 +320,13 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.snapshot.registeredAt": "Recorded on",
 
   "orders.inspection.title": "Inspection result",
-  "orders.inspection.hint":
-    "Deterministic comparison of what the supplier found against the purchase snapshot, using the tolerances from settings. The supplier does not see the expected values.",
-  "orders.inspection.result.APPROVED": "Approved",
-  "orders.inspection.result.DIVERGENT": "Divergent",
-  "orders.inspection.result.REVIEW_REQUIRED": "Review required",
   "orders.inspection.attribute": "Attribute",
   "orders.inspection.expected": "Expected",
   "orders.inspection.found": "Found",
   "orders.inspection.tolerance": "Tolerance",
   "orders.inspection.ok": "OK",
   "orders.inspection.divergent": "Divergent",
-  "orders.inspection.comparedAt": "Compared on",
   "orders.inspection.measuredBy": "Measured by",
-  "orders.inspection.noResult":
-    "No comparison yet: waiting for the supplier's measurements (or the order has no snapshot).",
-  "orders.inspection.openReviews": "Items under review",
-  "orders.inspection.noOpenReviews": "No open items in the review queue.",
   "orders.inspection.reviewsLink": "Open review queue",
   "orders.inspection.blindHint":
     "Blind inspection: report exactly what you found (weight, dimensions, carton, material, color). Expected values are not shown; Wellmix runs the comparison and notifies you of any divergence.",
@@ -395,7 +351,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.containers.none": "This order is not in any container yet.",
   "orders.containers.eta": "ETA",
   "orders.containers.etd": "ETD",
-  "orders.containers.open": "Open container",
   "orders.containers.status.planning": "Planning",
   "orders.containers.status.loading": "Loading",
   "orders.containers.status.shipped": "Shipped",
@@ -405,7 +360,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orders.ack.sent": "Sent",
   "orders.ack.viewed": "Viewed",
   "orders.ack.confirmed": "Confirmed",
-  "orders.ack.pending": "not yet",
   "orders.ack.notViewed": "Viewed not yet",
   "orders.ack.notConfirmed": "Confirmed not yet",
   "orders.ack.notViewedField": "Viewed: not yet",
@@ -490,10 +444,6 @@ export const en: Record<keyof typeof pt, string> = {
   "afterSales.title": "After-sales",
   "afterSales.subtitle":
     "Customer reviews after delivery: rating, problems and repurchase interest.",
-  "help.afterSales.body":
-    "When delivery is completed, each order opens an after-sales record and the customer is invited to review the purchase. Here Wellmix follows the answers, handles the problems and closes the record with a note. Repurchase interest feeds the commercial history.",
-  "help.afterSales.steps":
-    "Waiting for customer: no answer yet; the customer was notified.\nAnswered: read rating, problems and suggestions; open the order to act.\nClose: in the order, record what was done and close.\nRepurchase: use the commercial history to propose replenishment.",
   "afterSales.filter.open": "Waiting for customer",
   "afterSales.filter.answered": "Answered",
   "afterSales.filter.closed": "Closed",
@@ -510,17 +460,11 @@ export const en: Record<keyof typeof pt, string> = {
   "history.title": "Commercial history",
   "history.subtitle":
     "Customer → product → purchases → quantity → price → date → frequency → replenishment.",
-  "help.history.body":
-    "Only data entered in the portal: orders created, their items, repeat-purchase requests and after-sales answers. Nothing is estimated. Frequency is the average number of days between the creation dates of the orders of the same customer for the same product (blank with a single purchase).",
-  "help.history.steps":
-    "Filter by customer (Wellmix): pick the customer to see only their products; a customer sees only their own history.\nLast order: opens the most recent order for that product.\nBuy again / New proposal: takes you to the order to open the pre-filled request.\nRepurchase: the interest comes from the last answered after-sales.",
   "history.purchases": "Purchases",
   "history.totalQuantity": "Total qty",
   "history.lastQuantity": "Last qty",
   "history.lastSellUnit": "Last unit price (sale)",
   "history.lastFobUnit": "Last unit FOB",
-  "history.firstAt": "First purchase",
-  "history.lastAt": "Last purchase",
   "history.period": "First / last purchase",
   "history.avgInterval": "Average frequency",
   "history.days": "{days} days",
@@ -567,9 +511,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.panel.state.blocked": "受阻",
   "orders.panel.state.done": "已完成",
   "orders.panel.state.cancelled": "已取消",
-  "orders.panel.progress.none": "未开始（0%）",
-  "orders.panel.progress.partial": "进行中（1–99%）",
-  "orders.panel.progress.full": "已完成（100%）",
   "orders.panel.due.overdue": "已逾期",
   "orders.panel.due.week": "7 天内到期",
   "orders.panel.due.none": "无截止日期",
@@ -577,9 +518,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.panel.updated.week": "最近 7 天",
   "orders.panel.updated.month": "最近 30 天",
   "orders.panel.count": "{shown} / {total}",
-  "orders.panel.pageOf": "第 {page} / {pages} 页",
-  "orders.panel.pagePrev": "上一页",
-  "orders.panel.pageNext": "下一页",
   "orders.panel.clear": "清除筛选",
   "orders.panel.empty": "没有符合这些筛选条件的订单。",
   "orders.panel.sortBy": "排序",
@@ -623,23 +561,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.snapshot.registeredAt": "记录时间",
 
   "orders.inspection.title": "验货结果",
-  "orders.inspection.hint":
-    "按设置中的容差，将供应商实测结果与采购快照进行确定性比对。供应商看不到期望值。",
-  "orders.inspection.result.APPROVED": "合格",
-  "orders.inspection.result.DIVERGENT": "有差异",
-  "orders.inspection.result.REVIEW_REQUIRED": "需要复核",
   "orders.inspection.attribute": "项目",
   "orders.inspection.expected": "期望值",
   "orders.inspection.found": "实测值",
   "orders.inspection.tolerance": "容差",
   "orders.inspection.ok": "合格",
   "orders.inspection.divergent": "有差异",
-  "orders.inspection.comparedAt": "比对时间",
   "orders.inspection.measuredBy": "测量人",
-  "orders.inspection.noResult":
-    "尚未比对：等待供应商提交实测数据（或本订单没有快照）。",
-  "orders.inspection.openReviews": "待复核项目",
-  "orders.inspection.noOpenReviews": "复核队列中没有待处理项目。",
   "orders.inspection.reviewsLink": "打开复核队列",
   "orders.inspection.blindHint":
     "盲检：请如实填写您实际测得的结果（重量、尺寸、装箱、材质、颜色）。系统不显示期望值；Wellmix 会进行比对，如有差异会通知您。",
@@ -663,7 +591,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.containers.none": "本订单尚未装入任何集装箱。",
   "orders.containers.eta": "预计到港",
   "orders.containers.etd": "预计离港",
-  "orders.containers.open": "打开集装箱",
   "orders.containers.status.planning": "计划中",
   "orders.containers.status.loading": "装柜中",
   "orders.containers.status.shipped": "已发运",
@@ -673,7 +600,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orders.ack.sent": "已发送",
   "orders.ack.viewed": "已查看",
   "orders.ack.confirmed": "已确认",
-  "orders.ack.pending": "尚未",
   "orders.ack.notViewed": "尚未查看",
   "orders.ack.notConfirmed": "尚未确认",
   "orders.ack.notViewedField": "尚未查看",
@@ -752,10 +678,6 @@ export const zh: Record<keyof typeof pt, string> = {
 
   "afterSales.title": "售后",
   "afterSales.subtitle": "客户交付后的评价：评分、问题和复购意向。",
-  "help.afterSales.body":
-    "交付完成后，每个订单都会开启售后记录并邀请客户评价。Wellmix 在此跟进回复、处理问题，并附上备注结束记录。复购意向会进入商业历史。",
-  "help.afterSales.steps":
-    "等待客户：尚未回复；客户已收到通知。\n已回复：查看评分、问题和建议；打开订单进行处理。\n结束：在订单中记录处理结果并结束售后。\n复购：使用商业历史提出补货建议。",
   "afterSales.filter.open": "等待客户",
   "afterSales.filter.answered": "已回复",
   "afterSales.filter.closed": "已结束",
@@ -772,17 +694,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "history.title": "商业历史",
   "history.subtitle":
     "客户 → 产品 → 采购次数 → 数量 → 价格 → 日期 → 频率 → 补货。",
-  "help.history.body":
-    "仅使用门户中已登记的数据：已创建的订单及其明细、复购申请和售后回复，没有任何估算。频率是同一客户同一产品各订单创建日期之间的平均天数（只有一次采购时留空）。",
-  "help.history.steps":
-    "按客户筛选（Wellmix）：选择客户，只查看其产品；客户只能看到自己的历史。\n最近订单：打开该产品最近的订单。\n再次购买 / 新报价：进入订单并创建预填好的申请。\n复购：意向来自最近一次已回复的售后。",
   "history.purchases": "采购次数",
   "history.totalQuantity": "总数量",
   "history.lastQuantity": "上次数量",
   "history.lastSellUnit": "上次销售单价",
   "history.lastFobUnit": "上次 FOB 单价",
-  "history.firstAt": "首次采购",
-  "history.lastAt": "最近采购",
   "history.period": "首次 / 最近采购",
   "history.avgInterval": "平均频率",
   "history.days": "{days} 天",

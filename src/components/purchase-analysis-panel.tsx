@@ -11,8 +11,8 @@ import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 /** O formulário da Nova solicitação (as linhas escutam o evento nele). */
 const FORM_ID = "new-request-form";
 import { useRequestCustomer } from "./request-customer-context";
-import { cx } from "./ui";
-import { CellText } from "@/components/cell-text";
+import { cx, Table, Td, Th } from "./ui";
+import { formatDate } from "@/lib/dates";
 
 /** Textos da aba Análise (no idioma de quem vê). */
 export interface PurchaseAnalysisLabels {
@@ -134,17 +134,9 @@ export function PurchaseAnalysisPanel({
 
   const qty = (n: number) =>
     Math.round(n).toLocaleString(intl, { maximumFractionDigits: 0 });
-  const date = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(intl, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+  const date = (iso: string) => formatDate(iso, intl);
   const monthName = (ym: string) =>
-    new Date(`${ym}-15T00:00:00`).toLocaleDateString(intl, {
-      month: "short",
-      year: "numeric",
-    });
+    formatDate(`${ym}-15`, intl, { month: "short", year: "numeric" });
 
   const money = (n: number | null) =>
     n === null
@@ -217,8 +209,6 @@ export function PurchaseAnalysisPanel({
     );
   if (result.state !== "ok") return null;
   const e = result.estimate;
-  const table =
-    "w-full text-left text-xs [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1";
   return (
     <div className="space-y-4" data-purchase-analysis="ready">
       <div>
@@ -262,107 +252,96 @@ export function PurchaseAnalysisPanel({
           ) : null}
         </div>
         {result.years.length ? (
-          <div className="overflow-hidden rounded-lg border border-zinc-200">
-            <table className={table}>
-              <thead className="bg-zinc-50 text-zinc-500">
-                <tr>
-                  <th className="font-medium">
-                    <CellText max="">{labels.year}</CellText>
-                  </th>
-                  <th className="text-right font-medium">
-                    <CellText max="">{labels.quantity}</CellText>
-                  </th>
-                  {result.money && labels.value ? (
-                    <th className="text-right font-medium">
-                      <CellText max="">
-                        {(result.withIpi && labels.valueWithIpi) ||
-                          labels.value}
-                      </CellText>
-                    </th>
-                  ) : null}
-                  <th className="text-right font-medium">
-                    <CellText max="">{labels.purchases}</CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {result.years.map((y) => (
-                  <Fragment key={y.year}>
-                    <tr data-purchase-analysis-year={y.year}>
-                      <td>
-                        <button
-                          type="button"
-                          aria-expanded={open.has(y.year)}
-                          aria-label={fill(labels.expandYear, { year: y.year })}
-                          onClick={() => toggleYear(y.year)}
-                          className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:text-brand-700"
-                          data-purchase-analysis-year-toggle={y.year}
+          <Table dense>
+            <thead>
+              <tr>
+                <Th>{labels.year}</Th>
+                <Th className="text-right">{labels.quantity}</Th>
+                {result.money && labels.value ? (
+                  <Th className="text-right">
+                    {(result.withIpi && labels.valueWithIpi) || labels.value}
+                  </Th>
+                ) : null}
+                <Th className="text-right">{labels.purchases}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.years.map((y) => (
+                <Fragment key={y.year}>
+                  <tr data-purchase-analysis-year={y.year}>
+                    <Td>
+                      <button
+                        type="button"
+                        aria-expanded={open.has(y.year)}
+                        aria-label={fill(labels.expandYear, { year: y.year })}
+                        onClick={() => toggleYear(y.year)}
+                        className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:text-brand-700"
+                        data-purchase-analysis-year-toggle={y.year}
+                      >
+                        <span
+                          aria-hidden
+                          className={cx(
+                            "inline-block transition-transform",
+                            open.has(y.year) && "rotate-90",
+                          )}
                         >
-                          <span
-                            aria-hidden
+                          ›
+                        </span>
+                        {y.year}
+                      </button>
+                    </Td>
+                    <Td className="text-right font-semibold tabular-nums">
+                      {qty(y.quantity)}
+                    </Td>
+                    {result.money && labels.value ? (
+                      <Td className="text-right tabular-nums">
+                        {money(y.value)}
+                      </Td>
+                    ) : null}
+                    <Td className="text-right tabular-nums text-zinc-600">
+                      {y.purchases}
+                    </Td>
+                  </tr>
+                  {open.has(y.year)
+                    ? y.months.map((m) => (
+                        <tr
+                          key={m.month}
+                          // Mês sem compra: zero, apagado (o buraco aparece).
+                          className={cx(
+                            "bg-zinc-50/60",
+                            !m.purchases && "text-zinc-400",
+                          )}
+                          data-purchase-analysis-month={m.month}
+                          data-purchase-analysis-month-empty={
+                            m.purchases ? undefined : ""
+                          }
+                        >
+                          <Td
                             className={cx(
-                              "inline-block transition-transform",
-                              open.has(y.year) && "rotate-90",
+                              "pl-6",
+                              m.purchases ? "text-zinc-600" : "",
                             )}
                           >
-                            ›
-                          </span>
-                          {y.year}
-                        </button>
-                      </td>
-                      <td className="text-right font-semibold tabular-nums">
-                        <CellText>{qty(y.quantity)}</CellText>
-                      </td>
-                      {result.money && labels.value ? (
-                        <td className="text-right tabular-nums">
-                          <CellText>{money(y.value)}</CellText>
-                        </td>
-                      ) : null}
-                      <td className="text-right tabular-nums text-zinc-600">
-                        <CellText>{y.purchases}</CellText>
-                      </td>
-                    </tr>
-                    {open.has(y.year)
-                      ? y.months.map((m) => (
-                          <tr
-                            key={m.month}
-                            // Mês sem compra: zero, apagado (o buraco aparece).
-                            className={cx(
-                              "bg-zinc-50/60",
-                              !m.purchases && "text-zinc-400",
-                            )}
-                            data-purchase-analysis-month={m.month}
-                            data-purchase-analysis-month-empty={
-                              m.purchases ? undefined : ""
-                            }
-                          >
-                            <td
-                              className={cx(
-                                "pl-6",
-                                m.purchases ? "text-zinc-600" : "",
-                              )}
-                            >
-                              <CellText>{monthName(m.month)}</CellText>
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <CellText>{qty(m.quantity)}</CellText>
-                            </td>
-                            {result.money && labels.value ? (
-                              <td className="text-right tabular-nums">
-                                <CellText>{money(m.value)}</CellText>
-                              </td>
-                            ) : null}
-                            <td className="text-right tabular-nums">
-                              <CellText>{m.purchases}</CellText>
-                            </td>
-                          </tr>
-                        ))
-                      : null}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                            {monthName(m.month)}
+                          </Td>
+                          <Td className="text-right tabular-nums">
+                            {qty(m.quantity)}
+                          </Td>
+                          {result.money && labels.value ? (
+                            <Td className="text-right tabular-nums">
+                              {money(m.value)}
+                            </Td>
+                          ) : null}
+                          <Td className="text-right tabular-nums">
+                            {m.purchases}
+                          </Td>
+                        </tr>
+                      ))
+                    : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </Table>
         ) : (
           <p className="text-xs text-zinc-500">{labels.historyEmpty}</p>
         )}
@@ -462,40 +441,27 @@ export function PurchaseAnalysisPanel({
                 </span>
               ) : null}
             </p>
-            <div className="overflow-hidden rounded-lg border border-zinc-200">
-              <table className={table}>
-                <thead className="bg-zinc-50 text-zinc-500">
-                  <tr>
-                    <th className="font-medium">
-                      <CellText max="">
-                        {by === "month" ? labels.month : labels.year}
-                      </CellText>
-                    </th>
-                    <th className="text-right font-medium">
-                      <CellText max="">{labels.quantity}</CellText>
-                    </th>
+            <Table dense>
+              <thead>
+                <tr>
+                  <Th>{by === "month" ? labels.month : labels.year}</Th>
+                  <Th className="text-right">{labels.quantity}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {(by === "month"
+                  ? e.months.map(
+                      (m) => [monthName(m.month), m.quantity, m.month] as const,
+                    )
+                  : e.years.map((y) => [y.year, y.quantity, y.year] as const)
+                ).map(([label, q, k]) => (
+                  <tr key={k} data-purchase-analysis-forecast={k}>
+                    <Td>{label}</Td>
+                    <Td className="text-right tabular-nums">{qty(q)}</Td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {(by === "month"
-                    ? e.months.map(
-                        (m) =>
-                          [monthName(m.month), m.quantity, m.month] as const,
-                      )
-                    : e.years.map((y) => [y.year, y.quantity, y.year] as const)
-                  ).map(([label, q, k]) => (
-                    <tr key={k} data-purchase-analysis-forecast={k}>
-                      <td className="text-zinc-700">
-                        <CellText>{label}</CellText>
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <CellText>{qty(q)}</CellText>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </Table>
             <p className="text-[11px] leading-relaxed text-zinc-500">
               {labels.how}
             </p>

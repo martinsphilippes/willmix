@@ -6,7 +6,6 @@ import {
   documentPart,
   orderPartsByGroup,
   plainPart,
-  sheetPart,
   stepsPart,
 } from "@/lib/order-parts";
 import { STAGE_KEYS } from "@/lib/db/schema";
@@ -56,18 +55,6 @@ describe("partes do pedido na tabela de etapas", () => {
     ).toBe("done");
   });
 
-  it("ficha de compra: completa quando nada falta", () => {
-    expect(sheetPart({ missing: 0, started: true }, "/s", null).state).toBe(
-      "done",
-    );
-    expect(sheetPart({ missing: 3, started: true }, "/s", "x").state).toBe(
-      "active",
-    );
-    expect(sheetPart({ missing: 3, started: false }, "/s", "x").state).toBe(
-      "pending",
-    );
-  });
-
   it("agrupa por etapa na ordem do negócio e ignora o que o login não vê", () => {
     const map = orderPartsByGroup([
       plainPart("production", "active", "#production"),
@@ -101,14 +88,13 @@ describe("partes do pedido na tabela de etapas", () => {
     const map = orderPartsByGroup([
       stepsPart("certification", [{ done: false, started: false }], "#c"),
       document,
-      sheetPart({ missing: 1, started: false }, "/s", null),
       plainPart("artwork", "active", "#artwork"),
       plainPart("production", "pending", "#production"),
     ]);
     expect(map.get("ORDER_CREATED")?.map((p) => p.key)).toEqual([
       "certification",
     ]);
-    expect(map.get("PREPARATION")?.map((p) => p.key)).toEqual(["sheet"]);
+    expect(map.has("PREPARATION")).toBe(false);
     expect(map.get("PACKAGING")?.map((p) => p.key)).toEqual([
       "artwork",
       "document",
@@ -131,12 +117,10 @@ describe("partes do pedido na tabela de etapas", () => {
         ],
         "/doc",
       ),
-      sheetPart({ missing: 1, started: false }, "/s", null),
     ]);
     expect(map.get("ORDER_CREATED")?.map((p) => p.key)).toEqual([
       "certification",
     ]);
-    expect(map.get("PREPARATION")?.map((p) => p.key)).toEqual(["sheet"]);
     expect(map.get("PACKAGING")?.map((p) => p.key)).toEqual(["document"]);
   });
 });

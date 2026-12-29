@@ -1,4 +1,4 @@
-/** Tabela ou coluna ainda não publicada no banco (Appwrite ou Supabase): o fluxo segue sem o briefing. */
+/** Tabela ou coluna ainda não publicada no banco: o fluxo segue sem o briefing. */
 export function isSchemaMissing(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Request, Role, StageKey } from "@/lib/db";
+import type { Request, StageKey } from "@/lib/db";
 import type {
   PurchaseDecisionChoice,
   PurchaseDecisionStatus,
@@ -12,9 +12,11 @@ import {
   turnWaitingKey,
   turnWithKey,
   type TurnParty,
+  type TurnRole,
 } from "@/lib/turn";
 import type { Translate } from "@/i18n";
 import type { RequestDisplayStatus } from "./order-status";
+import { completion, type Completion } from "@/lib/completion";
 import { orderMilestoneText } from "@/lib/milestones";
 
 /*
@@ -74,16 +76,6 @@ const OPEN: readonly string[] = [
   "WAITING_DOWN_PAYMENT",
 ];
 
-/** Dia de hoje (AAAA-MM-DD) em Brasília. */
-export function todayBrazil(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
-
 /** A solicitação está na situação do filtro? */
 export function inSituation(
   r: Pick<Request, "status" | "deadline">,
@@ -133,7 +125,6 @@ export function matchesRequest(
 
 export type NextStepKey =
   | "new"
-  | "send"
   | "strategy"
   | "order"
   | "none"
@@ -151,8 +142,6 @@ export type NextStepKey =
   | "quote_choose"
   /** Cotação sem resposta: o Comprador decide o que fazer. */
   | "quote_empty"
-  /** Vencedora escolhida: a Diretoria aprova. */
-  | "quote_approve"
   /** Solicitação ao fornecedor aberta (ou contraproposta): ele responde. */
   | "supplier_answer"
   /** Fornecedor respondeu: a Wellmix decide. */
@@ -202,21 +191,25 @@ export interface PurchaseProgress {
     status: PurchaseDecisionStatus;
     choice: PurchaseDecisionChoice;
     orderId: string | null;
+    /** Prazo de aprovar ou de gerar o pedido (a atividade nas Configurações). */
+    dueAt?: string | null;
   } | null;
   /**
    * Cotação de compra da estratégia: a situação e, aberta, a fase pelas
-   * respostas (`quoteClosed`/`quoteEmpty` de services/purchase-quote.ts).
+   * respostas (`quoteState` de services/purchase-quote.ts).
    */
   quote: {
     /** A cotação (o link do status para o quadro dela; dono, 24/11/2026). */
     id?: string;
     status: PurchaseQuoteStatus;
-    phase: "answering" | "choose" | "empty";
+    phase: "answering" | "choose" | "empty" | "placing";
     /**
      * Convites ainda no prazo (quem responde a cotação): o parceiro e o
      * prazo dele, o mesmo da pendência de cada um (dono, 19/11/2026).
      */
     invites?: { supplierId: string; dueAt: string }[];
+    /** Encerrada: o prazo de o Comprador escolher ou decidir a sem resposta. */
+    dueAt?: string | null;
   } | null;
   /**
    * Solicitações ao fornecedor nascidas da vencedora: a situação, de quem é
@@ -234,8 +227,10 @@ export interface PurchaseProgress {
     supplierId?: string | null;
     /** Prazo da negociação (o SLA das pendências de responder e de decidir). */
     negotiationDueAt?: string | null;
-    /** Prazo da amostragem com o fornecedor (o da pendência dele). */
+    /** Prazo da amostragem de quem está com a vez: enviar ou validar. */
     samplingDueAt?: string | null;
+    /** Aprovada, sem nada a esperar: o prazo de criar o pedido. */
+    orderDueAt?: string | null;
   }[];
 }
 
@@ -255,16 +250,17 @@ function purchaseStep(p: PurchaseProgress | null | undefined): NextStep | null {
   const q = p.quote;
   if (!q || q.status === "cancelled") return null;
   const quote = q.id ? { quoteId: q.id } : {};
-  if (q.status === "chosen")
-    return { key: "quote_approve", who: "wellmix", ...quote };
   if (q.status === "open")
-    return q.phase === "answering"
-      ? { key: "quote_answer", who: "supplier", ...quote }
-      : {
-          key: q.phase === "empty" ? "quote_empty" : "quote_choose",
-          who: "wellmix",
-          ...quote,
-        };
+    // Decidida: o portal está criando os pedidos.
+    return q.phase === "placing"
+      ? { key: "purchase_order", who: "wellmix", ...quote }
+      : q.phase === "answering"
+        ? { key: "quote_answer", who: "supplier", ...quote }
+        : {
+            key: q.phase === "empty" ? "quote_empty" : "quote_choose",
+            who: "wellmix",
+            ...quote,
+          };
   // Vencedora aprovada: segue a Solicitação ao fornecedor (a negociação, a
   // amostragem e o pedido de compra), a primeira que ainda espera alguém.
   // Com a solicitação ao fornecedor que tem a vez (o link da Próxima ação).
@@ -320,17 +316,17 @@ export function requestNextStep(input: {
   /** Pedido gerado: etapa atual, quem responde por ela e o prazo. */
   order: {
     status: StageKey | "CANCELLED";
-    responsibleRole: Role | null;
+    responsibleRole: TurnRole | null;
     dueAt: string | null;
     /** Fornecedor do pedido é uma Trading: a vez aparece como Trading. */
     trading?: boolean;
   } | null;
   today: string;
   /**
-   * Compra por demanda (dono, 18/11/2026): a encomenda ainda a enviar para
-   * cotação ("send") ou já na fila da Estratégia de Compra ("queue").
+   * Compra por demanda (dono, 18/11/2026): a encomenda na fila da Estratégia
+   * de Compra ("queue"; o "Enviar para cotação" saiu em 22/11/2026).
    */
-  strategy?: "send" | "queue" | null;
+  strategy?: "queue" | null;
   /** Estratégia, cotação e solicitação ao fornecedor da encomenda. */
   purchase?: PurchaseProgress | null;
   /**
@@ -362,11 +358,48 @@ export function requestNextStep(input: {
       : { key: "confirm", who: "customer" };
   const purchase = purchaseStep(input.purchase);
   if (purchase) return purchase;
-  if (status === "REQUESTED" && input.strategy === "send")
-    return { key: "send", who: "wellmix" };
   if (status === "REQUESTED" && input.strategy === "queue")
     return { key: "strategy", who: "wellmix" };
   return { key: "new", who: "wellmix" };
+}
+
+/** Quantas etapas a solicitação já venceu no passo que falta. */
+const STAGES_DONE: Record<NextStepKey, number> = {
+  new: 0,
+  login: 0,
+  confirm: 0,
+  strategy: 1,
+  strategy_approve: 2,
+  strategy_order: 3,
+  quote_answer: 2,
+  quote_choose: 2,
+  quote_empty: 2,
+  supplier_answer: 2,
+  supplier_decide: 2,
+  sampling_send: 2,
+  sampling_validate: 2,
+  purchase_order: 3,
+  order: 4,
+  none: 0,
+};
+const STAGES = 4;
+
+/**
+ * Completude da solicitação (dono, 24/12/2026; docs/ORDER_TABLES.md): as
+ * quatro etapas até virar pedido (confirmada, com a estratégia de compra
+ * escolhida, com a compra decidida e com o pedido gerado), somadas por
+ * produto. A cancelada fica fora da conta.
+ */
+export function requestStagesCompletion(
+  steps: readonly NextStep[],
+): Completion | null {
+  const live = steps.filter((n) => n.key !== "none");
+  return live.length
+    ? completion(
+        live.reduce((sum, n) => sum + STAGES_DONE[n.key], 0),
+        live.length * STAGES,
+      )
+    : null;
 }
 
 /**

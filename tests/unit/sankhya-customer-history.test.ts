@@ -438,32 +438,6 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
   };
   const args = (sql: string) => /\((.*)\)$/.exec(sql)![1].split(", ");
 
-  it("69 parâmetros na ordem do anexo; DEFAULT no que não vai; alvo no 48º", async () => {
-    const { priceSql, PRICE_PARAMS } = await pf();
-    expect(PRICE_PARAMS).toHaveLength(69);
-    const ida = priceSql("FN_AD_SUPERPLAN_WELL", {
-      CODPROD: 21952,
-      QTD_PECAS: 6192,
-    });
-    expect(ida).toMatch(/^SELECT \* FROM sankhya\.FN_AD_SUPERPLAN_WELL\(/);
-    const a = args(ida);
-    expect(a).toHaveLength(69);
-    expect(a[41]).toBe("21952"); // 42 CODPROD
-    expect(a[6]).toBe("6192"); // 7 QTD_PECAS
-    expect(a.filter((x) => x === "DEFAULT")).toHaveLength(67);
-    const volta = priceSql("FN_AD_SUPERPLAN_INVERSA_WELL", {
-      CODPROD: 21952,
-      PRECO_VENDA_ALVO: 9.2615,
-    });
-    expect(args(volta)[47]).toBe("9.2615");
-    expect(() =>
-      priceSql("FN_AD_SUPERPLAN_WELL", { NCM: "7323'; DROP" }),
-    ).toThrow("invalid_input");
-    expect(() =>
-      priceSql("FN_AD_SUPERPLAN_WELL", { PRECO_ORIGEM: "abc" }),
-    ).toThrow("invalid_input");
-  });
-
   it("com código do Sankhya, só CODPROD e peças; sem ele, a ficha do portal", async () => {
     const { productInput } = await pf();
     expect(productInput(query)).toEqual({ CODPROD: 21952, QTD_PECAS: 6192 });
@@ -515,7 +489,7 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
     rows: [["S", null, 5.1, 9.18, 11.475, 14.688, 16.524, 8.9, 24.1, 22, "ok"]],
   };
 
-  it("ida: os preços de venda; custo e lucro só para quem vê valores", async () => {
+  it("cotação: os preços de venda; custo e lucro só para quem vê valores", async () => {
     const { getPriceForecastAdapter } = await pf();
     const { sqls, options } = fakeSankhya(() => sale);
     const full = await getPriceForecastAdapter(true, options).forecast(query);
@@ -531,7 +505,7 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
       profitPercent: 24.1,
       goalPercent: 22,
     });
-    // A ida agora é a cotação de encomenda V2 (dono, 16/11/2026).
+    // A cotação de encomenda V2 (dono, 16/11/2026).
     expect(sqls[0]).toContain("FN_AD_ENC_COTACAO_V2_WELL(");
     const plain = await getPriceForecastAdapter(false, options).forecast(query);
     expect(plain).toMatchObject({ cost: null, profitPercent: null });
@@ -544,42 +518,6 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
     expect(full.audit?.inputs.every(([, v]) => v !== null)).toBe(true);
     if (plain.mode !== "api" || plain.kind !== "forecast") throw new Error();
     expect(plain.audit).toBeUndefined();
-  });
-
-  it("volta: o preço máximo de compra para o preço de venda desejado", async () => {
-    const { getPriceForecastAdapter } = await pf();
-    const { sqls, options } = fakeSankhya(() => ({
-      columns: [
-        "PRECO_MAX_COMPRA_ORIGEM",
-        "MOEDA_COMPRA",
-        "PRECO_MAX_COMPRA_USD",
-        "MENSAGEM_INVERSA",
-      ],
-      rows: [[4.6, "RMB", 0.64, "ok"]],
-    }));
-    const answer = await getPriceForecastAdapter(true, options).solve({
-      ...query,
-      targetFinalPriceBrl: 9.2615,
-    });
-    expect(answer).toEqual({
-      mode: "api",
-      kind: "solve",
-      maxPurchasePrice: 4.6,
-      maxPurchaseCurrency: "RMB",
-      maxPurchaseUsd: 0.64,
-      audit: {
-        fn: "FN_AD_SUPERPLAN_INVERSA_WELL",
-        inputs: expect.arrayContaining([["PRECO_VENDA_ALVO", 9.2615]]),
-        outputs: [
-          ["PRECO_MAX_COMPRA_ORIGEM", 4.6],
-          ["MOEDA_COMPRA", "RMB"],
-          ["PRECO_MAX_COMPRA_USD", 0.64],
-          ["MENSAGEM_INVERSA", "ok"],
-        ],
-      },
-    });
-    expect(sqls[0]).toContain("FN_AD_SUPERPLAN_INVERSA_WELL(");
-    expect(args(sqls[0])[47]).toBe("9.2615");
   });
 
   it("produto nunca importado: pede o preço e a conta roda de novo com o do portal", async () => {
@@ -625,17 +563,14 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
     const sql = cotacaoV2Sql({
       CODPROD: 21952,
       QTD_PECAS: 1000,
-      ...commercialInput(
-        {
-          ...query,
-          vip: 5,
-          route: "PORTO_CLIENTE",
-          deliveryFreightBrl: 800,
-          sellerCode: 337,
-          dataRef: "20261115",
-        },
-        true,
-      ),
+      ...commercialInput({
+        ...query,
+        vip: 5,
+        route: "PORTO_CLIENTE",
+        deliveryFreightBrl: 800,
+        sellerCode: 337,
+        dataRef: "20261115",
+      }),
     });
     expect(sql).toMatch(/^SELECT \* FROM sankhya\.FN_AD_ENC_COTACAO_V2_WELL\(/);
     const a = args(sql);
@@ -652,16 +587,12 @@ describe("previsão de preço ao cliente final (funções de preço do Sankhya, 
     // Frete zero vai como zero; sem frete, NULL (pendente).
     expect(
       args(
-        cotacaoV2Sql(
-          commercialInput({ ...query, deliveryFreightBrl: 0 }, true),
-        ),
+        cotacaoV2Sql(commercialInput({ ...query, deliveryFreightBrl: 0 })),
       )[57],
     ).toBe("CAST(0 AS FLOAT)");
     expect(
       args(
-        cotacaoV2Sql(
-          commercialInput({ ...query, deliveryFreightBrl: null }, true),
-        ),
+        cotacaoV2Sql(commercialInput({ ...query, deliveryFreightBrl: null })),
       )[57],
     ).toBe("CAST(NULL AS FLOAT)");
     expect(() => cotacaoV2Sql({ ROTA_ENTREGA: "X'; DROP" })).toThrow(

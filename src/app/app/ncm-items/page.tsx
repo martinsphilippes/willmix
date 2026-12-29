@@ -1,12 +1,20 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canFillBookingNcm, ncmDeskRows } from "@/lib/services/booking-ncm";
+import {
+  canFillBookingNcm,
+  ncmDeskRows,
+  ncmLotRows,
+} from "@/lib/services/booking-ncm";
 import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { Alert, Empty, PageHeader } from "@/components/ui";
 import { NcmDesk, type NcmDeskLabels } from "./_components/ncm-desk";
+import { NcmLots } from "./_components/ncm-lots";
+import { PriceKg } from "./_components/price-kg";
+import { missingPricesPerKg } from "@/lib/services/product-price-kg";
 import { recordStepDeskAccess } from "@/lib/services/step-touch";
 
 /*
@@ -43,11 +51,6 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "needItems",
   "needNcm",
   "tooMany",
-  "rows",
-  "of",
-  "prev",
-  "next",
-  "perPage",
   "empty",
   "colPhoto",
   "colBook",
@@ -74,9 +77,12 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "sourceMatch",
   "li",
   "liKeep",
+  "priceKg",
   "liNo",
   "liPre",
   "liPost",
+  "heldBy",
+  "startFirst",
 ];
 
 export default async function NcmItemsPage({
@@ -92,7 +98,11 @@ export default async function NcmItemsPage({
     return typeof v === "string" ? v : "";
   };
   const t = await getT();
-  const rows = await ncmDeskRows(user);
+  const [rows, lots, unpriced] = await Promise.all([
+    ncmDeskRows(user),
+    ncmLotRows(user),
+    missingPricesPerKg(user),
+  ]);
   // 1º acesso à Mesa do NCM (dono, 17/12/2026; docs/STEP_TOUCHES.md): o NCM
   // se faz na própria tabela, então a 1ª vez de quem vê conta em cada book
   // dos itens da mesa (passo Book), gravada depois de responder.
@@ -115,6 +125,7 @@ export default async function NcmItemsPage({
   ].find((k) => k in dictionaries.pt) as DictionaryKey | undefined;
   const errorText = !error ? null : key ? t(key) : fallbackError(t, error);
   const done = Number(one("done")) || 0;
+  const priced = Number(one("priced")) || 0;
   // Os textos vão crus ({n}, {from}…): o componente troca as marcas.
   const labels = Object.fromEntries(
     LABELS.map((k) => {
@@ -126,26 +137,40 @@ export default async function NcmItemsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingNcm.page.title")}
         subtitle={t("bookingNcm.page.subtitle")}
       />
       <div className="mb-3 space-y-2">
-        {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+        <ActionError t={t}>{errorText}</ActionError>
         {done ? (
           <Alert tone="success">{t("bookingNcm.page.done", { n: done })}</Alert>
         ) : null}
+        {priced ? (
+          <Alert tone="success">{t("priceKg.done", { n: priced })}</Alert>
+        ) : null}
       </div>
+      {lots?.length ? <NcmLots t={t} rows={lots} /> : null}
       {rows.length ? (
         <NcmDesk
           rows={rows}
           labels={labels}
+          pager={{
+            range: t("tableTools.range", {
+              from: "{from}",
+              to: "{to}",
+              total: "{total}",
+            }),
+            perPage: t("tableTools.perPage"),
+            prev: t("tableTools.prev"),
+            next: t("tableTools.next"),
+          }}
           intl={t.intl}
           initial={{ group: one("group"), book: one("book"), q: one("q") }}
         />
       ) : (
         <Empty>{t("bookingNcm.page.empty")}</Empty>
       )}
+      {unpriced.length ? <PriceKg t={t} rows={unpriced} /> : null}
     </>
   );
 }

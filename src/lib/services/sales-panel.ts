@@ -5,7 +5,6 @@ import {
   type CustomerSaleMonth,
   type CustomerSalesLoad,
   type Party,
-  type ProductFamilyRow,
   type ProductLine,
   type User,
 } from "@/lib/db";
@@ -18,6 +17,7 @@ import {
   type SaleRow,
   type StockInfo,
 } from "@/lib/sales-panel";
+import { familyIndex } from "./families";
 import {
   canManagePortfolio,
   canUsePortfolio,
@@ -134,24 +134,17 @@ export async function productInfos(
     ...new Set(products.map((p) => p.lineId)),
   ]).catch(() => [] as ProductLine[]);
   const lineById = new Map(lines.map((l) => [l.id, l]));
-  const familyCodes = [
-    ...new Set(lines.map((l) => l.familyCode).filter(Boolean)),
-  ] as string[];
-  const families = familyCodes.length
-    ? await store
-        .list("product_families", { filter: { code: familyCodes } })
-        .catch(() => [] as ProductFamilyRow[])
-    : [];
-  const familyName = new Map(families.map((f) => [f.code, f.name]));
+  const families = await familyIndex();
   const out = new Map<string, ProductInfo>();
   for (const p of products) {
     if (!p.sankhyaCode || out.has(p.sankhyaCode)) continue;
     const line = lineById.get(p.lineId);
+    const family = families.familyOf(line?.familyCode);
     out.set(p.sankhyaCode, {
       name: p.name,
       sku: p.sku,
-      group:
-        (line?.familyCode ? familyName.get(line.familyCode) : null) ?? NO_GROUP,
+      // A Família (dono, 23/12/2026; docs/PARTNER_FAMILIES.md).
+      group: family ? families.nameOf(family) : NO_GROUP,
       category: line?.name ?? NO_GROUP,
       productId: p.id,
     });

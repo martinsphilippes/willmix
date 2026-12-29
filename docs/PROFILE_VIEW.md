@@ -1,5 +1,12 @@
 # Visão por perfil (administrador)
 
+## A regra que vale hoje
+
+- Visão por perfil do administrador (dono, 03/12/2026): a chave "Visão" na barra vermelha, à esquerda do idioma, mostra o portal como uma função da equipe ou um perfil de fora (mesmo menu, telas e interações), com os dados de todos do perfil, também das empresas sem login; o login "lente" (`buildViewUser`, cookie `wm_view`, `VIEW_ID`) e os helpers `ownsParty`/`partyFilter`/`ownsUser`/`userFilter`/`ownsRequester`/`requesterScope` (`src/lib/auth/profile-view.ts`, filtro `NOT_NULL` no store); só consulta (nenhuma gravação numa ação com a visão, `CachedStore`), menos nos itens **[TESTE]**: com a carga de teste ligada (dono, 23/12/2026; docs/CARGA_TESTE.md), a visão usa o login de teste do perfil, a ação nesses itens grava como ele e abrem também as telas que a fase do go-live não liberou. Código novo que compara o parceiro ou o login dono usa esses helpers, nunca `=== user.partyId`.
+- **Modo Sugestão** (dono, 25/12/2026; docs/SUGESTOES.md): continua valendo na Visão, e a sugestão é gravada no nome do administrador. É a única gravação da Visão fora dos itens [TESTE].
+
+<!-- fim da regra -->
+
 Pedido do dono, 03/12/2026: o administrador escolhe um perfil, da equipe ou de fora, e vê o portal exatamente como esse perfil. É o mesmo menu, com as mesmas telas e interações. Os dados que aparecem são os de todos daquele perfil juntos, também os das empresas que ainda não têm login.
 
 ## Onde fica
@@ -10,7 +17,7 @@ Pedido do dono, 03/12/2026: o administrador escolhe um perfil, da equipe ou de f
   - **Parceiros e clientes:** os perfis da Gestão de telas (Cliente, Fornecedor, Trading, Factory, GP, Agência, Despachante, os tipos criados no painel…).
 - Com um perfil escolhido:
   - a chave fica amarela;
-  - uma faixa no alto da tela avisa qual perfil está sendo visto, com o botão "Voltar à minha visão";
+  - uma faixa no alto da tela avisa qual perfil está sendo visto, com o botão "Sair desta visão";
   - embaixo do nome aparece o nome do perfil.
 - A troca leva ao Início, porque a tela que estava aberta pode não existir no perfil.
 
@@ -49,4 +56,4 @@ A visão não grava nada em nome de ninguém.
 
 - **Rascunhos e carrinho:** ficam por login (`form_drafts`, `request_drafts`, `cart`). Na visão aparecem vazios.
 - **Marcas de leitura das mensagens:** não seguem a lente. Na visão, toda conversa com mensagem aparece como não lida.
-- **Conferências feitas na hora:** algumas comparam o parceiro do login numa consulta própria (por exemplo, `documents.ts`, `booking-partner.ts`, `catalog-explore.ts`, `product-lookup.ts`). Com a lente, voltam vazias ou mostram menos. Novas telas devem usar os helpers da lente.
+- **Conferências feitas na hora:** algumas comparam o parceiro do login numa consulta própria (por exemplo, `documents.ts`, `booking-partner.ts`, `catalog-explore.ts`). Com a lente, voltam vazias ou mostram menos. Novas telas devem usar os helpers da lente.

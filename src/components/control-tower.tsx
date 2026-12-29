@@ -13,8 +13,10 @@ import {
 } from "@/lib/auth/screens";
 import { getT } from "@/i18n/server";
 import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "./table-parts";
 import { milestoneTitle } from "@/lib/milestones";
 import type { TowerRow } from "@/lib/services/control-tower";
+import { towerRowCodes } from "@/lib/services/product-codes";
 import {
   loadControlTower,
   loadTowerTotals,
@@ -112,7 +114,7 @@ function Money({ children }: { children: ReactNode }) {
 }
 
 /**
- * Faixa "Financeiro" (docs/EVOLUTION_PLAN.md, item 27): reutiliza o
+ * Faixa "Financeiro" (docs/historico/EVOLUTION_PLAN.md, item 27): reutiliza o
  * financeiro; só o que foi lançado, nada estimado. A faixa "Operação" virou
  * os quadros de ponta a ponta (tower-board.tsx).
  */
@@ -422,6 +424,7 @@ export async function ControlTower({
   /* Lista do escolhido: aparece logo abaixo dele. */
   const renderList = (
     rows: TowerRow[],
+    codes: Map<string, string>,
     title: string | undefined,
     key: string,
   ) => (
@@ -440,7 +443,7 @@ export async function ControlTower({
                   <Th>{t("milestone.current")}</Th>
                   <Th>{t("common.responsible")}</Th>
                   <Th>{t("common.due")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -450,7 +453,12 @@ export async function ControlTower({
                       <TextLink href={row.link}>{row.number}</TextLink>
                     </Td>
                     <Td>{row.customer}</Td>
-                    <Td>{realName(row.product) ?? "—"}</Td>
+                    <Td>
+                      <ItemName
+                        name={realName(row.product) ?? "—"}
+                        code={codes.get(row.id)}
+                      />
+                    </Td>
                     <Td className="whitespace-nowrap">
                       {row.kind === "cert" ? (
                         <Badge tone="warning">{t("board.cert")}</Badge>
@@ -496,7 +504,14 @@ export async function ControlTower({
                       ) : null}
                     </Td>
                     <Td>
-                      {row.responsible ? t(`role.${row.responsible}`) : "—"}
+                      {/* O Designer da Wellmix com o pedido travado no
+                          bolsão (D6b) não é um papel: o nome do "Com quem
+                          está". */}
+                      {row.responsible === "designer"
+                        ? t("turn.name.designer")
+                        : row.responsible
+                          ? t(`role.${row.responsible}`)
+                          : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <span
@@ -507,8 +522,9 @@ export async function ControlTower({
                         {formatDate(row.dueAt, t)}
                       </span>
                     </Td>
-                    {/* Conversa daquele pedido/solicitação: sempre na última coluna. */}
-                    <Td className="whitespace-nowrap text-right">
+                    {/* Conversa daquele pedido/solicitação: sempre na última
+                        coluna, presa à direita (P15). */}
+                    <ActionsTd>
                       {row.kind === "cert" ||
                       row.kind === "booking" ||
                       row.kind === "supplier_request" ? null : (
@@ -522,7 +538,7 @@ export async function ControlTower({
                           label={t("chat.open")}
                         />
                       )}
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -542,13 +558,13 @@ export async function ControlTower({
           const rows = board?.cards.find((c) => c.key === key)?.rows ?? [];
           return { rows, total: rows.length };
         })();
-  const withMore = (
+  const withMore = async (
     list: { rows: TowerRow[]; total: number },
     title: string | undefined,
     key: string,
   ) => (
     <>
-      {renderList(list.rows, title, key)}
+      {renderList(list.rows, await towerRowCodes(list.rows), title, key)}
       {list.total > list.rows.length ? (
         <p className="-mt-2 mb-4 text-xs text-zinc-500" data-tower-list-more>
           {t("ct.list.more", { shown: list.rows.length, total: list.total })}
@@ -557,14 +573,14 @@ export async function ControlTower({
     </>
   );
   const actionList = actionCard
-    ? withMore(
+    ? await withMore(
         await cardList(actionCard.key),
         cardTitle(actionCard.key),
         actionCard.key,
       )
     : null;
   const groupList = groupDef
-    ? withMore(
+    ? await withMore(
         await cardList(groupDef.key),
         cardTitle(groupDef.key),
         groupDef.key,
@@ -572,7 +588,7 @@ export async function ControlTower({
     : null;
   const filterList =
     selected && !picked
-      ? withMore(
+      ? await withMore(
           kpis
             ? await towerBucketRows(selected, now)
             : {
@@ -592,8 +608,6 @@ export async function ControlTower({
   return (
     <>
       <PageHeader
-        help={{ body: "help.ct.body", steps: "help.ct.cards" }}
-        t={t}
         title={t("ct.title")}
         subtitle={t("home.welcome", { name: user.name })}
       />

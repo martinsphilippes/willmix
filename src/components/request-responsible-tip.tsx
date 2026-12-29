@@ -11,7 +11,8 @@ import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
 import { turnNameKey, type TurnParty } from "@/lib/turn";
 import { InfoTip } from "./info-tip";
 import { CustomerLoginFix } from "./request-responsible-fix";
-import { LinkButton, cx, formatDate } from "./ui";
+import { LinkButton, cx } from "./ui";
+import { formatDate, formatTime } from "@/lib/dates";
 
 /*
  * Quem age na próxima ação de uma encomenda (dono, 19/11/2026;
@@ -21,29 +22,13 @@ import { LinkButton, cx, formatDate } from "./ui";
  * página da encomenda e nos detalhes do rascunho.
  */
 
-/** Fuso dos prazos (o dia de hoje e as horas dos SLA). */
-export const DUE_TIME_ZONE = "America/Sao_Paulo";
-
 /** O dia do prazo; no SLA (instante), o dia em Brasília. */
-export function dueDayText(t: Translate, due: StepDue): string {
-  return due.day
-    ? formatDate(due.at, t)
-    : new Date(due.at).toLocaleDateString(t.intl, {
-        timeZone: DUE_TIME_ZONE,
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-}
+export const dueDayText = (t: Translate, due: StepDue): string =>
+  formatDate(due.at, t);
 
 /** A hora de um instante, em Brasília. */
-export function dueHourText(t: Translate, at: string): string {
-  return new Date(at).toLocaleTimeString(t.intl, {
-    timeZone: DUE_TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+export const dueHourText = (t: Translate, at: string): string =>
+  formatTime(at, t);
 
 /** O prazo numa linha: o dia; no SLA, o dia e a hora. */
 export function dueText(t: Translate, due: StepDue): string {

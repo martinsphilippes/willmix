@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { ForbiddenError } from "@/lib/auth/permissions";
-import { requireUser, run, str } from "./helpers";
+import { requireUser, run, str, field } from "./helpers";
 
 /*
  * "Atualizar agora" do painel (docs/TRADE_COMERCIAL.md, PR 3): quem gere a
@@ -16,7 +16,7 @@ const tabSchema = z.string().regex(/^[a-z]{1,20}$/);
 
 export async function refreshPanelSalesAction(form: FormData) {
   const user = await requireUser();
-  const scope = scopeSchema.parse(str(form, "scope"));
+  const scope = field(form, "scope", scopeSchema);
   const tab = tabSchema.safeParse(str(form, "tab")).success
     ? str(form, "tab")
     : "executive";

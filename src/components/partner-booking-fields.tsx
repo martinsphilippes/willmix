@@ -16,7 +16,7 @@ import { setPartnerBookingItemFieldAction } from "@/app/app/actions/booking-lots
 
 /** Campo que a Wellmix exige para fechar e está em branco: a borda chama a atenção. */
 const frame = (blank: boolean) =>
-  blank ? "block rounded-md ring-2 ring-amber-300 ring-offset-1" : "block";
+  blank ? "block field-missing-frame" : "block";
 
 export function PartnerItemInput({
   lotId,

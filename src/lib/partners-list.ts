@@ -1,23 +1,18 @@
-import { matchesQuery } from "./table-tools";
-
 /*
  * Equipe Externa (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md): a lista de
- * parceiros com um filtro em cada coluna (Nome | Tipo | Situação | Login de
- * Acesso | País | E-mail) e a busca em toda a tabela. Os filtros e a busca
+ * parceiros (Nome | Tipo | Situação | Login de Acesso | País | E-mail) com um
+ * filtro de opções no Tipo, na Situação, no Login de Acesso e no País e a
+ * busca em toda a tabela. Os filtros de texto do Nome e do E-mail saíram
+ * (dono, 21/12/2026, padrão P3: uma busca só por tela): a busca acha pelo
+ * nome e pelo e-mail, e os endereços antigos `?name=` e `?email=` viram a
+ * busca. Os filtros e a busca
  * valem antes da paginação, no servidor, para a lista inteira (milhares de
  * fornecedores). Regras puras, sem banco: a página monta as linhas e chama
  * daqui.
  */
 
 /** Filtros de coluna, na ordem das colunas (o nome é o parâmetro no endereço). */
-export const PARTNER_FILTERS = [
-  "name",
-  "type",
-  "status",
-  "logins",
-  "country",
-  "email",
-] as const;
+export const PARTNER_FILTERS = ["type", "status", "logins", "country"] as const;
 export type PartnerFilterKey = (typeof PARTNER_FILTERS)[number];
 
 export type PartnerFilters = Record<PartnerFilterKey, string> & {
@@ -115,8 +110,8 @@ export function parsePartnerFilters(
   const status = one("status");
   const logins = one("logins");
   return {
-    q: one("q"),
-    name: one("name"),
+    // Os antigos filtros do Nome e do E-mail valem como a busca.
+    q: one("q") || one("name") || one("email"),
     type: one("type"),
     status: (PARTNER_STATUSES as readonly string[]).includes(status)
       ? status
@@ -124,7 +119,6 @@ export function parsePartnerFilters(
     // Quantidade de logins ativos: "0" (sem login), "1", "2"...
     logins: /^\d{1,4}$/.test(logins) ? String(Number(logins)) : "",
     country: one("country"),
-    email: one("email"),
   };
 }
 
@@ -145,7 +139,6 @@ export function applyPartnerFilters<P>(
   filters: PartnerFilters,
 ): PartnerRow<P>[] {
   return rows.filter((row) => {
-    if (filters.name && !matchesQuery(row.name, filters.name)) return false;
     if (filters.type === OTHER_TYPES) {
       if (partnerTypeTab(row.typeValue) !== "others") return false;
     } else if (filters.type && row.typeValue !== filters.type) return false;
@@ -157,7 +150,6 @@ export function applyPartnerFilters<P>(
         if (row.country) return false;
       } else if (row.country !== filters.country) return false;
     }
-    if (filters.email && !matchesQuery(row.email, filters.email)) return false;
     return true;
   });
 }

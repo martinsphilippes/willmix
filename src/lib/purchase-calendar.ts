@@ -1,9 +1,15 @@
 import type { Order } from "@/lib/db/schema";
+import { deliveryDates } from "@/lib/delivery-dates";
+import {
+  addDays,
+  ETA_TO_WELLMIX_DAYS,
+  type DeliveryRules,
+} from "@/lib/inquiry-order-terms";
 
 /*
  * Programação de compra em calendário (dono, 04/12/2026; docs/PURCHASE_SCHEDULE.md,
  * "Calendário da programação"): cada entrega de cada pedido aparece no dia
- * dela, com as três datas que a Wellmix acompanha (o dia combinado da
+ * dela, com as três datas que a Wellmix acompanha (o Prazo de
  * entrega, o embarque e a chegada ao porto) e, quando há, a chegada na
  * Wellmix. Só leitura: nada aqui grava nem muda o que vai ao Sankhya.
  */
@@ -96,6 +102,7 @@ export type CalendarOrder = Pick<
   | "purchaseRounds"
   | "importTerms"
   | "sankhyaRefs"
+  | "createdAt"
 >;
 
 const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -112,9 +119,9 @@ function orderState(o: CalendarOrder, date: string, today: string) {
 }
 
 /**
- * Os eventos do calendário. A data do embarque, da chegada e da Wellmix
- * vêm do pedido de importação (`importTerms.deliveries`, uma por entrega);
- * o dia da entrega, da programação (`purchaseRounds`). O pedido filho não
+ * Os eventos do calendário. As datas de cada entrega são as de
+ * `deliveryDates` (docs/PRODUCTION.md): `etds` traz o ETD da produção por
+ * pedido, que move o ETA e a chegada na Wellmix. O pedido filho não
  * gera eventos próprios: a entrega dele já está no pai (sem o pai à vista,
  * ele entra como um pedido sem programação). O pedido que veio do Sankhya
  * entra pela chegada na Wellmix (`sankhyaRefs.ETA_FINAL`). Cancelado fica
@@ -123,7 +130,22 @@ function orderState(o: CalendarOrder, date: string, today: string) {
 export function calendarEvents(
   orders: readonly CalendarOrder[],
   today: string,
+  rules: DeliveryRules,
+  etds: ReadonlyMap<string, string | null> = new Map(),
 ): CalendarEvent[] {
+  const datesOf = (
+    holder: CalendarOrder,
+    index: number,
+    actualEtd: string | null | undefined,
+  ): Array<[CalendarKind, string]> => {
+    const d = deliveryDates(holder, index, actualEtd, rules);
+    return [
+      ["delivery", d.dueAt],
+      ["etd", d.etd],
+      ["eta", d.eta],
+      ["wellmix", addDays(d.eta, ETA_TO_WELLMIX_DAYS)],
+    ];
+  };
   const byId = new Map(orders.map((o) => [o.id, o]));
   const events: CalendarEvent[] = [];
   for (const order of orders) {
@@ -145,15 +167,8 @@ export function calendarEvents(
           quantity: it.quantity,
         }));
         const pieces = items.reduce((sum, it) => sum + it.quantity, 0);
-        const d = deliveries[i];
-        const dates: Array<[CalendarKind, string | null]> = [
-          ["delivery", day(round.expectedAt)],
-          ["etd", day(d?.etd)],
-          ["eta", day(d?.eta)],
-          ["wellmix", day(d?.wellmixAt)],
-        ];
+        const dates = datesOf(order, i, child ? etds.get(child.id) : null);
         for (const [kind, date] of dates) {
-          if (!date) continue;
           const state: CalendarState = child
             ? orderState(child, date, today)
             : closed(order)
@@ -178,11 +193,7 @@ export function calendarEvents(
     }
     const single = deliveries[0];
     const dates: Array<[CalendarKind, string | null]> = single
-      ? [
-          ["etd", day(single.etd)],
-          ["eta", day(single.eta)],
-          ["wellmix", day(single.wellmixAt)],
-        ]
+      ? datesOf(order, 0, etds.get(order.id))
       : [["wellmix", day(order.sankhyaRefs?.ETA_FINAL)]];
     for (const [kind, date] of dates) {
       if (!date) continue;

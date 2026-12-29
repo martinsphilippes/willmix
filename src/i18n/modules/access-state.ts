@@ -27,8 +27,6 @@ export const pt = {
   "access.login.email.saved":
     "E-mail do login alterado: {name} agora entra com {login}. A senha continua a mesma.",
   "catalog.error.login_email_same": "Esse já é o login de hoje.",
-  "catalog.error.login_email_unsupported":
-    "Trocar o e-mail do login não está disponível nesta base de dados.",
   "access.login.blockedByParty":
     "Login ativo, mas o cadastro está inativo: com a regra ligada, não entra.",
   "access.rule.title": "Regra de acesso: cadastro e login ativos",
@@ -81,8 +79,6 @@ export const en: typeof pt = {
   "access.login.email.saved":
     "Login e-mail changed: {name} now signs in with {login}. The password stays the same.",
   "catalog.error.login_email_same": "That is already the current login.",
-  "catalog.error.login_email_unsupported":
-    "Changing the login e-mail is not available on this database.",
   "access.login.blockedByParty":
     "Login active, but the record is inactive: with the rule on, it can't sign in.",
   "access.rule.title": "Access rule: active record and login",
@@ -131,7 +127,6 @@ export const zh: typeof pt = {
   "access.login.email.saved":
     "登录邮箱已修改：{name} 现在使用 {login} 登录。密码保持不变。",
   "catalog.error.login_email_same": "这已经是当前的登录名。",
-  "catalog.error.login_email_unsupported": "此数据库不支持修改登录邮箱。",
   "access.login.blockedByParty": "账号启用，但档案已停用：规则开启时无法登录。",
   "access.rule.title": "访问规则：档案和账号均为启用",
   "access.rule.off": "已关闭：目前即使公司档案已停用，启用的账号仍可登录。",

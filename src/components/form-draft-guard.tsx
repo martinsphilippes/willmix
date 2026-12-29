@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  DRAFT_GUARDED_ATTR,
+  DRAFT_RESTORE_EVENT,
+  applyFormValues,
+  collectFormValues,
+  type FormField,
+} from "./form-values";
 import { Alert } from "./ui";
 
 /*
@@ -28,15 +35,6 @@ const MAX_AGE_MS = 30 * 60 * 1000;
  * rascunho do envio que ela mesma responde.
  */
 export const DRAFT_ID_FIELD = "draftId";
-/** Evento na <form>: componentes com estado próprio (programação, Pantone) se restauram. */
-export const DRAFT_RESTORE_EVENT = "wellmix:draft-restore";
-/**
- * Marca na <form> enquanto a restauração devolve os valores: quem reage a
- * digitação (ex.: marcar a linha ao digitar a quantidade) ignora os eventos
- * que a própria restauração dispara.
- */
-export const DRAFT_RESTORING_ATTR = "data-draft-restoring";
-
 interface Draft {
   v: 2;
   at: number;
@@ -152,7 +150,7 @@ export function FormDraftGuard({
       // preventDefault antes e não chegam aqui.
       e.preventDefault();
       const fields = Array.from(form.elements).filter(
-        (f): f is Field =>
+        (f): f is FormField =>
           (f instanceof HTMLInputElement ||
             f instanceof HTMLSelectElement ||
             f instanceof HTMLTextAreaElement) &&
@@ -170,10 +168,12 @@ export function FormDraftGuard({
 
   // Guarda o que mudou no momento de qualquer envio da página.
   useEffect(() => {
+    // Ficha com rascunho próprio: o guardião geral (FormKeeper) não a guarda.
+    formById(formId)?.setAttribute(DRAFT_GUARDED_ATTR, "");
     const onSubmit = () => {
       const form = formById(formId);
       if (!form) return;
-      const now = collect(form);
+      const now = collectFormValues(form);
       const base = initial.current ?? {};
       const values: Record<string, string> = {};
       for (const [k, v] of Object.entries(now))
@@ -210,7 +210,7 @@ export function FormDraftGuard({
     let second = 0;
     // Depois da hidratação e do primeiro efeito dos campos com estado próprio.
     const first = window.setTimeout(() => {
-      initial.current = collect(form);
+      initial.current = collectFormValues(form);
       const draft = read(key);
       if (!draft) return;
       if (saved) {
@@ -229,14 +229,9 @@ export function FormDraftGuard({
       );
       // Segunda passada: linhas e campos que o evento acabou de abrir.
       second = window.setTimeout(() => {
-        form.setAttribute(DRAFT_RESTORING_ATTR, "1");
-        try {
-          apply(form, values);
-        } finally {
-          form.removeAttribute(DRAFT_RESTORING_ATTR);
-        }
+        applyFormValues(form, values);
         // Aviso só se algo voltou de fato (diferente do que o servidor mostrou).
-        const after = collect(form);
+        const after = collectFormValues(form);
         const base = initial.current ?? {};
         if (
           Object.keys(values).some((k) => (after[k] ?? "") !== (base[k] ?? ""))
@@ -273,126 +268,9 @@ export function FormDraftGuard({
   );
 }
 
-type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-
 function formById(id: string): HTMLFormElement | null {
   const el = document.getElementById(id);
   return el instanceof HTMLFormElement ? el : null;
-}
-
-/** Todos os campos da ficha, inclusive os ligados por `form=` fora do <form>. */
-function collect(form: HTMLFormElement): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const el of Array.from(form.elements)) {
-    if (!eligible(el)) continue;
-    out[fieldKey(el)] = isCheckbox(el) ? (el.checked ? "1" : "") : el.value;
-  }
-  return out;
-}
-
-const isCheckbox = (el: Field): el is HTMLInputElement =>
-  el instanceof HTMLInputElement && el.type === "checkbox";
-
-function eligible(el: Element): el is Field {
-  if (!(
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement
-  ))
-    return false;
-  if (!fieldKey(el) || el.disabled) return false;
-  // Valor calculado pela tela (ex.: especificação automática): não é digitado,
-  // e devolvê-lo como se fosse a trocaria para "manual" com texto velho.
-  if (el.hasAttribute("data-draft-skip")) return false;
-  if (el instanceof HTMLInputElement) {
-    // Oculto só quando marcado (ex.: cores Pantone escolhidas).
-    if (el.type === "hidden") return el.hasAttribute("data-draft");
-    return ![
-      "file",
-      "password",
-      "submit",
-      "button",
-      "image",
-      "reset",
-      "radio",
-    ].includes(el.type);
-  }
-  return true;
-}
-
-/**
- * Nome do campo; o valor em dinheiro visível (sem nome) usa o do campo oculto.
- * Caixa de marcar: nome + valor (marcada "1", desmarcada "").
- */
-function fieldKey(el: Field): string {
-  if (isCheckbox(el)) return el.name ? `check:${el.name}=${el.value}` : "";
-  if (el.name) return el.name;
-  const money = el.getAttribute("data-money");
-  return money ? `money:${money}` : "";
-}
-
-/**
- * Devolve os valores aos campos. Listas primeiro: escolher o fornecedor
- * preenche Local/Loja/Telefone, e o que foi digitado neles vem depois.
- */
-function apply(form: HTMLFormElement, values: Record<string, string>) {
-  const fields = Array.from(form.elements).filter(
-    (el): el is Field =>
-      eligible(el) &&
-      !(el instanceof HTMLInputElement && el.type === "hidden") &&
-      fieldKey(el) in values,
-  );
-  fields.sort(
-    (a, b) =>
-      Number(b instanceof HTMLSelectElement) -
-      Number(a instanceof HTMLSelectElement),
-  );
-  let changed = 0;
-  // Restauração em andamento: a moeda devolvida pelo rascunho não converte
-  // o valor (só a troca feita pela pessoa converte; dono, 21/11/2026).
-  form.dataset.draftRestoring = "1";
-  try {
-    restoreFields(fields, values, () => changed++);
-  } finally {
-    delete form.dataset.draftRestoring;
-  }
-  return changed > 0;
-}
-
-function restoreFields(
-  fields: Field[],
-  values: Record<string, string>,
-  count: () => void,
-) {
-  for (const el of fields) {
-    const value = values[fieldKey(el)];
-    if (isCheckbox(el)) {
-      // O clique de verdade: o React e o que depende da caixa acompanham.
-      if (el.checked !== (value === "1")) {
-        el.click();
-        count();
-      }
-      continue;
-    }
-    if (el.value === value) continue;
-    setNativeValue(el, value);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    count();
-  }
-}
-
-/** Troca o valor de um jeito que o React percebe (campos controlados também). */
-function setNativeValue(el: Field, value: string) {
-  const proto =
-    el instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : el instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
-  if (setter) setter.call(el, value);
-  else el.value = value;
 }
 
 function read(key: string): Draft | null {

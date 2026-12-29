@@ -31,7 +31,7 @@ export const pt = {
   "deliverySchedule.plan.edit":
     "Trocar a data prevista de recebimento da Programação {n}",
   "deliverySchedule.plan.unpin":
-    "Voltar à data automática de recebimento da Programação {n}",
+    "Usar de novo a data automática de recebimento da Programação {n}",
   "deliverySchedule.plan.issue":
     "Programação {n}: o recebimento previsto precisa ser depois do da Programação {prev} ({date}).",
   // Cada produto (a quantidade dele em cada entrega).
@@ -128,7 +128,7 @@ export const en: typeof pt = {
   "deliverySchedule.plan.edit":
     "Change the expected receipt date of Schedule {n}",
   "deliverySchedule.plan.unpin":
-    "Back to the automatic receipt date of Schedule {n}",
+    "Use the automatic receipt date of Schedule {n} again",
   "deliverySchedule.plan.issue":
     "Schedule {n}: the expected receipt must be after that of Schedule {prev} ({date}).",
   "deliverySchedule.item.toggle": "Customer delivery schedule",

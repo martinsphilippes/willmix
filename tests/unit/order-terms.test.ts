@@ -251,13 +251,27 @@ describe("contatos do cliente", () => {
 describe("país de origem, grupo e entrega", () => {
   it("país pelo fornecedor; grupo = família (1º nível do Sankhya); a busca só oferece os deles", async () => {
     const { getStore } = await import("@/lib/db");
+    type BrowseLevels = import("@/lib/services/product-origin").BrowseLevels;
     const families = await import("@/lib/services/sankhya-product-families");
     // Sem código do Sankhya nas linhas: cada linha é a própria família.
     origin.resetOriginIndex();
     families.resetSankhyaProductFamilies();
     expect((await origin.originGroups("CHINA")).map((g) => g.id)).toContain(
-      "fm:BRINQUEDOS",
+      "10000000",
     );
+    // As duas categorias "BRINQUEDOS GERAIS" do Sankhya numa Família nova
+    // (o mapeamento vale na hora, sem refazer o índice).
+    const store = getStore();
+    await store.create("families", { code: "f5", name: "Brinquedos gerais" });
+    for (const code of ["12", "14"])
+      await store.create("product_families", {
+        code,
+        name: "BRINQUEDOS GERAIS",
+        nameKey: null,
+        active: true,
+        syncedAt: null,
+        familyCode: "f5",
+      });
     // Com o código da linha: a raiz da árvore ("BRINQUEDOS GERAIS" nas duas).
     await getStore().update("product_lines", "linha-brinquedos", {
       sankhyaCode: "12007001",
@@ -272,71 +286,67 @@ describe("país de origem, grupo e entrega", () => {
       0,
     );
     const groups = await origin.originGroups("CHINA");
-    expect(groups.find((g) => g.id === "fm:BRINQUEDOS_GERAIS")).toMatchObject({
-      name: "BRINQUEDOS GERAIS",
+    expect(groups.find((g) => g.id === "f5")).toMatchObject({
+      name: "Brinquedos gerais",
     });
-    expect(groups.map((g) => g.id)).not.toContain("fm:BRINQUEDOS");
+    expect(groups.map((g) => g.id)).not.toContain("10000000");
     const search = (q: string, family: string) =>
       searchProducts({
         q,
         scope: "catalog",
         origin: { country: "CHINA", family },
       }).then((hits) => hits.map((p) => p.id));
-    expect(await search("boneca", "fm:BRINQUEDOS_GERAIS")).toContain(
-      "prod-boneca",
-    );
-    expect(await search("piscina", "fm:BRINQUEDOS_GERAIS")).toContain(
-      "prod-piscina",
-    );
-    expect(await search("boneca", "fm:UTILIDADES_DOMESTICAS")).not.toContain(
-      "prod-boneca",
-    );
-    // Mesmo nome em ramos diferentes = uma família só, com os dois.
+    expect(await search("boneca", "f5")).toContain("prod-boneca");
+    expect(await search("piscina", "f5")).toContain("prod-piscina");
+    expect(await search("boneca", "20000000")).not.toContain("prod-boneca");
+    // Duas categorias na mesma Família = uma opção só, com os dois.
     expect(
       groups.filter((g) => g.name.toUpperCase() === "BRINQUEDOS GERAIS"),
     ).toHaveLength(1);
     expect(origin.familyKey("Utilidades Domésticas")).toBe(
       "fm:UTILIDADES_DOMESTICAS",
     );
-    // Seletor de produtos (lupa; docs/ORDER_TERMS.md 11.5): Grupo, Sub
-    // grupo e Coleção do grupo abaixo da família, com as contas andando juntas.
-    const browse = (
-      filters: [string | null, string | null, string | null],
-      seen: Array<[string | null, string | null, string | null]> = [],
-    ) =>
+    // Seletor de produtos (lupa; docs/ORDER_TERMS.md 11.5): Categoria,
+    // Grupo, Sub grupo e Coleção dentro da Família, com as contas andando juntas.
+    const browse = (filters: BrowseLevels, seen: Array<BrowseLevels> = []) =>
       origin.browseOrigin({
         country: "CHINA",
-        family: "fm:BRINQUEDOS_GERAIS",
+        family: "f5",
         filters,
         seen,
         page: 1,
         perPage: 12,
       });
-    const all = await browse([null, null, null]);
+    const all = await browse([null, null, null, null]);
     expect(all.items.map((p) => p.id)).toEqual(
       expect.arrayContaining(["prod-boneca", "prod-piscina"]),
     );
-    expect(all.facets[0].map((o) => o.key)).toEqual(["lv:BRINQUEDOS_GERAIS"]);
-    expect(all.facets[1].map((o) => o.name).sort()).toEqual([
+    // Só as Categorias do grupo da Família escolhida.
+    expect(all.facets[0].map((o) => o.name)).toEqual(["BRINQUEDOS GERAIS"]);
+    expect(all.facets[1].map((o) => o.key)).toEqual(["lv:BRINQUEDOS_GERAIS"]);
+    expect(all.facets[2].map((o) => o.name).sort()).toEqual([
       "BONECAS",
       "PISCINAS",
     ]);
-    expect(all.facets[2].map((o) => o.name).sort()).toEqual([
+    expect(all.facets[3].map((o) => o.name).sort()).toEqual([
       "BRINQUEDOS",
       "INFLAVEIS",
     ]);
     // Sub grupo escolhido: a coleção e a lista acompanham.
-    const bonecas = await browse([null, "lv:BONECAS", null]);
+    const bonecas = await browse([null, null, "lv:BONECAS", null]);
     expect(bonecas.items.map((p) => p.id)).toContain("prod-boneca");
     expect(bonecas.items.map((p) => p.id)).not.toContain("prod-piscina");
-    expect(bonecas.facets[2].map((o) => o.key)).toEqual(["lv:BRINQUEDOS"]);
+    expect(bonecas.facets[3].map((o) => o.key)).toEqual(["lv:BRINQUEDOS"]);
     // O próprio nível continua com as outras opções (para trocar).
-    expect(bonecas.facets[1]).toHaveLength(2);
+    expect(bonecas.facets[2]).toHaveLength(2);
     // Filtro visto: as bonecas contam como vistas; as piscinas, não.
-    const seen = await browse([null, null, null], [[null, "lv:BONECAS", null]]);
+    const seen = await browse(
+      [null, null, null, null],
+      [[null, null, "lv:BONECAS", null]],
+    );
     expect(seen.items.find((p) => p.id === "prod-boneca")?.seen).toBe(true);
     expect(seen.items.find((p) => p.id === "prod-piscina")?.seen).toBe(false);
-    const sub = seen.facets[1].find((o) => o.key === "lv:BONECAS")!;
+    const sub = seen.facets[2].find((o) => o.key === "lv:BONECAS")!;
     expect(sub.seen).toBe(sub.products);
     expect(seen.family.seen).toBe(bonecas.total);
     expect(seen.family.products).toBe(all.total);
@@ -350,18 +360,18 @@ describe("país de origem, grupo e entrega", () => {
     const byCode = await origin.originsByCode([7429, 999, null]);
     expect(byCode.get(7429)).toMatchObject({
       productId: "prod-boneca",
-      family: "fm:CERAMICA",
+      family: "160000000",
     });
     expect(
-      (await origin.originGroups("CHINA")).find((g) => g.id === "fm:CERAMICA"),
-    ).toMatchObject({ name: "CERAMICA" });
-    expect(await search("boneca", "fm:CERAMICA")).toContain("prod-boneca");
+      (await origin.originGroups("CHINA")).find((g) => g.id === "160000000"),
+    ).toMatchObject({ name: "Cerâmica" });
+    expect(await search("boneca", "160000000")).toContain("prod-boneca");
     // De volta: a boneca sem código do Sankhya (os testes seguintes).
     await getStore().update("products", "prod-boneca", { sankhyaCode: null });
     origin.resetOriginIndex();
     expect(byCode.has(999)).toBe(false);
     expect(await origin.productOrigin("prod-piscina")).toMatchObject({
-      family: "fm:BRINQUEDOS_GERAIS",
+      family: "f5",
     });
   });
 
@@ -458,7 +468,7 @@ describe("país de origem, grupo e entrega", () => {
       redispatchCarrier: "portal:transportador",
       redispatch: "yes",
       originCountry: "CHINA",
-      productFamily: "fm:BRINQUEDOS_GERAIS",
+      productFamily: "f5",
     };
     const resolved = await orderTerms.resolveOrderTerms(base);
     expect(resolved).toMatchObject({
@@ -471,8 +481,8 @@ describe("país de origem, grupo e entrega", () => {
       redispatch: { source: "portal", name: "Trans Rodo" },
       redispatchRequired: true,
       originCountryName: "CHINA",
-      productFamily: "fm:BRINQUEDOS_GERAIS",
-      productFamilyName: "BRINQUEDOS GERAIS",
+      productFamily: "f5",
+      productFamilyName: "Brinquedos gerais",
       confirmation: null,
     });
     await expect(
@@ -552,7 +562,7 @@ describe("país de origem, grupo e entrega", () => {
       redispatchCarrier: "",
       redispatch: "no",
       originCountry: "CHINA",
-      productFamily: "fm:BRINQUEDOS_GERAIS",
+      productFamily: "f5",
     };
     // A tela de TS grava TS, mesmo com Venda (ou nada) no formulário.
     expect(
@@ -607,7 +617,7 @@ describe("país de origem, grupo e entrega", () => {
       new Request("http://x/api/requests/order-options?country=CHINA"),
     );
     const body = (await res.json()) as { groups: Array<{ id: string }> };
-    expect(body.groups.map((g) => g.id)).toContain("fm:BRINQUEDOS_GERAIS");
+    expect(body.groups.map((g) => g.id)).toContain("f5");
     current = null;
   });
 });
@@ -649,7 +659,7 @@ describe("confirmação do cliente e rascunho", () => {
       carrier: "",
       redispatch: "no",
       originCountry: "CHINA",
-      productFamily: "fm:BRINQUEDOS_GERAIS",
+      productFamily: "f5",
     });
     const [request] = await createRequestBatch(
       admin,
@@ -712,7 +722,7 @@ describe("confirmação do cliente e rascunho", () => {
       carrier: "",
       redispatch: "yes",
       originCountry: "CHINA",
-      productFamily: "fm:BRINQUEDOS_GERAIS",
+      productFamily: "f5",
     });
     const [request] = await createRequestBatch(
       admin,

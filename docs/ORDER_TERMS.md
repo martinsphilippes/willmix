@@ -1,12 +1,19 @@
 # Condições do pedido e contatos do cliente (Nova solicitação)
 
+## A regra que vale hoje
+
+- Nova solicitação da Wellmix para o cliente: bloco do cliente no lugar da busca por foto/link (contatos sócio, comprador, financeiro e fiscal, logística; às cegas na 1ª vez, depois com "Editar"; nunca iguais aos do vendedor) e condições do pedido (TS ou Venda, formato WD ou Wellmix com Pleno…Super, Transportador obrigatório e Re-despacho do portal e do Sankhya, País de origem > Grupo de produto filtrando a busca (produto sem país não aparece), aviso "sem devoluções" com "Li e concordo") e, na lateral fixa (sticky), a Composição de containers (containers × programações, linha aberta mostra cada produto) acima do histórico de compras. Terceira rodada (seção 9): só TS (Venda e BRASIL desabilitados), re-despacho Sim/Não, grupo = família (grupo pai no Sankhya pela API), login do cliente obrigatório, rascunho (`request_drafts`) e a confirmação do pedido pelo cliente (status `AWAITING_CUSTOMER`, aviso + CNPJ da transportadora pela BrasilAPI). Quarta e quinta rodadas (seções 10 e 11): família = 1º nível da árvore de grupos do Sankhya (`TGFGRU.GRAU = 1`) de cada produto pelo DbExplorer, agrupada pelo nome (`fm:<NOME>`); composição fixa e histórico com rolagem própria na lateral; histórico de compras filtra pela família, clique acrescenta o produto e marca "No pedido", e a composição leva até a linha do produto. Sexta rodada (11.3 e 11.4): aviso ao trocar país ou família com produtos no pedido; histórico com cabeçalho fixo, foto e código Wellmix; código (e CNPJ do transportador) abaixo do cliente e do transportador. Seletor de produtos pela lupa (11.5): Grupo, Sub grupo e Coleção do grupo abaixo da família, foto grande, seleção múltipla, quantidade padrão e filtro visto. Quem chama o transportador (11.6): Cliente (ele informa as transportadoras na confirmação; rota PORTO_CLIENTE) ou Wellmix (o vendedor escolhe; com re-despacho, duas; rota VIA_DEPOSITO); previsão de preço pela cotação V2 do Sankhya (`FN_AD_ENC_COTACAO_V2_WELL`, VIP pelo nível, frete de entrega padrão nas Configurações). Limpeza (11.8): sem o quadro "Produto do catálogo Wellmix"; previsão automática só com Preço (com frete quando a Wellmix chama, WD quando é o cliente) e Valor total; Valor do transporte abaixo do Transportador; Valor total do pedido ao lado do Formato de venda; preço desejado só na compra para estoque (que limpa o cliente). 11.7: "+ Adicionar outro produto" recolhe os produtos anteriores na tabela "Produtos no pedido" (Abrir/Recolher, marca Incompleto); Produto (Nome), Descrição e Especificação só fora do catálogo; transportador só pela lista, sem busca. 11.9: quantidade padrão da lupa em caixas, produtos da lupa já recolhidos, preço sempre com frete (WD com frete no formato WD). 11.10: forma de pagamento (formas ativas das Configurações) abaixo do Valor total, com a previsão das parcelas, gravada em `orderTerms.paymentPlan` e pré-marcada no pedido. 11.18 (19/11/2026): TS e Venda só com produtos da base, "Código - Nome" e a descrição só leitura ao lado da busca, miniatura com zoom nas opções, modal "Ver o cálculo" da previsão, condições completas recolhidas num resumo e a programação de entregas pelo "Confirmar". 11.19: busca por palavras em qualquer ordem e sem acento em todos os campos com busca no banco, envio só pelo clique (Enter e espaço não enviam) e "Editar a encomenda" enquanto aguarda o cliente (ou na definição final da TS com produto novo, docs/WANTED_PRODUCTS.md; `requests.sentForm`, refeita no lugar com o mesmo número). 11.20: produto único no pedido (repetido abre a linha que já tem), uma linha aberta por vez e a aba Análise do histórico de compras (docs/PURCHASE_HISTORY.md seção 12: compras por ano e mês do grupo econômico e estimativa de demanda com a próxima compra 4 meses antes de acabar). 11.24 (21/11/2026): as condições em dois quadros, Condições do pedido (operação, formato, valor total e pagamento) e Entrega (re-despacho, transportador, valor do transporte, País de origem, grupo e o aviso), cada um com o seu resumo recolhido e o seu Editar. 11.25 (21/11/2026): o "+" ao lado do campo Cliente cadastra um cliente novo na própria tela (CNPJ que a Receita completa; CNPJ repetido oferece o existente; quem lança a solicitação, inclusive Vendas), que fica escolhido no pedido e vai para o Sankhya (`src/lib/services/quick-customer.ts`). 11.23 (21/11/2026): buscador único dos formulários (o `SearchPicker` do Produto, também com lista local, grupos e "Código - Item" abaixo; primeiro no RCA do cliente); o "País - Porto" que entrou junto foi desfeito no mesmo dia a pedido do dono (o campo voltou a ser só "País de origem"; `orderTerms.originPort` ficou só no tipo, para as gravadas nesse intervalo). 11.26 (22/11/2026): a previsão de preço mostra sempre os dois preços do formato escolhido, sem frete e com frete (WD: `PRECO_WD_REFERENCIA` e `PRECO_WD_COM_FRETE_REFERENCIA`; Wellmix: `PRECO_PRODUTO_META` e `PRECO_COM_FRETE_REFERENCIA`), e o valor total segue com frete, com o "Valor total - sem frete" abaixo, menor, em itálico e cinza escuro, só para consulta. 11.21: meses sem compra com zero, Valor e "Expandir tudo" na Análise, "Usar a recomendação" (repartida nas entregas pela demanda, sem mudar o percentual geral), "Exportar JSON" no modal do cálculo e o preço nomeado ("Preço WD - com frete"). 11.27 (22/11/2026): lembrete da confirmação do cliente, um por dia até o limite das Configurações (`customerConfirmReminderMax`, padrão 3), com o vendedor avisado no último (`src/lib/services/confirm-reminders.ts`, contagem em `orderTerms.confirmReminders`).
+- **Família** (dono, 23/12/2026; docs/PARTNER_FAMILIES.md): o campo é a Família do portal, que agrega as Categorias do grupo do Sankhya. O seletor de produtos pela foto filtra por **Categoria do grupo** (só as da Família escolhida), Grupo, Sub grupo e Coleção do grupo. A chave é o código da Família; as seções 10.1 e 11.1 contam como era antes.
+
+<!-- fim da regra -->
+
 Pedido do dono (15/11/2026) para a tela `/app/requests/new`: um bloco do cliente no lugar da busca por foto ou link, condições no nível do pedido (tipo de operação, formato de venda, entrega, país de origem e grupo de produto) e um aviso claro de que não há devoluções.
 
 ## 1. Quem vê
 
 - **Wellmix vendendo ao cliente** (representante ou vendedor; nova solicitação, fora do "adicionar produto"): tudo deste documento.
 - **Compra para estoque** (caixa "Compra para estoque"): sem bloco do cliente e sem condições ("Compra para estoque: sem condições de venda nem contatos do cliente"). O país e o grupo também não são pedidos.
-- **O próprio cliente** (login de cliente): a tela segue como antes, com a busca por foto ou link. Nada deste documento aparece para ele.
+- **O próprio cliente** (login de cliente): a tela segue como antes, com o produto pelo catálogo ou por foto (docs/WANTED_PRODUCTS.md). Nada deste documento aparece para ele.
 - **Adicionar produto a uma solicitação** (`?addTo=`): como antes (as condições ficam as da solicitação).
 
 ## 2. Bloco do cliente (no lugar de "Encontrar o produto por foto ou link")
@@ -91,7 +98,7 @@ Nada existente foi removido ou alterado.
 - Ao menos 1 transportador é obrigatório (o Re-despacho segue opcional).
 - O aviso tem a caixa obrigatória **"Li e concordo"**; a solicitação grava `noReturnsAccepted: true`.
 - Produto sem país de origem não é vendido: não aparece.
-- A busca por foto ou link sai da tela da Wellmix (o login do cliente continua com ela).
+- A busca por foto ou link sai da tela da Wellmix (e, em 22/12/2026, também da tela do cliente; docs/WANTED_PRODUCTS.md).
 
 ## 8. Composição de containers (lateral direita)
 
@@ -102,7 +109,7 @@ Nada existente foi removido ou alterado.
 - **Linhas fechadas ao abrir**; "▸ Container N" abre a linha e mostra, por produto, a ocupação dele naquele container e as caixas.
 - Produto sem caixa master ou CBM no cadastro, ou com a caixa maior que o container, fica fora da conta e é listado embaixo.
 - **Ocupação mínima para enviar (dono, 07/12/2026):** em toda Nova solicitação com a composição ao lado (TS, Venda e Reposição, docs/REQUEST_SCREENS.md, e a de Encomendas, `/app/requests/new`), a solicitação só é criada com cada container de cada programação em pelo menos **98%** (o ideal é 100%).
-  - Abaixo de 98% em algum container: o "Enviar" abre o modal "Ocupação dos containers insuficiente" com cada container que falta ("Programação 2 · Container 3: 61,5% ocupado (26,2 m³ livres)") e quantas caixas master de cada produto do pedido ainda cabem nele; a solicitação não é criada (só "Voltar e ajustar").
+  - Abaixo de 98% em algum container: o "Enviar" abre o modal "Ocupação dos containers insuficiente" com cada container que falta ("Programação 2 · Container 3: 61,5% ocupado (26,2 m³ livres)") e quantas caixas master de cada produto do pedido ainda cabem nele; a solicitação não é criada (só "Fechar e ajustar").
   - Todos com 98% ou mais, mas algum abaixo de 100%: o modal "Containers abaixo de 100%" diz onde ainda cabem itens, com "Enviar assim mesmo".
   - A conta é a mesma da tabela (o container de referência, a programação e as caixas inteiras); o percentual do modal tem uma casa decimal, para baixo.
   - O "Salvar rascunho" não passa pela trava. Formulário com campo obrigatório vazio mostra primeiro o que falta. Sem composição (nenhum produto com caixa master e CBM, ou sem programação), não há o que conferir.
@@ -255,7 +262,7 @@ Ao lado da busca de produto de cada linha, uma **lupa** abre o seletor (um só n
   - Saíram as demais linhas, a linha "Enviado" e a "Memória de cálculo do Sankhya (auditoria)". Os avisos de frete pendente, erro e modo manual continuam.
 - **Valor do transporte (R$)**: um campo logo abaixo do Transportador (quando a Wellmix chama). É o total da entrega, gravado em `orderTerms.deliveryFreightBrl`. Quando preenchido, vai em `@FRETE_ENTREGA_BRL` no lugar do frete padrão das Configurações; vazio, vale o padrão.
 - **Valor total** do pedido: ao lado de "Formato de venda", na mesma linha. É a soma do valor total de cada produto, inclusive dos recolhidos em "Produtos no pedido".
-- **Informar o preço de venda desejado** (preço máximo de compra): só aparece com "Compra para estoque (sem cliente)". Ao marcar a compra para estoque, o cliente sai da busca, que fica em branco.
+- **Informar o preço de venda desejado** (preço máximo de compra): saiu em 21/12/2026 (dono, D14 de docs/LIMPEZA_GO_LIVE.md: a conta era a inversa do antigo Superplan; volta com a volta da V2). Ao marcar a compra para estoque, o cliente sai da busca, que fica em branco.
 
 ### 11.9 Lupa em caixas, produtos recolhidos e preço pelo formato (dono, 16/11/2026)
 
@@ -266,7 +273,7 @@ Ao lado da busca de produto de cada linha, uma **lupa** abre o seletor (um só n
 
 ### 11.10 Forma de pagamento e previsão de pagamento (dono, 16/11/2026)
 
-- **Onde**: nas condições do pedido, logo abaixo da linha do **Valor total**. O campo é **Forma de pagamento**, obrigatório na venda ao cliente pela Wellmix, com as formas **ativas** de Configurações → Formas de pagamento do cliente (`/app/settings/payment-plans`), na ordem da lista. Desde 03/12/2026, as condições do Sankhya marcadas "Usada para cliente" em Cadastros → Condições de pagamento (docs/CUSTOMER_PAYMENT.md, seção 9). A forma com alçada aparece com "(com aprovação por alçada)".
+- **Onde**: nas condições do pedido, logo abaixo da linha do **Valor total**. O campo é **Forma de pagamento**, obrigatório na venda ao cliente pela Wellmix, com as formas **ativas** de Configurações → Formas de pagamento do cliente (`/app/settings/payment-plans`), na ordem da lista. Desde 03/12/2026, as condições do Sankhya marcadas "Venda TS" em Cadastros → Condições de pagamento (docs/CUSTOMER_PAYMENT.md, seção 9). A forma com alçada aparece com "(com aprovação por alçada)".
 - **Previsão de pagamento**: ao escolher, aparece cada parcela com o percentual, o momento (evento + dias: No pedido, No embarque, Na Presença de Carga, Na entrega) e o valor previsto. O valor é o Valor total do pedido × o percentual, mais os juros compostos ao mês nas parcelas depois da entrega, a mesma conta do pedido (docs/CUSTOMER_PAYMENT.md). Parcela de 0% mostra "sem cobrança". Sem Valor total (produtos sem preço previsto), os valores ficam "—". As datas não aparecem aqui: saem no pedido, quando cada evento acontece.
 - **Gravação**: a solicitação guarda uma cópia da forma em `orderTerms.paymentPlan` (id, nome, parcelas, juros e alçada; sem coluna nova). O servidor recusa sem forma ou com forma inativa ou inexistente (`order_terms_payment_plan`). O rascunho guarda a escolha.
 - **No pedido**: a seção "Pagamento do cliente" já vem com a forma da solicitação marcada. A escolha que vale, com alçada, vendedor, NUNOTA e boletos, continua sendo feita lá.
@@ -325,7 +332,7 @@ Vale para as três telas (Encomendas, TS e Venda), que usam o mesmo código (`sr
 Pedido do dono para `/app/new-request/**` (TS - Trading Sales e Venda - Encomenda). A Nova solicitação de Encomendas (`/app/requests/new`) só ganha o que é comum (itens 1, 3, 4, 5, 6, 7, 8 e 9); o "fora do catálogo" continua nela.
 
 1. **RCA do cliente:** sem RCA vinculado, o campo abre para escolher; o que fechar a venda fica padrão por 30 dias (docs/CUSTOMER_RCA.md, seção 7.1).
-2. **Só produtos da base:** sem "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores" (`catalogOnly`); o servidor recusa produto fora do catálogo nessas telas (`catalog_only`).
+2. **Só produtos da base:** sem "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores" (`catalogOnly`); o servidor recusa produto fora do catálogo nessas telas (`catalog_only`). Desde 22/12/2026 a TS tem a exceção do produto novo por foto (docs/WANTED_PRODUCTS.md); a Venda segue só com a base.
 3. **"Código - Nome do produto"** abaixo da busca, como no cliente encontrado (`data-request-product-summary`; código = SKU, `ProductFill.code`).
 4. **"Ver o cálculo"** na previsão de preço: modal com os parâmetros enviados à cotação V2 e o que ela devolveu, com o que é cada um e o preço da tela destacado (`data-price-forecast-audit`). Só para quem tem "Ver valores e margem" (decisão do dono, 19/11/2026: a memória de cálculo tem custo e margem).
 5. **"Gerar as entregas programadas":** os campos dividem a largura toda do cartão, em uma linha ou mais (antes, na entrega única, as colunas vazias deixavam os campos espremidos e espaço em branco à direita; `data-generate-fill`).
@@ -340,7 +347,7 @@ Testes: `tests/e2e/new-request-round.spec.ts`, `tests/e2e/order-terms.spec.ts` (
 
 1. **Busca por palavras** em todos os campos com busca no banco (produto, cliente, fornecedor e os demais parceiros, destinatário das mensagens): cada palavra digitada precisa estar no nome, em qualquer ordem e lugar, sem diferenciar acento ("dobravel varal" acha "Varal vertical dobrável"). No Supabase, uma consulta com as palavras como foram digitadas e outra com coringa nas vogais e no "c" (o banco não ignora acento), juntas e conferidas sem acento (`src/lib/db/store.ts`: `searchWords`, `likeWord`, `matchesWords`; `SupabaseStore.listRaw`).
 2. **Envio só pelo clique** (decisão do dono, 19/11/2026): na Nova solicitação (Encomendas, TS e Venda), Enter num campo e Enter ou espaço com o foco em "Enviar" ou "Salvar rascunho" não mandam a solicitação; só o clique ou o toque (`src/components/keyboard-submit-guard.tsx`).
-3. **Editar a encomenda** (decisão do dono, 19/11/2026: só enquanto está "Aguardando cliente"): o envio guarda o formulário como foi enviado (`requests.sentForm`, na 1ª solicitação do lote). Na página da encomenda, "Editar a encomenda" reabre a tela de onde ela saiu com os dados como estavam (rascunho marcado com `editOf` e o mesmo número; aviso "Editando a encomenda #N"). O envio refaz a encomenda no lugar: mesmo número, mesmo lote e os mesmos ids nas posições que já existiam; o cliente confirma de novo. A versão de antes fica no histórico (`request.edited`); se a nova falhar, a de antes volta. Encomendas enviadas antes de 19/11/2026 não têm o formulário guardado e não mostram o botão (`src/lib/services/request-edit.ts`).
+3. **Editar a encomenda** (decisão do dono, 19/11/2026: só enquanto está "Aguardando cliente"; a exceção é a TS com produto novo, que reabre com o Supplier escolhido, docs/WANTED_PRODUCTS.md): o envio guarda o formulário como foi enviado (`requests.sentForm`, na 1ª solicitação do lote). Na página da encomenda, "Editar a encomenda" reabre a tela de onde ela saiu com os dados como estavam (rascunho marcado com `editOf` e o mesmo número; aviso "Editando a encomenda #N"). O envio refaz a encomenda no lugar: mesmo número, mesmo lote e os mesmos ids nas posições que já existiam; o cliente confirma de novo. A versão de antes fica no histórico (`request.edited`); se a nova falhar, a de antes volta. Encomendas enviadas antes de 19/11/2026 não têm o formulário guardado e não mostram o botão (`src/lib/services/request-edit.ts`).
 
 Testes: `tests/unit/request-edit.test.ts`, `tests/unit/db-lookup.test.ts`, `tests/unit/supabase-store.test.ts` e o 2º teste de `tests/e2e/new-request-round.spec.ts`.
 
@@ -363,6 +370,7 @@ Testes: `tests/unit/request-edit.test.ts`, `tests/unit/db-lookup.test.ts`, `test
    - a resposta do portal (`answer`).
 
    Serve para importar no Sankhya e conferir o que divergiu (`cotacao-<produto>-<data>.json`). O `QuickDialog` ganhou `headerActions`.
+
 4. **Preço nomeado:** em vez de "Preço", a tela diz qual preço está mostrando, sempre com frete: "Preço WD - com frete" ou "Preço Wellmix · Hiper - com frete". Sem formato escolhido, mostra "Preço - com frete".
 
 ## 11.22 Caixa inner exigida pelo cliente (dono, 21/11/2026)
@@ -397,6 +405,7 @@ Pedido do dono (com três imagens da tela): o quadro único "Condições do pedi
   - Entrega: Re-despacho, Transportador e Origem e grupo.
 
   Cada quadro tem o seu "Editar" e "Recolher". O "Editar" de um quadro abre só ele, e faltando algo os dois abrem.
+
 - **Não muda:** os campos, os nomes enviados no formulário, as validações, o rascunho, a previsão de preço e o envio. O envoltório `data-order-terms` continua com todos os campos. Cada quadro tem `data-order-terms-section="conditions"` ou `"delivery"`, com o seu `data-order-terms-body`, o seu `data-order-terms-collapsed` e o seu `data-order-terms-toggle`. A leitura das condições na solicitação enviada continua num quadro só.
 - **Código:** `src/components/request-order-terms.tsx`, textos `orderTerms.hint`, `orderTerms.deliveryHint` e `orderTerms.collapsed.deliveryHint` (pt, en e zh).
 - **Testes:** `tests/e2e/new-request-round.spec.ts` (cada campo no seu quadro, os dois resumos, o "Editar" de um quadro abrindo só ele e o "Recolher" de cada um), `tests/e2e/order-terms.spec.ts` e o `editOrderTerms` de `tests/e2e/helpers.ts`, que abre os dois quadros.
@@ -407,11 +416,11 @@ Pedido do dono (com o print do campo Cliente): um "+" ao lado do campo Cliente d
 
 Decisões do dono (21/11/2026):
 
-| # | Pergunta | Decisão |
-|---|---|---|
-| 1 | Quais campos | O CNPJ, que a Receita (BrasilAPI) completa com razão social, nome fantasia, cidade e UF, telefone e e-mail; dá para corrigir antes de salvar. Obrigatórios: CNPJ e nome. |
-| 2 | CNPJ que já é de um cliente | Bloqueia: não cria outro e oferece o cliente que existe ("Usar este cliente"). |
-| 3 | Quem vê o "+" | Quem lança a solicitação: todo login da Wellmix que abre a Nova solicitação (Encomendas, TS ou Venda), inclusive Vendas. Editar o cliente depois continua em Cadastros → Clientes. |
+| #   | Pergunta                    | Decisão                                                                                                                                                                            |
+| --- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Quais campos                | O CNPJ, que a Receita (BrasilAPI) completa com razão social, nome fantasia, cidade e UF, telefone e e-mail; dá para corrigir antes de salvar. Obrigatórios: CNPJ e nome.           |
+| 2   | CNPJ que já é de um cliente | Bloqueia: não cria outro e oferece o cliente que existe ("Usar este cliente").                                                                                                     |
+| 3   | Quem vê o "+"               | Quem lança a solicitação: todo login da Wellmix que abre a Nova solicitação (Encomendas, TS ou Venda), inclusive Vendas. Editar o cliente depois continua em Cadastros → Clientes. |
 
 - **Tela:** o "+" fica ao lado da busca do campo Cliente (`RequestCustomerField`, `data-quick-customer-open`); some na "Compra para estoque". Abre o quadro "Cliente novo" (`src/components/quick-customer.tsx`, um `<dialog>`):
   - o CNPJ com 14 dígitos procura primeiro o cliente que já existe;
@@ -439,10 +448,10 @@ Pedido do dono: ao consultar o preço na API, a tela traz sempre os dois preços
 - **A consulta não muda:** a cotação V2 do Sankhya (`FN_AD_ENC_COTACAO_V2_WELL`) já devolve as quatro colunas, e `/api/price-forecast` já manda todas para a tela. Muda só o que o quadro verde mostra.
 - **Quais colunas:**
 
-  | Formato | Sem frete | Com frete |
-  | --- | --- | --- |
-  | WD | `PRECO_WD_REFERENCIA` | `PRECO_WD_COM_FRETE_REFERENCIA` |
-  | Wellmix (Pleno…Super) ou sem formato | `PRECO_PRODUTO_META` | `PRECO_COM_FRETE_REFERENCIA` |
+  | Formato                              | Sem frete             | Com frete                       |
+  | ------------------------------------ | --------------------- | ------------------------------- |
+  | WD                                   | `PRECO_WD_REFERENCIA` | `PRECO_WD_COM_FRETE_REFERENCIA` |
+  | Wellmix (Pleno…Super) ou sem formato | `PRECO_PRODUTO_META`  | `PRECO_COM_FRETE_REFERENCIA`    |
 
 - **Na tela:** nesta ordem, "Preço WD - sem frete" (ou "Preço Wellmix · Hiper - sem frete"), "Preço WD - com frete", "Valor total - com frete" e "Valor total - sem frete" (menor, abaixo). Sem formato escolhido, "Preço - sem frete" e "Preço - com frete". Coluna sem valor mostra "—".
 - **O que continua com frete:** o Valor total da linha (preço com frete × quantidade), a soma do pedido nas condições, a previsão de pagamento e o Preço total gravado no envio (`requests.priceForecast`, seção 11.16).

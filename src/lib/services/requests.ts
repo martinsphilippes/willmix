@@ -1,5 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import { sameWorld } from "@/lib/test-seed/ids";
 import { orderRequest } from "@/lib/services/order-request";
 import { realName } from "@/lib/placeholder-name";
 
@@ -30,6 +31,7 @@ import {
   canViewOrder,
 } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
+import { demandKeyOf } from "@/lib/demand-book";
 import { audit } from "./audit";
 import { emitProcessEvent } from "./process-engine";
 import { isHiddenByBooking } from "./booking-visibility";
@@ -79,6 +81,8 @@ export interface CreateRequestInput {
   innerRequirement?: RequestInnerRequirement | null;
   /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
   bookingSource?: BookingDemandSource | null;
+  /** Produto novo desejado na TS: a foto (docs/WANTED_PRODUCTS.md). */
+  wantedPhotoId?: string | null;
 }
 
 /** Um produto do lote: vira uma solicitação própria. */
@@ -100,6 +104,8 @@ export interface RequestBatchItem {
   innerRequirement?: RequestInnerRequirement | null;
   /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
   bookingSource?: BookingDemandSource | null;
+  /** Produto novo desejado na TS: a foto (docs/WANTED_PRODUCTS.md). */
+  wantedPhotoId?: string | null;
 }
 
 /**
@@ -174,6 +180,7 @@ export async function createRequestBatch(
           companyAllocations: item.companyAllocations ?? null,
           innerRequirement: item.innerRequirement ?? null,
           bookingSource: item.bookingSource ?? null,
+          wantedPhotoId: item.wantedPhotoId ?? null,
           number,
         },
         {
@@ -340,6 +347,13 @@ export async function addProductsToRequest(
     base.id,
     `Produtos acrescentados à solicitação${base.number ? ` nº ${base.number}` : ""}: ${created.map((r) => r.productName).join(", ")}`,
   );
+  // A solicitação sozinha virou lote: o book dos produtos novos acompanha.
+  if (base.wantedPhotoId && !base.groupId) {
+    const { syncDemandBook } = await import("./demand-book");
+    await syncDemandBook(user, groupId, base.id).catch((error) =>
+      console.error("syncDemandBook", error),
+    );
+  }
   // Os produtos acrescentados também viram cotação na hora (dono, 22/11/2026).
   {
     const { quoteNewDemands } = await import("./purchase-strategy");
@@ -569,6 +583,8 @@ export async function createRequest(
       : {}),
     // Item de book enviado pelo parceiro (coluna opcional; dono, 26/11/2026).
     ...(input.bookingSource ? { bookingSource: input.bookingSource } : {}),
+    // Produto novo desejado na TS (coluna opcional; dono, 22/12/2026).
+    ...(input.wantedPhotoId ? { wantedPhotoId: input.wantedPhotoId } : {}),
   } as const;
   let request: Request;
   try {
@@ -809,17 +825,12 @@ export async function assignDefaultPartners(
 ) {
   const store = getStore();
   const patch: Partial<Order> = {};
-  // Agência de arte da linha do pedido (dono, 13/11/2026) vem antes da regra
-  // "a única agência ativa".
-  if (!order.agencyId && !options.skipAgency) {
-    const { lineAgencyOf } = await import("./line-agency");
-    const agencyId = await lineAgencyOf(order.lineId);
-    if (agencyId) patch.agencyId = agencyId;
-  }
+  // A agência não é mais designada (dono, 18/12/2026; docs/AGENCY_POOL.md):
+  // o pedido nasce sem agência, no bolsão, e fica com a que iniciar o
+  // trabalho. Antes vinha da família ou da única agência ativa.
+  void options;
   for (const [type, field] of [
-    ["agency", "agencyId"],
     ["broker", "brokerId"],
-    ["shipping_line", "shippingLineId"],
     ["carrier", "carrierId"],
     ["comex", "comexId"],
     ["logistics", "logisticsId"],
@@ -828,10 +839,11 @@ export async function assignDefaultPartners(
   ] as const) {
     // Já designado (ex.: agência do briefing de embalagem) não é sobrescrito.
     if (order[field] || patch[field]) continue;
-    if (field === "agencyId" && options.skipAgency) continue;
-    const parties = await store.list("parties", {
-      filter: { type, active: true },
-    });
+    // Pedido de teste só com parceiro de teste, e o real só com o real.
+    const parties = sameWorld(
+      await store.list("parties", { filter: { type, active: true } }),
+      order.id,
+    );
     if (parties.length === 1) patch[field] = parties[0].id;
   }
   if (Object.keys(patch).length) await store.update("orders", order.id, patch);
@@ -914,16 +926,19 @@ export const DELETABLE_REQUEST_STATUSES = [
 ] as const;
 
 export function canDeleteRequest(user: User, request: Request) {
-  return (
-    canViewRequest(user, request) &&
-    (DELETABLE_REQUEST_STATUSES as readonly string[]).includes(request.status)
+  if (!canViewRequest(user, request)) return false;
+  // A venda não concluída (espera o cliente confirmar) também não virou
+  // pedido: a Wellmix, que a abriu, exclui (dono, 22/12/2026).
+  if (request.status === "AWAITING_CUSTOMER") return isWellmix(user);
+  return (DELETABLE_REQUEST_STATUSES as readonly string[]).includes(
+    request.status,
   );
 }
 
 /**
  * Excluir solicitações = cancelar (status CANCELLED), sem apagar dados: a
  * solicitação sai da lista e das pendências, fica na auditoria e pode ser vista
- * no filtro "Excluídas".
+ * no filtro "Excluídas". A cotação e a Pre-order dela são encerradas.
  * Solicitação que virou pedido não é excluída por aqui (o pedido segue).
  */
 export async function deleteRequests(
@@ -938,8 +953,11 @@ export async function deleteRequests(
     ? await store.list("requests", { filter: { id: unique } })
     : [];
   let deleted = 0;
-  for (const request of rows) {
-    if (!canDeleteRequest(user, request)) continue;
+  const books = new Set<string>();
+  const removing = rows.filter((r) => canDeleteRequest(user, r));
+  const { closePurchaseOfRequests } = await import("./request-purchase-close");
+  await closePurchaseOfRequests(user, removing);
+  for (const request of removing) {
     await store.update("requests", request.id, { status: "CANCELLED" });
     await emitProcessEvent(user, "request:CANCELLED", {
       requestId: request.id,
@@ -953,7 +971,16 @@ export async function deleteRequests(
       { status: request.status },
       { status: "CANCELLED" },
     );
+    if (request.wantedPhotoId) books.add(demandKeyOf(request));
     deleted++;
+  }
+  // O book dos produtos novos acompanha a solicitação.
+  if (books.size) {
+    const { syncDemandBook } = await import("./demand-book");
+    for (const key of books)
+      await syncDemandBook(isWellmix(user) ? user : null, key).catch((error) =>
+        console.error("syncDemandBook", error),
+      );
   }
   return { deleted, skipped: unique.length - deleted };
 }

@@ -106,12 +106,11 @@ export const pt = {
     "Só nas parcelas depois da entrega: valor × (1 + juros) elevado a (dias ÷ 30).",
   "paymentPlans.approver": "Quem aprova (alçada)",
   "paymentPlans.requiresApproval": "Solicitar aprovação por alçada",
-  "paymentPlans.interestBadge": "Juros {rate}% ao mês",
   "paymentConditions.intro":
-    "As condições de pagamento do Sankhya (tipos de negociação, CODTIPVENDA), trazidas pela carga diária: o código, a descrição e a situação vêm de lá. Aqui fica só o que o Sankhya não tem: as parcelas pelos marcos do pedido, a alçada, os juros depois da entrega e se a condição é usada para cliente (com alguma marcada, só as marcadas e ativas aparecem na Nova solicitação; sem nenhuma marcada, todas as ativas).",
-  "paymentConditions.customerUse": "Usada para cliente",
+    "As condições de pagamento do Sankhya (tipos de negociação, CODTIPVENDA), trazidas pela carga diária: o código, a descrição e a situação vêm de lá; a situação mudada aqui, no toggle Ativa, vale sobre a do Sankhya. Aqui fica o que o Sankhya não tem: as parcelas pelos marcos do pedido, a alçada, os juros depois da entrega e se a condição entra na Venda TS (com alguma marcada, só as marcadas e ativas aparecem na Nova solicitação; sem nenhuma marcada, todas as ativas).",
+  "paymentConditions.customerUse": "Venda TS",
   "paymentConditions.customerUseHint":
-    "Aparece na Nova solicitação e na escolha da forma no pedido (precisa estar ativa no Sankhya; com parcelas, elas somam 100%). Com alguma marcada, só as marcadas aparecem.",
+    "Aparece na Nova solicitação (TS e Venda) e na escolha da forma no pedido (precisa estar ativa; com parcelas, elas somam 100%; sem parcelas, conforme a chave das Configurações). Com alguma marcada, só as marcadas aparecem.",
   "paymentConditions.installmentsCol": "Parcelas",
   "paymentConditions.totalCol": "Total %",
   "paymentConditions.interestCol": "Juros a.m.",
@@ -119,19 +118,24 @@ export const pt = {
   "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "Alçada",
   "paymentConditions.edit": "Editar",
+  "paymentConditions.open": "Abrir",
+  "paymentConditions.settings.label": "Venda TS sem parcelas",
+  "paymentConditions.settings.hint":
+    'Ligada: a condição de pagamento pode ser marcada "Venda TS" sem as parcelas; o pedido fica sem a previsão e sem os boletos por parcela. Desligada: só com as parcelas somando 100%, e as marcadas sem parcelas deixam de aparecer na Nova solicitação.',
+  "paymentConditions.toggleNeedsTerms":
+    "Preencha as parcelas no lápis da linha (somando 100%) para ligar a Venda TS.",
   "paymentConditions.noTerms": "Sem parcelas",
   "paymentConditions.inactiveHint":
-    "Inativa no Sankhya: não aparece na Nova solicitação, mesmo marcada.",
+    "Inativa: não aparece na Nova solicitação, mesmo marcada.",
   "paymentConditions.sankhyaOwns":
-    "Código, descrição e situação vêm do Sankhya (carga diária) e não se alteram aqui.",
+    "Código e descrição vêm do Sankhya (carga diária) e não se alteram aqui. A situação se muda na lista, no toggle Ativa.",
   "paymentConditions.termsSaved": "Condição {code} gravada.",
-  "paymentConditions.customerCount": "{n} usada(s) para cliente",
+  "paymentConditions.customerCount": "{n} em Venda TS",
   "paymentConditions.emptyList":
     "Nenhuma condição. Elas vêm do Sankhya pela carga (Integração Sankhya → Carga do Sankhya → Condições de pagamento).",
   "paymentConditions.noneForCustomer":
-    'Nenhuma condição está marcada "Usada para cliente": a Nova solicitação oferece todas as condições ativas do Sankhya. Marcar uma passa a mostrar só as marcadas.',
+    'Nenhuma condição está marcada "Venda TS": a Nova solicitação oferece todas as condições ativas do Sankhya. Marcar uma passa a mostrar só as marcadas.',
   "paymentConditions.openPage": "Marcar em Cadastros → Condições de pagamento",
-  "paymentConditions.back": "Voltar às condições",
   "customerPayment.error.plan_installments":
     "A forma precisa de 1 a 12 parcelas.",
   "orders.error.plan_installments": "A forma precisa de 1 a 12 parcelas.",
@@ -288,12 +292,11 @@ export const en: Record<keyof typeof pt, string> = {
     "Only on installments after delivery: amount × (1 + interest) to the power of (days ÷ 30).",
   "paymentPlans.approver": "Approver (authority level)",
   "paymentPlans.requiresApproval": "Require approval by authority level",
-  "paymentPlans.interestBadge": "Interest {rate}% per month",
   "paymentConditions.intro":
-    "Sankhya payment terms (negotiation types, CODTIPVENDA), brought in by the daily load: code, description and status come from there. Here you keep only what Sankhya lacks: installments by order milestones, approval, interest after delivery and whether the term is used for customers (with any marked, only marked, active terms show in New request; with none marked, every active term).",
-  "paymentConditions.customerUse": "Used for customers",
+    "Sankhya payment terms (negotiation types, CODTIPVENDA), brought in by the daily load: code, description and status come from there; a status changed here with the Active toggle prevails over Sankhya. Here you keep what Sankhya lacks: installments by order milestones, approval, interest after delivery and whether the term is offered in TS Sale (with any marked, only marked, active terms show in New request; with none marked, every active term).",
+  "paymentConditions.customerUse": "TS Sale",
   "paymentConditions.customerUseHint":
-    "Shows in New request and when choosing the method on the order (must be active in Sankhya; installments, if any, add to 100%). Once any term is marked, only marked ones show.",
+    "Shows in New request (TS and Sale) and when choosing the method on the order (must be active; installments, if any, add to 100%; without them, as set in Settings). Once any term is marked, only marked ones show.",
   "paymentConditions.installmentsCol": "Installments",
   "paymentConditions.totalCol": "Total %",
   "paymentConditions.interestCol": "Interest p.m.",
@@ -301,19 +304,24 @@ export const en: Record<keyof typeof pt, string> = {
   "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "Approval",
   "paymentConditions.edit": "Edit",
+  "paymentConditions.open": "Open",
+  "paymentConditions.settings.label": "TS Sale without installments",
+  "paymentConditions.settings.hint":
+    'On: payment terms can be marked "TS Sale" without installments; the order has no payment forecast and no bank slips per installment. Off: installments must add to 100%, and marked terms without them no longer show in New request.',
+  "paymentConditions.toggleNeedsTerms":
+    "Fill in the installments with the row pencil (adding to 100%) to turn on TS Sale.",
   "paymentConditions.noTerms": "No installments",
   "paymentConditions.inactiveHint":
-    "Inactive in Sankhya: not shown in New request, even if marked.",
+    "Inactive: not shown in New request, even if marked.",
   "paymentConditions.sankhyaOwns":
-    "Code, description and status come from Sankhya (daily load) and are not changed here.",
+    "Code and description come from Sankhya (daily load) and are not changed here. Change the status in the list, with the Active toggle.",
   "paymentConditions.termsSaved": "Term {code} saved.",
-  "paymentConditions.customerCount": "{n} used for customers",
+  "paymentConditions.customerCount": "{n} in TS Sale",
   "paymentConditions.emptyList":
     "No terms. They come from Sankhya through the load (Sankhya integration → Sankhya load → Payment terms).",
   "paymentConditions.noneForCustomer":
-    'No term is marked "Used for customers": New request offers every active Sankhya term. Marking one shows only the marked ones.',
+    'No term is marked "TS Sale": New request offers every active Sankhya term. Marking one shows only the marked ones.',
   "paymentConditions.openPage": "Mark them in Registry → Payment terms",
-  "paymentConditions.back": "Back to payment terms",
   "customerPayment.error.plan_installments":
     "The method needs 1 to 12 installments.",
   "orders.error.plan_installments": "The method needs 1 to 12 installments.",
@@ -463,12 +471,11 @@ export const zh: Record<keyof typeof pt, string> = {
     "仅适用于交付后的分期：金额 × (1 + 利率) 的 (天数 ÷ 30) 次方。",
   "paymentPlans.approver": "审批人（权限）",
   "paymentPlans.requiresApproval": "需要按权限审批",
-  "paymentPlans.interestBadge": "利息每月 {rate}%",
   "paymentConditions.intro":
-    "Sankhya 的付款条件（交易类型，CODTIPVENDA），由每日加载导入：代码、描述和状态来自 Sankhya。这里只保存 Sankhya 没有的内容：按订单节点的分期、审批、交货后的利息，以及是否用于客户（有任何已标记的条件时，只有已标记且启用的条件出现在新申请中；没有标记时，所有启用的条件都会出现）。",
-  "paymentConditions.customerUse": "用于客户",
+    "Sankhya 的付款条件（交易类型，CODTIPVENDA），由每日加载导入：代码、描述和状态来自 Sankhya；在此用开关更改的启用状态优先于 Sankhya。这里保存 Sankhya 没有的内容：按订单节点的分期、审批、交货后的利息，以及是否用于 TS 销售（有任何已标记的条件时，只有已标记且启用的条件出现在新申请中；没有标记时，所有启用的条件都会出现）。",
+  "paymentConditions.customerUse": "TS 销售",
   "paymentConditions.customerUseHint":
-    "出现在新申请和订单的付款方式选择中（须在 Sankhya 中启用；如有分期，合计须为 100%）。一旦有条件被标记，只显示已标记的条件。",
+    "出现在新申请（TS 和销售）和订单的付款方式选择中（须启用；如有分期，合计须为 100%；无分期时按设置中的开关）。一旦有条件被标记，只显示已标记的条件。",
   "paymentConditions.installmentsCol": "分期",
   "paymentConditions.totalCol": "合计 %",
   "paymentConditions.interestCol": "月利率",
@@ -476,19 +483,24 @@ export const zh: Record<keyof typeof pt, string> = {
   "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "审批",
   "paymentConditions.edit": "编辑",
+  "paymentConditions.open": "打开",
+  "paymentConditions.settings.label": "TS 销售可无分期",
+  "paymentConditions.settings.hint":
+    "开启：付款条件无分期也可标记为“TS 销售”；订单没有付款预测，也没有按期付款单。关闭：分期合计须为 100%，已标记但无分期的条件不再出现在新申请中。",
+  "paymentConditions.toggleNeedsTerms":
+    "请先用该行的铅笔填写分期（合计 100%），再开启 TS 销售。",
   "paymentConditions.noTerms": "无分期",
   "paymentConditions.inactiveHint":
-    "在 Sankhya 中未启用：即使已标记，也不会出现在新申请中。",
+    "未启用：即使已标记，也不会出现在新申请中。",
   "paymentConditions.sankhyaOwns":
-    "代码、描述和状态来自 Sankhya（每日加载），此处不可修改。",
+    "代码和描述来自 Sankhya（每日加载），此处不可修改。启用状态可在列表中用开关更改。",
   "paymentConditions.termsSaved": "条件 {code} 已保存。",
-  "paymentConditions.customerCount": "{n} 个用于客户",
+  "paymentConditions.customerCount": "{n} 个用于 TS 销售",
   "paymentConditions.emptyList":
     "没有条件。它们通过加载从 Sankhya 导入（Sankhya 集成 → Sankhya 加载 → 付款条件）。",
   "paymentConditions.noneForCustomer":
-    "没有标记为“用于客户”的条件：新申请提供 Sankhya 中所有启用的条件。标记任一条件后，只显示已标记的条件。",
+    "没有标记为“TS 销售”的条件：新申请提供 Sankhya 中所有启用的条件。标记任一条件后，只显示已标记的条件。",
   "paymentConditions.openPage": "在 档案 → 付款条件 中标记",
-  "paymentConditions.back": "返回付款条件",
   "customerPayment.error.plan_installments": "付款方式需要 1 到 12 期。",
   "orders.error.plan_installments": "付款方式需要 1 到 12 期。",
   "customerPayment.error.plan_event": "分期事件无效。",
@@ -514,8 +526,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "该订单已登记 boleto：付款方式不能更改。",
   "orders.error.plan_has_charges": "该订单已登记 boleto：付款方式不能更改。",
   "customerPayment.error.plan_child_order":
-    "计划批次沿用Master control的付款方式。",
-  "orders.error.plan_child_order": "计划批次沿用Master control的付款方式。",
+    "计划批次沿用 Master control 的付款方式。",
+  "orders.error.plan_child_order": "计划批次沿用 Master control 的付款方式。",
   "customerPayment.error.plan_not_pending": "该付款方式不在审批中。",
   "orders.error.plan_not_pending": "该付款方式不在审批中。",
   "customerPayment.error.plan_not_approved": "付款方式尚未批准。",

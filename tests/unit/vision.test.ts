@@ -38,7 +38,6 @@ const { canAccessDocument } = await import("@/lib/services/documents");
 const { setCustomerOperation, radarProblem } =
   await import("@/lib/services/operations");
 const { loadProductCycle } = await import("@/lib/services/product-cycle");
-const { listOpenReviews } = await import("@/lib/services/reviews");
 const { createRequest } = await import("@/lib/services/requests");
 type User = import("@/lib/db").User;
 
@@ -319,8 +318,10 @@ describe("marketing studio e kit", () => {
 });
 
 describe("cliente com ou sem RADAR", () => {
-  it("importação própria sem RADAR abre item de revisão; via trade não", async () => {
-    const store = getStore();
+  // O gate do RADAR na criação do pedido saiu em 21/12/2026 (decisão D10 do
+  // dono, docs/LIMPEZA_GO_LIVE.md): ficam o aviso no cadastro do cliente e a
+  // modalidade, que só a Wellmix muda.
+  it("importação própria sem RADAR é o problema; via trade não", async () => {
     expect(
       radarProblem({ operationMode: "via_trade", radar: "none" }),
     ).toBeNull();
@@ -352,20 +353,12 @@ describe("cliente com ou sem RADAR", () => {
       deadline: null,
       notes: null,
     });
-    const order = await orderFromRequest(admin, request, {
+    // O pedido deste cliente conta no ciclo do produto (abaixo).
+    await orderFromRequest(admin, request, {
       price: 9.5,
       sellPrice: 40000,
       downPaymentAmount: 12000,
     });
-    // Ao nascer o pedido: modalidade do cliente e revisão do RADAR.
-    const { runOperationGate } = await import("@/lib/services/operations");
-    await runOperationGate(admin, order);
-    expect((await store.get("orders", order.id))!.operationMode).toBe(
-      "own_import",
-    );
-    const rules = (await listOpenReviews(order.id)).map((r) => r.rule);
-    expect(rules).toContain("customer.radarMissing");
-    // Volta para via trade: pedidos novos não geram o item.
     await setCustomerOperation(admin, "cliente-joao", {
       operationMode: "via_trade",
       radar: "none",

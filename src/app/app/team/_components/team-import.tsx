@@ -6,9 +6,18 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { Alert, Badge, Button, Card, Textarea, cx } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  cx,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from "@/components/ui";
 import { teamImportAction, type TeamImportState } from "../../actions/team";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Importar equipe (Equipe → "Importar da planilha"; dono, 16/11/2026): cola
@@ -294,119 +303,86 @@ export function TeamImport({
               </Alert>
             </div>
           ) : null}
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-zinc-200 text-[11px] uppercase tracking-wide text-zinc-500">
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colLine}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colName}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colEmail}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colPosition}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colArea}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colFunctions}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colLevel}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colStatus}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">{texts.colReview}</CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {state.rows.map((r) => (
-                  <tr
-                    key={r.email}
-                    className="align-top"
-                    data-team-import-row={r.email}
-                    data-team-import-status={r.status}
-                  >
-                    <td className="px-2 py-1.5 text-zinc-500">
-                      <CellText>{r.line}</CellText>
-                    </td>
-                    <td className="px-2 py-1.5 font-medium text-zinc-900">
-                      <CellText>{r.name}</CellText>
-                    </td>
-                    <td className="px-2 py-1.5 text-zinc-700">
-                      <CellText>{r.email}</CellText>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      {r.position || texts.none}
-                      {r.position && !r.positionKnown ? (
-                        <span className="ml-1 text-amber-700">
-                          ({texts.unknownPosition})
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <CellText>{r.area ?? texts.none}</CellText>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <CellText>
-                        {r.status !== "new"
-                          ? texts.keep
-                          : r.functions.length
-                            ? r.functions
-                                .map((f) => functionLabels[f] ?? f)
-                                .join(", ")
-                            : texts.none}
-                      </CellText>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <CellText>{levelLabels[r.level] ?? r.level}</CellText>
-                    </td>
-                    <td className="px-2 py-1.5 whitespace-nowrap">
-                      <Badge
-                        tone={
-                          r.status === "new"
-                            ? "info"
-                            : r.status === "existing"
-                              ? "success"
-                              : "neutral"
-                        }
-                      >
-                        {texts.status[r.status] ?? r.status}
-                      </Badge>
-                    </td>
-                    <td
-                      className={cx(
-                        "px-2 py-1.5",
-                        r.review.length ? "text-amber-800" : "text-zinc-400",
-                      )}
-                      data-team-import-review={r.review.length ? "1" : "0"}
+          <Table dense>
+            <thead>
+              <tr>
+                <Th>{texts.colLine}</Th>
+                <Th>{texts.colName}</Th>
+                <Th>{texts.colEmail}</Th>
+                <Th>{texts.colPosition}</Th>
+                <Th>{texts.colArea}</Th>
+                <Th>{texts.colFunctions}</Th>
+                <Th>{texts.colLevel}</Th>
+                <Th>{texts.colStatus}</Th>
+                <Th>{texts.colReview}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.rows.map((r) => (
+                <tr
+                  key={r.email}
+                  className="align-top"
+                  data-team-import-row={r.email}
+                  data-team-import-status={r.status}
+                >
+                  <Td className="text-zinc-500">{r.line}</Td>
+                  <Td className="font-medium">{r.name}</Td>
+                  <Td>{r.email}</Td>
+                  <Td>
+                    {r.position || texts.none}
+                    {r.position && !r.positionKnown ? (
+                      <span className="ml-1 text-amber-700">
+                        ({texts.unknownPosition})
+                      </span>
+                    ) : null}
+                  </Td>
+                  <Td>{r.area ?? texts.none}</Td>
+                  <Td>
+                    {r.status !== "new"
+                      ? texts.keep
+                      : r.functions.length
+                        ? r.functions
+                            .map((f) => functionLabels[f] ?? f)
+                            .join(", ")
+                        : texts.none}
+                  </Td>
+                  <Td>{levelLabels[r.level] ?? r.level}</Td>
+                  <Td className="whitespace-nowrap">
+                    <Badge
+                      tone={
+                        r.status === "new"
+                          ? "info"
+                          : r.status === "existing"
+                            ? "success"
+                            : "neutral"
+                      }
                     >
-                      {r.review.length ? (
-                        <>
-                          <span className="font-semibold">{texts.review}</span>
-                          <ul className="list-disc pl-4">
-                            {r.review.map((item) => (
-                              <li key={item}>{item}</li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : (
-                        texts.noReview
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      {texts.status[r.status] ?? r.status}
+                    </Badge>
+                  </Td>
+                  <Td
+                    className={cx(
+                      r.review.length ? "text-amber-800" : "text-zinc-400",
+                    )}
+                    data-team-import-review={r.review.length ? "1" : "0"}
+                  >
+                    {r.review.length ? (
+                      <>
+                        <span className="font-semibold">{texts.review}</span>
+                        <ul className="list-disc pl-4">
+                          {r.review.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      texts.noReview
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         </Card>
       ) : null}
     </div>

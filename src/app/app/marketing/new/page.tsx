@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -10,14 +11,7 @@ import {
   productOptionLabel,
 } from "@/lib/services/product-search";
 import { getT } from "@/i18n/server";
-import {
-  Alert,
-  Card,
-  Field,
-  Input,
-  LinkButton,
-  PageHeader,
-} from "@/components/ui";
+import { Alert, Card, Field, Input, PageHeader } from "@/components/ui";
 import { PartyPicker } from "@/components/party-picker";
 import { ProductPicker } from "@/components/product-picker";
 import {
@@ -83,18 +77,8 @@ export default async function NewMarketingKitPage({
 
   return (
     <>
-      <PageHeader
-        help={{
-          body: "marketing.new.help.body",
-          steps: "marketing.new.help.steps",
-        }}
-        t={t}
-        title={t("marketing.new.title")}
-        actions={
-          <LinkButton href="/app/marketing">{t("common.back")}</LinkButton>
-        }
-      />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <PageHeader title={t("marketing.new.title")} />
+      <ActionError t={t}>{errorText}</ActionError>
       {!settings.marketingEnabled ? (
         <div className="mt-3">
           <Alert tone="warning">{t("marketing.disabled")}</Alert>

@@ -21,6 +21,7 @@ import {
   type LoadLine,
 } from "@/lib/shipping-docs";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
+import { listByIds } from "@/lib/db/lookup";
 import { audit } from "./audit";
 import { notify, notifyWellmix } from "./notifications";
 
@@ -34,8 +35,12 @@ import { notify, notifyWellmix } from "./notifications";
  * 3. Trading (entra como o fornecedor do pedido): invoice. O sistema confere
  *    com o packing list linha a linha (caixas, peças, peso líquido e bruto);
  *    não bateu, a invoice volta para a trading refazer.
- * 4. Companhia marítima: BL, conferido com a invoice do mesmo jeito; não
- *    bateu, volta para a marítima refazer.
+ * 4. Agente de carga: BL, conferido com a invoice do mesmo jeito; não
+ *    bateu, volta para o agente refazer.
+ *
+ * O packing list e a invoice são enviados aqui, depois da estufagem; o BL
+ * parte do draft que o agente de carga carregou com o booking (dono,
+ * 28/12/2026).
  *
  * O despachante não participa destes documentos. BL aceito conclui o passo
  * "BL" do desembaraço; o embarque só é confirmado com ele e com o container
@@ -44,30 +49,34 @@ import { notify, notifyWellmix } from "./notifications";
 
 export class ShippingDocError extends Error {}
 
-const ORDER = ["load", "packing_list", "invoice", "bl"] as const;
+/** Os documentos do embarque, na ordem em que são feitos. */
+export const SHIPPING_DOC_ORDER = [
+  "load",
+  "packing_list",
+  "invoice",
+  "bl",
+] as const;
 
 const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
   ownsParty(user, order.supplierId);
-const isOrderShippingLine = (user: User, order: Order) =>
-  user.role === "shipping_line" &&
+const isOrderAgent = (user: User, order: Order) =>
+  user.role === "logistics" &&
   !!user.partyId &&
-  ownsParty(user, order.shippingLineId);
+  ownsParty(user, order.logisticsId);
 
 /** Quem faz cada documento (a Wellmix pode agir no lugar de quem falta). */
 export function canDo(user: User, order: Order, kind: ShippingDocKind) {
   if (isWellmix(user)) return true;
   return kind === "bl"
-    ? isOrderShippingLine(user, order)
+    ? isOrderAgent(user, order)
     : isOrderSupplier(user, order);
 }
 
-/** Quem vê a tela: a Wellmix, o fornecedor e a marítima do pedido. */
+/** Quem vê a tela: a Wellmix, o fornecedor e o agente de carga do pedido. */
 export const canView = (user: User, order: Order) =>
-  isWellmix(user) ||
-  isOrderSupplier(user, order) ||
-  isOrderShippingLine(user, order);
+  isWellmix(user) || isOrderSupplier(user, order) || isOrderAgent(user, order);
 
 interface ItemInfo {
   item: OrderItem;
@@ -166,7 +175,7 @@ export async function shippingDocsView(
     bl: live && accepted(docs.invoice) && !accepted(docs.bl),
   };
   const can = Object.fromEntries(
-    ORDER.map((k) => [k, open[k] && canDo(user, order, k)]),
+    SHIPPING_DOC_ORDER.map((k) => [k, open[k] && canDo(user, order, k)]),
   ) as Record<ShippingDocKind, boolean>;
   // O próximo documento vem preenchido com o anterior (o PL, com o check list).
   const suggestion = accepted(docs.invoice)
@@ -220,6 +229,53 @@ async function save(
         currency: null,
         ...base,
       } as never);
+}
+
+/** Os documentos com arquivo; o check list não tem. */
+export type ShippingFileKind = Exclude<ShippingDocKind, "load">;
+
+/**
+ * O draft de BL que o agente de carga carregou com o booking (dono,
+ * 28/12/2026): vale até entrar o BL definitivo. A invoice e o packing list são
+ * enviados aqui, depois da estufagem.
+ */
+export async function agentFileOf(orderId: string) {
+  const { agentBookingDocument } = await import("./freight-booking");
+  return agentBookingDocument(orderId, "bl");
+}
+
+/** Como o arquivo de cada documento é gravado no pedido. */
+export const shippingFileInput = (orderId: string, kind: ShippingFileKind) => ({
+  orderId,
+  type: kind === "bl" ? ("bl" as const) : ("attachment" as const),
+  // A invoice traz o preço de compra: a que vale abre pela regra dela
+  // (canAccessDocument); a substituída fica só com a Wellmix e quem enviou.
+  visibility:
+    kind === "invoice" ? ("internal" as const) : ("supplier" as const),
+});
+
+/**
+ * O arquivo do documento: o enviado agora, o do último envio ou o do agente.
+ * O do agente é da solicitação, que pode ter vários pedidos: cada pedido
+ * ganha o seu documento, com o mesmo arquivo e o acesso deste passo.
+ */
+async function fileFor(
+  user: User,
+  view: ShippingDocsView,
+  kind: ShippingFileKind,
+  sent: string | null,
+): Promise<string | null> {
+  const own = sent ?? view.docs[kind]?.documentId;
+  if (own) return own;
+  const source = kind === "bl" ? await agentFileOf(view.order.id) : null;
+  if (!source) return null;
+  const { shareDocumentFile } = await import("./documents");
+  const doc = await shareDocumentFile(
+    user,
+    source,
+    shippingFileInput(view.order.id, kind),
+  );
+  return doc.id;
 }
 
 /** Check list: as caixas de cada item que subiram agora (somam ao que já subiu). */
@@ -337,8 +393,7 @@ export async function submitPackingList(
     view.docs.packing_list,
     {
       lines,
-      documentId:
-        input.documentId ?? view.docs.packing_list?.documentId ?? null,
+      documentId: await fileFor(user, view, "packing_list", input.documentId),
       status: "accepted",
       mismatches: null,
     },
@@ -383,7 +438,7 @@ export async function submitInvoice(
   if (!view.can.invoice) throw new ShippingDocError("shipping_doc_closed");
   const number = input.number.trim();
   if (!number) throw new ShippingDocError("shipping_number_required");
-  const documentId = input.documentId ?? view.docs.invoice?.documentId ?? null;
+  const documentId = await fileFor(user, view, "invoice", input.documentId);
   if (!documentId) throw new ShippingDocError("file_required");
   const lines = cleanLines(view, input.lines);
   const mismatches = compareLines(view.docs.packing_list!.lines, lines);
@@ -406,9 +461,9 @@ export async function submitInvoice(
       : `Invoice ${number} não bate com o packing list (${mismatches.length} diferença(s))`,
   );
   if (ok) {
-    // A marítima faz o BL (sem marítima designada, a Wellmix).
-    const target = view.order.shippingLineId
-      ? { role: "shipping_line" as const, partyId: view.order.shippingLineId }
+    // O agente de carga faz o BL (sem agente designado, a Wellmix).
+    const target = view.order.logisticsId
+      ? { role: "logistics" as const, partyId: view.order.logisticsId }
       : { role: ["admin", "operator"] as ("admin" | "operator")[] };
     await notify(target, {
       kind: "action",
@@ -459,7 +514,7 @@ export async function submitBl(
   if (!number) throw new ShippingDocError("shipping_number_required");
   if (!containerNumber)
     throw new ShippingDocError("shipping_container_required");
-  const documentId = input.documentId ?? view.docs.bl?.documentId ?? null;
+  const documentId = await fileFor(user, view, "bl", input.documentId);
   if (!documentId) throw new ShippingDocError("file_required");
   // O BL não tem preço: só caixas, peças e pesos.
   const lines = cleanLines(
@@ -500,8 +555,8 @@ export async function submitBl(
       link: `/app/orders/${orderId}/shipping-docs`,
     });
   } else {
-    const target = view.order.shippingLineId
-      ? { role: "shipping_line" as const, partyId: view.order.shippingLineId }
+    const target = view.order.logisticsId
+      ? { role: "logistics" as const, partyId: view.order.logisticsId }
       : { role: ["admin", "operator"] as ("admin" | "operator")[] };
     await notify(target, {
       kind: "alert",
@@ -556,6 +611,63 @@ async function bridgeBlStep(
     });
 }
 
+/** Quais documentos do embarque de cada pedido de compra já estão prontos. */
+export async function shippingDocsDone(
+  orders: readonly Order[],
+): Promise<Map<string, Record<ShippingDocKind, boolean>>> {
+  const out = new Map<string, Record<ShippingDocKind, boolean>>();
+  const mine = orders.filter((o) => isPurchaseFlow(o));
+  if (!mine.length) return out;
+  const store = getStore();
+  const filter = { orderId: mine.map((o) => o.id) };
+  const [items, docs] = await Promise.all([
+    store.list("order_items", { filter }),
+    store.list("shipping_docs", { filter }).catch(() => [] as ShippingDoc[]),
+  ]);
+  const products = await listByIds(
+    store,
+    "products",
+    // Só o check list aberto precisa das caixas de cada produto.
+    items
+      .filter((i) =>
+        docs.some((d) => d.orderId === i.orderId && d.kind === "load"),
+      )
+      .map((i) => i.productId),
+  );
+  const boxOf = new Map(products.map((p) => [p.id, p.masterBoxQty ?? null]));
+  for (const order of mine) {
+    const doc = (kind: ShippingDocKind) =>
+      docs.find((d) => d.orderId === order.id && d.kind === kind) ?? null;
+    const load = doc("load");
+    out.set(order.id, {
+      load:
+        !!doc("packing_list") ||
+        (!!load &&
+          loadComplete(
+            loadLines(
+              items
+                .filter((i) => i.orderId === order.id)
+                .map((i) => ({
+                  id: i.id,
+                  name: i.name,
+                  expected: expectedCartons(
+                    i.quantity,
+                    i.variant?.masterBoxQty ??
+                      boxOf.get(i.productId ?? "") ??
+                      null,
+                  ),
+                })),
+              load.entries,
+            ),
+          )),
+      packing_list: accepted(doc("packing_list")),
+      invoice: accepted(doc("invoice")),
+      bl: accepted(doc("bl")),
+    });
+  }
+  return out;
+}
+
 /** Embarque do pedido de compra: o BL conferido e o container lacrado no porto. */
 export async function shipmentBlockers(
   orderId: string,
@@ -576,11 +688,11 @@ export interface ShippingDocTask {
   redo: boolean;
 }
 
-/** Pendências dos documentos para o login (fornecedor, marítima ou a Wellmix no lugar da marítima). */
+/** Pendências dos documentos para o login (fornecedor, agente de carga ou a Wellmix no lugar dele). */
 export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
   const store = getStore();
   const wellmix = isWellmix(user);
-  if (!wellmix && user.role !== "supplier" && user.role !== "shipping_line")
+  if (!wellmix && user.role !== "supplier" && user.role !== "logistics")
     return [];
   if (!wellmix && !user.partyId) return [];
   const orders = (
@@ -592,8 +704,8 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
           ...(user.role === "supplier"
             ? { supplierId: partyFilter(user) }
             : {}),
-          ...(user.role === "shipping_line"
-            ? { shippingLineId: partyFilter(user) }
+          ...(user.role === "logistics"
+            ? { logisticsId: partyFilter(user) }
             : {}),
         },
       })
@@ -603,10 +715,10 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
   for (const order of orders) {
     const view = await shippingDocsView(user, order.id);
     if (!view) continue;
-    for (const kind of ORDER) {
+    for (const kind of SHIPPING_DOC_ORDER) {
       if (!view.can[kind]) continue;
-      // A Wellmix só tem a pendência do BL sem marítima designada.
-      if (wellmix && (kind !== "bl" || order.shippingLineId)) continue;
+      // A Wellmix só tem a pendência do BL sem agente designado.
+      if (wellmix && (kind !== "bl" || order.logisticsId)) continue;
       out.push({ order, kind, redo: view.docs[kind]?.status === "rejected" });
     }
   }

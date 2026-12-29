@@ -3,19 +3,7 @@
  * src/lib/services/request-sheet.ts e src/components/request-sheet-table.tsx).
  */
 export const pt = {
-  "requestSheet.hint":
-    "Uma linha por produto. Em “Ver ficha completa”, os dados de produto, embalagem e cubagem, valores e pagamento, cada um com a origem.",
-  "requestSheet.legend":
-    "Origem de cada dado: Solicitação e Programação (gravados nesta solicitação), Pedido, Negociação, Book, Ficha atual (cadastro do produto, quando a solicitação não gravou o dado) e Calculado (regras do portal, com os dados gravados).",
-  "requestSheet.open": "Ver ficha completa",
-  "requestSheet.mode.summary": "Linha resumida",
-  "requestSheet.mode.label": "Como mostrar os produtos",
-  "requestSheet.full.hint":
-    "A linha de cada produto continua para a direita; o produto fica fixo à esquerda.",
-  "requestSheet.close": "Ocultar ficha",
-  "requestSheet.openAria": "Ver ficha completa de {name}",
   "requestSheet.notInformed": "Não informado",
-  "requestSheet.thisRequest": "Esta solicitação",
   "requestSheet.more": "ver mais",
   "requestSheet.less": "ver menos",
   "requestProduct.title": "Produto neste pedido",
@@ -26,7 +14,6 @@ export const pt = {
   "requestProduct.chat.attachment": "Anexo",
   "requestProduct.chat.you": "Você",
   "requestProduct.details": "Programação, condições e anexos",
-  "requestSheet.openRequest": "Abrir a solicitação",
   "requestSheet.noCurrency": "(moeda não informada)",
   "requestSheet.pieces": "{n} peças",
   "requestSheet.boxesN": "{n} caixas",
@@ -35,8 +22,6 @@ export const pt = {
   "requestSheet.noDeposit": "Sem sinal",
   "requestSheet.installments": "{n} parcela(s)",
   "requestSheet.tier": "a partir de {qty}: {price}",
-  "requestSheet.scheduleOf": "{title} — {name}",
-  "requestSheet.col.product": "Produto",
   "requestSheet.col.pieces": "Total de peças",
   "requestSheet.col.boxes": "Caixas master",
   "requestSheet.col.cbm": "Cubagem total",
@@ -120,7 +105,7 @@ export const pt = {
   "requestSheet.src.schedule": "Programação",
   "requestSheet.src.variant": "Variação da solicitação",
   "requestSheet.src.order": "Pedido nº {n}",
-  "requestSheet.src.negotiation": "Negociação nº {n}",
+  "requestSheet.src.negotiation": "Pre-order nº {n}",
   "requestSheet.src.book": "Book nº {n}",
   "requestSheet.src.bookPlain": "Book",
   "requestSheet.src.forecast": "Previsão de preço (Book nº {n})",
@@ -160,12 +145,11 @@ export const pt = {
   "requestSheet.note.depositAmount": "{amount} sobre a compra total",
   "requestSheet.note.noAxes": "A especificação não diz os eixos.",
   "requestSheet.note.noUnit": "A especificação não diz a unidade.",
-  "requestSheet.negStatus.open":
-    "Negociação aberta, sem resposta do fornecedor",
+  "requestSheet.negStatus.open": "Pre-order aberta, sem resposta do fornecedor",
   "requestSheet.negStatus.answered": "Respondida pelo fornecedor, em análise",
-  "requestSheet.negStatus.approved": "Negociação aprovada",
-  "requestSheet.negStatus.declined": "Negociação recusada",
-  "requestSheet.negStatus.cancelled": "Negociação cancelada",
+  "requestSheet.negStatus.approved": "Pre-order aprovada",
+  "requestSheet.negStatus.declined": "Pre-order recusada",
+  "requestSheet.negStatus.cancelled": "Pre-order cancelada",
   "requestSheet.warn.scheduleMismatch":
     "A quantidade gravada na solicitação ({qty}) é diferente da soma da programação ({total}). A ficha usa a programação.",
   "requestSheet.restricted.values":
@@ -175,19 +159,7 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "requestSheet.hint":
-    "One row per product. “See full sheet” opens the product, packing and volume, values and payment data, each with its source.",
-  "requestSheet.legend":
-    "Source of each item: Request and Schedule (recorded in this request), Order, Negotiation, Book, Current sheet (product record, when the request did not record the item) and Calculated (portal rules, from recorded data).",
-  "requestSheet.open": "See full sheet",
-  "requestSheet.mode.summary": "Summary line",
-  "requestSheet.mode.label": "How to show the products",
-  "requestSheet.full.hint":
-    "Each product's line continues to the right; the product stays fixed on the left.",
-  "requestSheet.close": "Hide sheet",
-  "requestSheet.openAria": "See the full sheet of {name}",
   "requestSheet.notInformed": "Not informed",
-  "requestSheet.thisRequest": "This request",
   "requestSheet.more": "see more",
   "requestSheet.less": "see less",
   "requestProduct.title": "Product in this order",
@@ -198,7 +170,6 @@ export const en: Record<keyof typeof pt, string> = {
   "requestProduct.chat.attachment": "Attachment",
   "requestProduct.chat.you": "You",
   "requestProduct.details": "Schedule, terms and attachments",
-  "requestSheet.openRequest": "Open the request",
   "requestSheet.noCurrency": "(currency not informed)",
   "requestSheet.pieces": "{n} pieces",
   "requestSheet.boxesN": "{n} cartons",
@@ -207,8 +178,6 @@ export const en: Record<keyof typeof pt, string> = {
   "requestSheet.noDeposit": "No deposit",
   "requestSheet.installments": "{n} installment(s)",
   "requestSheet.tier": "from {qty}: {price}",
-  "requestSheet.scheduleOf": "{title} — {name}",
-  "requestSheet.col.product": "Product",
   "requestSheet.col.pieces": "Total pieces",
   "requestSheet.col.boxes": "Master cartons",
   "requestSheet.col.cbm": "Total volume",
@@ -292,7 +261,7 @@ export const en: Record<keyof typeof pt, string> = {
   "requestSheet.src.schedule": "Schedule",
   "requestSheet.src.variant": "Request variant",
   "requestSheet.src.order": "Order #{n}",
-  "requestSheet.src.negotiation": "Negotiation #{n}",
+  "requestSheet.src.negotiation": "Pre-order no. {n}",
   "requestSheet.src.book": "Book #{n}",
   "requestSheet.src.bookPlain": "Book",
   "requestSheet.src.forecast": "Price forecast (Book #{n})",
@@ -331,12 +300,11 @@ export const en: Record<keyof typeof pt, string> = {
   "requestSheet.note.depositAmount": "{amount} of the total purchase",
   "requestSheet.note.noAxes": "The specification does not name the axes.",
   "requestSheet.note.noUnit": "The specification does not name the unit.",
-  "requestSheet.negStatus.open":
-    "Negotiation open, no answer from the supplier",
+  "requestSheet.negStatus.open": "Pre-order open, no answer from the supplier",
   "requestSheet.negStatus.answered": "Answered by the supplier, under review",
-  "requestSheet.negStatus.approved": "Negotiation approved",
-  "requestSheet.negStatus.declined": "Negotiation declined",
-  "requestSheet.negStatus.cancelled": "Negotiation cancelled",
+  "requestSheet.negStatus.approved": "Pre-order approved",
+  "requestSheet.negStatus.declined": "Pre-order declined",
+  "requestSheet.negStatus.cancelled": "Pre-order cancelled",
   "requestSheet.warn.scheduleMismatch":
     "The quantity recorded in the request ({qty}) differs from the schedule total ({total}). The sheet uses the schedule.",
   "requestSheet.restricted.values":
@@ -346,18 +314,7 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "requestSheet.hint":
-    "每个产品一行。点击“查看完整资料”可查看产品、包装与体积、金额和付款信息，并标明每项来源。",
-  "requestSheet.legend":
-    "每项数据的来源：申请和计划（本申请记录）、订单、谈判、Book、当前资料（申请未记录时取自产品档案）和计算值（按门户规则用已记录数据计算）。",
-  "requestSheet.open": "查看完整资料",
-  "requestSheet.mode.summary": "简要行",
-  "requestSheet.mode.label": "产品显示方式",
-  "requestSheet.full.hint": "每个产品的行向右延伸；产品列固定在左侧。",
-  "requestSheet.close": "收起资料",
-  "requestSheet.openAria": "查看 {name} 的完整资料",
   "requestSheet.notInformed": "未提供",
-  "requestSheet.thisRequest": "本申请",
   "requestSheet.more": "展开",
   "requestSheet.less": "收起",
   "requestProduct.title": "此订单中的产品",
@@ -367,7 +324,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "requestProduct.chat.attachment": "附件",
   "requestProduct.chat.you": "您",
   "requestProduct.details": "排期、条件和附件",
-  "requestSheet.openRequest": "打开申请",
   "requestSheet.noCurrency": "（未提供币种）",
   "requestSheet.pieces": "{n} 件",
   "requestSheet.boxesN": "{n} 箱",
@@ -376,8 +332,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "requestSheet.noDeposit": "无定金",
   "requestSheet.installments": "{n} 期",
   "requestSheet.tier": "{qty} 件起：{price}",
-  "requestSheet.scheduleOf": "{title} — {name}",
-  "requestSheet.col.product": "产品",
   "requestSheet.col.pieces": "总件数",
   "requestSheet.col.boxes": "外箱数",
   "requestSheet.col.cbm": "总体积",
@@ -461,7 +415,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "requestSheet.src.schedule": "计划",
   "requestSheet.src.variant": "申请的款式",
   "requestSheet.src.order": "订单 #{n}",
-  "requestSheet.src.negotiation": "谈判 #{n}",
+  "requestSheet.src.negotiation": "Pre-order {n} 号",
   "requestSheet.src.book": "Book #{n}",
   "requestSheet.src.bookPlain": "Book",
   "requestSheet.src.forecast": "价格预测（Book #{n}）",
@@ -496,11 +450,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "requestSheet.note.depositAmount": "采购总额的 {amount}",
   "requestSheet.note.noAxes": "规格未注明尺寸方向。",
   "requestSheet.note.noUnit": "规格未注明单位。",
-  "requestSheet.negStatus.open": "谈判进行中，供应商尚未回复",
+  "requestSheet.negStatus.open": "Pre-order 进行中，供应商尚未回复",
   "requestSheet.negStatus.answered": "供应商已回复，审核中",
-  "requestSheet.negStatus.approved": "谈判已批准",
-  "requestSheet.negStatus.declined": "谈判被拒绝",
-  "requestSheet.negStatus.cancelled": "谈判已取消",
+  "requestSheet.negStatus.approved": "Pre-order 已批准",
+  "requestSheet.negStatus.declined": "Pre-order 已拒绝",
+  "requestSheet.negStatus.cancelled": "Pre-order 已取消",
   "requestSheet.warn.scheduleMismatch":
     "申请中记录的数量（{qty}）与计划合计（{total}）不同。资料以计划为准。",
   "requestSheet.restricted.values":

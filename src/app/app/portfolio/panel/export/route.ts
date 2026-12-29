@@ -18,12 +18,13 @@ import {
   type DiagnosisFocus,
   type ProductTotal,
 } from "@/lib/sales-panel";
-import { brDay, canUsePortfolio } from "@/lib/services/portfolio";
+import { canUsePortfolio } from "@/lib/services/portfolio";
 import {
   loadPanelData,
   parseScope,
   stockByProduct,
 } from "@/lib/services/sales-panel";
+import { brasiliaDay } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
     customerName,
   );
   const totals = productTotals(rows, data.products);
-  const today = brDay(new Date());
+  const today = brasiliaDay(new Date());
   const decimal = (n: number | null, digits = 2) => {
     if (n === null || !Number.isFinite(n)) return "";
     const text = String(Math.round(n * 10 ** digits) / 10 ** digits);

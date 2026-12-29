@@ -15,12 +15,11 @@ import type { PriceForecastAnswer } from "@/lib/integrations/price-forecast";
  * "Contraproposta com a previsão de preço"): os mesmos da resposta do
  * fornecedor (preço, moeda, MOQ, prazo e FOB/EXW), numa linha só
  * (docs/SUPPLIER_REQUESTS.md, "Tela da negociação reorganizada"), e a
- * previsão de preço do item pela API de preço do Sankhya (a mesma da Nova
- * solicitação; dono, 24/11/2026), nos dois sentidos, quando a digitação
- * para (/api/price-forecast/booking-item):
- * - digita o preço sugerido → custo por peça e venda prevista;
- * - digita o preço de venda desejado (R$) → o preço máximo de compra (conta
- *   inversa do Sankhya), com o botão para usá-lo.
+ * previsão de preço do item pela cotação V2 do Sankhya (a mesma da Nova
+ * solicitação; dono, 24/11/2026) quando a digitação para
+ * (/api/price-forecast/booking-item): digita o preço sugerido → custo por
+ * peça e venda prevista. O preço máximo de compra (a volta) saiu da tela até
+ * o técnico do Sankhya entregar a volta da V2 (dono, 21/12/2026, D14).
  * Só estimativa: o que vale é o que a Server Action grava.
  */
 
@@ -34,11 +33,6 @@ export interface ProposalFieldsLabels {
   simCost: string;
   simMinimum: string;
   simBooking: string;
-  simTarget: string;
-  simTargetHint: string;
-  simNeeded: string;
-  simUse: string;
-  simUnreachable: string;
   simCurrency: string;
   simMissing: string;
   simHint: string;
@@ -152,10 +146,7 @@ export function ProposalFields({
     format: (n, c) =>
       `${c} ${n.toLocaleString(intl, { maximumFractionDigits: 4 })}`,
   });
-  const [target, setTarget] = useState("");
-
   const priceNum = parseNumberInput(price);
-  const targetNum = parseNumberInput(target);
   const knownCurrency = FORECAST_CURRENCIES.includes(currency);
   const forward = useForecast(
     showPrice ? itemId : null,
@@ -166,37 +157,15 @@ export function ProposalFields({
       ? { price: urlNumber(priceNum), currency }
       : null,
   );
-  const inverse = useForecast(
-    showPrice ? itemId : null,
-    knownCurrency &&
-      targetNum !== null &&
-      Number.isFinite(targetNum) &&
-      targetNum > 0
-      ? { target: urlNumber(targetNum), currency }
-      : null,
-  );
   const result =
     forward.answer?.mode === "api" && forward.answer.kind === "forecast"
       ? forward.answer
       : null;
-  const needed =
-    inverse.answer?.mode === "api" && inverse.answer.kind === "solve"
-      ? inverse.answer.maxPurchasePrice
-      : undefined;
-  const inverseFailed =
-    !inverse.loading &&
-    !!inverse.answer &&
-    (needed === null ||
-      inverse.answer.mode === "missing" ||
-      (inverse.answer.mode === "api" && inverse.answer.kind === "error"));
-  const manual =
-    forward.answer?.mode === "manual" || inverse.answer?.mode === "manual";
+  const manual = forward.answer?.mode === "manual";
   const missing =
     !forward.loading &&
     (forward.answer?.mode === "missing" ||
       (forward.answer?.mode === "api" && forward.answer.kind === "error"));
-  const money = (n: number) =>
-    n.toLocaleString(intl, { maximumFractionDigits: 4 });
 
   return (
     <div className="@container space-y-2">
@@ -332,45 +301,6 @@ export function ProposalFields({
                   </span>
                 ) : null}
               </span>
-            </p>
-          ) : null}
-          <Field label={l.simTarget} hint={l.simTargetHint}>
-            <Input
-              inputMode="decimal"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              data-proposal-sim-target
-            />
-          </Field>
-          {inverse.loading ? (
-            <p className="text-zinc-500">{l.simLoading}</p>
-          ) : manual ? null : inverseFailed ? (
-            <p className="text-amber-800" data-proposal-sim-unreachable>
-              {l.simUnreachable}
-            </p>
-          ) : needed !== undefined && needed !== null ? (
-            <p
-              className="flex flex-wrap items-center gap-2"
-              data-proposal-sim-needed
-            >
-              <span>
-                {l.simNeeded}:{" "}
-                <strong>
-                  {inverse.answer?.mode === "api" &&
-                  inverse.answer.kind === "solve"
-                    ? (inverse.answer.maxPurchaseCurrency ?? currency)
-                    : currency}{" "}
-                  {money(needed)}
-                </strong>
-              </span>
-              <button
-                type="button"
-                className="rounded-md border border-brand-300 bg-white px-2 py-0.5 font-medium text-brand-700 hover:bg-brand-50"
-                onClick={() => setPrice(raw(needed))}
-                data-proposal-sim-use
-              >
-                {l.simUse}
-              </button>
             </p>
           ) : null}
           <p className="text-zinc-500">{l.simHint}</p>

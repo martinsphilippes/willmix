@@ -179,32 +179,6 @@ function aliases(entry: PartnerTypeEntry): string[] {
   return [...new Set(out.map(foldTypeText).filter(Boolean))];
 }
 
-export type TypeMatch =
-  | { ok: true; entry: PartnerTypeEntry }
-  | { ok: false; reason: "unknown" | "ambiguous" | "inactive" };
-
-/**
- * Acha o tipo pelo texto de uma planilha: a chave legada ("agency") ou o
- * nome em qualquer idioma. Mais de um tipo com o mesmo nome é ambíguo; o
- * inativo não recebe cadastro novo.
- */
-export function matchPartnerType(
-  text: string,
-  catalog: PartnerTypeEntry[],
-): TypeMatch {
-  const wanted = foldTypeText(text);
-  if (!wanted) return { ok: false, reason: "unknown" };
-  const byKey = catalog.filter((e) => foldTypeText(e.key) === wanted);
-  const found = byKey.length
-    ? byKey
-    : catalog.filter((e) => aliases(e).includes(wanted));
-  if (!found.length) return { ok: false, reason: "unknown" };
-  const active = found.filter((e) => e.active);
-  if (!active.length) return { ok: false, reason: "inactive" };
-  if (active.length > 1) return { ok: false, reason: "ambiguous" };
-  return { ok: true, entry: active[0] };
-}
-
 /** Nome já usado por outro tipo (em qualquer idioma)? */
 export function partnerTypeNameTaken(
   name: string,

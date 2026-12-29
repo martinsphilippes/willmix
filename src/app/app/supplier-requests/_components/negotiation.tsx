@@ -14,6 +14,7 @@ import {
   respondProposalStateAction,
 } from "../../actions/supplier-requests";
 import { OfferRowFields } from "./offer-row";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Negociação da solicitação ao fornecedor (docs/SUPPLIER_REQUESTS.md,
@@ -23,17 +24,8 @@ import { OfferRowFields } from "./offer-row";
  */
 
 /** Data e hora (o SLA é em minutos). */
-export function dateTime(value: string | null | undefined, t: Translate) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString(t.intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
+export const dateTime = (value: string | null | undefined, t: Translate) =>
+  formatDateTime(value, t);
 
 /** Selo do SLA: no prazo até HH:MM, ou atrasada. */
 export function SlaBadge({
@@ -164,13 +156,6 @@ export function NegotiationForms({
                 simCost: t("supplierRequests.negotiation.sim.cost"),
                 simMinimum: t("supplierRequests.negotiation.sim.minimum"),
                 simBooking: t("supplierRequests.negotiation.sim.booking"),
-                simTarget: t("supplierRequests.negotiation.sim.target"),
-                simTargetHint: t("supplierRequests.negotiation.sim.targetHint"),
-                simNeeded: t("supplierRequests.negotiation.sim.needed"),
-                simUse: t("supplierRequests.negotiation.sim.use"),
-                simUnreachable: t(
-                  "supplierRequests.negotiation.sim.unreachable",
-                ),
                 simCurrency: t("supplierRequests.negotiation.sim.currency"),
                 simMissing: t("supplierRequests.negotiation.sim.missing"),
                 simHint: t("supplierRequests.negotiation.sim.hint"),

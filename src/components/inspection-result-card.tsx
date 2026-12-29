@@ -12,27 +12,12 @@ import {
   cx,
   rowClass,
 } from "./ui";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Relatório da inspeção (só Wellmix), saído do detalhe do pedido para ser
  * usado também na tela do passo Produção → Inspeção (docs/FLOW_MENU.md).
  */
-
-export function formatDateTime(
-  value: string | null | undefined,
-  intl = "pt-BR",
-) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 /** Rótulo traduzido de um atributo do snapshot (cai no nome técnico se faltar chave). */
 export function attrLabel(t: Translate, attribute: string) {

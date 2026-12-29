@@ -29,7 +29,7 @@ Configurações → Processos (docs/PROCESSES.md) pode dar entrada (`process_in`
 
 Abas: todas, baixas por venda, produtos perdidos e sobras. "Produtos perdidos" agrupa por inventário (período desde o inventário anterior), com o total perdido e, para quem abre Finanças, o valor de custo.
 
-Tabelas novas: `stock_movements`, `stock_counts`, `stock_count_items` (publicar o esquema no Appwrite). Sem elas publicadas, as telas mostram listas vazias e as ações avisam "esquema desatualizado".
+Tabelas novas: `stock_movements`, `stock_counts`, `stock_count_items` (docs/SUPABASE.md, "Publicar o esquema"). Sem elas publicadas, as telas mostram listas vazias e as ações avisam "esquema desatualizado".
 
 ## Limite (estoque mínimo)
 

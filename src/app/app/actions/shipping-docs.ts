@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import type { ShippingDocLine } from "@/lib/db/schema";
-import { files, requireUser, run, str } from "./helpers";
+import { requireUser, run, str, field, oneFile } from "./helpers";
 
 /*
  * Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md): check
@@ -46,16 +46,21 @@ function linesOf(form: FormData): ShippingDocLine[] {
   }));
 }
 
-async function fileOf(form: FormData, orderId: string, bl: boolean) {
-  const [file] = files(form, "file");
+async function fileOf(
+  form: FormData,
+  orderId: string,
+  kind: "packing_list" | "invoice" | "bl",
+) {
+  const file = await oneFile(form, "file");
   if (!file) return null;
   const { uploadDocument } = await import("@/lib/services/documents");
+  const { shippingFileInput } = await import("@/lib/services/shipping-docs");
   return (
-    await uploadDocument(await requireUser(), file, {
-      orderId,
-      type: bl ? "bl" : "attachment",
-      visibility: "supplier",
-    })
+    await uploadDocument(
+      await requireUser(),
+      file,
+      shippingFileInput(orderId, kind),
+    )
   ).id;
 }
 
@@ -95,7 +100,7 @@ export async function submitPackingListAction(form: FormData) {
     z.string().regex(ID).parse(orderId);
     await assertCan(orderId, "packing_list");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, false);
+    const documentId = await fileOf(form, orderId, "packing_list");
     const { submitPackingList } = await import("@/lib/services/shipping-docs");
     await submitPackingList(user, orderId, { lines, documentId });
     return `${backOf(orderId)}?done=packing_list#packing_list`;
@@ -108,7 +113,7 @@ export async function submitInvoiceAction(form: FormData) {
   await run(backOf(orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
-    const number = z.string().max(80).parse(str(form, "number"));
+    const number = field(form, "number", z.string().max(80));
     const currency = str(form, "currency")
       ? z
           .string()
@@ -117,7 +122,7 @@ export async function submitInvoiceAction(form: FormData) {
       : null;
     await assertCan(orderId, "invoice");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, false);
+    const documentId = await fileOf(form, orderId, "invoice");
     const { submitInvoice } = await import("@/lib/services/shipping-docs");
     await submitInvoice(user, orderId, { number, lines, documentId, currency });
     return `${backOf(orderId)}?done=invoice#invoice`;
@@ -130,14 +135,14 @@ export async function submitBlAction(form: FormData) {
   await run(backOf(orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
-    const number = z.string().max(80).parse(str(form, "number"));
+    const number = field(form, "number", z.string().max(80));
     const containerNumber = z
       .string()
       .max(20)
       .parse(str(form, "containerNumber"));
     await assertCan(orderId, "bl");
     const lines = linesOf(form);
-    const documentId = await fileOf(form, orderId, true);
+    const documentId = await fileOf(form, orderId, "bl");
     const { submitBl } = await import("@/lib/services/shipping-docs");
     await submitBl(user, orderId, {
       number,

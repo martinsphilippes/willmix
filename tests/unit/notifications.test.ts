@@ -51,7 +51,7 @@ describe("tipo e com quem está", () => {
     });
   });
 
-  it("novidade: ninguém age, ou o papel informado; e-mail e WhatsApp iguais", async () => {
+  it("novidade: ninguém age, ou o papel informado; sem cópias simuladas de e-mail e WhatsApp", async () => {
     await notify({ userIds: [joao.id] }, { subject: "Só aviso", body: "y" });
     expect(await find(joao.id, "Só aviso")).toMatchObject({
       kind: "info",
@@ -70,10 +70,11 @@ describe("tipo e com quem está", () => {
       kind: "info",
       actor: "supplier",
     });
-    expect(await find(joao.id, "Com o fornecedor", "email")).toMatchObject({
-      kind: "info",
-      actor: "supplier",
+    // Desde 21/12/2026 (dono, D11): só o aviso do sino é gravado.
+    const copies = await getStore().list("notifications", {
+      filter: { userId: joao.id, channel: ["email", "whatsapp"] },
     });
+    expect(copies).toHaveLength(0);
   });
 });
 
@@ -106,7 +107,7 @@ describe("texto no idioma de quem recebe", () => {
     expect(ptSubject).not.toContain("PREPARATION");
     expect(await find(joao.id, ptSubject)).toBeTruthy();
     expect(await find(supplierA.id, zhSubject)).toBeTruthy();
-    expect(await find(supplierA.id, zhSubject, "whatsapp")).toBeTruthy();
+    expect(await find(supplierA.id, zhSubject, "whatsapp")).toBeUndefined();
   });
 });
 
@@ -259,9 +260,13 @@ describe("avisos antigos (sem tipo gravado)", () => {
     const row = await find(joao.id, "Sem coluna");
     expect(row).toBeTruthy();
     expect(row.kind ?? null).toBeNull();
-    // Uma recusa basta: os outros canais já gravam sem as colunas.
+    // Uma recusa basta: o próximo aviso já grava sem as colunas.
+    await notify(
+      { userIds: [joao.id] },
+      { kind: "action", subject: "Sem coluna 2", body: "b" },
+    );
     expect(refused).toBe(1);
-    expect(await find(joao.id, "Sem coluna", "whatsapp")).toBeTruthy();
+    expect(await find(joao.id, "Sem coluna 2")).toBeTruthy();
     forgetMissingColumns();
     // Outros erros continuam subindo.
     const boom = vi
@@ -290,8 +295,20 @@ describe("abrir um aviso", () => {
     expect(
       (await getStore().get("notifications", n.id))!.readAt,
     ).not.toBeNull();
-    // Registro de e-mail do mesmo aviso não é "abrível".
-    const email = await find(joao.id, "Abrir", "email");
+    // A cópia simulada antiga de e-mail (até 21/12/2026) não é "abrível".
+    const email = await getStore().create("notifications", {
+      userId: joao.id,
+      partyId: joao.partyId,
+      role: joao.role,
+      channel: "email",
+      subject: "Abrir",
+      body: "b",
+      link: "/app/orders/x",
+      status: "mock",
+      readAt: null,
+      kind: "action",
+      actor: "recipient",
+    });
     expect(await openNotification(joao, email.id)).toBeNull();
   });
 

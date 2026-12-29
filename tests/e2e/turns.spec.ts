@@ -6,6 +6,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  servePartyFamily,
   setAutoQuote,
   sendRequest,
 } from "./helpers";
@@ -69,6 +70,8 @@ test("venda aguardando o cliente: Em aberto e com o cliente; ele confirma pelas 
   await login(page, "admin@wellmix.com");
   // A chave do padrão: a encomenda vira cotação sozinha (dono, 22/11/2026).
   await setAutoQuote(page, true);
+  // Quem recebe é quem está cadastrado na Família (dono, 29/12/2026).
+  await servePartyFamily(page, "fornecedor-b", "10000000");
   const requestId = await newSaleForJoao(page);
 
   // Detalhe: a vez é do cliente e o Próximo passo é Confirmar pedido.
@@ -186,10 +189,10 @@ test("Pedidos: a coluna e o filtro Com quem está seguem a mesma regra", async (
   // Escolher uma parte mostra só as linhas com ela.
   const value = await filter.locator("option").nth(1).getAttribute("value");
   await page.goto(`/app/flow/order/orders?tab=list&w=${value}`);
-  const cells = page.locator("[data-all-orders-turn]");
+  const cells = page.locator("[data-row-turn]");
   await expect(cells.first()).toBeVisible();
   const turns = await cells.evaluateAll((els) =>
-    els.map((el) => el.getAttribute("data-all-orders-turn")),
+    els.map((el) => el.getAttribute("data-row-turn")),
   );
   // O pai entra pelo filho que bate (os filhos ficam embaixo dele).
   expect(turns).toContain(value);
@@ -393,6 +396,8 @@ test("encomenda aberta pelo cliente: vira cotação na hora, sem a Estratégia d
   // como a venda confirmada; ninguém escolhe a estratégia nem envia.
   await login(page, "admin@wellmix.com");
   await setAutoQuote(page, true);
+  // Quem recebe é quem está cadastrado na Família (dono, 29/12/2026).
+  await servePartyFamily(page, "fornecedor-b", "10000000");
   const requestId = await customerEncomenda(page);
   await login(page, "admin@wellmix.com");
   // Sem a pendência "Enviar para cotação" e sem o envio no selo.

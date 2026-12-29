@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // Na Vercel o corpo da requisição tem teto próprio (~4,5 MB): o PhotoInput
   // comprime as fotos no aparelho antes de enviar.
   experimental: { serverActions: { bodySizeLimit: "10mb" } },
+  // E-mail dos avisos (D11, docs/SETTINGS.md): o nodemailer roda do
+  // node_modules, fora do pacote da função (módulos do Node: net, tls, dns).
+  serverExternalPackages: ["nodemailer"],
   // Base de conhecimento do Guia Wellmix (docs/GUIDE.md): lida do disco pela
   // rota, que precisa dos arquivos junto da função na Vercel.
   outputFileTracingIncludes: {

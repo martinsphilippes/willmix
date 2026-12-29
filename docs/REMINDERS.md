@@ -1,5 +1,11 @@
 # Lembretes de prazo dos pedidos (dono, 02/12/2026)
 
+## A regra que vale hoje
+
+- Lembretes de prazo dos pedidos (dono, 02/12/2026): um aviso por pessoa por dia com a lista dos pedidos dela (`reminders.digest` em `settings`), na Wellmix só para o analista dono (`orders.ownerUserId`) e quem tem a função do item pela regra das Pendências (`wellmixReminderRecipients`, `src/lib/reminder-recipients.ts`; sem dono, o administrador), o job `/api/jobs/reminders` com cada passo isolado e `failed` no JSON (`src/lib/services/reminders-job.ts`, `src/lib/job-steps.ts`) e os pedidos vindos do Sankhya (seção 4; dono, 02/12/2026): os da carga (id `snk-…`, `fromSankhyaLoad`) não geram lembrete, a não ser que as Configurações liguem ("Lembrete dos pedidos que vêm do Sankhya", `sankhyaOrderReminders`, padrão Não).
+
+<!-- fim da regra -->
+
 O job diário (`/api/jobs/reminders`, 11:00 UTC) procura os marcos dos pedidos
 abertos que venceram, ou que vencem nos próximos dias
 (`reminderDaysBeforeDue`, Configurações), com item obrigatório pendente, e
@@ -64,8 +70,11 @@ de um por marco:
   em dd/mm/aaaa"), os atrasados primeiro e o mais antigo no alto. Até 20
   linhas; o resto vira "… e mais N" (a lista inteira está nas Pendências). O
   aviso abre as Pendências já no filtro "Atrasadas".
-- O texto sai no idioma do login (pt, en e zh). Sino, e-mail e WhatsApp: um
-  de cada por pessoa.
+- O texto sai no idioma do login (pt, en e zh). No sino, um por pessoa; por
+  e-mail, também um por pessoa, só com a chave "Enviar avisos por e-mail"
+  ligada (nasce desligada; dono, 21/12/2026, D11; docs/SETTINGS.md, seção 6),
+  no modelo do tipo do aviso. As cópias simuladas de e-mail e WhatsApp
+  pararam na mesma data.
 
 Quem já recebeu o aviso de hoje não recebe outro, mesmo que o job rode de
 novo ou que outro marco vença depois: o marco que ficou de fora entra no

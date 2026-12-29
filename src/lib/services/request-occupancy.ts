@@ -4,6 +4,7 @@ import { getStore, type Product, type User } from "@/lib/db";
 import { isPieceUnit } from "@/lib/moq";
 import {
   containerComposition,
+  containersPerRound,
   occupancyCheck,
   type CompositionItem,
   type OccupancyCheck,
@@ -28,10 +29,12 @@ export interface OccupancyRow {
  * O container de referência, como na tela: o da 1ª linha que escolheu um
  * conhecido; sem nenhum, o 40HC (ou o maior), o mesmo que o card escolhe.
  */
-export function referenceContainer(
+export function referenceContainer<
+  C extends { code: string; capacityCbm: number },
+>(
   rows: readonly Pick<OccupancyRow, "containerCode">[],
-  types: ReadonlyArray<{ code: string; capacityCbm: number }>,
-): { code: string; capacityCbm: number } | null {
+  types: ReadonlyArray<C>,
+): C | null {
   for (const row of rows) {
     const known = types.find((c) => c.code === row.containerCode);
     if (known) return known;
@@ -115,7 +118,7 @@ export async function occupancyItems(
 export async function itemsOccupancy(
   items: readonly CompositionItem[],
   chosen: readonly Pick<OccupancyRow, "containerCode">[] = [],
-): Promise<OccupancyCheck | null> {
+): Promise<(OccupancyCheck & { containers: number[] }) | null> {
   const settings = await getSettings();
   const container = referenceContainer(chosen, settings.containerTypes);
   if (!container) return null;
@@ -126,7 +129,12 @@ export async function itemsOccupancy(
     rounds,
     container.capacityCbm,
   );
-  return composition.rows.length ? occupancyCheck(composition, items) : null;
+  return composition.rows.length
+    ? {
+        ...occupancyCheck(composition, items),
+        containers: containersPerRound(composition),
+      }
+    : null;
 }
 
 /**

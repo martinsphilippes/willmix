@@ -90,7 +90,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               pending: t("login.pending"),
               invalid: t("login.invalid"),
               unavailable: t("login.unavailable"),
-              paused: t("login.paused"),
               blocked: {
                 login_inactive: t("access.block.login_inactive"),
                 party_inactive: t("access.block.party_inactive"),

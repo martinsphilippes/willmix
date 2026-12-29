@@ -2,12 +2,11 @@
  * Fonte única do esquema de dados do Portal Wellmix.
  *
  * Usado por:
- * - MemoryStore (desenvolvimento e testes sem Appwrite);
- * - AppwriteStore (produção, TablesDB);
- * - scripts/appwrite-config.ts (gera appwrite.config.json a partir daqui).
+ * - MemoryStore (desenvolvimento e testes);
+ * - SupabaseStore (produção);
+ * - scripts/supabase-sql.ts (gera supabase/schema.sql a partir daqui).
  *
- * Campos `id`, `createdAt` e `updatedAt` existem em todas as tabelas e são
- * mapeados para `$id`, `$createdAt` e `$updatedAt` no Appwrite.
+ * Campos `id`, `createdAt` e `updatedAt` existem em todas as tabelas.
  */
 
 import type {
@@ -75,7 +74,6 @@ export const ROLES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   // Fase D: assessoria de comércio exterior e agente de carga (logins próprios).
@@ -94,7 +92,6 @@ export const PARTY_TYPES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "legal",
   "comex",
@@ -275,7 +272,7 @@ export const ERP_SYNC_STATUSES = [
 ] as const;
 export type ErpSyncStatus = (typeof ERP_SYNC_STATUSES)[number];
 
-/* ---- Evolução incremental (docs/EVOLUTION_PLAN.md): sourcing, ficha, container, inspeção ---- */
+/* ---- Evolução incremental (docs/historico/EVOLUTION_PLAN.md): sourcing, ficha, container, inspeção ---- */
 
 /** Origem da informação de um produto: cadastro manual, sourcing na China ou importação de planilha. */
 export const PRODUCT_SOURCES = ["manual", "sourcing", "import"] as const;
@@ -455,6 +452,50 @@ export type BookingSourceKind = (typeof BOOKING_SOURCE_KINDS)[number];
 
 /** Trava de book: um book ou todos os de um tipo de item (docs/BOOKING.md, "Travar books"). */
 export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
+/** Trava da agência no pedido (docs/AGENCY_POOL.md). */
+export const AGENCY_LOCK_STATUSES = ["active", "done", "expired"] as const;
+export type AgencyLockStatus = (typeof AGENCY_LOCK_STATUSES)[number];
+export const AGENCY_EXTENSION_STATUSES = [
+  "pending",
+  "approved",
+  "denied",
+] as const;
+export type AgencyExtensionStatus = (typeof AGENCY_EXTENSION_STATUSES)[number];
+/** Pedido de nova foto comercial do produto (docs/AGENCY_POOL.md, "Foto comercial sem pedido"). */
+export const COMMERCIAL_PHOTO_REQUEST_STATUSES = [
+  "pool",
+  "in_progress",
+  "submitted",
+  "approved",
+  "cancelled",
+] as const;
+export type CommercialPhotoRequestStatus =
+  (typeof COMMERCIAL_PHOTO_REQUEST_STATUSES)[number];
+/** O envio da foto aprovada ao Sankhya (TGFPRO.IMAGEM). */
+export const PHOTO_SANKHYA_STATUSES = [
+  "pending",
+  "sent",
+  "failed",
+  /** Outra foto aprovada depois desta: só a mais nova vai. */
+  "superseded",
+  /** Produto só do portal: nunca vai ao Sankhya. */
+  "not_applicable",
+] as const;
+export type PhotoSankhyaStatus = (typeof PHOTO_SANKHYA_STATUSES)[number];
+/** Solicitação de Container (docs/FREIGHT_BOOKING.md). */
+export const FREIGHT_BOOKING_MODES = ["sea", "air"] as const;
+export type FreightBookingMode = (typeof FREIGHT_BOOKING_MODES)[number];
+export const FREIGHT_BOOKING_STATUSES = ["draft", "sent", "cancelled"] as const;
+export type FreightBookingStatus = (typeof FREIGHT_BOOKING_STATUSES)[number];
+/** Pedido ao Supplier para adiantar a produção (docs/FREIGHT_BOOKING.md). */
+export const FREIGHT_ADVANCE_STATUSES = [
+  "pending",
+  "accepted",
+  "declined",
+  "expired",
+  "cancelled",
+] as const;
+export type FreightAdvanceStatus = (typeof FREIGHT_ADVANCE_STATUSES)[number];
 /**
  * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
  * book inteiro, um item do book ou um produto do catálogo.
@@ -535,9 +576,7 @@ export type InspectionResult = (typeof INSPECTION_RESULTS)[number];
 /**
  * Origem de uma solicitação: manual (padrão), recompra, nova proposta,
  * produto ainda não catalogado, pedido de compra das solicitações ao
- * fornecedor ou o carrinho da vitrine. A origem "superplan" saiu em
- * 24/11/2026 com os dados antigos do Superplan (dono): nenhuma solicitação a
- * usava.
+ * fornecedor ou o carrinho da vitrine.
  */
 export const REQUEST_ORIGINS = [
   "manual",
@@ -638,9 +677,6 @@ export const MARKETING_KIT_STATUSES = [
   "cancelled",
 ] as const;
 export type MarketingKitStatus = (typeof MARKETING_KIT_STATUSES)[number];
-/** Leitura do link de referência: ok, site bloqueou/sem dados, falha de rede, link inválido. */
-export const LINK_STATUSES = ["ok", "blocked", "failed", "invalid"] as const;
-export type LinkStatus = (typeof LINK_STATUSES)[number];
 
 export const IMPORT_BATCH_STATUSES = [
   "uploaded",
@@ -688,7 +724,7 @@ export const MESSAGE_MAX_LENGTH = 4000;
 /* ------------------------------------------------------------------------ */
 
 /**
- * Funções de um login da Wellmix (docs/APPROVALS.md): quem compra, quem
+ * Funções de um login da Wellmix (docs/historico/QUOTE_FLOW.md): quem compra, quem
  * planeja, quem aprova. Um login pode ter várias. Admin faz tudo.
  */
 export const WELLMIX_FUNCTIONS = [
@@ -944,7 +980,7 @@ export interface User extends BaseRow {
   screenExceptions?: ScreenExceptionsValue | null;
 }
 
-/** Exceções do Personalizado (users.screenExceptions): chaves de tela. */
+/** Exceções do Personalizado (users.screenExceptions): telas e links do menu (menu-links.ts). */
 export interface ScreenExceptionsValue {
   added: string[];
   removed: string[];
@@ -1095,9 +1131,10 @@ export interface ProductLine extends BaseRow {
   /** Agência de arte da linha: os pedidos da linha a herdam (src/lib/services/line-agency.ts). */
   agencyId?: string | null;
   /**
-   * Família da linha (docs/PARTNER_FAMILIES.md): o código do grupo do 1º
-   * nível da árvore do Sankhya (TGFGRU) acima do grupo da linha, a mesma
-   * família da Nova solicitação. Nulo enquanto não foi calculada.
+   * Categoria do grupo da linha (docs/PARTNER_FAMILIES.md): o código do
+   * grupo do 1º nível da árvore do Sankhya (TGFGRU) acima do grupo da linha
+   * (`product_families.code`). A Família sai dela pelo mapeamento
+   * (`familyIndex`). Nulo enquanto não foi calculada.
    */
   familyCode?: string | null;
 }
@@ -1201,6 +1238,14 @@ export interface Product extends BaseRow {
   dun14Inner?: string | null;
   /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
   importLicense?: ImportLicense | null;
+  /**
+   * Preço/kg (USD) da mercadoria, dado pelo despachante (dono, 24/12/2026;
+   * docs/FREIGHT_BOOKING.md): vezes o peso líquido, é o valor da invoice da
+   * Solicitação de Container. Não é o preço de compra.
+   */
+  pricePerKg?: number | null;
+  pricePerKgAt?: string | null;
+  pricePerKgByUserId?: string | null;
   masterGrossWeightKg?: number | null;
   masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
@@ -1368,6 +1413,13 @@ export interface Request extends BaseRow {
    */
   bookingSource?: BookingDemandSource | null;
   /**
+   * Produto novo desejado (dono, 22/12/2026; docs/WANTED_PRODUCTS.md): a foto
+   * que a Wellmix carregou na TS para um produto que não está no catálogo. A
+   * solicitação nasce sem produto nem medidas e abre um book, em vez de ir
+   * para a Estratégia de compra. Nulo nas outras.
+   */
+  wantedPhotoId?: string | null;
+  /**
    * Pre-order 1100 do Sankhya que virou esta reposição (dono, 11/12/2026;
    * docs/PURCHASE_DEMAND.md, "Reposição vinda do Sankhya"): o fornecedor da
    * Pre-order, as datas, os containers e as condições, como a carga leu.
@@ -1493,7 +1545,8 @@ export interface Order extends BaseRow {
   erpNumber: string | null;
   agencyId: string | null;
   brokerId: string | null;
-  shippingLineId: string | null;
+  /** Sem uso desde 28/12/2026: a companhia marítima saiu do portal. */
+  shippingLineId?: string | null;
   carrierId: string | null;
   /** Assessoria de comércio exterior e agente de carga (Fase D). Opcionais. */
   comexId?: string | null;
@@ -1610,6 +1663,27 @@ export interface Order extends BaseRow {
   /** ETD da amostra emergencial (AAAA-MM-DD): hoje + `urgentSampleEtdDays`. */
   sampleEtd?: string | null;
   /**
+   * Amostra normal (1 a 5) liberada para o passo Amostra pela primeira
+   * inspeção aprovada de uma entrega do mesmo Master control (dono,
+   * 23/12/2026; docs/SAMPLE_FLOW.md).
+   */
+  sampleReleasedAt?: string | null;
+  /**
+   * Inspeção do pedido (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7):
+   * esta linha não é um pedido, é uma inspeção (N×1) do pedido
+   * `splitOfOrderId`, com o número dele e a vez dela (1, 2…). Guarda as
+   * quantidades inspecionadas e anda da Produção ao recebimento.
+   */
+  splitOfOrderId?: string | null;
+  inspectionPart?: number | null;
+  /**
+   * "1A", "1B": a inspeção dividida entre duas solicitações de container
+   * (docs/FREIGHT_BOOKING.md, seção 8). Vazio = o nome é a vez dela.
+   */
+  inspectionLabel?: string | null;
+  /** O pedido todo inspecionado em partes: do Booking em diante, as inspeções. */
+  splitDoneAt?: string | null;
+  /**
    * O pedido é do jeito novo das amostras (dono, 17/12/2026): a amostra é um
    * pedido filho à parte, então o pai e as entregas nascem sem os itens
    * "Pedido de amostras definido" e "aceito pelo fornecedor".
@@ -1695,6 +1769,8 @@ export interface PurchaseRound {
 
 export interface OrderItem extends BaseRow {
   orderId: string;
+  /** Inspeção parcial: o item do pedido original de onde a parte saiu. */
+  sourceItemId?: string | null;
   productId: string | null;
   name: string;
   quantity: number;
@@ -1720,6 +1796,12 @@ export interface OrderItem extends BaseRow {
    * cor na tela, somando `quantity`. Nulo = sem variações.
    */
   colors?: ColorQuantity[] | null;
+  /**
+   * Foto comercial do produto enviada pela agência no passo Artwork (dono,
+   * 20/12/2026; docs/INSPECTION_SHEET.md, seção 10.8): ids dos documentos, a
+   * última vale. É a foto 7 da inspeção.
+   */
+  commercialPhotoIds?: string[] | null;
   /** SEQUENCIA do item na nota do Sankhya (a nota é o sankhyaCode do pedido). */
   sankhyaCode?: string | null;
   /**
@@ -2257,22 +2339,6 @@ export interface MarketingKit extends BaseRow {
   createdByUserId: string;
 }
 
-/** Produto do catálogo que corresponde à foto/link, com o motivo. */
-export interface LookupMatch {
-  productId: string;
-  /** 0–1; só para ordenar. */
-  score: number;
-  /** Mesmo produto: foto, foto do link, nome/SKU, IA. Relacionado: mesma categoria, palavra em comum. */
-  reasons: Array<"photo" | "link_photo" | "name" | "ai" | "category" | "word">;
-}
-
-export type LookupSource = "link" | "catalog" | "ai" | "mock";
-export interface LookupOption {
-  value: string;
-  source: LookupSource;
-}
-export type LookupField = "productName" | "description" | "specification";
-
 /** Programação de entregas pedida pelo cliente na solicitação. */
 export interface RequestScheduleItem {
   /** 1, 2, 3… */
@@ -2371,7 +2437,7 @@ export interface PurchaseSheet extends BaseRow {
   importTaxPercent: number | null;
   ipiPercent: number | null;
   /*
-   * Despachante (Fase B, docs/PURCHASE_FLOW.md): antidumping, média e se o
+   * Despachante (Fase B, docs/historico/PURCHASE_FLOW.md): antidumping, média e se o
    * produto precisa de certificação. Opcionais: fichas antigas ficam sem.
    * Com dumping, a escolha do fornecedor espera a liberação (gerente de
    * produto ou comprador).
@@ -2459,7 +2525,7 @@ export interface FreightQuote extends BaseRow {
   requestId: string | null;
   /** Pedido a que este frete se refere (até 11/11/2026 era a cotação do fornecedor). */
   orderId: string;
-  /** Companhia marítima (parceiro do tipo shipping_line). */
+  /** Agente de carga que cota o frete (até 28/12/2026, a companhia marítima). */
   carrierId: string;
   status: FreightQuoteStatus;
   /** Carga no momento do pedido de frete (muda se o fornecedor reenviar a ficha). */
@@ -2639,6 +2705,44 @@ export interface FormDraft extends BaseRow {
   form: string;
   /** Os campos de texto do formulário (nome → valor). */
   payload: Record<string, string>;
+}
+
+/** O que o administrador marcou na sugestão (sem marca: nova). */
+export const SUGGESTION_TRIAGES = ["analyzing", "discarded"] as const;
+export type SuggestionTriage = (typeof SUGGESTION_TRIAGES)[number];
+/** O resultado que volta da avaliação: integral, parcial ou desconsiderado. */
+export const SUGGESTION_RESOLUTIONS = ["full", "partial", "dismissed"] as const;
+export type SuggestionResolution = (typeof SUGGESTION_RESOLUTIONS)[number];
+
+/** Sugestão da equipe sobre uma parte da tela (dono, 25/12/2026; docs/SUGESTOES.md). */
+export interface Suggestion extends BaseRow {
+  /** O login de verdade, também quando o administrador está numa Visão. */
+  userId: string;
+  userName: string;
+  /** O perfil da Visão em que o administrador estava. */
+  viewProfile?: string | null;
+  body?: string | null;
+  audioKey?: string | null;
+  audioMime?: string | null;
+  /** Endereço da tela, com a busca. */
+  path: string;
+  pageTitle?: string | null;
+  /** O identificador da div: seletor CSS que a acha na tela. */
+  selector: string;
+  /** A abertura da tag, com as classes e os `data-*`. */
+  elementTag?: string | null;
+  elementText?: string | null;
+  elementPhotoKey?: string | null;
+  pagePhotoKey?: string | null;
+  /** Tamanho da janela ("1440x900"). */
+  viewport?: string | null;
+  triage?: SuggestionTriage | null;
+  triagedAt?: string | null;
+  triagedByUserId?: string | null;
+  resolved?: boolean | null;
+  resolution?: SuggestionResolution | null;
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
 }
 
 /**
@@ -2961,7 +3065,7 @@ export interface FreightTariff extends BaseRow {
   data: FreightTariffData;
   uploadedByUserId: string;
   /**
-   * Companhia marítima dona das tarifas (enviou a própria planilha, ou a
+   * Agente de carga dono das tarifas (enviou a própria planilha, ou a
    * Wellmix importou em nome dela). null = planilha consolidada da Wellmix
    * (várias companhias); os registros de antes deste campo também.
    */
@@ -3006,28 +3110,6 @@ export interface SheetReadingResolution {
   value: string | number | null;
   byUserId: string;
   at: string;
-}
-
-/** Busca de produto por foto ou link (tela de nova solicitação). Guarda o que foi achado e sugerido. */
-export interface ProductLookup extends BaseRow {
-  userId: string;
-  customerId: string | null;
-  imageDocumentId: string | null;
-  url: string | null;
-  linkStatus: LinkStatus | null;
-  linkTitle: string | null;
-  linkSiteName: string | null;
-  linkImageUrl: string | null;
-  /** Preço exibido no link (referência de varejo; nunca vira preço de compra). */
-  linkPrice: string | null;
-  imageHash: string | null;
-  linkImageHash: string | null;
-  matches: LookupMatch[];
-  suggestions: Partial<Record<LookupField, LookupOption[]>>;
-  aiSource: AiSource | null;
-  /** Motivo da falha da IA nesta busca (card_required, no_credit…); nulo se não falhou. */
-  aiError: string | null;
-  requestId: string | null;
 }
 
 /**
@@ -3121,11 +3203,27 @@ export interface EtdChange {
   at: string;
   byUserId: string;
   reason: string | null;
+  /** Quem aprovou a mudança (Diretoria de compras, desde 23/12/2026). */
+  approvedByUserId?: string;
+}
+
+/** Mudança do ETD pedida à Diretoria de compras (dono, 23/12/2026). */
+export interface EtdRequest {
+  from: string;
+  to: string;
+  reason: string;
+  byUserId: string;
+  at: string;
+  decidedByUserId?: string;
+  decidedAt?: string;
+  note?: string | null;
 }
 
 export interface ProductionFollowup {
-  /** Dia do follow (5, 15 ou 25 dias do início da produção). */
+  /** Qual dos três follows: 5, 15 ou 25 (`FOLLOWUP_DAYS`), o identificador. */
   day: number;
+  /** Dias do início da produção em que ele valia (Configurações) ao registrar. */
+  days?: number;
   status: FollowupStatus;
   note: string | null;
   at: string;
@@ -3405,6 +3503,26 @@ export interface ProductionTrack extends BaseRow {
   inspectionScheduledAt: string | null;
   inspectionNote: string | null;
   updatedByUserId: string | null;
+  /**
+   * Ciência do Supplier de que a produção começou (dono, 18/12/2026;
+   * docs/PRODUCTION.md, "Pré-produção automática"): o dia em que ele clicou.
+   * Não muda `productionStartAt` (o início combinado, pagamento + 1); a
+   * Wellmix vê as duas datas.
+   */
+  startAckAt?: string | null;
+  startAckByUserId?: string | null;
+  /**
+   * Inspeção parcial (dono, 23/12/2026): o que faltou do pedido voltou para a
+   * Pré-produção e espera o Supplier abrir a nova inspeção. Anda junto com
+   * `order_shipping.awaitingOpenAt`; a ciência do início continua gravada.
+   */
+  restAwaitingAt?: string | null;
+  /**
+   * A última mudança do ETD pedida (docs/PRODUCTION.md, "Mudança do ETD"): o
+   * ETD só muda com a aprovação, e vale para o pedido e as inspeções dele.
+   */
+  etdRequest?: EtdRequest | null;
+  etdRequestStatus?: "pending" | "approved" | "rejected" | null;
 }
 
 /*
@@ -3433,12 +3551,178 @@ export interface InspectionSheet extends BaseRow {
    * com dado no portal; igual ao portal não é gravado).
    */
   measured?: Record<string, number | string> | null;
+  /**
+   * Versão do relatório (docs/INSPECTION_SHEET.md, seção 10): 2 = o mapa de
+   * 20/12/2026; sem ela, a linha antiga (recomeça, salvo a já validada).
+   */
+  model?: number | null;
+  /** Sim ou Não da Wellmix (ou do GP) a cada foto, ao vídeo e a cada dado. */
+  review?: Record<string, InspectionEvidenceReview> | null;
+  /** Enviado assim mesmo com dados fora dos 5%: o alerta para a Wellmix. */
+  alerts?: InspectionSheetAlerts | null;
+  /** O que a IA leu nas fotos (peso, EAN e DUNs), por grupo de foto. */
+  aiCheck?: Record<string, InspectionAiRead> | null;
   /** Devolvido pela Wellmix: o que corrigir. */
   reviewNote: string | null;
   submittedByUserId: string | null;
   submittedAt: string | null;
   reviewedByUserId: string | null;
   reviewedAt: string | null;
+}
+
+/** Decisão sobre uma evidência do relatório de inspeção. */
+export interface InspectionEvidenceReview {
+  /** Sim, Não, ou nulo (reenviada, espera a nova decisão). */
+  ok: boolean | null;
+  /** O motivo do Não. */
+  note: string | null;
+  byUserId: string | null;
+  at: string | null;
+  /** O Não anterior, quando o Supplier reenviou. */
+  prevNote?: string | null;
+  /** O que o Supplier respondeu ao Não (obrigatório na foto comercial). */
+  reply?: string | null;
+  /** Sim que o portal deu sozinho no envio: o dado bate com o do portal. */
+  auto?: boolean | null;
+  /** Código (EAN ou DUN) que já é de outro produto: a Wellmix decide. */
+  conflict?: string | null;
+}
+
+export interface InspectionSheetAlerts {
+  fields: string[];
+  /** Fotos em que a IA leu outro valor. */
+  ai?: string[];
+  at: string;
+  byUserId: string;
+}
+
+export interface InspectionAiRead {
+  /** A foto lida (outra foto no grupo pede outra leitura). */
+  documentId: string;
+  /** O que a IA leu (nulo: não deu para ler). */
+  read: string | null;
+  /** Bate com o dado (nulo: não deu para comparar). */
+  ok: boolean | null;
+  at: string;
+  /** Peso da caixa no visor da balança (fotos 5 e 6), em kg. */
+  weightKg?: number | null;
+  /** Campo que a IA preencheu com esta leitura (dono, 20/12/2026). */
+  filled?: string | null;
+  /** O valor que ela pôs no campo. */
+  filledValue?: number | null;
+}
+
+/*
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o Supplier informa, no nível do pedido, o local de envio do
+ * container, o porto de origem e (no pedido de compra) as caixas de cada
+ * produto, ou (no pedido de amostras) as caixas montadas com os produtos; o
+ * portal põe o porto de destino e calcula os totais; a Wellmix (ou o GP)
+ * valida cada dado. Vão para o booking do agente de carga.
+ */
+export const ORDER_SHIPPING_STATUSES = [
+  "draft",
+  "submitted",
+  "approved",
+  "rejected",
+] as const;
+export type OrderShippingStatus = (typeof ORDER_SHIPPING_STATUSES)[number];
+
+/** Uma caixa do pedido de amostras. */
+export interface ShippingBox {
+  id: string;
+  /** O que vai na caixa: item do pedido, a variação (cor) e a quantidade. */
+  items: Array<{ orderItemId: string; variation: string | null; qty: number }>;
+  /** Fechada: com a foto, as medidas e a etiqueta. */
+  closedAt: string | null;
+  photoDocumentId: string | null;
+  /** O vídeo da caixa (dono, 23/12/2026); as caixas de antes não têm. */
+  videoDocumentId?: string | null;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  label: string | null;
+}
+
+export interface OrderShipping extends BaseRow {
+  orderId: string;
+  status: OrderShippingStatus;
+  /** Local de envio do container (endereço escolhido ou digitado). */
+  address: string | null;
+  /** De quem é o endereço: da Factory do book ou do Supplier. */
+  addressPartyId: string | null;
+  originPort: string | null;
+  /**
+   * Pedido de amostras (dono, 22/12/2026): a data da retirada das amostras,
+   * uma por pedido (dia ISO).
+   */
+  pickupDate?: string | null;
+  /** Porto de destino que a Wellmix pôs na validação (o pedido sem ele). */
+  destinationPort: string | null;
+  /**
+   * Inspeção parcial (dono, 23/12/2026): desde quando o que falta espera, no
+   * pedido, o Supplier abrir a nova inspeção; nulo com a inspeção aberta.
+   */
+  awaitingOpenAt?: string | null;
+  /**
+   * Inspeção parcial (dono, 21/12/2026): as peças de cada cor inspecionadas,
+   * por item do pedido, quando o item não vai inteiro.
+   */
+  colorPieces?: Record<string, Record<string, number>> | null;
+  /**
+   * Contato do Supplier para o agente de carga (dono, 22/12/2026), escolhido
+   * do cadastro ou digitado (o novo fica salvo em `party_contacts`).
+   */
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  /**
+   * Carga perigosa informada até 24/12/2026. Sem uso: vale a pilha ou
+   * bateria do cadastro do produto (docs/FREIGHT_BOOKING.md).
+   */
+  dangerousGoods?: boolean | null;
+  /** Pedido de compra: caixas de cada produto (chave: item que é a linha). */
+  cartons: Record<string, number> | null;
+  /** Pedido de amostras: as caixas montadas. */
+  boxes: ShippingBox[] | null;
+  /** Os totais calculados no envio (o que o booking mostra). */
+  totals?: {
+    cartons: number;
+    netKg: number | null;
+    grossKg: number | null;
+    cbm: number | null;
+  } | null;
+  /** Sim ou Não da Wellmix (ou do GP) a cada dado. */
+  review: Record<string, InspectionEvidenceReview> | null;
+  submittedByUserId: string | null;
+  submittedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+}
+
+/**
+ * Endereços de um parceiro (dono, 21/12/2026): a lista que o Supplier
+ * escolhe como local de envio do container; o novo entra sem repetir e sem
+ * mudar o endereço do cadastro.
+ */
+export interface PartyAddress extends BaseRow {
+  partyId: string;
+  address: string;
+  /** O endereço sem acento, caixa ou espaços: não repetir. */
+  addressKey: string;
+  createdByUserId: string | null;
+}
+
+/**
+ * Contatos de um parceiro para o booking (dono, 22/12/2026): o que o Supplier
+ * informa na Inspeção fica salvo para as próximas, sem mudar o cadastro.
+ */
+export interface PartyContact extends BaseRow {
+  partyId: string;
+  name: string;
+  email: string;
+  phone: string;
+  createdByUserId: string | null;
 }
 
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
@@ -3471,6 +3755,12 @@ export interface ImportStep extends BaseRow {
   validatedByUserId: string | null;
   validatedAt: string | null;
   rejectReason: string | null;
+  /**
+   * Booking (dono, 21/12/2026): a data do agendamento e quantos containers,
+   * que o agente de carga registra com o número do booking.
+   */
+  bookingDate?: string | null;
+  containerCount?: number | null;
 }
 
 export interface ReceivingItem {
@@ -3882,8 +4172,7 @@ export interface BookingLot extends BaseRow {
   itemType?: string | null;
   /**
    * Família do produto dos itens do book (dono, 26/11/2026): o código do
-   * cadastro de famílias (`product_families`, o 1º nível da árvore de grupos
-   * do Sankhya). A Wellmix escolhe na capa do book e só fecha com ela; na
+   * cadastro de Famílias do portal (`families`). A Wellmix escolhe na capa do book e só fecha com ela; na
    * cotação do item de book, sugere os parceiros da família. Antigos: nulo.
    */
   familyCode?: string | null;
@@ -3902,6 +4191,103 @@ export interface BookingLot extends BaseRow {
    * e `fileDocumentId`.
    */
   sheetFiles?: BookingLotSheetFile[] | null;
+  /**
+   * Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o parceiro do tipo GP
+   * que subiu o book. O vínculo é permanente; o Supplier (`partnerId`) é
+   * escolhido depois, pelo menor preço entre os aceites. Nulo: book comum.
+   */
+  gpPartyId?: string | null;
+  /** Até quando os Suppliers convidados respondem o book do GP. */
+  gpOfferDueAt?: string | null;
+  /** Quando o prazo fechou e o portal escolheu (ou ficou sem aceite). */
+  gpOfferClosedAt?: string | null;
+  /**
+   * Indicação do GP (dono, 19/12/2026; docs/GP_BOOK.md, seção 6): o Supplier
+   * e a fábrica que o GP indica, se quiser, enquanto preenche o book. Fica
+   * como foi digitado até o envio, quando vira cadastro (`gpSupplierId`,
+   * `gpFactoryId`).
+   */
+  gpIndication?: GpIndication | null;
+  /**
+   * O Supplier indicado pelo GP: é convidado junto com os da família e tem a
+   * preferência só no empate do menor preço.
+   */
+  gpSupplierId?: string | null;
+  /** A fábrica indicada pelo GP (só registro; a Wellmix decide o uso). */
+  gpFactoryId?: string | null;
+  /**
+   * Book de produtos novos de uma TS (dono, 22/12/2026;
+   * docs/WANTED_PRODUCTS.md): a solicitação de onde ele nasceu (`groupId` do
+   * lote ou o id da solicitação sozinha). A disputa dos Suppliers é a do book
+   * do GP (`gpOfferDueAt`, `gpOfferClosedAt`, `booking_gp_offers`), sem GP.
+   */
+  demandKey?: string | null;
+  /** Quando a Wellmix concluiu o book e o abriu à disputa. Nulo: com ela. */
+  demandSentAt?: string | null;
+  /**
+   * Mesa do NCM (dono, 23/12/2026; docs/BOOKING.md): o login do despachante
+   * que está com os itens sem NCM deste book. Nulo: livre.
+   */
+  ncmLock?: NcmLock | null;
+}
+
+/** Com quem está o NCM do book, quando há mais de um despachante. */
+export interface NcmLock {
+  userId: string;
+  lockedAt: string;
+}
+
+/** O que o GP digita ao indicar o Supplier e a fábrica dele. */
+export interface GpIndication {
+  supplier: {
+    name: string;
+    /** E-mail do login que o Supplier novo recebe. */
+    email: string;
+    contactName: string | null;
+    country: string | null;
+  } | null;
+  factory: { name: string; country: string | null } | null;
+}
+
+/** Situações do aceite de um Supplier no book do GP. */
+export const GP_OFFER_STATUSES = [
+  "invited",
+  "accepted",
+  "declined",
+  "won",
+  "lost",
+] as const;
+export type GpOfferStatus = (typeof GP_OFFER_STATUSES)[number];
+
+/** Mensagem da conversa do book do GP (GP ↔ Fornecedor, sem nomes). */
+export interface GpOfferMessage {
+  id: string;
+  side: "gp" | "supplier";
+  authorUserId: string;
+  body: string;
+  at: string;
+}
+
+/**
+ * Convite e aceite de um Supplier no book do GP (dono, 18/12/2026;
+ * docs/GP_BOOK.md): um por Supplier da família do book. No aceite ele
+ * declara que faz e diz o preço de cada item.
+ */
+export interface BookingGpOffer extends BaseRow {
+  lotId: string;
+  partnerId: string;
+  status: GpOfferStatus;
+  dueAt: string;
+  currency: SheetCurrency | null;
+  incoterm: SheetIncoterm | null;
+  /** Preço por item do book: id do item → preço unitário. */
+  prices: Record<string, number> | null;
+  /** Soma dos preços em USD (pelo câmbio do dia do aceite), para comparar. */
+  totalUsd: number | null;
+  note: string | null;
+  answeredAt: string | null;
+  answeredByUserId: string | null;
+  chat?: GpOfferMessage[] | null;
 }
 
 /** Uma das planilhas de um book feito de várias. */
@@ -3910,6 +4296,231 @@ export interface BookingLotSheetFile {
   documentId: string | null;
   /** Quantos itens vieram desta planilha. */
   items: number;
+}
+
+/**
+ * Trava da agência no pedido (dono, 18/12/2026; docs/AGENCY_POOL.md): o login
+ * da agência inicia o trabalho de um pedido do bolsão, o pedido fica com a
+ * agência dele e o prazo começa a contar. No fim do prazo sem terminar, a
+ * trava vence e o pedido volta ao bolsão. A linha nunca é apagada: é o
+ * histórico de quem trabalhou o pedido.
+ */
+/** Uma linha (produto de um pedido) da Solicitação de Container. */
+export interface FreightBookingLine {
+  orderId: string;
+  orderNumber: number;
+  /** Na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderCode?: string;
+  itemId: string;
+  name: string;
+  cartons: number | null;
+  cbm: number | null;
+}
+
+/**
+ * Uma linha do espelho do packing list (dono, 24/12/2026;
+ * docs/FREIGHT_BOOKING.md): cada produto da solicitação, sem juntar as
+ * variações. Guardado no envio, como a ficha.
+ */
+export interface FreightPackingRow {
+  orderId: string;
+  /** O número a mostrar ("10000024-1" na inspeção parcial). */
+  orderCode: string;
+  itemId: string;
+  productId: string | null;
+  code: string | null;
+  name: string;
+  /** A cor ou variação, quando o item tem mais de uma. */
+  variation: string | null;
+  photoId: string | null;
+  pieces: number;
+  cartons: number | null;
+  netKg: number | null;
+  grossKg: number | null;
+  cbm: number | null;
+  /** Produto com pilha ou bateria no cadastro. */
+  battery: boolean;
+  /** Preço/kg (USD) do cadastro no envio; sem ele, vale o de agora. */
+  pricePerKg: number | null;
+}
+
+/**
+ * A ficha "Booking Request" (dono, 22/12/2026; docs/FREIGHT_BOOKING.md): o
+ * que vai ao agente de carga, uma por solicitação. Montada na hora no
+ * rascunho e guardada no envio. Nunca leva o preço de compra.
+ */
+export interface FreightBookingSheet {
+  /** Os números; na inspeção parcial, "10000024-1" (`orderCode`). */
+  orderNumbers: Array<number | string>;
+  supplierName: string | null;
+  loadingAddress: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  incoterm: string | null;
+  namedPlace: string | null;
+  /** A data mais tarde entre os pedidos (dia ISO). */
+  cargoReadyAt: string | null;
+  containers: number | null;
+  containerCode: string | null;
+  commodity: string | null;
+  grossKg: number | null;
+  grossPerContainerKg: number | null;
+  totalCbm: number | null;
+  originPort: string | null;
+  destinationPort: string | null;
+  /** As inspeções estão aprovadas. */
+  inspected: boolean;
+  /** Algum produto tem pilha ou bateria no cadastro (dono, 24/12/2026). */
+  dangerousGoods: boolean | null;
+}
+
+/**
+ * Solicitação de Container (dono, 21 e 22/12/2026; docs/FREIGHT_BOOKING.md): as
+ * inspeções aprovadas de um mesmo Supplier, local de envio, porto de destino
+ * e categoria num pedido de reserva ao agente de carga, de 1 a 5 containers
+ * inteiros com pelo menos 98% cada (marítimo). O portal fecha e envia
+ * sozinho; a Wellmix também pode montar à mão. A amostra emergencial vai
+ * sozinha, por aéreo, direto ao agente. Enviada, o agente vê os pedidos no
+ * passo Booking e responde o booking de todos de uma vez.
+ */
+export interface FreightBooking extends BaseRow {
+  number: number;
+  mode: FreightBookingMode;
+  status: FreightBookingStatus;
+  supplierId: string | null;
+  originPort: string | null;
+  /** Local de envio do container. */
+  loadingAddress?: string | null;
+  destinationPort?: string | null;
+  /** A Família da carga (`families.code`). */
+  category?: string | null;
+  /** Dia em que a carga toda fica pronta (dia ISO). */
+  cargoReadyAt?: string | null;
+  /** Fechada sozinha pelo portal: por qual regra; nula = à mão. */
+  autoReason?: string | null;
+  /** A ficha como foi ao agente (gravada no envio). */
+  sheet?: FreightBookingSheet | null;
+  /** O espelho do packing list como foi ao agente (gravado no envio). */
+  packing?: FreightPackingRow[] | null;
+  /** Agente de carga (parceiro) que recebe a solicitação. */
+  logisticsId: string | null;
+  containerCode: string | null;
+  /** Containers da solicitação (marítimo). */
+  containers: number | null;
+  totalCbm: number | null;
+  orderIds: string[];
+  lines: FreightBookingLine[];
+  /** Ocupação de cada container (0 a 1), na ordem. */
+  shares: number[] | null;
+  notes: string | null;
+  createdByUserId: string | null;
+  sentAt: string | null;
+  sentByUserId: string | null;
+  cancelledAt: string | null;
+  cancelledByUserId: string | null;
+  /** Até quando o agente responde; nulo = o envio + o prazo das Configurações. */
+  answerDueAt?: string | null;
+  /** O aviso de atraso da resposta já saiu. */
+  overdueNotifiedAt?: string | null;
+  /**
+   * O que o agente reservou, em campos separados (dono, 24/12/2026): armador,
+   * navio e viagem; no aéreo, a companhia e o voo. As respostas de antes têm
+   * tudo em `vessel`.
+   */
+  carrier?: string | null;
+  vessel?: string | null;
+  voyage?: string | null;
+  /** Os documentos que o agente carrega com o booking, os três obrigatórios. */
+  packingListDocumentId?: string | null;
+  invoiceDocumentId?: string | null;
+  blDocumentId?: string | null;
+  /** Saída, chegada e limite para entregar a carga (dias ISO), só informação. */
+  vesselEtd?: string | null;
+  vesselEta?: string | null;
+  cargoCutoffAt?: string | null;
+  /** "Não consigo reservar": quando, por quê e qual agente (até o reenvio). */
+  declinedAt?: string | null;
+  declineReason?: string | null;
+  declinedByUserId?: string | null;
+}
+
+/**
+ * O portal pergunta ao Supplier se adianta a produção de um pedido (dono,
+ * 22/12/2026; docs/FREIGHT_BOOKING.md): a solicitação em construção só tem
+ * um container e este pedido ajudaria a encher outro.
+ */
+export interface FreightAdvance extends BaseRow {
+  /** O pedido a adiantar. */
+  orderId: string;
+  orderNumber: number;
+  supplierId: string;
+  /** Os pedidos já inspecionados da solicitação em construção. */
+  baseOrderIds: string[];
+  /** O ETD deles e o novo (dias ISO). */
+  baseEtd: string;
+  requestedEtd: string;
+  /** O ETD do pedido quando a pergunta saiu. */
+  previousEtd: string | null;
+  loadingAddress: string | null;
+  status: FreightAdvanceStatus;
+  dueAt: string;
+  answeredAt: string | null;
+  answeredByUserId: string | null;
+  /** Sim: a nova data de inspeção (dia ISO). */
+  inspectionAt: string | null;
+  note: string | null;
+}
+
+export interface AgencyLock extends BaseRow {
+  orderId: string;
+  /** A agência (parceiro) do login que travou. */
+  agencyId: string;
+  userId: string;
+  status: AgencyLockStatus;
+  lockedAt: string;
+  /** Fim do prazo (a postergação autorizada soma aqui). */
+  dueAt: string;
+  /** Quando terminou (feito) ou venceu. */
+  endedAt: string | null;
+  /** Postergação pedida: dias a mais, motivo e a decisão da Wellmix. */
+  extensionDays: number | null;
+  extensionReason: string | null;
+  extensionRequestedAt: string | null;
+  extensionStatus: AgencyExtensionStatus | null;
+  extensionDecidedByUserId: string | null;
+  extensionDecidedAt: string | null;
+}
+
+/**
+ * Pedido de nova foto comercial de um produto, sem pedido de compra (dono,
+ * 22/12/2026; docs/AGENCY_POOL.md, "Foto comercial sem pedido"): nasce na
+ * ficha do produto, vai ao bolsão das agências e, aprovado pela Wellmix,
+ * vira a foto principal do produto no portal e no Sankhya.
+ */
+export interface CommercialPhotoRequest extends BaseRow {
+  productId: string;
+  status: CommercialPhotoRequestStatus;
+  /** O que mudar na foto. */
+  brief: string;
+  requestedByUserId: string;
+  /** Quem faz: a agência do login ou a Wellmix (`WELLMIX_AGENCY_ID`). */
+  agencyId: string | null;
+  workerUserId: string | null;
+  lockedAt: string | null;
+  dueAt: string | null;
+  /** A foto enviada para aprovar (a última vale). */
+  documentId: string | null;
+  submittedAt: string | null;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  /** O motivo da devolução. */
+  decisionNote: string | null;
+  /** A foto do produto criada na aprovação (`product_photos`). */
+  photoId: string | null;
+  sankhyaStatus: PhotoSankhyaStatus | null;
+  sankhyaDetail: string | null;
+  sankhyaAt: string | null;
 }
 
 /**
@@ -4053,6 +4664,10 @@ export interface BookingItem extends BaseRow {
    * (`bookVideoRequired`). Antigos: nulo.
    */
   videoDocumentId?: string | null;
+  /** Arte do item no book do GP (dono, 18/12/2026; docs/GP_BOOK.md). */
+  artDocumentId?: string | null;
+  /** Produto novo de uma TS: a solicitação dele (docs/WANTED_PRODUCTS.md). */
+  demandRequestId?: string | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
@@ -4082,6 +4697,8 @@ export interface BookingItem extends BaseRow {
    * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
    */
   importLicense?: ImportLicense | null;
+  /** Sem uso desde 28/12/2026: o Preço/kg é do NCM (`ncm_prices`). */
+  pricePerKg?: number | null;
   /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
    * escolha de grupo gravada ou numa solicitação ao fornecedor (como
@@ -4285,12 +4902,12 @@ export interface PurchaseDecision extends BaseRow {
  * aberta pelo sistema quando a estratégia "cotar entre fornecedores" é
  * aprovada, para os fornecedores ativos que atendem as linhas dos produtos.
  * Cada fornecedor tem o próprio prazo (24 h por padrão) e responde preço por
- * item e condição de envio, ou recusa. O Comprador escolhe a vencedora e a
- * Diretoria de compras aprova; a vencedora vira a Solicitação ao fornecedor.
+ * item e condição de envio, ou recusa. Com as respostas, o portal acha o
+ * preço campeão de cada produto e o devolve a todos (`round`; dono,
+ * 23/12/2026); o resultado vira pedido, um por fornecedor.
  */
 export const PURCHASE_QUOTE_STATUSES = [
   "open",
-  "chosen",
   "approved",
   "cancelled",
 ] as const;
@@ -4327,6 +4944,13 @@ export interface PurchaseQuoteItem {
    * do book; a vencedora vira a solicitação ligada a ele.
    */
   book?: BookingDemandSource | null;
+  /**
+   * A quantidade e a programação são as do bloco da Estratégia de compra,
+   * ajustadas para os containers fecharem (dono, 23/12/2026;
+   * docs/PURCHASE_DEMAND.md): não se refazem pela soma das demandas e a
+   * programação passa para a Pre-order.
+   */
+  planned?: boolean;
 }
 
 /** Por que a Wellmix precisa definir o inner do item da cotação. */
@@ -4349,6 +4973,69 @@ export interface QuoteItemInner {
   /** Quem definiu na cotação e quando (correção da Wellmix). */
   setByUserId?: string | null;
   setAt?: string | null;
+}
+
+/*
+ * Rodada do preço campeão (dono, 23/12/2026; docs/PURCHASE_DEMAND.md,
+ * "Preço campeão e contraproposta automática").
+ * - proposal: a contraproposta está com os fornecedores;
+ * - choose: mais de um aceitou tudo; o Comprador escolhe;
+ * - confirm: o Comprador confere antes de criar (ou desmembrar) os pedidos;
+ * - placing: os pedidos estão sendo criados;
+ * - done: terminou (cada fornecedor com o pedido ou o motivo de não ter).
+ */
+export const QUOTE_ROUND_STAGES = [
+  "proposal",
+  "choose",
+  "confirm",
+  "placing",
+  "done",
+] as const;
+export type QuoteRoundStage = (typeof QUOTE_ROUND_STAGES)[number];
+
+/** Por que o pedido espera a confirmação do Comprador. */
+export const QUOTE_HOLD_REASONS = ["containers", "sampling", "actor"] as const;
+export type QuoteHoldReason = (typeof QUOTE_HOLD_REASONS)[number];
+
+/** O preço campeão de um produto, na moeda base da rodada. */
+export interface QuoteChampion {
+  productId: string;
+  responseId: string;
+  price: number;
+}
+
+/** O que um fornecedor leva: um pedido por fornecedor. */
+export interface QuoteAward {
+  responseId: string;
+  supplierId: string;
+  /** Produtos e o preço fechado, na moeda e no Incoterm do fornecedor. */
+  items: Array<{ productId: string; unitPrice: number }>;
+  /** Containers abaixo dos 98% neste pedido (0 = completos). */
+  shortContainers?: number;
+  orderId?: string | null;
+  /** Por que o pedido não nasceu sozinho (código do erro). */
+  error?: string | null;
+}
+
+export interface QuoteRound {
+  stage: QuoteRoundStage;
+  openedAt: string;
+  /** Moeda dos preços comparáveis e o câmbio (R$) congelado na abertura. */
+  base: string;
+  rates: Record<string, number | null>;
+  containerCbm: number;
+  champions: QuoteChampion[];
+  /** Respostas com aceite integral. */
+  accepted?: string[] | null;
+  awards?: QuoteAward[] | null;
+  /** Por que espera a confirmação (vazio: nada a conferir). */
+  hold?: QuoteHoldReason[] | null;
+  closedAt?: string | null;
+  confirmedByUserId?: string | null;
+  confirmedAt?: string | null;
+  /** O Comprador confirmou o pedido mesmo com container incompleto. */
+  shortConfirmed?: boolean;
+  placingAt?: string | null;
 }
 
 export interface PurchaseQuote extends BaseRow {
@@ -4379,6 +5066,29 @@ export interface PurchaseQuote extends BaseRow {
    * "yes"/"no" e não booleano: o banco lê o booleano nulo como falso.
    */
   samplingNeed?: YesNo | null;
+  /** A rodada do preço campeão (dono, 23/12/2026); nula antes de começar. */
+  round?: QuoteRound | null;
+}
+
+/** Um produto da contraproposta com o preço campeão. */
+export interface QuoteProposalItem {
+  productId: string;
+  /** O que ele tinha oferecido (moeda e Incoterm dele). */
+  offered: number;
+  /** O preço proposto na condição dele; nulo = sem proposta neste produto. */
+  unitPrice: number | null;
+  /** O preço proposto é o dele mesmo: já entra aceito. */
+  own?: boolean;
+  decision: "accept" | "reject" | "counter" | null;
+  counterPrice: number | null;
+}
+
+/** A contraproposta automática a um fornecedor (dono, 23/12/2026). */
+export interface QuoteProposal {
+  sentAt: string;
+  items: QuoteProposalItem[];
+  answeredAt: string | null;
+  answeredByUserId: string | null;
 }
 
 export interface QuoteResponsePrice {
@@ -4517,9 +5227,10 @@ export interface PurchaseQuoteResponse extends BaseRow {
   currency: string | null;
   incoterm: string | null;
   /**
-   * Valor do Incoterm quando ele é EXW (dono, 23/11/2026): o que o
-   * fornecedor informa para levar a mercadoria da fábrica ao porto, na
-   * moeda da resposta. Nulo nos outros incoterms e nas respostas antigas.
+   * Plus charge do EXW, por container (dono, 23/12/2026; nasceu em
+   * 23/11/2026 como "Valor do Incoterm"): o que se paga para levar cada
+   * container da fábrica ao porto, na moeda da resposta. Nulo nos outros
+   * incoterms e nas respostas antigas.
    */
   incotermValue?: number | null;
   leadTimeDays: number | null;
@@ -4551,6 +5262,8 @@ export interface PurchaseQuoteResponse extends BaseRow {
    * produto e a amostragem é dispensada).
    */
   sampling?: Record<string, SupplierRequestSampling> | null;
+  /** A contraproposta com os preços campeões; `dueAt` é o prazo dela. */
+  proposal?: QuoteProposal | null;
 }
 
 /** Um passo da negociação de um fornecedor numa cotação de compra. */
@@ -4594,12 +5307,6 @@ export interface SupplierLine extends BaseRow {
 }
 
 /**
- * Grupo de produto (família) do cadastro do portal (dono, 18/11/2026;
- * docs/PARTNER_FAMILIES.md): o 1º nível da árvore de grupos do Sankhya
- * (TGFGRU), a mesma família da Nova solicitação, gravada com o código.
- * Família que sumiu do Sankhya fica inativa (não se apaga).
- */
-/**
  * Catálogo de materiais (dono, 21/11/2026; Cadastros → Materiais). O
  * fornecedor escolhe daqui o material da ficha técnica na cotação, sem texto
  * livre. Nasce da "Composição" dos produtos do Sankhya (carga sozinha quando
@@ -4628,20 +5335,58 @@ export interface Material extends BaseRow {
   syncedAt?: string | null;
 }
 
+/**
+ * Preço/kg (USD) do NCM (dono, 28/12/2026; docs/FREIGHT_BOOKING.md, seção 9),
+ * dado pelo despachante. Uma linha por NCM; sem valor, foi só pedido.
+ */
+export interface NcmPrice extends BaseRow {
+  /** 8 dígitos, sem pontos. */
+  ncm: string;
+  pricePerKg: number | null;
+  pricedAt: string | null;
+  pricedByUserId: string | null;
+  /** O despachante foi avisado de que falta. */
+  requestedAt: string | null;
+}
+
+/**
+ * Categoria do grupo (nome do Sankhya; dono, 23/12/2026,
+ * docs/PARTNER_FAMILIES.md): o 1º nível da árvore de grupos (TGFGRU), gravada
+ * com o código. A tabela se chama `product_families` porque até 23/12/2026
+ * ela era a própria Família. A que sumiu do Sankhya fica inativa.
+ */
 export interface ProductFamilyRow extends BaseRow {
   /** CODGRUPOPROD do grupo do 1º nível no Sankhya (identificador). */
   code: string;
   name: string;
-  /** Chave pelo nome, a mesma da Nova solicitação ("fm:<NOME>"). */
+  /** Chave pelo nome ("fm:<NOME>"). */
   nameKey: string | null;
   active: boolean;
   /** Última vez que veio do Sankhya. */
   syncedAt: string | null;
-  /*
-   * Regras da família (dono, 03/12/2026, "Regras pela Família"; antes por
-   * linha em /app/lines): valem para todos os produtos dos grupos da família
-   * (src/lib/family-rules.ts). Nulo = o padrão (checklist padrão, nada mais).
+  /**
+   * A Família do portal (`families.code`) que agrega esta Categoria do grupo
+   * (dono, 23/12/2026), escolhida em /app/registry/family. Nulo = o
+   * agrupamento de partida (`familyOfCategoryDefault`, src/lib/families.ts);
+   * "-" = não usamos: sem Família e fora das escolhas (`UNUSED_CATEGORY`).
    */
+  familyCode?: string | null;
+}
+
+/**
+ * Família do portal (dono, 23/12/2026; docs/PARTNER_FAMILIES.md): agrega uma
+ * ou mais Categorias do grupo do Sankhya (`product_families`) e é o que a
+ * TS, o book, a Pre-order, o cadastro do parceiro e a Solicitação de Container
+ * usam. As regras (checklist, certificações, IA, agência e divisão) ficam
+ * nela e valem para os produtos dos grupos das categorias dela.
+ */
+export interface Family extends BaseRow {
+  /** Identificador do portal; não muda quando o nome muda. */
+  code: string;
+  name: string;
+  /** Nome em inglês e em chinês (a ficha "Booking Request" vai em inglês). */
+  nameEn?: string | null;
+  nameZh?: string | null;
   /** JSON: RequirementTemplate[] da Preparação. Nulo = DEFAULT_PREPARATION_REQUIREMENTS. */
   requirements?: RequirementTemplate[] | null;
   /** Certificações obrigatórias (ex.: ["Inmetro"]). */
@@ -4660,7 +5405,7 @@ export interface ProductFamilyRow extends BaseRow {
  */
 export interface PartyFamily extends BaseRow {
   partyId: string;
-  /** Código da família (`product_families.code`). */
+  /** Código da Família (`families.code`). */
   familyCode: string;
   createdByUserId: string | null;
 }
@@ -4695,7 +5440,28 @@ export interface StrategySendRecipient {
   at: string;
 }
 
+/**
+ * O bloco da Estratégia de compra que foi para a cotação (dono, 23/12/2026;
+ * docs/PURCHASE_DEMAND.md): o fornecedor, a família e a quantidade de cada
+ * produto em cada programação, já ajustadas para os containers. As
+ * reposições de origem ficam como estão.
+ */
+export interface StrategyBlockPlan {
+  supplierId: string | null;
+  supplierName: string | null;
+  familyCode: string | null;
+  familyName: string | null;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    unit: string;
+    schedule: RequestSchedule | null;
+  }>;
+}
+
 export interface StrategySendLine {
+  /** O bloco por fornecedor e família; ausente = a solicitação inteira. */
+  plan?: StrategyBlockPlan;
   /** A demanda (encomenda ou reposição): a 1ª da solicitação. */
   demandId: string;
   /**
@@ -5285,6 +6051,11 @@ export interface PaymentCondition extends BaseRow {
   monthlyInterestPercent?: number | null;
   /** Aparece na Nova solicitação (marcada pelo administrador). */
   customerUse?: boolean | null;
+  /**
+   * "Ativa" escolhida no portal, pelo toggle da lista (dono, 22/12/2026): a
+   * carga do Sankhya respeita, e volta a nulo quando o Sankhya concorda.
+   */
+  activeOverride?: boolean | null;
 }
 
 /**
@@ -5321,6 +6092,12 @@ export interface TeamPosition extends BaseRow {
   /** Área do cargo; nulo = sem área (a área da pessoa é escolhida à mão). */
   areaId: string | null;
   active: boolean;
+  /**
+   * Funções padrão do cargo, escolhidas pelo administrador em Equipe →
+   * Cargos (dono, 21/12/2026). Nulo = a regra pelo nome (`suggestFromPosition`).
+   * Só sugere: entra na pessoa pelo "Aplicar sugestão" ou pela importação.
+   */
+  functions?: string[] | null;
   createdByUserId: string | null;
   updatedByUserId: string | null;
 }
@@ -5543,7 +6320,6 @@ export interface Tables {
   after_sales: AfterSales;
   ai_suggestions: AiSuggestion;
   marketing_kits: MarketingKit;
-  product_lookups: ProductLookup;
   purchase_sheets: PurchaseSheet;
   freight_quotes: FreightQuote;
   product_suppliers: ProductSupplier;
@@ -5552,6 +6328,7 @@ export interface Tables {
   cart_items: CartItem;
   request_drafts: RequestDraft;
   form_drafts: FormDraft;
+  suggestions: Suggestion;
   text_translations: TextTranslation;
   project_docs: ProjectDoc;
   customer_groups: CustomerGroup;
@@ -5572,6 +6349,9 @@ export interface Tables {
   production_tracks: ProductionTrack;
   sku_inspections: SkuInspection;
   inspection_sheets: InspectionSheet;
+  order_shipping: OrderShipping;
+  party_addresses: PartyAddress;
+  party_contacts: PartyContact;
   shipping_docs: ShippingDoc;
   real_media: RealMedia;
   showroom_receipts: ShowroomReceipt;
@@ -5591,11 +6371,16 @@ export interface Tables {
   booking_lots: BookingLot;
   booking_items: BookingItem;
   booking_locks: BookingLock;
+  agency_locks: AgencyLock;
+  commercial_photo_requests: CommercialPhotoRequest;
+  freight_bookings: FreightBooking;
+  freight_advances: FreightAdvance;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
   video_watches: VideoWatch;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
+  booking_gp_offers: BookingGpOffer;
   purchase_decisions: PurchaseDecision;
   purchase_strategy_sends: PurchaseStrategySend;
   purchase_quotes: PurchaseQuote;
@@ -5604,6 +6389,8 @@ export interface Tables {
   supplier_lines: SupplierLine;
   materials: Material;
   product_families: ProductFamilyRow;
+  ncm_prices: NcmPrice;
+  families: Family;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
   payment_conditions: PaymentCondition;
@@ -5619,7 +6406,7 @@ export interface Tables {
 export type TableName = keyof Tables;
 
 /* ------------------------------------------------------------------------ */
-/* Definição de colunas (para Appwrite e validação básica)                   */
+/* Definição de colunas (para o banco e validação básica)                   */
 /* ------------------------------------------------------------------------ */
 
 /** json = JSON em coluna de texto (64 KB); json_large = JSON em longtext (planilhas importadas). */
@@ -5644,17 +6431,8 @@ export interface IndexDef {
   key: string;
   type: "key" | "unique";
   columns: string[];
-  /**
-   * Índice parcial (só Supabase/Postgres): a condição SQL. O Appwrite cria o
-   * índice inteiro.
-   */
+  /** Índice parcial (Postgres): a condição SQL. */
   where?: string;
-  /**
-   * Chaves de índices antigos que este substitui: o publicador
-   * (scripts/appwrite-push.ts) apaga só estes antes de criar o novo; nunca
-   * outros. Ex.: `user_product_unique` → `user_product_variant_unique`.
-   */
-  drops?: string[];
 }
 
 export interface TableDef {
@@ -5686,9 +6464,8 @@ const datetime = (required = false): ColumnDef => ({
 /**
  * Enum obrigatório por padrão (status, tipo, papel). ATENÇÃO: coluna acrescentada
  * a uma tabela que já existe em produção tem de ser opcional (`enumOf(X, false)`):
- * obrigatória, o Appwrite recusa toda linha nova sem ela ("Missing required
- * attribute") e as linhas antigas, vazias, ficam inválidas. A conferência do
- * publicador (scripts/appwrite-push.ts) aponta coluna obrigatória com linhas vazias.
+ * as linhas antigas
+ * não têm o valor dela (o teste schema-optional-columns confere).
  */
 const enumOf = (values: readonly string[], required = true): ColumnDef => ({
   type: "string",
@@ -5860,6 +6637,9 @@ export const TABLES: Record<TableName, TableDef> = {
       innerBoxHeightCm: float(),
       dun14Master: str(20),
       importLicense: enumOf(IMPORT_LICENSES, false),
+      pricePerKg: float(),
+      pricePerKgAt: datetime(),
+      pricePerKgByUserId: id(false),
       dun14Inner: str(20),
       masterGrossWeightKg: float(),
       masterNetWeightKg: float(),
@@ -5935,6 +6715,7 @@ export const TABLES: Record<TableName, TableDef> = {
       // Caixa inner exigida pelo cliente (21/11/2026).
       innerRequirement: json(),
       bookingSource: json(),
+      wantedPhotoId: id(false),
       // Pre-order 1100 do Sankhya (reposição; dono, 11/12/2026).
       preOrder: json(),
     },
@@ -6012,6 +6793,11 @@ export const TABLES: Record<TableName, TableDef> = {
       sampleIndex: int(),
       sampleUrgent: bool(),
       sampleEtd: str(10),
+      sampleReleasedAt: datetime(),
+      splitOfOrderId: id(false),
+      inspectionPart: int(),
+      inspectionLabel: str(10),
+      splitDoneAt: datetime(),
       samplesApart: bool(),
       held: bool(),
       milestoneKey: str(40),
@@ -6036,7 +6822,19 @@ export const TABLES: Record<TableName, TableDef> = {
       importTerms: json(),
     },
     indexes: [
-      { key: "number_unique", type: "unique", columns: ["number"] },
+      // A inspeção leva o número do pedido dela (dono, 23/12/2026).
+      {
+        key: "number_order_unique",
+        type: "unique",
+        columns: ["number"],
+        where: `"splitOfOrderId" is null`,
+      },
+      {
+        key: "inspection_part_unique",
+        type: "unique",
+        columns: ["splitOfOrderId", "inspectionPart"],
+        where: `"splitOfOrderId" is not null`,
+      },
       { key: "by_payment_plan", type: "key", columns: ["paymentPlanStatus"] },
       {
         key: "live_by_status",
@@ -6066,12 +6864,14 @@ export const TABLES: Record<TableName, TableDef> = {
       saleQuote: json(),
       variantId: id(false),
       variant: json(),
+      commercialPhotoIds: json(),
       colors: json(),
       sankhyaCode: str(40),
       sankhyaRefs: json(),
       shippedQty: float(),
       receivedQty: float(),
       pendingQty: float(),
+      sourceItemId: id(false),
     },
     indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
   },
@@ -6697,28 +7497,6 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_status", type: "key", columns: ["status"] },
     ],
   },
-  product_lookups: {
-    label: "Buscas de produto (foto/link)",
-    columns: {
-      userId: id(),
-      customerId: id(false),
-      imageDocumentId: id(false),
-      url: text(),
-      linkStatus: enumOf(LINK_STATUSES, false),
-      linkTitle: str(500),
-      linkSiteName: str(160),
-      linkImageUrl: text(),
-      linkPrice: str(60),
-      imageHash: str(32),
-      linkImageHash: str(32),
-      matches: json(),
-      suggestions: json(),
-      aiSource: enumOf(AI_SOURCES, false),
-      aiError: str(40),
-      requestId: id(false),
-    },
-    indexes: [{ key: "by_user", type: "key", columns: ["userId"] }],
-  },
   purchase_sheets: {
     label: "Fichas de compra (Preparação)",
     columns: {
@@ -6899,6 +7677,32 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user_form", type: "unique", columns: ["userId", "form"] },
     ],
+  },
+  suggestions: {
+    label: "Sugestões da equipe",
+    columns: {
+      userId: id(),
+      userName: str(160, true),
+      viewProfile: str(80),
+      body: text(),
+      audioKey: str(80),
+      audioMime: str(80),
+      path: text(true),
+      pageTitle: str(255),
+      selector: text(true),
+      elementTag: text(),
+      elementText: text(),
+      elementPhotoKey: str(80),
+      pagePhotoKey: str(80),
+      viewport: str(20),
+      triage: enumOf(SUGGESTION_TRIAGES, false),
+      triagedAt: datetime(),
+      triagedByUserId: id(false),
+      resolved: bool(),
+      resolution: enumOf(SUGGESTION_RESOLUTIONS, false),
+      resolutionNote: text(),
+      resolvedAt: datetime(),
+    },
   },
   project_docs: {
     label: "Gestão do projeto (quadro da Plataforma Wellmix)",
@@ -7094,7 +7898,6 @@ export const TABLES: Record<TableName, TableDef> = {
         key: "user_product_variant_unique",
         type: "unique",
         columns: ["userId", "productId", "variantId"],
-        drops: ["user_product_unique"],
       },
     ],
   },
@@ -7229,6 +8032,11 @@ export const TABLES: Record<TableName, TableDef> = {
       inspectionScheduledAt: datetime(),
       inspectionNote: text(),
       updatedByUserId: id(false),
+      startAckAt: datetime(),
+      startAckByUserId: id(false),
+      restAwaitingAt: datetime(),
+      etdRequest: json(),
+      etdRequestStatus: str(20),
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
   },
@@ -7423,6 +8231,10 @@ export const TABLES: Record<TableName, TableDef> = {
       photos: json(),
       values: json(),
       measured: json(),
+      model: int(),
+      review: json(),
+      alerts: json(),
+      aiCheck: json(),
       reviewNote: text(),
       submittedByUserId: id(false),
       submittedAt: datetime(),
@@ -7433,6 +8245,54 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "item_unique", type: "unique", columns: ["orderItemId"] },
     ],
+  },
+  order_shipping: {
+    label: "Dados do pedido para o booking (local, portos, caixas)",
+    columns: {
+      orderId: id(),
+      status: enumOf(ORDER_SHIPPING_STATUSES),
+      address: text(),
+      addressPartyId: id(false),
+      originPort: str(120),
+      destinationPort: str(120),
+      awaitingOpenAt: datetime(),
+      pickupDate: str(10),
+      contactName: str(120),
+      contactEmail: str(254),
+      contactPhone: str(60),
+      dangerousGoods: bool(),
+      colorPieces: json(),
+      cartons: json(),
+      boxes: json(),
+      totals: json(),
+      review: json(),
+      submittedByUserId: id(false),
+      submittedAt: datetime(),
+      reviewedByUserId: id(false),
+      reviewedAt: datetime(),
+    },
+    indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
+  },
+  party_addresses: {
+    label: "Endereços dos parceiros (local de envio do container)",
+    columns: {
+      partyId: id(),
+      address: text(),
+      addressKey: str(255),
+      createdByUserId: id(false),
+    },
+    indexes: [{ key: "by_party", type: "key", columns: ["partyId"] }],
+  },
+  party_contacts: {
+    label: "Contatos dos parceiros para o booking",
+    columns: {
+      partyId: id(),
+      name: str(120, true),
+      email: str(254, true),
+      phone: str(60, true),
+      createdByUserId: id(false),
+    },
+    indexes: [{ key: "by_party", type: "key", columns: ["partyId"] }],
   },
   import_steps: {
     label: "Embarque e desembaraço",
@@ -7449,6 +8309,8 @@ export const TABLES: Record<TableName, TableDef> = {
       validatedByUserId: id(false),
       validatedAt: datetime(),
       rejectReason: text(),
+      bookingDate: str(10),
+      containerCount: int(),
     },
     indexes: [
       { key: "order_key_unique", type: "unique", columns: ["orderId", "key"] },
@@ -7670,10 +8532,21 @@ export const TABLES: Record<TableName, TableDef> = {
       familyCode: str(40),
       productLineCode: str(12),
       productLineName: str(160),
+      gpPartyId: id(false),
+      gpOfferDueAt: datetime(),
+      gpOfferClosedAt: datetime(),
+      gpIndication: json(),
+      gpSupplierId: id(false),
+      gpFactoryId: id(false),
+      demandKey: id(false),
+      demandSentAt: datetime(),
+      ncmLock: json(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
+      { key: "by_gp", type: "key", columns: ["gpPartyId"] },
+      { key: "by_demand", type: "key", columns: ["demandKey"] },
     ],
   },
   booking_locks: {
@@ -7689,6 +8562,129 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_lot", type: "key", columns: ["lotId"] },
+    ],
+  },
+  freight_bookings: {
+    label: "Solicitações de Container (reserva ao agente de carga)",
+    columns: {
+      number: int(true),
+      mode: enumOf(FREIGHT_BOOKING_MODES),
+      status: enumOf(FREIGHT_BOOKING_STATUSES),
+      supplierId: id(false),
+      originPort: str(120),
+      loadingAddress: text(),
+      destinationPort: str(120),
+      category: str(20),
+      cargoReadyAt: str(10),
+      autoReason: str(20),
+      sheet: json(),
+      packing: jsonLarge(),
+      logisticsId: id(false),
+      containerCode: str(20),
+      containers: int(),
+      totalCbm: float(),
+      orderIds: json(),
+      lines: jsonLarge(),
+      shares: json(),
+      notes: text(),
+      createdByUserId: id(false),
+      sentAt: datetime(),
+      sentByUserId: id(false),
+      cancelledAt: datetime(),
+      cancelledByUserId: id(false),
+      answerDueAt: datetime(),
+      overdueNotifiedAt: datetime(),
+      carrier: str(200),
+      vessel: str(200),
+      voyage: str(60),
+      packingListDocumentId: id(false),
+      invoiceDocumentId: id(false),
+      blDocumentId: id(false),
+      vesselEtd: str(10),
+      vesselEta: str(10),
+      cargoCutoffAt: str(10),
+      declinedAt: datetime(),
+      declineReason: text(),
+      declinedByUserId: id(false),
+    },
+    indexes: [
+      { key: "number_unique", type: "unique", columns: ["number"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_logistics", type: "key", columns: ["logisticsId"] },
+    ],
+  },
+  freight_advances: {
+    label: "Pedidos ao Supplier para adiantar a produção (booking)",
+    columns: {
+      orderId: id(),
+      orderNumber: int(true),
+      supplierId: id(),
+      baseOrderIds: json(),
+      baseEtd: str(10, true),
+      requestedEtd: str(10, true),
+      previousEtd: str(10),
+      loadingAddress: text(),
+      status: enumOf(FREIGHT_ADVANCE_STATUSES),
+      dueAt: datetime(true),
+      answeredAt: datetime(),
+      answeredByUserId: id(false),
+      inspectionAt: str(10),
+      note: text(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_supplier", type: "key", columns: ["supplierId"] },
+    ],
+  },
+  agency_locks: {
+    label: "Travas da agência no pedido (bolsão das agências)",
+    columns: {
+      orderId: id(),
+      agencyId: id(),
+      userId: id(),
+      status: enumOf(AGENCY_LOCK_STATUSES),
+      lockedAt: datetime(true),
+      dueAt: datetime(true),
+      endedAt: datetime(),
+      extensionDays: int(),
+      extensionReason: str(1000),
+      extensionRequestedAt: datetime(),
+      extensionStatus: enumOf(AGENCY_EXTENSION_STATUSES, false),
+      extensionDecidedByUserId: id(false),
+      extensionDecidedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+    ],
+  },
+  commercial_photo_requests: {
+    label: "Pedidos de nova foto comercial do produto (sem pedido)",
+    columns: {
+      productId: id(),
+      status: enumOf(COMMERCIAL_PHOTO_REQUEST_STATUSES),
+      brief: str(1000, true),
+      requestedByUserId: id(),
+      agencyId: id(false),
+      workerUserId: id(false),
+      lockedAt: datetime(),
+      dueAt: datetime(),
+      documentId: id(false),
+      submittedAt: datetime(),
+      decidedByUserId: id(false),
+      decidedAt: datetime(),
+      decisionNote: str(1000),
+      photoId: id(false),
+      sankhyaStatus: enumOf(PHOTO_SANKHYA_STATUSES, false),
+      sankhyaDetail: str(1000),
+      sankhyaAt: datetime(),
+    },
+    indexes: [
+      { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_sankhya", type: "key", columns: ["sankhyaStatus"] },
     ],
   },
   booking_batches: {
@@ -7790,6 +8786,7 @@ export const TABLES: Record<TableName, TableDef> = {
       ncmAt: datetime(),
       ncmByUserId: id(false),
       importLicense: enumOf(IMPORT_LICENSES, false),
+      pricePerKg: float(),
       workedAt: datetime(),
       workedByUserId: id(false),
       sheetSupplier: str(160),
@@ -7800,6 +8797,8 @@ export const TABLES: Record<TableName, TableDef> = {
       sheetStore: str(60),
       extraPhotoDocumentIds: json(),
       videoDocumentId: id(false),
+      artDocumentId: id(false),
+      demandRequestId: id(false),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },
@@ -7827,6 +8826,8 @@ export const TABLES: Record<TableName, TableDef> = {
       supplierRequestIds: json(),
       emptyNotifiedAt: datetime(),
       samplingNeed: enumOf(YES_NO, false),
+      // Rodada do preço campeão (dono, 23/12/2026).
+      round: json(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
@@ -7858,6 +8859,8 @@ export const TABLES: Record<TableName, TableDef> = {
       negotiation: json(),
       // Amostragem por produto dentro da cotação (dono, 22/11/2026).
       sampling: jsonLarge(),
+      // Contraproposta com os preços campeões (dono, 23/12/2026).
+      proposal: json(),
     },
     indexes: [
       { key: "by_quote", type: "key", columns: ["quoteId"] },
@@ -7936,14 +8939,36 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
     ],
   },
+  ncm_prices: {
+    label: "Preço/kg por NCM",
+    columns: {
+      ncm: str(20, true),
+      pricePerKg: float(),
+      pricedAt: datetime(),
+      pricedByUserId: id(false),
+      requestedAt: datetime(),
+    },
+    indexes: [{ key: "by_ncm", type: "unique", columns: ["ncm"] }],
+  },
   product_families: {
-    label: "Grupos de produto (famílias)",
+    label: "Categorias do grupo (Sankhya)",
     columns: {
       code: str(40, true),
       name: str(160, true),
       nameKey: str(80),
       active: bool(),
       syncedAt: datetime(),
+      familyCode: str(40),
+    },
+    indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
+  },
+  families: {
+    label: "Famílias (agregam as Categorias do grupo)",
+    columns: {
+      code: str(40, true),
+      name: str(160, true),
+      nameEn: str(160),
+      nameZh: str(160),
       requirements: json(),
       requiredCertifications: json(),
       prompts: json(),
@@ -8029,6 +9054,27 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_item", type: "key", columns: ["bookingItemId"] },
       { key: "by_partner", type: "key", columns: ["partnerId"] },
       { key: "by_group", type: "key", columns: ["groupId"] },
+    ],
+  },
+  booking_gp_offers: {
+    label: "Aceites dos Suppliers no book do GP",
+    columns: {
+      lotId: id(),
+      partnerId: id(),
+      status: enumOf(GP_OFFER_STATUSES),
+      dueAt: datetime(true),
+      currency: enumOf(SHEET_CURRENCIES, false),
+      incoterm: enumOf(SHEET_INCOTERMS, false),
+      prices: json(),
+      totalUsd: float(),
+      note: text(),
+      answeredAt: datetime(),
+      answeredByUserId: id(false),
+      chat: jsonLarge(),
+    },
+    indexes: [
+      { key: "by_lot", type: "key", columns: ["lotId"] },
+      { key: "by_partner", type: "key", columns: ["partnerId"] },
     ],
   },
   supplier_requests: {
@@ -8236,6 +9282,7 @@ export const TABLES: Record<TableName, TableDef> = {
       name: str(120, true),
       areaId: id(false),
       active: bool(),
+      functions: json(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
     },
@@ -8302,6 +9349,8 @@ export const TABLES: Record<TableName, TableDef> = {
       approverUserId: id(false),
       monthlyInterestPercent: float(),
       customerUse: bool(),
+      // "Ativa" escolhida no portal (dono, 22/12/2026).
+      activeOverride: bool(),
     },
     indexes: [{ key: "code_unique", type: "unique", columns: ["code"] }],
   },
@@ -8504,18 +9553,12 @@ export const DOCUMENT_EXTRA_DEFAULTS = {
   imageHash: null,
 } satisfies Partial<Document>;
 
-/**
- * ID do banco no Appwrite. Permanece "willmix" porque já está provisionado com
- * dados; o nome exibido é "Wellmix". Renomear o ID exigiria recriar o banco.
- */
-export const DATABASE_ID = "willmix";
 export const BUCKET_ID = "arquivos";
 
 /**
- * Extensões que o armazenamento (bucket `arquivos`) aceita. O Appwrite recusa
- * qualquer outra ("File extension not allowed"), então todo tipo aceito nos
- * documentos e no chat (`src/lib/services/documents.ts`) precisa estar aqui
- * (o teste bucket-extensions confere). Publicar o esquema só acrescenta.
+ * Extensões que o armazenamento (bucket `arquivos`) aceita: todo
+ * tipo aceito nos documentos e no chat (`src/lib/services/documents.ts`)
+ * precisa estar aqui (o teste bucket-extensions confere).
  */
 export const BUCKET_EXTENSIONS = [
   "pdf",
@@ -8557,5 +9600,5 @@ export const BUCKET_EXTENSIONS = [
   "3gp",
 ] as const;
 
-/** 50 MB por arquivo (teto do plano do Appwrite Cloud); vídeo maior é reduzido no aparelho. */
+/** 50 MB por arquivo; vídeo maior é reduzido no aparelho. */
 export const BUCKET_MAX_BYTES = 50_000_000;

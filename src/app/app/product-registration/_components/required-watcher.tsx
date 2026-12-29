@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /*
  * Obrigatórios do Cadastrar produto (dono, 29/11/2026): o campo obrigatório
- * vazio fica em vermelho, e volta ao normal assim que é preenchido ou
+ * vazio fica em amarelo, e volta ao normal assim que é preenchido ou
  * escolhido. Marca `data-missing` no quadro do campo
  * (`[data-registration-required]`; com `data-required-if`, só quando o
  * outro campo foi preenchido) olhando o valor de `f.<campo>` (nas

@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNotInView } from "@/lib/db/test-scope";
 
 /*
  * Cliente da API do Sankhya Om pelo API Gateway (docs/SANKHYA.md).
@@ -217,7 +218,10 @@ async function authorized(
       ...init,
       headers: {
         Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        // Arquivo (multipart): o fetch põe o Content-Type com o separador.
+        ...(init.body && !(init.body instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...(init.headers as Record<string, string> | undefined),
         Authorization: `Bearer ${await bearer(config, fetcher, fresh)}`,
       },
@@ -297,6 +301,47 @@ export async function callService(
       );
     }
   }
+}
+
+/**
+ * Sobe um arquivo para a sessão do Sankhya (`sessionUpload.mge`), para um
+ * `saveRecord` em seguida gravá-lo numa coluna de imagem com
+ * `$file.session.key{<chave>}` (docs/SANKHYA.md, "Foto do portal para o
+ * Sankhya"). Não tem documentação oficial pelo gateway: quem chama confere
+ * lendo a coluna de volta.
+ */
+export async function uploadSessionFile(
+  sessionKey: string,
+  file: { bytes: Uint8Array; name: string; mime: string },
+  options: SankhyaClientOptions = {},
+): Promise<void> {
+  await assertNotInView();
+  if (!/^[A-Za-z0-9_]{1,60}$/.test(sessionKey))
+    throw new SankhyaError("sankhya_service", "chave de arquivo inválida");
+  const body = new FormData();
+  body.append(
+    "arquivo",
+    new Blob([Buffer.from(file.bytes)], { type: file.mime }),
+    file.name,
+  );
+  const res = await authorized(
+    options,
+    `/gateway/v1/mge/sessionUpload.mge?sessionkey=${sessionKey}&fitem=S&salvar=S&useCache=N`,
+    { method: "POST", body },
+  );
+  const text = await res.text();
+  if (!res.ok)
+    throw new SankhyaError(
+      "sankhya_http",
+      `sessionUpload: ${decodeStatusMessage(text).slice(0, 300) || `HTTP ${res.status}`}`,
+      res.status,
+    );
+  // Recusa com HTTP 200 (JSON ou XML com status 0 ou 3).
+  if (/["']?status["']?\s*[:=]\s*["']?[03]\b/i.test(text))
+    throw new SankhyaError(
+      "sankhya_service",
+      `sessionUpload recusado: ${text.slice(0, 300)}`,
+    );
 }
 
 async function callServiceOnce(
@@ -573,6 +618,7 @@ export async function datasetSave(
   input: DatasetSaveInput,
   options: SankhyaClientOptions = {},
 ): Promise<SankhyaTable> {
+  await assertNotInView();
   if (!ENTITY_NAME.test(input.entity))
     throw new SankhyaError(
       "sankhya_service",
@@ -616,6 +662,7 @@ export async function datasetRemove(
   input: { entity: string; pk: Record<string, string | number> },
   options: SankhyaClientOptions = {},
 ): Promise<void> {
+  await assertNotInView();
   const keys = Object.keys(input.pk);
   if (!ENTITY_NAME.test(input.entity) || !keys.length)
     throw new SankhyaError(
@@ -687,6 +734,7 @@ export async function createNote(
   input: NoteInput,
   options: SankhyaClientOptions = {},
 ): Promise<{ nunota: string | null }> {
+  await assertNotInView();
   if (!input.items.length)
     throw new SankhyaError("sankhya_service", "nota sem itens");
   const json = await callService(
@@ -712,6 +760,7 @@ export async function upsertNoteItems(
   informPrice = true,
   options: SankhyaClientOptions = {},
 ) {
+  await assertNotInView();
   let last: unknown = null;
   for (const item of items) {
     const json = await callService(
@@ -744,6 +793,7 @@ export async function cancelNotes(
   justification: string,
   options: SankhyaClientOptions = {},
 ) {
+  await assertNotInView();
   const json = await callService(
     "CACSP.cancelarNota",
     {
@@ -764,6 +814,7 @@ export async function invoiceNotes(
   targetTop: string | number,
   options: SankhyaClientOptions & { date?: string; series?: string } = {},
 ) {
+  await assertNotInView();
   const json = await callService(
     "SelecaoDocumentoSP.faturar",
     {

@@ -17,7 +17,7 @@ import {
  * Wellmix diz em quantas rodadas compra, quantas peças em cada uma e o
  * intervalo entre elas. A solicitação ao fornecedor leva a programação; o
  * pedido de compra vira o pedido pai (o total e a negociação) e cada rodada
- * vira um pedido filho no dia combinado. Só a conta, sem banco.
+ * vira um pedido filho, que começa a tempo do Prazo de entrega. Só a conta, sem banco.
  */
 
 /**
@@ -82,6 +82,10 @@ export type PurchaseRoundsError =
  * Rodadas do pedido pai a partir dos produtos do pedido. Sem programação em
  * nenhum: nulo (pedido de sempre). Com programação, todos precisam ter a
  * mesma (datas iguais); cada rodada leva as peças de cada produto.
+ *
+ * `mergeDates` (dono, 23/12/2026; a Pre-order que nasceu da Pre-order de
+ * compra): as datas diferentes se juntam num pedido só, uma entrega por data,
+ * com os produtos daquela data. Produto sem data vai na 1ª entrega.
  */
 export function buildPurchaseRounds(
   lines: Array<{
@@ -89,10 +93,14 @@ export function buildPurchaseRounds(
     schedule: RequestSchedule | null;
     /** Variações de cor da solicitação: as peças de cada cor por rodada. */
     colorPlan?: ColorPlan | null;
+    /** Peças do produto sem programação (`mergeDates`). */
+    quantity?: number;
   }>,
+  options: { mergeDates?: boolean } = {},
 ): { rounds: PurchaseRound[] | null } | { error: PurchaseRoundsError } {
   const scheduled = lines.filter((l) => l.schedule?.items.length);
   if (!scheduled.length) return { rounds: null };
+  if (options.mergeDates) return mergedRounds(lines);
   if (scheduled.length !== lines.length)
     return { error: "purchase_order_schedule_mixed" };
   const base = scheduled[0].schedule!;
@@ -121,9 +129,57 @@ export function buildPurchaseRounds(
   return { rounds };
 }
 
+/** Uma entrega por data, com os produtos que têm peças naquela data. */
+function mergedRounds(
+  lines: Parameters<typeof buildPurchaseRounds>[0],
+): { rounds: PurchaseRound[] } | { error: PurchaseRoundsError } {
+  const byDate = new Map<string, PurchaseRound["items"]>();
+  const put = (date: string, item: PurchaseRound["items"][number]) => {
+    const items = byDate.get(date) ?? [];
+    const same = items.find((i) => i.productId === item.productId);
+    if (same && !same.colors && !item.colors) same.quantity += item.quantity;
+    else items.push(item);
+    byDate.set(date, items);
+  };
+  for (const l of lines) {
+    const count = l.schedule?.items.length ?? 0;
+    for (let i = 0; i < count; i++) {
+      const quantity = Math.round(l.schedule!.items[i].quantity);
+      if (!Number.isFinite(quantity) || quantity < 0)
+        return { error: "purchase_order_schedule_qty" };
+      if (!quantity) continue;
+      const colors = colorsOfRound(l.colorPlan, i);
+      put(roundDate(l.schedule!, i), {
+        productId: l.productId,
+        quantity,
+        ...(colors ? { colors } : {}),
+      });
+    }
+  }
+  const dates = [...byDate.keys()].sort();
+  if (!dates.length) return { error: "purchase_order_schedule_qty" };
+  for (const l of lines) {
+    if (l.schedule?.items.length) continue;
+    const quantity = Math.round(l.quantity ?? 0);
+    if (!Number.isFinite(quantity) || quantity <= 0)
+      return { error: "purchase_order_schedule_qty" };
+    put(dates[0], { productId: l.productId, quantity });
+  }
+  return {
+    rounds: dates.map((date, i) => ({
+      index: i + 1,
+      expectedAt: date,
+      items: byDate.get(date)!,
+      orderId: null,
+      createdAt: null,
+    })),
+  };
+}
+
 /** O pedido é pai de uma programação de compra. */
-export const isRoundsParent = (order: Pick<Order, "purchaseRounds">): boolean =>
-  !!order.purchaseRounds?.length;
+export const isRoundsParent = (
+  order: Partial<Pick<Order, "purchaseRounds">>,
+): boolean => !!order.purchaseRounds?.length;
 
 /**
  * O documento do pedido (o contrato em PDF e em Excel) é só dos pedidos que
@@ -144,12 +200,42 @@ export const contractDocumentReady = (
   return true;
 };
 
-/** Rodadas cujo dia chegou (AAAA-MM-DD ≤ hoje) e que ainda não viraram pedido. */
+/** Os dias que o início de uma entrega desconta do Prazo de entrega dela. */
+export interface RoundStartRules {
+  transitDays: number;
+  marginDays: number;
+  /** Folga para contrato e sinal. */
+  slackDays: number;
+}
+
+/**
+ * O dia (AAAA-MM-DD) em que a entrega sai da espera (dono, 22/12/2026): Prazo
+ * de entrega − trânsito − margem − prazo de produção − folga para contrato e
+ * sinal. Sem prazo de produção confirmado, ele não entra na conta.
+ */
+export function roundStartAt(
+  round: Pick<PurchaseRound, "expectedAt">,
+  productionDays: number | null,
+  rules: RoundStartRules,
+): string {
+  return addDaysIso(
+    round.expectedAt.slice(0, 10),
+    -(
+      rules.transitDays +
+      rules.marginDays +
+      (productionDays ?? 0) +
+      rules.slackDays
+    ),
+  );
+}
+
+/** Rodadas cujo dia de começar chegou e que ainda não viraram pedido. */
 export function dueRounds(
   rounds: PurchaseRound[] | null | undefined,
   today: string,
+  startOf: (round: PurchaseRound) => string,
 ): PurchaseRound[] {
-  return (rounds ?? []).filter((r) => !r.orderId && r.expectedAt <= today);
+  return (rounds ?? []).filter((r) => !r.orderId && startOf(r) <= today);
 }
 
 /** Item de raia do pai (`chave__itemDoPai`) com o item do filho do mesmo produto. */

@@ -50,7 +50,7 @@ export async function registerAttendanceAction(form: FormData) {
       occurredAt: brasiliaIso(str(form, "occurredAt")),
       summary: input.summary,
       nextStep: input.nextStep,
-      files: files(form, "files"),
+      files: await files(form, "files"),
     });
     return `/app/portfolio/${customerId}?registered=${created.id}#att-${created.id}`;
   });

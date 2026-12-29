@@ -100,8 +100,8 @@ const STEP_OF_FLOW: Readonly<Record<string, SupplierStep>> = {
   "production/inspection": "inspection",
   "production/production": "inspection",
   "production/sample": "sample",
+  "production/booking-selection": "carrier",
   "production/booking": "carrier",
-  "production/logistics": "carrier",
   "production/loading": "loading",
   // Documentos do embarque: a invoice (o check list e o packing list, abaixo).
   "production/cargo-docs": "invoice",

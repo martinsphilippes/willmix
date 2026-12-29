@@ -164,6 +164,13 @@ export interface OccupancyCheck {
   partial: OccupancyShort[];
 }
 
+/** Quantos containers cada programação leva (o incompleto conta um). */
+export const containersPerRound = (composition: Composition): number[] =>
+  Array.from(
+    { length: Math.max(0, ...composition.rows.map((r) => r.cells.length)) },
+    (_, i) => composition.rows.filter((row) => row.cells[i]).length,
+  );
+
 /** Confere a ocupação de cada container de cada programação. */
 export function occupancyCheck(
   composition: Composition,

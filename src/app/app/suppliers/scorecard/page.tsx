@@ -14,11 +14,11 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import {
   Badge,
   Empty,
   Input,
-  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -38,6 +38,8 @@ const GRADE_TONE = {
 /**
  * Avaliação de fornecedores: nota por critério e geral. Só a Wellmix (nunca
  * um fornecedor vê a nota de outro); leitura no servidor, nada é gravado.
+ * Abre pelo botão de Parceiros e cada fornecedor leva à ficha dele lá (a
+ * tela Fornecedores, que abria esta, saiu em 21/12/2026, D7a).
  */
 export default async function SupplierScorecardPage({
   searchParams,
@@ -126,7 +128,7 @@ export default async function SupplierScorecardPage({
     q,
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const listHref = (patch: { sort?: string | null; page?: number }) => {
@@ -159,14 +161,7 @@ export default async function SupplierScorecardPage({
 
   return (
     <>
-      <PageHeader
-        t={t}
-        title={t("score.title")}
-        subtitle={t("score.subtitle")}
-        actions={
-          <LinkButton href="/app/suppliers">{t("supp.title")}</LinkButton>
-        }
-      />
+      <PageHeader title={t("score.title")} subtitle={t("score.subtitle")} />
       {rows.length === 0 ? (
         <Empty>{t("score.empty")}</Empty>
       ) : (
@@ -196,7 +191,7 @@ export default async function SupplierScorecardPage({
               <LiveSearch />
             </form>
           ) : null}
-          <Table tools={!serverMode}>
+          <Table tools={!serverMode} searchable={false}>
             <thead>
               <tr>
                 {header(t("score.col.supplier"), "supplier")}
@@ -216,7 +211,7 @@ export default async function SupplierScorecardPage({
                   <tr key={supplier.id} className={rowClass}>
                     <Td className="min-w-44 font-medium">
                       <TextLink
-                        href={`/app/suppliers/${supplier.id}`}
+                        href={`/app/parties/${supplier.id}`}
                         className="text-zinc-900"
                       >
                         {supplier.name}

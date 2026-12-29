@@ -1,20 +1,22 @@
 import type { Translate } from "@/i18n";
 import type { ArtBriefFile, ArtBriefView } from "@/lib/services/art-brief";
-import { saveArtBriefAction } from "@/app/app/actions/art-brief";
-import { SubmitButton } from "./submit-button";
-import { Alert, Badge, Card, Table, Td, Textarea, Th, formatDate } from "./ui";
+import { Badge, Card, Table, Td, Th } from "./ui";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 
 /*
  * Briefing da arte no passo Arte (dono, 04/12/2026, card H05; docs/ARTWORK.md,
- * "Briefing da arte"): o pedido da Wellmix à agência e, por produto, o que o
+ * "Briefing da arte"): o briefing escrito na Seleção e, por produto, o que o
  * artista usa (faca, foto em alta, medidas, cores, EAN, selo e os prompts da
- * família). A Wellmix escreve; quem faz a arte lê.
+ * família). Só leitura: o "Pedido à agência" saiu do passo em 21/12/2026
+ * (D6c); o briefing fica na Seleção e o recado vai pela conversa.
  *
  * Duas partes (dono, 05/12/2026: "por que no bloco do Briefing temos que ver
- * novamente os produtos que já estão acima?"): `order`, só o pedido à
- * agência, na coluna da direita do pedido; `product`, na coluna da direita
- * da tela do produto, o mesmo pedido à agência e as regras da família dele,
- * sem a tabela (as medidas e cores ficam no quadro do material do produto).
+ * novamente os produtos que já estão acima?"): `order`, só o briefing da
+ * Seleção, na coluna da direita do pedido; `product`, na coluna da direita
+ * da tela do produto, o mesmo briefing e as regras da família dele, sem a
+ * tabela (as medidas e cores ficam no quadro do material do produto). Sem
+ * nada a mostrar, o quadro não aparece.
  */
 
 const size = (v: [number | null, number | null, number | null]) =>
@@ -57,17 +59,14 @@ export function ArtBriefCard({
   t,
   orderId,
   view,
-  returnTo,
-  saved,
   part = "all",
   itemId = null,
 }: {
   t: Translate;
+  /** O pedido dos produtos: a conversa de cada produto na linha (P7). */
   orderId: string;
   view: ArtBriefView;
-  returnTo: string;
-  saved: boolean;
-  /** `order`: só o pedido à agência; `product`: o produto `itemId`. */
+  /** `order`: só o briefing da Seleção; `product`: o produto `itemId`. */
   part?: "all" | "order" | "product";
   itemId?: string | null;
 }) {
@@ -79,7 +78,6 @@ export function ArtBriefCard({
     part === "product"
       ? view.products.filter((p) => p.itemId === itemId)
       : products;
-  const canEdit = view.canEdit;
   // Prompts e regras de cada família, sem repetir.
   const prompts = new Map<
     string,
@@ -94,16 +92,12 @@ export function ArtBriefCard({
       rules: p.rules,
     });
   }
+  if (!view.selection.length && !products.length && !prompts.size) return null;
   return (
     <div id="art-brief" className="scroll-mt-24" data-art-brief>
       <Card title={t("artBrief.title")}>
         {part === "all" ? (
           <p className="mb-3 text-sm text-zinc-600">{t("artBrief.hint")}</p>
-        ) : null}
-        {saved ? (
-          <div className="mb-3">
-            <Alert tone="success">{t("artBrief.saved")}</Alert>
-          </div>
         ) : null}
         {view.selection.length ? (
           <section className="mb-4 space-y-2" data-art-brief-selection>
@@ -124,47 +118,6 @@ export function ArtBriefCard({
             ))}
           </section>
         ) : null}
-        <section className="mb-4 space-y-2" data-art-brief-request>
-          <h3 className="text-sm font-semibold text-zinc-900">
-            {t("artBrief.request")}
-          </h3>
-          {canEdit ? (
-            <form action={saveArtBriefAction} className="space-y-2">
-              <input type="hidden" name="orderId" value={orderId} />
-              <input type="hidden" name="returnTo" value={returnTo} />
-              <Textarea
-                name="text"
-                rows={5}
-                maxLength={8000}
-                defaultValue={view.text ?? ""}
-                placeholder={t("artBrief.request.placeholder")}
-                data-art-brief-text
-              />
-              <SubmitButton variant="secondary">
-                {t("artBrief.save")}
-              </SubmitButton>
-            </form>
-          ) : view.text ? (
-            <p
-              className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-3 text-sm text-zinc-800"
-              data-art-brief-text
-            >
-              {view.text}
-            </p>
-          ) : (
-            <p className="text-sm text-zinc-500">
-              {t("artBrief.request.empty")}
-            </p>
-          )}
-          {view.updatedAt ? (
-            <p className="text-xs text-zinc-500">
-              {t("artBrief.request.by", {
-                who: view.updatedBy ?? "—",
-                at: formatDate(view.updatedAt, t),
-              })}
-            </p>
-          ) : null}
-        </section>
         {products.length ? (
           <Table>
             <thead>
@@ -175,6 +128,7 @@ export function ArtBriefCard({
                 <Th>{t("artBrief.col.sizes")}</Th>
                 <Th>{t("artBrief.col.colors")}</Th>
                 <Th>{t("artBrief.col.seal")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -226,6 +180,13 @@ export function ArtBriefCard({
                         {t(p.seal ? "artBrief.seal.yes" : "artBrief.seal.no")}
                       </Badge>
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId, orderItemId: p.itemId }}
+                        label={`${t("chat.openItem")}: ${p.name}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}

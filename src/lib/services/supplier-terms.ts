@@ -17,20 +17,22 @@ import {
   INSTALLMENT_STATUS_ORDER,
   MAX_TERM_DAYS,
   MAX_TERM_INSTALLMENTS,
-  brazilDay,
   buildSupplierSchedule,
   installmentFromNote,
   parseTerms,
   paymentEventsFor,
+  supplierEvents,
   sortTerms,
   termsTotal,
   type EventMilestone,
   type ScheduleInstallment,
   type SupplierSchedule,
 } from "@/lib/supplier-terms";
+import { readSetting, writeSetting } from "@/lib/integrations/sankhya-settings";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Condição de pagamento ao fornecedor: configurada no cadastro dele (só a
@@ -71,8 +73,7 @@ export async function saveSupplierPaymentTerms(
   if (!party) throw new SupplierTermsError("not_found");
   // Fornecedor, Trading, Supplier e Factory: quem pode vencer a cotação de
   // compra vira o fornecedor do pedido (docs/PARTNER_FAMILIES.md, decisão 1).
-  if (!servesFamilies(party.type))
-    throw new SupplierTermsError("not_supplier");
+  if (!servesFamilies(party.type)) throw new SupplierTermsError("not_supplier");
   if (input.terms.length > MAX_TERM_INSTALLMENTS)
     throw new SupplierTermsError("terms_too_many");
   for (const term of input.terms)
@@ -120,7 +121,7 @@ export async function saveSupplierPaymentTerms(
 /**
  * Copia a condição atual do fornecedor no pedido que acaba de nascer. Nunca
  * impede o pedido: sem condição, ou com a coluna ainda não publicada no
- * Appwrite, o pedido segue (e usa a condição atual do fornecedor).
+ * banco, o pedido segue (e usa a condição atual do fornecedor).
  */
 export async function snapshotOrderPaymentTerms(order: Order): Promise<void> {
   try {
@@ -238,9 +239,6 @@ export const SCHEDULE_REQUIREMENT_KEYS = [
 /** Marcos gravados que o cronograma usa (sem a data do item). */
 export const SCHEDULE_MILESTONE_KEYS = ["shipment", "delivery"];
 
-/** Hoje (AAAA-MM-DD) em Brasília. */
-export const todayInBrazil = () => brazilDay(new Date()) as string;
-
 export function payableFor(
   order: Order,
   supplier: Party | null,
@@ -249,13 +247,23 @@ export function payableFor(
   requirements: Requirement[],
   items: OrderItem[],
   today: string,
+  /** O ETD do pedido e os dias até o ETA (`etaTravelDays`). */
+  plan: { etd: string | null; travelDays: number },
 ): OrderPayable {
-  const { terms, source } = termsForOrder(order, supplier);
+  // A inspeção não tem parcela: o valor e a condição são do pedido dela
+  // (dono, 23/12/2026; docs/FREIGHT_BOOKING.md, seção 7).
+  const { terms, source } = order.splitOfOrderId
+    ? { terms: null, source: null }
+    : termsForOrder(order, supplier);
   const schedule = buildSupplierSchedule({
     total: order.fobTotal,
     currency: order.fobCurrency ?? "USD",
     terms,
-    events: paymentEventsFor(order, requirements, milestones),
+    events: supplierEvents(
+      paymentEventsFor(order, requirements, milestones),
+      plan.etd,
+      plan.travelDays,
+    ),
     payments: payments
       .filter((p) => p.direction === "supplier_out")
       .map((p) => ({
@@ -280,10 +288,17 @@ export function payableFor(
   };
 }
 
+/** Dias do ETD ao ETA: o trânsito e a margem das Configurações. */
+export async function etaTravelDays(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const s = await getSettings();
+  return s.freightTransitDays + s.etaMarginDays;
+}
+
 /** Cronograma de pagamento de um pedido (card do pedido e valor a pagar agora). */
 export async function orderPayable(order: Order): Promise<OrderPayable> {
   const store = getStore();
-  const [supplier, payments, milestones, items] = await Promise.all([
+  const [supplier, payments, milestones, items, tracks] = await Promise.all([
     store.get("parties", order.supplierId),
     store.list("payments", {
       filter: { orderId: order.id, direction: "supplier_out" },
@@ -294,6 +309,9 @@ export async function orderPayable(order: Order): Promise<OrderPayable> {
       })
       .catch(() => []),
     store.list("order_items", { filter: { orderId: order.id }, limit: 1 }),
+    store
+      .list("production_tracks", { filter: { orderId: order.id }, limit: 1 })
+      .catch(() => []),
   ]);
   const requirements = await store.list("requirements", {
     filter: { orderId: order.id, key: SCHEDULE_REQUIREMENT_KEYS },
@@ -305,7 +323,11 @@ export async function orderPayable(order: Order): Promise<OrderPayable> {
     milestones,
     requirements,
     items,
-    todayInBrazil(),
+    brasiliaDay(),
+    {
+      etd: tracks[0]?.etd ?? null,
+      travelDays: await etaTravelDays(),
+    },
   );
 }
 
@@ -332,7 +354,7 @@ export async function listPayables(
   } = {},
 ): Promise<OrderPayable[]> {
   const store = getStore();
-  const today = filter.today ?? todayInBrazil();
+  const today = filter.today ?? brasiliaDay();
   // Com a chave presente (mesmo vazia), só os pedidos daquele fornecedor.
   // Sem a cópia do registro do ERP (sankhyaRefs), que era mais da metade de
   // pedidos, pagamentos, itens e parceiros (com milhares de pedidos do
@@ -347,6 +369,8 @@ export async function listPayables(
           ? { supplierId: filter.supplierId ?? "" }
           : {}),
         ...(filter.live ? { held: null } : {}),
+        // As inspeções não têm parcela: são do pedido delas.
+        splitOfOrderId: null,
       },
       orderBy: "number",
       direction: "desc",
@@ -364,7 +388,9 @@ export async function listPayables(
     "ship",
     "sreqs",
     "product",
+    "etd",
   ]);
+  const travelDays = await etaTravelDays();
   if (facts) {
     const suppliers = await listColumns(
       store,
@@ -385,11 +411,12 @@ export async function listPayables(
         (f?.sreqs ?? []) as Requirement[],
         (f?.product != null ? [{ name: f.product }] : []) as OrderItem[],
         today,
+        { etd: f?.etd ?? null, travelDays },
       );
     });
   }
 
-  const [payments, milestones, requirements, items, suppliers] =
+  const [payments, milestones, requirements, items, suppliers, tracks] =
     await Promise.all([
       listColumns(
         store,
@@ -416,7 +443,11 @@ export async function listPayables(
       listColumns(store, "parties", columnsExcept("parties", ["sankhyaRefs"]), {
         filter: { id: supplierIds },
       }),
+      store
+        .list("production_tracks", { filter: { orderId: ids } })
+        .catch(() => []),
     ]);
+  const etdOf = new Map(tracks.map((x) => [x.orderId, x.etd]));
   const by = <T extends { orderId: string | null }>(rows: T[]) => {
     const map = new Map<string, T[]>();
     for (const row of rows) {
@@ -441,6 +472,7 @@ export async function listPayables(
       reqsBy.get(order.id) ?? [],
       itemsBy.get(order.id) ?? [],
       today,
+      { etd: etdOf.get(order.id) ?? null, travelDays },
     ),
   );
 }
@@ -474,18 +506,28 @@ export function payableRows(payables: OrderPayable[]): PayableRow[] {
 const PAYABLES_DIGEST_SUBJECT = "Pagamento a fornecedores:";
 const CONFIRM_REMINDER_SUBJECT = "Wellmix: please confirm receipt of";
 
+/** Quando cada resumo saiu (linha de `settings`): "payables" e "confirm:<fornecedor>". */
+const SENT_MARKS_KEY = "supplierTerms.noticesSent";
+const SENT_WINDOW_MS = 20 * 3_600_000;
+
 /**
- * Já mandou este aviso nas últimas 20 horas? Olha o histórico de e-mail
- * (o in-app pode ser apagado pelo usuário; o e-mail fica como registro).
+ * Já mandou este aviso nas últimas 20 horas? Vale a marca de quando ele saiu
+ * (o aviso do sino pode ser apagado por quem recebe; as cópias de e-mail que
+ * faziam esse papel pararam em 21/12/2026, D11 de docs/LIMPEZA_GO_LIVE.md).
+ * Sem marca (o resumo de antes dela), olha o aviso do sino.
  */
 async function sentRecently(
+  mark: string,
   target: { partyId: string } | { role: Array<"admin" | "operator"> },
   subjectPrefix: string,
 ): Promise<boolean> {
   // Relógio real: o que conta é quando o aviso saiu de fato.
-  const since = Date.now() - 20 * 3_600_000;
+  const since = Date.now() - SENT_WINDOW_MS;
+  const marks =
+    (await readSetting<Record<string, string>>(SENT_MARKS_KEY)) ?? {};
+  if (typeof marks[mark] === "string") return Date.parse(marks[mark]) > since;
   const rows = await getStore().list("notifications", {
-    filter: { channel: "email", ...target },
+    filter: { channel: "inapp", ...target },
     orderBy: "createdAt",
     direction: "desc",
     limit: 200,
@@ -496,13 +538,27 @@ async function sentRecently(
   );
 }
 
+/** Marca que o aviso saiu agora; as marcas de mais de 2 dias saem da linha. */
+async function markSent(mark: string) {
+  const marks =
+    (await readSetting<Record<string, string>>(SENT_MARKS_KEY)) ?? {};
+  const keepFrom = Date.now() - 2 * 86_400_000;
+  const next: Record<string, string> = {};
+  for (const [key, at] of Object.entries(marks))
+    if (typeof at === "string" && Date.parse(at) > keepFrom) next[key] = at;
+  next[mark] = new Date().toISOString();
+  await writeSetting(SENT_MARKS_KEY, next);
+}
+
 /**
  * Aviso diário à Wellmix (job de lembretes): parcelas vencidas e as que vencem
  * nos próximos dias, num resumo só, com link para Contas a pagar.
  */
 export async function notifyPayablesDue(): Promise<number> {
   // Job chamado duas vezes no mesmo dia: um resumo só.
-  if (await sentRecently({ role: ["admin"] }, PAYABLES_DIGEST_SUBJECT))
+  if (
+    await sentRecently("payables", { role: ["admin"] }, PAYABLES_DIGEST_SUBJECT)
+  )
     return 0;
   const rows = payableRows(await listPayables()).filter(
     (r) =>
@@ -532,6 +588,7 @@ export async function notifyPayablesDue(): Promise<number> {
       link: overdue.length ? "/app/payables?status=overdue" : "/app/payables",
     },
   );
+  await markSent("payables");
   return rows.length;
 }
 
@@ -583,7 +640,13 @@ export async function notifySuppliersToConfirm(
   let sent = 0;
   for (const [supplierId, lines] of bySupplier) {
     // Job chamado duas vezes no mesmo dia: um lembrete só.
-    if (await sentRecently({ partyId: supplierId }, CONFIRM_REMINDER_SUBJECT))
+    if (
+      await sentRecently(
+        `confirm:${supplierId}`,
+        { partyId: supplierId },
+        CONFIRM_REMINDER_SUBJECT,
+      )
+    )
       continue;
     await notify(
       { role: "supplier", partyId: supplierId },
@@ -594,6 +657,7 @@ export async function notifySuppliersToConfirm(
         link: "/app/account",
       },
     );
+    await markSent(`confirm:${supplierId}`);
     sent++;
   }
   return sent;

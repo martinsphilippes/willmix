@@ -22,7 +22,7 @@ import { audit } from "./audit";
  * Isolamento: só a Wellmix vê a lista. Um fornecedor só recebe, na própria
  * ficha, os dados do vínculo dele (código, último preço e MOQ dele).
  *
- * Antes de o esquema ser publicado no Appwrite a tabela não existe: leitura
+ * Antes de o esquema ser publicado no banco a tabela não existe: leitura
  * devolve lista vazia e o vínculo automático não derruba a cotação.
  */
 
@@ -127,7 +127,7 @@ async function upsertLink(
   patchOf: (prev: ProductSupplier | null) => LinkPatch,
 ): Promise<{ link: ProductSupplier; created: boolean }> {
   const store = getStore();
-  // Atualização vazia não vai ao banco (o Appwrite recusa e não há o que gravar).
+  // Atualização vazia não vai ao banco (não há o que gravar).
   const apply = async (row: ProductSupplier) => {
     const patch = definedOnly(patchOf(row));
     return Object.keys(patch).length

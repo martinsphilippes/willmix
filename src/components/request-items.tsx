@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductBrowserHost } from "./product-browser";
-import { cx, inputClass } from "@/components/ui";
+import { cx, inputClass, Table, Td, Th } from "@/components/ui";
 import {
   DEFAULT_SCHEDULE_INTERVAL,
   MAX_SCHEDULE_ROUNDS,
@@ -42,13 +42,16 @@ import {
   SelectionQuantity,
   type GenerateLabels,
 } from "@/components/selection-quantity";
-import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /** Uma linha de produto já preenchida (rascunho). */
 export interface InitialRequestRow {
   productId: string;
   variantId: string;
   notInCatalog: boolean;
+  /** Produto novo por foto, só na TS (docs/WANTED_PRODUCTS.md). */
+  wanted?: boolean;
+  wantedPhotoId?: string | null;
   quantity: string;
   texts: { productName: string; description: string; specification: string };
   schedule: RequestSchedule | null;
@@ -64,22 +67,22 @@ type ProductFieldsProps = Omit<
   | "presetProductId"
   | "presetVariantId"
   | "defaultNotInCatalog"
-  | "suggestions"
   | "onCatalogModeChange"
+  | "presetWanted"
+  | "presetWantedPhotoId"
+  | "onWantedPhoto"
 >;
 
 /**
  * Produtos da nova solicitação: uma linha por produto, com "+ Adicionar outro
  * produto". Cada linha vira uma solicitação própria (mesmo lote). Os campos de
- * cada linha levam o prefixo `p<n>.`; o que veio da busca por foto/link e da
- * programação de compra só preenche a primeira linha.
+ * cada linha levam o prefixo `p<n>.`; o que veio da programação de
+ * compra só preenche a primeira linha.
  */
 export function RequestItems({
   presetProductId,
   presetVariantId = "",
   presetQuantity,
-  defaultNotInCatalog,
-  suggestions,
   labels,
   containerTypes,
   launchDate,
@@ -109,8 +112,6 @@ export function RequestItems({
   /** Variação pré-escolhida (?variantId=) da primeira linha. */
   presetVariantId?: string;
   presetQuantity: string;
-  defaultNotInCatalog: boolean;
-  suggestions: React.ComponentProps<typeof RequestProductFields>["suggestions"];
   labels: ProductFieldsProps["labels"] & {
     products: string;
     productN: string;
@@ -314,8 +315,21 @@ export function RequestItems({
   // sem caixa master (dividida em partes iguais), como antes.
   const [outside, setOutside] = useState<Record<number, boolean>>(() =>
     draftRows
-      ? Object.fromEntries(draftRows.map((r, i) => [i, r.notInCatalog]))
-      : { 0: defaultNotInCatalog },
+      ? Object.fromEntries(
+          draftRows.map((r, i) => [i, r.notInCatalog || !!r.wanted]),
+        )
+      : {},
+  );
+  // Produto novo por foto: a foto da linha, para a tabela do pedido.
+  const [wantedPhotos, setWantedPhotos] = useState<
+    Record<number, string | null>
+  >(() =>
+    Object.fromEntries(
+      (draftRows ?? []).map((r, i) => [
+        i,
+        r.wanted ? (r.wantedPhotoId ?? null) : null,
+      ]),
+    ),
   );
 
   /**
@@ -564,6 +578,7 @@ export function RequestItems({
     setProduct({});
     setQty({});
     setOutside({});
+    setWantedPhotos({});
     setHistoryRows({});
     setCollapsed({});
     setNext(fresh + 1);
@@ -833,19 +848,17 @@ export function RequestItems({
                         : ""
                   }
                   presetTexts={draftRows?.[index]?.texts}
-                  defaultNotInCatalog={
-                    draftRows
-                      ? !!draftRows[index]?.notInCatalog
-                      : first
-                        ? defaultNotInCatalog
-                        : false
-                  }
-                  suggestions={first ? suggestions : {}}
+                  defaultNotInCatalog={!!draftRows?.[index]?.notInCatalog}
                   onProductChange={(id, variantId, fill) =>
                     onProductChange(index, id, variantId, fill)
                   }
                   onCatalogModeChange={(on) =>
                     setOutside((o) => ({ ...o, [index]: on }))
+                  }
+                  presetWanted={!!draftRows?.[index]?.wanted}
+                  presetWantedPhotoId={draftRows?.[index]?.wantedPhotoId}
+                  onWantedPhoto={(photoId) =>
+                    setWantedPhotos((p) => ({ ...p, [index]: photoId }))
                   }
                 />
                 {/* Quantidade e unidade saíram da tela (dono, 14/11/2026): a
@@ -881,6 +894,7 @@ export function RequestItems({
                           ? {
                               ...labels.generate,
                               noPieces: labels.generateOutside,
+                              noData: labels.generateOutside,
                             }
                           : labels.generate
                       }
@@ -924,7 +938,7 @@ export function RequestItems({
                         labels.group &&
                         shared?.group &&
                         item &&
-                        item.id !== "outside" ? (
+                        (item.id !== "outside" || fields.catalogOnly) ? (
                           <RowGroupAllocation
                             key={`${item.id}:${shared.group.code}`}
                             prefix={prefix}
@@ -934,13 +948,16 @@ export function RequestItems({
                             productName={
                               product[index]?.fill?.productName ||
                               product[index]?.fill?.label ||
+                              rowInfo[index]?.name ||
                               productLabel
                             }
                             labels={labels.group}
                             intl={labels.intl}
                             initial={
                               draftRows?.[index]?.companyAllocations?.length &&
-                              draftRows[index].productId === item.id
+                              (draftRows[index].productId === item.id ||
+                                (item.id === "outside" &&
+                                  !!draftRows[index].wanted))
                                 ? matrixFromAllocations(
                                     draftRows[index].companyAllocations!,
                                     item.masterCartonQty ?? null,
@@ -960,6 +977,7 @@ export function RequestItems({
                                 name:
                                   product[index]?.fill?.productName ||
                                   product[index]?.fill?.label ||
+                                  rowInfo[index]?.name ||
                                   productLabel,
                               }
                             : null,
@@ -1023,133 +1041,114 @@ export function RequestItems({
               {labels.inOrder.hint}
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left text-sm">
-              <thead className="bg-zinc-50 text-xs text-zinc-500">
-                <tr>
-                  <th className="px-3 py-1.5 font-medium">
-                    <CellText max="">#</CellText>
-                  </th>
-                  <th className="px-3 py-1.5 font-medium">
-                    <CellText max="">{labels.inOrder.product}</CellText>
-                  </th>
-                  <th className="px-3 py-1.5 font-medium">
-                    <CellText max="">{labels.inOrder.variant}</CellText>
-                  </th>
-                  <th className="px-3 py-1.5 text-right font-medium">
-                    <CellText max="">{labels.inOrder.quantity}</CellText>
-                  </th>
-                  <th className="px-3 py-1.5 font-medium">
-                    <CellText max="">{labels.inOrder.status}</CellText>
-                  </th>
-                  <th className="px-3 py-1.5" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {collapsedRows.map((index) => {
-                  const position = rows.indexOf(index);
-                  const productLabel = labels.productN.replace(
-                    "{n}",
-                    String(position + 1),
-                  );
-                  const chosen = product[index];
-                  const photo = outside[index]
-                    ? null
-                    : chosen?.fill?.photos[0]?.documentId;
-                  const variant = chosen?.variantId
-                    ? chosen.fill?.variants.find(
-                        (v) => v.id === chosen.variantId,
-                      )?.name
-                    : null;
-                  const quantity = Number((qty[index] ?? "").replace(",", "."));
-                  const incomplete = rowInfo[index]?.incomplete ?? false;
-                  return (
-                    <tr
-                      key={index}
-                      data-request-items-row={index}
-                      data-request-items-row-state={
-                        incomplete ? "incomplete" : "complete"
-                      }
-                      className={incomplete ? "bg-amber-50/50" : undefined}
-                    >
-                      <td className="px-3 py-2 text-xs text-zinc-500">
-                        <CellText>{position + 1}</CellText>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className="flex min-w-0 items-center gap-2">
-                          {photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão
-                            <img
-                              src={`/api/files/${photo}`}
-                              alt=""
-                              loading="lazy"
-                              className="h-9 w-9 shrink-0 rounded border border-zinc-200 object-cover"
-                            />
-                          ) : null}
-                          <span className="min-w-0">
-                            <span className="block break-words font-medium text-zinc-900">
-                              {nameOf(
-                                index,
-                                outside[index]
-                                  ? labels.inOrder.outside
-                                  : labels.inOrder.noProduct,
-                              )}
+          <Table dense tableClassName="min-w-[34rem]">
+            <thead>
+              <tr>
+                <Th>#</Th>
+                <Th>{labels.inOrder.product}</Th>
+                <Th>{labels.inOrder.variant}</Th>
+                <Th className="text-right">{labels.inOrder.quantity}</Th>
+                <Th>{labels.inOrder.status}</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {collapsedRows.map((index) => {
+                const position = rows.indexOf(index);
+                const productLabel = labels.productN.replace(
+                  "{n}",
+                  String(position + 1),
+                );
+                const chosen = product[index];
+                const photo = outside[index]
+                  ? wantedPhotos[index]
+                  : chosen?.fill?.photos[0]?.documentId;
+                const variant = chosen?.variantId
+                  ? chosen.fill?.variants.find((v) => v.id === chosen.variantId)
+                      ?.name
+                  : null;
+                const quantity = Number((qty[index] ?? "").replace(",", "."));
+                const incomplete = rowInfo[index]?.incomplete ?? false;
+                return (
+                  <tr
+                    key={index}
+                    data-request-items-row={index}
+                    data-request-items-row-state={
+                      incomplete ? "incomplete" : "complete"
+                    }
+                    className={incomplete ? "bg-amber-50/50" : undefined}
+                  >
+                    <Td className="text-zinc-500">{position + 1}</Td>
+                    <Td>
+                      <span className="flex min-w-0 items-center gap-2">
+                        {photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão
+                          <img
+                            src={`/api/files/${photo}`}
+                            alt=""
+                            loading="lazy"
+                            className="h-9 w-9 shrink-0 rounded border border-zinc-200 object-cover"
+                          />
+                        ) : null}
+                        <span className="min-w-0">
+                          <span className="block break-words font-medium text-zinc-900">
+                            {nameOf(
+                              index,
+                              outside[index]
+                                ? labels.inOrder.outside
+                                : labels.inOrder.noProduct,
+                            )}
+                          </span>
+                          {outside[index] ? (
+                            <span className="text-xs text-zinc-500">
+                              {labels.inOrder.outside}
                             </span>
-                            {outside[index] ? (
-                              <span className="text-xs text-zinc-500">
-                                {labels.inOrder.outside}
-                              </span>
-                            ) : null}
-                          </span>
+                          ) : null}
                         </span>
-                      </td>
-                      <td className="px-3 py-2 text-zinc-700">
-                        <CellText>{variant || "—"}</CellText>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-zinc-900">
-                        <CellText>
-                          {quantity > 0
-                            ? `${quantity.toLocaleString(labels.intl)} ${unit[index] ?? "un"}`
-                            : "—"}
-                        </CellText>
-                      </td>
-                      <td className="px-3 py-2">
-                        {incomplete ? (
-                          <IncompleteBadge labels={labels.inOrder} />
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200"
-                            data-request-items-complete
-                          >
-                            ✓ {labels.inOrder.complete}
-                          </span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => expand(index, true)}
-                          aria-label={`${labels.inOrder.expand}: ${productLabel}`}
-                          data-request-items-expand={index}
-                          className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                      </span>
+                    </Td>
+                    <Td>{variant || "—"}</Td>
+                    <Td className="text-right tabular-nums">
+                      {quantity > 0
+                        ? `${quantity.toLocaleString(labels.intl)} ${unit[index] ?? "un"}`
+                        : "—"}
+                    </Td>
+                    <Td>
+                      {incomplete ? (
+                        <IncompleteBadge labels={labels.inOrder} />
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200"
+                          data-request-items-complete
                         >
-                          {labels.inOrder.expand}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => remove(index)}
-                          aria-label={`${labels.remove}: ${productLabel}`}
-                          className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                        >
-                          {labels.remove}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          ✓ {labels.inOrder.complete}
+                        </span>
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right">
+                      <button
+                        type="button"
+                        onClick={() => expand(index, true)}
+                        aria-label={`${labels.inOrder.expand}: ${productLabel}`}
+                        data-request-items-expand={index}
+                        className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                      >
+                        {labels.inOrder.expand}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => remove(index)}
+                        aria-label={`${labels.remove}: ${productLabel}`}
+                        className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                      >
+                        {labels.remove}
+                      </button>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         </section>
       ) : null}
     </div>
@@ -1292,16 +1291,7 @@ function OrderPlan({
   minDate: string;
   launchDate: string;
 }) {
-  const fmtDate = (iso: string) => {
-    const d = new Date(`${iso}T00:00:00`);
-    return !iso || Number.isNaN(d.getTime())
-      ? iso || "—"
-      : d.toLocaleDateString(intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
-  };
+  const fmtDate = (iso: string) => formatDate(iso, intl);
   const scheduled = count >= 2;
   // Fora de ordem: cada data precisa ser depois da anterior.
   const issues = scheduled ? outOfOrderDates(dates) : [];
@@ -1366,53 +1356,36 @@ function OrderPlan({
         ) : null}
       </div>
       {collapsed ? (
-        <div
-          className="overflow-x-auto rounded-lg border border-zinc-200 bg-white"
-          data-order-plan-summary
-        >
-          <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 text-zinc-500">
-              <tr>
-                <th className="px-2.5 py-1.5 font-medium">
-                  <CellText max="">{labels.collapsedDeliveries}</CellText>
-                </th>
-                {scheduled ? (
-                  <>
-                    <th className="px-2.5 py-1.5 font-medium">
-                      <CellText max="">{labels.collapsedInterval}</CellText>
-                    </th>
-                    <th className="px-2.5 py-1.5 font-medium">
-                      <CellText max="">{labels.collapsedFirst}</CellText>
-                    </th>
-                    <th className="px-2.5 py-1.5 font-medium">
-                      <CellText max="">{labels.collapsedLast}</CellText>
-                    </th>
-                  </>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="font-medium text-zinc-900">
-                <td className="px-2.5 py-1.5 tabular-nums">
-                  <CellText>{scheduled ? count : labels.single}</CellText>
-                </td>
-                {scheduled ? (
-                  <>
-                    <td className="px-2.5 py-1.5">
-                      <CellText>{intervalText}</CellText>
-                    </td>
-                    <td className="px-2.5 py-1.5 tabular-nums">
-                      <CellText>{fmtDate(dates[0] ?? "")}</CellText>
-                    </td>
-                    <td className="px-2.5 py-1.5 tabular-nums">
-                      <CellText>{fmtDate(dates[count - 1] ?? "")}</CellText>
-                    </td>
-                  </>
-                ) : null}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <Table dense data-order-plan-summary>
+          <thead>
+            <tr>
+              <Th>{labels.collapsedDeliveries}</Th>
+              {scheduled ? (
+                <>
+                  <Th>{labels.collapsedInterval}</Th>
+                  <Th>{labels.collapsedFirst}</Th>
+                  <Th>{labels.collapsedLast}</Th>
+                </>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="font-medium">
+              <Td className="tabular-nums">
+                {scheduled ? count : labels.single}
+              </Td>
+              {scheduled ? (
+                <>
+                  <Td>{intervalText}</Td>
+                  <Td className="tabular-nums">{fmtDate(dates[0] ?? "")}</Td>
+                  <Td className="tabular-nums">
+                    {fmtDate(dates[count - 1] ?? "")}
+                  </Td>
+                </>
+              ) : null}
+            </tr>
+          </tbody>
+        </Table>
       ) : null}
       <div hidden={collapsed} className="space-y-2" data-order-plan-body>
         <div className="flex flex-wrap items-end gap-3">

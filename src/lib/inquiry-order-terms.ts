@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/dates";
+
 /*
  * Dados do pedido de importação (dono e técnico do Sankhya, 01/12/2026;
  * docs/INQUIRY_ORDER.md, seção 7): o que a tela de criação do pedido pede
@@ -37,16 +39,33 @@ export const IMPORT_ORDER_FIXED = {
  */
 export const IMPORT_ORDER_COMPANY_LABEL = "WELLMIX - SC";
 
-/** Dias do embarque à chegada e da chegada à Wellmix (o padrão das datas). */
-export const ETD_TO_ETA_DAYS = 50;
+/** Dias da chegada ao porto (ETA) à chegada na Wellmix. */
 export const ETA_TO_WELLMIX_DAYS = 10;
 
+/** Os dias do Prazo de entrega e do ETA (Configurações; dono, 22/12/2026). */
+export interface DeliveryRules {
+  /** Sem programação: Prazo de entrega = Pre-order + estes dias. */
+  deadlineDays: number;
+  /** Tempo de trânsito (ETD → chegada). */
+  transitDays: number;
+  /** Margem somada ao trânsito no ETA. */
+  marginDays: number;
+}
+
 export interface InquiryOrderDelivery {
-  /** AAAA-MM-DD. */
+  /**
+   * Prazo de entrega, a data prometida (AAAA-MM-DD). Ausente nos pedidos
+   * criados antes de 22/12/2026 (`deliveryDates` acha o prazo deles).
+   */
+  dueAt?: string;
+  /** Previsto na criação: Prazo de entrega − trânsito − margem. */
   etd: string;
+  /** Na criação, o Prazo de entrega. */
   eta: string;
   /** Previsão de entrega na Wellmix. */
   wellmixAt: string;
+  /** Containers desta entrega (só com o plus charge por container). */
+  containers?: number;
 }
 
 export const IMPORT_TYPES = ["N", "E", "C", "T"] as const;
@@ -97,6 +116,12 @@ export interface InquiryOrderTerms {
   plusCharge?: string;
   plusChargeCurrency?: string;
   /**
+   * Plus charge por container que o fornecedor informou na Pre-order de
+   * compra (dono, 23/12/2026). Com ele, `plusCharge` é o do pedido inteiro
+   * (o valor vezes os containers) e cada entrega leva a parte dela.
+   */
+  plusChargePerContainer?: string;
+  /**
    * Trading do pedido (AD_TRADECHINA, código de parceiro; técnico do
    * Sankhya, 16/12/2026): o importador quando não é a WELLMIX - SC. Em
    * branco, não vai.
@@ -128,16 +153,28 @@ export function addDays(iso: string, days: number): string {
 }
 
 /** DD/MM/AAAA, como o Sankhya recebe. */
-export const brDate = (iso: string) =>
-  ISO.test(iso)
-    ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
-    : "";
+export const brDate = (iso: string) => (ISO.test(iso) ? formatDate(iso) : "");
 
-/** Datas de uma entrega a partir do embarque. */
-export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {
-  const eta = addDays(etd, ETD_TO_ETA_DAYS);
-  return { etd, eta, wellmixAt: addDays(eta, ETA_TO_WELLMIX_DAYS) };
-};
+/**
+ * Datas de uma entrega pelo Prazo de entrega (dono, 22/12/2026): o ETA nasce
+ * igual a ele e o ETD previsto é a conta do ETA ao contrário.
+ */
+export const deliveryFromDue = (
+  dueAt: string,
+  rules: DeliveryRules,
+): InquiryOrderDelivery => ({
+  dueAt,
+  etd: addDays(dueAt, -(rules.transitDays + rules.marginDays)),
+  eta: dueAt,
+  wellmixAt: addDays(dueAt, ETA_TO_WELLMIX_DAYS),
+});
+
+/** Datas a partir do embarque (a amostra emergencial, com o ETD dela). */
+export const deliveryFromEtd = (
+  etd: string,
+  rules: DeliveryRules,
+): InquiryOrderDelivery =>
+  deliveryFromDue(addDays(etd, rules.transitDays + rules.marginDays), rules);
 
 /**
  * O que a tela mostra de início: o que já se sabe da consulta (moeda,
@@ -145,10 +182,11 @@ export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {
  * pedido do fornecedor no Sankhya.
  */
 export function defaultTerms(input: {
-  today: string;
+  /** O dia em que a Pre-order nasceu (AAAA-MM-DD). */
+  preOrderAt: string;
   /** Datas das entregas da programação (vazio: entrega única). */
   roundDates: string[];
-  leadTimeDays: number | null;
+  rules: DeliveryRules;
   originCurrency: string | null;
   orderCurrency: string;
   fxRate: number | null;
@@ -171,7 +209,7 @@ export function defaultTerms(input: {
     n === null || !Number.isFinite(n) ? "" : String(Math.round(n * 1e4) / 1e4);
   const dates = input.roundDates.length
     ? input.roundDates
-    : [addDays(input.today, Math.max(0, input.leadTimeDays ?? 0))];
+    : [addDays(input.preOrderAt, input.rules.deadlineDays)];
   return {
     buyerCode: input.buyerCode || "",
     paymentCode: input.paymentCode || "",
@@ -192,7 +230,7 @@ export function defaultTerms(input: {
     commissionPct: "",
     commissionValue: "",
     note: "",
-    deliveries: dates.map(deliveryFromEtd),
+    deliveries: dates.map((d) => deliveryFromDue(d, input.rules)),
   };
 }
 
@@ -234,11 +272,32 @@ export function mergeTerms(
     deliveries: base.deliveries.map((d, i) => {
       const s = saved.deliveries?.[i];
       return {
+        ...(d.dueAt ? { dueAt: d.dueAt } : {}),
         etd: s && ISO.test(s.etd) ? s.etd : d.etd,
         eta: s && ISO.test(s.eta) ? s.eta : d.eta,
         wellmixAt: s && ISO.test(s.wellmixAt) ? s.wellmixAt : d.wellmixAt,
       };
     }),
+  };
+}
+
+/**
+ * Os dados do pedido com o plus charge de um documento só: o de uma entrega
+ * é o valor por container vezes os containers dela; na amostra, um. Sem o
+ * valor por container (o do cadastro), os mesmos dados.
+ */
+export function termsForContainers(
+  terms: InquiryOrderTerms,
+  containers: number | null | undefined,
+): InquiryOrderTerms {
+  const each = amount(terms.plusChargePerContainer ?? "");
+  if (!(terms.plusChargePerContainer ?? "").trim() || each === null)
+    return terms;
+  return {
+    ...terms,
+    plusCharge: String(
+      Math.round(each * Math.max(1, containers ?? 1) * 100) / 100,
+    ),
   };
 }
 

@@ -69,14 +69,19 @@ export const CHAT_EXTRA_MIME = [
   "video/quicktime",
   "video/webm",
   "video/3gpp",
+  "video/x-m4v",
 ];
 
+type MimeTarget = Pick<
+  UploadInput,
+  "conversationTopicId" | "video" | "videoOnly"
+>;
+
 /** Tipos aceitos para o destino do arquivo (o chat aceita alguns a mais). */
-function acceptsMime(
-  mime: string,
-  input?: Pick<UploadInput, "conversationTopicId" | "video">,
-): boolean {
+function acceptsMime(mime: string, input?: MimeTarget): boolean {
   const m = mime.toLowerCase();
+  if (input?.videoOnly)
+    return m.startsWith("video/") && CHAT_EXTRA_MIME.includes(m);
   return (
     ALLOWED_MIME.includes(m) ||
     (!!input?.conversationTopicId && CHAT_EXTRA_MIME.includes(m)) ||
@@ -85,6 +90,10 @@ function acceptsMime(
 }
 
 export class DocumentError extends Error {}
+
+/** O que dizer de um tipo recusado: onde só cabe vídeo, isso mesmo. */
+const mimeError = (input?: MimeTarget) =>
+  new DocumentError(input?.videoOnly ? "video_only" : "mime");
 
 export interface UploadInput {
   orderId?: string | null;
@@ -101,21 +110,23 @@ export interface UploadInput {
   supplierRequestId?: string | null;
   /** Aceita vídeo (amostragem da solicitação ao fornecedor). */
   video?: boolean;
+  /**
+   * Só vídeo (dono, 23/12/2026): o vídeo do produto e o da caixa nas
+   * amostras e o da inspeção. Foto e documento são recusados.
+   */
+  videoOnly?: boolean;
   type: DocumentType;
   visibility?: Visibility;
 }
 
 /** Upload com versionamento: um novo arquivo para o mesmo requisito mantém o anterior. */
 /** Mesma checagem do upload, sem gravar: para validar antes de criar o que o arquivo acompanha. */
-export function assertUploadable(
-  file: File,
-  input?: Pick<UploadInput, "conversationTopicId" | "video">,
-): void {
+export function assertUploadable(file: File, input?: MimeTarget): void {
   if (file.size === 0) throw new DocumentError("empty");
   if (file.size > MAX_BYTES) throw new DocumentError("too_large");
   // Sem diferenciar maiúsculas: o navegador manda "macroEnabled" no .xlsm.
   const mime = (file.type || "application/octet-stream").toLowerCase();
-  if (!acceptsMime(mime, input)) throw new DocumentError("mime");
+  if (!acceptsMime(mime, input)) throw mimeError(input);
 }
 
 export async function uploadDocument(
@@ -139,6 +150,34 @@ export async function fileKeyTaken(fileKey: string): Promise<boolean> {
     limit: 1,
   });
   return taken.length > 0;
+}
+
+/**
+ * Arquivo grande que o navegador subiu direto, entregue como se tivesse vindo
+ * no formulário (padrão P9): quem o recebe confere o tipo e grava como
+ * sempre. O que subiu era só a passagem: sai do armazenamento aqui. Arquivo
+ * que já é de um documento é recusado, sem tocar nele.
+ */
+export async function takeUploadedFile(
+  fileKey: string,
+  name = "",
+): Promise<File> {
+  const store = getStore();
+  const stored = await store.statFile(fileKey);
+  if (!stored) throw new DocumentError("upload_missing");
+  if (await fileKeyTaken(fileKey)) throw new DocumentError("upload_missing");
+  const content =
+    stored.size > 0 && stored.size <= MAX_BYTES
+      ? await store.getFile(fileKey)
+      : null;
+  await store.removeFile(fileKey).catch((error: unknown) => {
+    console.error("takeUploadedFile: passagem não apagada", error);
+  });
+  if (!content)
+    throw new DocumentError(stored.size > MAX_BYTES ? "too_large" : "empty");
+  return new File([Buffer.from(content.bytes)], name || stored.name, {
+    type: stored.mime || content.mime,
+  });
 }
 
 /**
@@ -191,7 +230,7 @@ export async function registerUploadedDocument(
   const mime = stored.mime || "application/octet-stream";
   if (!acceptsMime(mime, input)) {
     await store.removeFile(fileKey);
-    throw new DocumentError("mime");
+    throw mimeError(input);
   }
   return createDocumentRow(user, { ...stored, mime }, input, null);
 }
@@ -208,9 +247,9 @@ export async function registerUploadedPhoto(
   const stored = await getStore().statFile(fileKey);
   if (!stored) throw new DocumentError("upload_missing");
   if (await fileKeyTaken(fileKey)) throw new DocumentError("upload_missing");
-  if (!(stored.mime ?? "").startsWith("image/")) {
+  if (input.videoOnly || !(stored.mime ?? "").startsWith("image/")) {
     await getStore().removeFile(fileKey);
-    throw new DocumentError("mime");
+    throw mimeError(input);
   }
   return registerUploadedDocument(user, fileKey, input);
 }
@@ -351,6 +390,18 @@ export async function canAccessDocument(
   // nem pelo endereço do arquivo.
   if (user.role === "customer" && (await isScalePhotoDocument(doc.id)))
     return false;
+  // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): a foto e a arte dos
+  // itens para o GP e os Suppliers convidados; a amostragem e o relatório
+  // de inspeção dos itens do book para o GP, que os valida.
+  if (
+    user.role === "supplier" &&
+    user.partyId &&
+    !doc.conversationTopicId &&
+    !doc.kitId
+  ) {
+    const { gpBookSeesFile } = await import("./gp-book");
+    if (await gpBookSeesFile(user, doc)) return true;
+  }
   if (doc.conversationTopicId) {
     // Anexo do chat: só quem vê o assunto (empresa da conversa e, no assunto
     // de solicitação/pedido, só quem vê a solicitação/o pedido).
@@ -370,6 +421,12 @@ export async function canAccessDocument(
     const kit = await store.get("marketing_kits", doc.kitId);
     return !!kit && canViewKitDocument(user, kit, doc.id);
   }
+  // Solicitação de Container: o draft de BL do agente e as fotos dos
+  // produtos, para o agente e o Supplier dela.
+  if (user.role === "logistics" || user.role === "supplier") {
+    const { bookingSeesFile } = await import("./freight-booking");
+    if (await bookingSeesFile(user, doc.id)) return true;
+  }
   if (doc.type === "import_step") {
     // Embarque e desembaraço: só quem vê o passo (numerário e DI ficam com a
     // Wellmix e o comex; o fornecedor vê só a invoice e o BL, por exemplo).
@@ -379,6 +436,17 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Invoice do pedido de compra (dono, 23/12/2026): traz o preço de compra,
+    // então o arquivo só abre para quem vê esse preço (fora o comex também).
+    const [invoice] = await store.list("shipping_docs", {
+      filter: { orderId: order.id, kind: "invoice", documentId: doc.id },
+      limit: 1,
+    });
+    if (invoice) {
+      const { canSeeOrderPurchasePrice } =
+        await import("@/lib/auth/function-access");
+      return canSeeOrderPurchasePrice(user, order);
+    }
     // Anexo da conversa do produto (dono, 17/12/2026): só a Wellmix, o
     // Supplier e a Agência do pedido.
     if (doc.type === "attachment" && !doc.requirementId) {
@@ -422,6 +490,14 @@ export async function canAccessDocument(
       limit: 1,
     });
     if (cert) return canViewCertificationDocument(user, cert);
+    // Produto novo por foto numa TS (docs/WANTED_PRODUCTS.md): o cliente vê
+    // a foto do produto que pediu.
+    if (user.role === "customer") {
+      const wanted = await store
+        .list("requests", { filter: { wantedPhotoId: doc.id } })
+        .catch(() => []);
+      if (wanted.some((r) => canViewRequest(user, r))) return true;
+    }
     // Cliente: fotos do cadastro de um produto ativo do catálogo, as mesmas que a
     // nova solicitação mostra ao escolher o produto (ver catalogShowcasePhotos).
     if (
@@ -461,6 +537,19 @@ export async function canAccessDocument(
       (await isCatalogShowcasePhoto(doc.productId, doc.id))
     )
       return true;
+    // Foto comercial pedida na ficha do produto, sem pedido (dono,
+    // 22/12/2026): a agência vê as fotos de vitrine do produto que está no
+    // bolsão ou com ela.
+    if (
+      doc.productId &&
+      user.role === "agency" &&
+      !!user.partyId &&
+      (await isCatalogShowcasePhoto(doc.productId, doc.id))
+    ) {
+      const { agencySeesPhotoRequestProduct } =
+        await import("./commercial-photo-request");
+      if (await agencySeesPhotoRequestProduct(user, doc.productId)) return true;
+    }
     // Cartão do fabricante: além da Wellmix e de quem enviou, só o fornecedor
     // dono do cartão (o que veio na planilha do Booking foi guardado pela
     // Wellmix). Outro fornecedor e o cliente nunca.
@@ -493,9 +582,6 @@ export async function canAccessDocument(
         const { supplierQuotesBookFile } = await import("./quote-sampling");
         if (await supplierQuotesBookFile(user.partyId, doc.id)) return true;
       }
-      // Convite para booking concorrente: o convidado vê a foto do item.
-      const { partnerSeesInvitePhoto } = await import("./booking-invites");
-      if (await partnerSeesInvitePhoto(user, doc.id)) return true;
     }
     // Foto e cartão do fabricante de um item de book da empresa (Meus books →
     // Book; dono, 16/11/2026): o parceiro vê também os que a Wellmix carregou

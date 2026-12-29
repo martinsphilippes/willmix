@@ -1,15 +1,16 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
 import { xlsxBytes } from "./xlsx-fixture";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Programação de compra (docs/PURCHASE_SCHEDULE.md): a escolha do grupo leva
  * rodadas, peças por rodada e intervalo; a solicitação mostra isso ao
  * responsável; o pedido de compra vira o pai e cada rodada nasce como pedido
- * filho no dia, com a Preparação do pai copiada e o contrato próprio.
+ * filho no dia de começar, com a Preparação do pai copiada e o contrato próprio.
  */
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
@@ -27,9 +28,15 @@ const { uploadDocument } = await import("@/lib/services/documents");
 const rounds = await import("@/lib/services/purchase-rounds");
 const groups = await import("@/lib/services/selection-groups");
 const pure = await import("@/lib/purchase-rounds");
-const { buildSchedule, todayIso, addDaysIso } =
+const { buildSchedule, addDaysIso } =
   await import("@/lib/workflow/request-schedule");
 type User = import("@/lib/db").User;
+
+/**
+ * Prazo de entrega da 1ª programação que começa neste dia (dono, 22/12/2026):
+ * trânsito 45 + margem 3 + produção 30 + folga 10.
+ */
+const startsOn = (day: string) => addDaysIso(day, 45 + 3 + 30 + 10);
 
 let admin: User;
 let supplierA: User;
@@ -337,7 +344,18 @@ describe("regras puras da programação de compra", () => {
         createdAt: null,
       },
     ];
-    expect(pure.dueRounds(list, "2026-12-31").map((r) => r.index)).toEqual([2]);
+    const onDate = (r: { expectedAt: string }) => r.expectedAt;
+    expect(
+      pure.dueRounds(list, "2026-12-31", onDate).map((r) => r.index),
+    ).toEqual([2]);
+    // Início da entrega (dono, 22/12/2026): Prazo − 45 − 3 − produção − 10.
+    const rules = { transitDays: 45, marginDays: 3, slackDays: 10 };
+    expect(pure.roundStartAt({ expectedAt: "2027-03-22" }, 30, rules)).toBe(
+      "2026-12-24",
+    );
+    expect(pure.roundStartAt({ expectedAt: "2027-03-22" }, null, rules)).toBe(
+      "2027-01-23",
+    );
     expect(
       pure.mapLaneKey(
         "art_final__a1",
@@ -390,18 +408,25 @@ describe("programação de compra de ponta a ponta", () => {
 
   it("o pedido vira o pai e as rodadas nascem como filhos no dia", async () => {
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const plan = (q: number[]) =>
-      buildSchedule({ intervalDays: 30, firstDate: today, quantities: q });
+      buildSchedule({
+        intervalDays: 30,
+        firstDate: startsOn(today),
+        quantities: q,
+      });
     const { requests } = await approvedWith(
       ["RD-1", "RD-2"],
       [plan([1000, 1000, 1000]), plan([600, 400, 500])],
     );
     // Quantidade digitada não vale para quem tem programação: o total é a soma.
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: 7 },
       { requestId: requests[1].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(3);
     const parentItems = await store.list("order_items", {
       filter: { orderId: parent.id },
@@ -471,20 +496,23 @@ describe("programação de compra de ponta a ponta", () => {
   it("filhos na confirmação: nascem em espera e começam com a Preparação do pai pronta", async () => {
     // Dono, 01/12/2026 (docs/INQUIRY_ORDER.md, seção 9).
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const { requests } = await approvedWith(
       ["RW-1"],
       [
         buildSchedule({
           intervalDays: 30,
-          firstDate: today,
+          firstDate: startsOn(today),
           quantities: [1000, 500],
         }),
       ],
     );
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     const born = await rounds.spawnWaitingRounds(admin, parent.id);
     expect(born.map((o) => o.roundIndex)).toEqual([1, 2]);
     expect(born.every((o) => o.held === true)).toBe(true);
@@ -536,7 +564,7 @@ describe("programação de compra de ponta a ponta", () => {
     expect(await rounds.spawnDueRounds(null)).toEqual([]);
 
     await finishLanes(parent.id);
-    // A 1ª entrega é de hoje: sai da espera com a Preparação copiada.
+    // A 1ª entrega começa hoje: sai da espera com a Preparação copiada.
     const first = (await store.get("orders", born[0].id))!;
     expect(first.held ?? null).toBeNull();
     expect(first.status).toBe("PACKAGING");
@@ -551,6 +579,8 @@ describe("programação de compra de ponta a ponta", () => {
     expect((await store.get("orders", born[1].id))!.held).toBe(true);
     expect((await store.get("orders", parent.id))!.status).not.toBe("CLOSED");
     const later = new Date(`${addDaysIso(today, 31)}T15:00:00Z`);
+    // O pedido de teste entra na rodada diária como o real (dono, 23/12/2026).
+    await store.update("orders", parent.id, { portalOnly: true });
     const started = await rounds.spawnDueRounds(null, { now: later });
     expect(started.map((o) => o.roundIndex)).toEqual([2]);
     expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();
@@ -568,16 +598,19 @@ describe("programação de compra de ponta a ponta", () => {
   it("sem o teto de 12 datas: 13 programações viram o pai e 13 filhos, um por data", async () => {
     // Dono, 14/11/2026: o teto de 6 (solicitação) e o de 12 (Seleção) saíram.
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const schedule = buildSchedule({
       intervalDays: 30,
-      firstDate: today,
+      firstDate: startsOn(today),
       quantities: Array.from({ length: 13 }, () => 480),
     });
     const { requests } = await approvedWith(["R13-1"], [schedule]);
-    const parent = await po.createPurchaseOrder(admin, [
+    const createdParent = await po.createPurchaseOrder(admin, [
       { requestId: requests[0].id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    const parent = await agencyTakesOrder(createdParent.id);
     expect(parent.purchaseRounds).toHaveLength(13);
     expect(parent.purchaseRounds!.map((r) => r.expectedAt)).toEqual(
       schedule.items.map((i) => i.expectedAt),
@@ -586,7 +619,7 @@ describe("programação de compra de ponta a ponta", () => {
       filter: { orderId: parent.id },
     });
     expect(parentItems.map((i) => i.quantity)).toEqual([13 * 480]);
-    // A Preparação do pai faz nascer a 1ª; a 13ª é de hoje + 12 × 30 dias.
+    // A Preparação do pai faz nascer a 1ª; a 13ª começa em hoje + 12 × 30 dias.
     await finishLanes(parent.id);
     const later = new Date(`${addDaysIso(today, 30 * 12)}T15:00:00Z`);
     const born = await rounds.spawnDueRounds(null, { now: later });
@@ -606,7 +639,7 @@ describe("programação de compra de ponta a ponta", () => {
   }, 60_000);
 
   it("recusa programações com datas diferentes no mesmo pedido", async () => {
-    const today = todayIso();
+    const today = brasiliaDay();
     const { requests } = await approvedWith(
       ["MX-1", "MX-2"],
       [
@@ -654,7 +687,7 @@ describe("pedido de amostras filho do pai (dono, 17/12/2026)", () => {
     // Sem programação, o pai de uma entrega só, que começa com a Preparação.
     expect(parent.samplesApart).toBe(true);
     expect(parent.purchaseRounds).toHaveLength(1);
-    expect(parent.purchaseRounds![0].expectedAt).toBe(todayIso());
+    expect(parent.purchaseRounds![0].expectedAt).toBe(brasiliaDay());
     await rounds.spawnWaitingRounds(admin, parent.id);
     const sample = await rounds.spawnSampleOrder(admin, parent.id);
     expect(sample?.sampleOrder).toBe(true);
@@ -755,6 +788,122 @@ describe("dividir o pedido de amostras antigo em cinco (dono, 17/12/2026)", () =
   }, 60_000);
 });
 
+describe("a primeira inspeção abre a Amostra (dono, 23/12/2026)", () => {
+  it("entram as amostras normais do Master control, cada uma com o destino dela; a entrega, nunca", async () => {
+    const store = getStore();
+    const { milestonesOf } = await import("@/lib/services/milestones");
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
+    const { milestoneOfItem } = await import("@/lib/milestone-release");
+    const { samplesApply } = await import("@/lib/services/sample-flow");
+    const { stepApplies } = await import("@/lib/services/import-flow");
+    const { requests } = await approvedWith(["REL-1"], [null]);
+    const parent = await po.createPurchaseOrder(
+      admin,
+      [{ requestId: requests[0].id, quantity: 3000 }],
+      { samplesApart: true },
+    );
+    await rounds.spawnWaitingRounds(admin, parent.id);
+    await rounds.spawnSampleOrders(admin, parent.id);
+    const children = await store.list("orders", {
+      filter: { parentOrderId: parent.id },
+    });
+    const delivery = children.find((o) => o.roundIndex === 1)!;
+    const samples = await rounds.sampleOrdersOf(parent.id);
+    const stateOf = async (id: string) =>
+      Object.fromEntries(
+        (await milestonesOf((await store.get("orders", id))!)).map((v) => [
+          v.key,
+          v.state,
+        ]),
+      );
+    const close = async (id: string, keys: string[]) => {
+      for (const r of await store.list("requirements", {
+        filter: { orderId: id },
+      })) {
+        const key = milestoneOfItem(r);
+        if (key && keys.includes(key) && r.status === "pending")
+          await store.update("requirements", r.id, { status: "done" });
+      }
+    };
+    // Fora da espera, com o contrato e o sinal de cada um.
+    for (const o of [delivery, ...samples]) {
+      await store.update("orders", o.id, { held: null });
+      await close(o.id, ["contract", "down-payment"]);
+      await syncMilestones(o.id);
+    }
+    // Antes da inspeção da entrega: ninguém na Amostra.
+    expect((await stateOf(delivery.id)).samples).toBe("na");
+    for (const o of samples) {
+      expect((await stateOf(o.id)).samples).not.toBe("active");
+      expect(await samplesApply((await store.get("orders", o.id))!)).toBe(
+        false,
+      );
+    }
+    // Aprovada a inspeção da entrega: as cinco entram, a entrega não.
+    await close(delivery.id, ["inspection"]);
+    await syncMilestones(delivery.id);
+    expect((await stateOf(delivery.id)).samples).toBe("na");
+    expect(await samplesApply((await store.get("orders", delivery.id))!)).toBe(
+      false,
+    );
+    for (const o of samples) {
+      const now = (await store.get("orders", o.id))!;
+      expect(now.sampleReleasedAt).toBeTruthy();
+      const state = await stateOf(o.id);
+      expect(state.samples).toBe("active");
+      // A Pré-produção e a Inspeção dela encerram; o Booking espera a
+      // amostra validada (dono, 24/12/2026).
+      expect(state["pre-production"]).toBe("done");
+      expect(state.inspection).toBe("done");
+      expect(state.booking).toBe("waiting");
+      // Não passa pela Produção: da Amostra, direto à Solicitação de Container.
+      expect(state.production).toBe("done");
+      const { productionFlowEntries } =
+        await import("@/lib/services/flow-contribution");
+      expect(
+        productionFlowEntries({
+          order: now,
+          track: null,
+          downPayment: null,
+          milestones: await store.list("order_milestones", {
+            filter: { orderId: o.id },
+          }),
+        }),
+      ).toEqual([]);
+      expect(await samplesApply(now)).toBe(true);
+      const china = o.sampleIndex === 5;
+      expect(stepApplies(now, "samples_brazil_received")).toBe(!china);
+      expect(stepApplies(now, "samples_china_received")).toBe(china);
+      const docs = (await requirementsOf(o.id)).filter(
+        (r) => r.key === "sample_order",
+      );
+      expect(docs).toHaveLength(1);
+      expect(JSON.parse(docs[0].value!).lines[0]).toMatchObject({
+        quantity: 3,
+        destination: china ? "china" : "brazil",
+      });
+    }
+    // Aberta na Produção pela regra de antes: a rodada de hora em hora tira.
+    const [open] = await store.list("order_milestones", {
+      filter: { orderId: samples[0].id, key: "production" },
+    });
+    await store.update("order_milestones", open.id, {
+      status: "active",
+      completedAt: null,
+    } as never);
+    const { leaveSampleProduction } =
+      await import("@/lib/services/sample-release");
+    expect(await leaveSampleProduction()).toBe(1);
+    expect(await leaveSampleProduction()).toBe(0);
+    // Uma vez só.
+    const at = (await store.get("orders", samples[0].id))!.sampleReleasedAt;
+    await syncMilestones(delivery.id);
+    expect((await store.get("orders", samples[0].id))!.sampleReleasedAt).toBe(
+      at,
+    );
+  }, 60_000);
+});
+
 describe("amostras emergenciais (dono, 17/12/2026)", () => {
   it("mais cinco amostras com o ETD de hoje + X dias, uma vez só", async () => {
     const store = getStore();
@@ -771,7 +920,7 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     ).rejects.toThrow();
     const { created } = await rounds.spawnUrgentSampleOrders(admin, parent.id);
     expect(created.map((o) => o.sampleIndex)).toEqual([6, 7, 8, 9, 10]);
-    const etd = new Date(`${todayIso()}T12:00:00Z`);
+    const etd = new Date(`${brasiliaDay()}T12:00:00Z`);
     etd.setUTCDate(etd.getUTCDate() + 3);
     expect(created.every((o) => o.sampleUrgent)).toBe(true);
     expect(
@@ -814,11 +963,18 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     // As quatro primeiras para o Brasil, a quinta para a China.
     const brazil = (await store.get("orders", created[0].id))!;
     const china = (await store.get("orders", created[4].id))!;
-    expect(stepApplies(brazil, "samples_brazil")).toBe(true);
+    // Sem o envio com rastreio no pedido de amostras (dono, 18/12/2026):
+    // depois da retirada, o recebimento do destino dela.
+    expect(stepApplies(brazil, "samples_brazil")).toBe(false);
     expect(stepApplies(brazil, "samples_china")).toBe(false);
-    expect(stepApplies(china, "samples_china")).toBe(true);
+    expect(stepApplies(china, "samples_china")).toBe(false);
     expect(stepApplies(china, "samples_brazil")).toBe(false);
-    // Contrato assinado e sinal pago: Amostras e Booking abrem juntas.
+    expect(stepApplies(brazil, "samples_brazil_received")).toBe(true);
+    expect(stepApplies(brazil, "samples_china_received")).toBe(false);
+    expect(stepApplies(china, "samples_china_received")).toBe(true);
+    expect(stepApplies(china, "samples_brazil_received")).toBe(false);
+    // Contrato assinado e sinal pago: abre a Amostra; o Booking espera a
+    // amostra validada (dono, 24/12/2026).
     for (const r of await store.list("requirements", {
       filter: { orderId: brazil.id },
     })) {
@@ -834,7 +990,253 @@ describe("amostras emergenciais (dono, 17/12/2026)", () => {
     expect(after.contract).toBe("done");
     expect(after["down-payment"]).toBe("done");
     expect(after.samples).toBe("active");
-    expect(after.booking).toBe("active");
+    expect(after.booking).toBe("waiting");
+    // A data da retirada é uma por pedido, nos dados do pedido para o
+    // booking (dono, 22/12/2026): nenhum produto nasce com a dele.
+    const brazilItems = await store.list("order_items", {
+      filter: { orderId: brazil.id },
+    });
+    expect(
+      (
+        await store.list("requirements", { filter: { orderId: brazil.id } })
+      ).some((r) => /^sample_(pickup|photo_numbered)__/.test(r.key)),
+    ).toBe(false);
+    const day = addDaysIso(brasiliaDay(), 2);
+    const ship = await import("@/lib/services/order-shipping");
+    await expect(
+      ship.saveOrderShipping(supplierA, brazil.id, {
+        pickupDate: "31/12/2026",
+      }),
+    ).rejects.toThrow("shipping_invalid_pickup");
+    await ship.saveOrderShipping(supplierA, brazil.id, { pickupDate: day });
+    expect((await ship.orderShippingOf(brazil.id))?.pickupDate).toBe(day);
+    // Produto sem a amostra aprovada não entra nas caixas nem sai o envio.
+    const early = (await ship.orderShippingView(supplierA, brazil.id))!;
+    expect(early.units.every((u) => !u.approved)).toBe(true);
+    expect(early.missing).toContain("approval");
+    // Quem valida os dados e as caixas é quem tem a ação (dono, 23/12/2026).
+    const { attachAccess } = await import("@/lib/auth/access-cache");
+    for (const actions of [[], ["inspection.validate"]]) {
+      const operator = { ...admin, id: "op-acao", role: "operator" } as User;
+      attachAccess(operator, { screens: ["orders"], actions });
+      expect(
+        (await ship.orderShippingView(operator, brazil.id))?.canReview,
+      ).toBe(actions.length > 0);
+    }
+    await expect(
+      ship.addShippingBox(supplierA, brazil.id, {
+        items: [
+          {
+            orderItemId: early.units[0].orderItemId,
+            variation: early.units[0].variation,
+            qty: 1,
+          },
+        ],
+        photoDocumentId: "qualquer",
+        videoDocumentId: "qualquer",
+        lengthCm: 40,
+        widthCm: 30,
+        heightCm: 20,
+        label: "CX-1",
+      }),
+    ).rejects.toThrow("shipping_box_not_approved");
+    // Fotos da amostra e aprovação (dono, 20/12/2026): sem a amostra de
+    // cada produto aprovada, a retirada não fecha e o passo seguinte não
+    // abre. Na emergencial: a foto na balança, a balança com água
+    // (opcional) e o vídeo.
+    const pickedNow = async () =>
+      (
+        await store.list("import_steps", {
+          filter: { orderId: brazil.id, key: "samples_picked" },
+        })
+      )[0]?.value ?? null;
+    expect(await pickedNow()).toBeNull();
+    const reqs = () =>
+      store.list("requirements", { filter: { orderId: brazil.id } });
+    const laneOf = async (base: string, itemId: string) =>
+      (await reqs()).find((r) => r.key === `${base}__${itemId}`)!;
+    const kinds = (await reqs())
+      .filter((r) => r.key.endsWith(`__${brazilItems[0].id}`))
+      .map((r) => [r.key.split("__")[0], r.type, r.required]);
+    expect(kinds).toEqual(
+      expect.arrayContaining([
+        ["sample_photo_scale", "photo", true],
+        ["sample_photo_water", "photo", false],
+        ["sample_video", "file", true],
+        ["sample_review", "approval", true],
+      ]),
+    );
+    expect(kinds.some(([k]) => k === "sample_photo_box")).toBe(false);
+    expect(kinds.some(([k]) => k === "sample_photo_package")).toBe(false);
+    const send = async (base: string, itemId: string) => {
+      const req = await laneOf(base, itemId);
+      const doc = await uploadDocument(
+        supplierA,
+        new File([new Uint8Array([1, 2, 3])], `${base}.jpg`, {
+          type: "image/jpeg",
+        }),
+        { orderId: brazil.id, requirementId: req.id, type: "photo" },
+      );
+      await engine.submitRequirement(supplierA, req.id, {
+        documentId: doc.id,
+      });
+    };
+    const one = brazilItems[0].id;
+    // Sem as fotos obrigatórias, nada a aprovar.
+    await expect(
+      engine.decideRequirement(
+        admin,
+        (await laneOf("sample_review", one)).id,
+        "approve",
+      ),
+    ).rejects.toThrow();
+    await send("sample_photo_scale", one);
+    // O vídeo em massa (dono, 23/12/2026): só vídeo, e grava de verdade.
+    const { bulkFillLane } = await import("@/lib/services/step-bulk-fill");
+    const bulkVideo = (name: string, type: string) =>
+      bulkFillLane(supplierA, {
+        stepId: "production/sample",
+        orderId: brazil.id,
+        lane: "sample_video",
+        itemIds: [one],
+        value: null,
+        file: new File([new Uint8Array([1, 2, 3])], name, { type }),
+        uploadedFileId: null,
+        uploadedPhotoId: null,
+      });
+    await expect(bulkVideo("foto.png", "image/png")).rejects.toThrow(
+      "video_only",
+    );
+    expect((await laneOf("sample_video", one)).status).toBe("pending");
+    expect(await bulkVideo("amostra.mov", "video/quicktime")).toMatchObject({
+      filled: 1,
+      failed: 0,
+    });
+    expect((await laneOf("sample_video", one)).status).not.toBe("pending");
+    // Reprovada com o motivo: as fotos e o vídeo voltam para o fornecedor.
+    await engine.decideRequirement(
+      admin,
+      (await laneOf("sample_review", one)).id,
+      "reject",
+      "Foto sem a balança visível",
+    );
+    expect((await laneOf("sample_photo_scale", one)).status).toBe("rejected");
+    expect((await laneOf("sample_photo_scale", one)).note).toBe(
+      "Foto sem a balança visível",
+    );
+    await send("sample_photo_scale", one);
+    await send("sample_video", one);
+    expect((await laneOf("sample_review", one)).status).toBe("pending");
+    // O fornecedor não aprova a própria amostra.
+    await expect(
+      engine.decideRequirement(
+        supplierA,
+        (await laneOf("sample_review", one)).id,
+        "approve",
+      ),
+    ).rejects.toThrow();
+    for (const item of brazilItems) {
+      if (item.id !== one) {
+        await send("sample_photo_scale", item.id);
+        await send("sample_video", item.id);
+      }
+      expect(await pickedNow()).toBeNull();
+      await engine.decideRequirement(
+        admin,
+        (await laneOf("sample_review", item.id)).id,
+        "approve",
+      );
+    }
+    // As caixas e os dados de envio do pedido de amostras (dono,
+    // 21/12/2026): sem a aprovação deles, a retirada não fecha.
+    expect(await pickedNow()).toBeNull();
+    const { sendOrderShipping } = await import("./helpers/inspection-sheet");
+    // Produtos aprovados e caixas por montar (dono, 22/12/2026): o pedido não
+    // está concluído na lista, e a pendência vai para quem está com a vez.
+    const { shippingProgressOf } =
+      await import("@/lib/services/shipping-progress");
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const now = async () => {
+      const order = (await store.get("orders", brazil.id))!;
+      return (await shippingProgressOf([order]))
+        .get(order.id)!
+        .pending.map((p) => p.action);
+    };
+    const tasksOf = async (user: typeof admin) =>
+      (await pendingTasksFor(user))
+        .filter((x) => x.orderId === brazil.id)
+        .map((x) => `${x.stepKey ?? ""}:${x.text?.title ?? ""}`)
+        .filter((x) => x.startsWith("samples_"));
+    expect(await now()).toContain("boxes");
+    expect(await tasksOf(supplierA)).toEqual([
+      "samples_shipping:orderShipping.task.fill.title",
+    ]);
+    expect(await tasksOf(admin)).toEqual([]);
+    // A caixa pede a foto e o vídeo (dono, 23/12/2026).
+    const [unit] = (await ship.orderShippingView(supplierA, brazil.id))!.units;
+    await expect(
+      ship.addShippingBox(supplierA, brazil.id, {
+        items: [
+          {
+            orderItemId: unit.orderItemId,
+            variation: unit.variation,
+            qty: 1,
+          },
+        ],
+        photoDocumentId: "qualquer",
+        videoDocumentId: null,
+        lengthCm: 40,
+        widthCm: 30,
+        heightCm: 20,
+        label: "CX-1",
+      }),
+    ).rejects.toThrow("shipping_box_video");
+    await sendOrderShipping(supplierA, brazil.id, undefined, day);
+    expect(await now()).toEqual(["validate"]);
+    expect(await tasksOf(supplierA)).toEqual([]);
+    expect(await tasksOf(admin)).toEqual([
+      "samples_shipping:orderShipping.task.review.title",
+    ]);
+    await sendOrderShipping(supplierA, brazil.id, admin, day);
+    expect(await now()).toEqual([]);
+    expect(await pickedNow()).toBe(day);
+    // Validada, o Booking dela abre e a solicitação aérea nasce sozinha.
+    expect((await stateOf(brazil.id)).booking).toBe("active");
+    const airOf = async (id: string) =>
+      (await store.list("freight_bookings")).filter((b) =>
+        b.orderIds.includes(id),
+      );
+    expect((await airOf(brazil.id)).map((b) => b.mode)).toEqual(["air"]);
+    expect(await airOf(created[1].id)).toEqual([]);
+    // Com a retirada, a conferência no show room do Brasil já abre.
+    const { showroomView } = await import("@/lib/services/sample-flow");
+    expect((await showroomView(admin, brazil))?.open).toBe(true);
+    // O pedido que não é de amostras não ganha as fotos por produto.
+    const { adoptSamplePickupLanesFor } =
+      await import("@/lib/services/sample-pickup");
+    expect(await adoptSamplePickupLanesFor([parent.id, brazil.id])).toBe(0);
+    // Pedido de antes, sem os itens por produto: a lista do passo e o job os
+    // criam sem ninguém abrir o pedido (dono, 23/12/2026).
+    const { adoptAllSamplePickupLanes } =
+      await import("@/lib/services/sample-pickup");
+    const old = await store.create("orders", {
+      ...brazil,
+      id: undefined,
+      number: 9_900_001,
+      status: "INSPECTION",
+    } as never);
+    await store.create("order_items", {
+      ...brazilItems[0],
+      id: undefined,
+      orderId: old.id,
+    } as never);
+    expect(await adoptAllSamplePickupLanes()).toBeGreaterThan(0);
+    expect(
+      (await store.list("requirements", { filter: { orderId: old.id } })).some(
+        (r) => r.key.startsWith("sample_video__"),
+      ),
+    ).toBe(true);
+    expect(await adoptAllSamplePickupLanes()).toBe(0);
     await expect(
       rounds.spawnUrgentSampleOrders(admin, parent.id),
     ).rejects.toThrow("urgent_samples_already");
@@ -870,7 +1272,7 @@ describe("origem book do pedido (dono, 17/12/2026)", () => {
 describe("pedido criado antes de 17/12/2026: gerar o pedido de amostras", () => {
   it("o pedido de amostras nasce filho do pai e os itens antigos deixam de esperar", async () => {
     const store = getStore();
-    const first = todayIso();
+    const first = brasiliaDay();
     const { requests } = await approvedWith(
       ["OLD-1"],
       [

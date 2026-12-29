@@ -16,6 +16,7 @@ export const pt = {
   "samplesFlow.col.brazil": "Show room (Brasil)",
   "samplesFlow.col.china": "Agência (China)",
   "samplesFlow.col.total": "Total",
+  "sampleReceipt.title": "Recebimento das amostras",
   "importFlow.step.samples_picked": "Retirada das amostras (data)",
   "importFlow.step.samples_brazil":
     "Envio ao show room no Brasil (rastreio e comprovante)",
@@ -39,7 +40,6 @@ export const pt = {
   "realMedia.title": "Fotos e vídeos reais · pedido #{n}",
   "realMedia.subtitle":
     "A agência de marketing na China fotografa e filma a amostra de cada produto. O marketing aprova: as fotos reais viram as principais do catálogo, as de referência saem da vitrine (ficam guardadas) e o produto é liberado para venda.",
-  "realMedia.back": "← Voltar ao pedido",
   "realMedia.open": "Fotos e vídeos reais",
   "realMedia.orderHint":
     "Fotos e vídeos do produto real feitos pela agência na China, aprovação do marketing e ativação da venda.",
@@ -72,9 +72,6 @@ export const pt = {
   "realMedia.notify.rejected.subject":
     "Pedido #{n}: refazer fotos e vídeos de {product}",
   "realMedia.notify.rejected.body": "O marketing pediu para refazer: {reason}",
-  "realMedia.notify.approved.subject": "{product} à venda com fotos reais",
-  "realMedia.notify.approved.body":
-    "As fotos reais do pedido #{n} entraram no catálogo e o produto está liberado para venda (vitrine e oferta ativa).",
   "realMedia.task.do.title": "Fotos e vídeos reais: pedido #{n}",
   "realMedia.task.do.detail":
     "Fotografe e filme a amostra de {count} produto(s) e envie.",
@@ -108,7 +105,7 @@ export const pt = {
     "Com peças a mais ou a menos, explique na observação.",
   "showroom.notify.sales.subject": "Pedido #{n}: amostras no show room",
   "showroom.notify.sales.body":
-    "Chegaram ao show room do Brasil as amostras de: {products}. Já dá para oferecer (Vendas → Amostras).",
+    "Chegaram ao show room do Brasil as amostras de: {products}. Já dá para oferecer (Comercial → Amostras).",
   "showroom.notify.divergent.subject":
     "Pedido #{n}: amostras do show room com diferença",
   "showroom.notify.divergent.body": "Recebidas/esperadas: {lines}. {note}",
@@ -130,6 +127,7 @@ export const en: Record<keyof typeof pt, string> = {
   "samplesFlow.col.brazil": "Showroom (Brazil)",
   "samplesFlow.col.china": "Agency (China)",
   "samplesFlow.col.total": "Total",
+  "sampleReceipt.title": "Sample receipt",
   "importFlow.step.samples_picked": "Samples picked up (date)",
   "importFlow.step.samples_brazil":
     "Sent to the showroom in Brazil (tracking and proof)",
@@ -153,7 +151,6 @@ export const en: Record<keyof typeof pt, string> = {
   "realMedia.title": "Real photos and videos · order #{n}",
   "realMedia.subtitle":
     "The marketing agency in China shoots photos and videos of each product's sample. Marketing approves: the real photos become the main catalog ones, the reference ones leave the showcase (kept on file) and the product is released for sale.",
-  "realMedia.back": "← Back to the order",
   "realMedia.open": "Real photos and videos",
   "realMedia.orderHint":
     "Real product photos and videos from the agency in China, marketing approval and sales activation.",
@@ -186,9 +183,6 @@ export const en: Record<keyof typeof pt, string> = {
   "realMedia.notify.rejected.subject":
     "Order #{n}: redo photos and videos of {product}",
   "realMedia.notify.rejected.body": "Marketing asked for a redo: {reason}",
-  "realMedia.notify.approved.subject": "{product} on sale with real photos",
-  "realMedia.notify.approved.body":
-    "The real photos of order #{n} are in the catalog and the product is released for sale (showcase and active offer).",
   "realMedia.task.do.title": "Real photos and videos: order #{n}",
   "realMedia.task.do.detail":
     "Shoot photos and videos of the sample of {count} product(s) and send them.",
@@ -223,7 +217,7 @@ export const en: Record<keyof typeof pt, string> = {
     "With pieces missing or extra, explain in the note.",
   "showroom.notify.sales.subject": "Order #{n}: samples at the showroom",
   "showroom.notify.sales.body":
-    "The samples of {products} reached the showroom in Brazil. They can be offered now (Sales → Samples).",
+    "The samples of {products} reached the showroom in Brazil. They can be offered now (Commercial → Samples).",
   "showroom.notify.divergent.subject":
     "Order #{n}: showroom samples with differences",
   "showroom.notify.divergent.body": "Received/expected: {lines}. {note}",
@@ -245,6 +239,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "samplesFlow.col.brazil": "展厅（巴西）",
   "samplesFlow.col.china": "代理（中国）",
   "samplesFlow.col.total": "合计",
+  "sampleReceipt.title": "样品接收",
   "importFlow.step.samples_picked": "取样（日期）",
   "importFlow.step.samples_brazil": "寄往巴西展厅（单号和凭证）",
   "importFlow.step.samples_china": "寄往中国营销代理（单号和凭证）",
@@ -263,7 +258,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "realMedia.title": "实物照片和视频 · 订单 #{n}",
   "realMedia.subtitle":
     "中国营销代理为每个产品的样品拍摄照片和视频。市场部审核：实物照片成为目录主图，参考图从展示中移除（保留存档），产品开放销售。",
-  "realMedia.back": "← 返回订单",
   "realMedia.open": "实物照片和视频",
   "realMedia.orderHint": "中国代理拍摄的实物照片和视频、市场部审核和开启销售。",
   "realMedia.waiting": "代理收到样品后开放（样品卡片）。",
@@ -291,9 +285,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "中国代理已上传 {product} 的实物照片和视频。审核通过后将替换目录照片并开启销售。",
   "realMedia.notify.rejected.subject": "订单 #{n}：重做 {product} 的照片和视频",
   "realMedia.notify.rejected.body": "市场部要求重做：{reason}",
-  "realMedia.notify.approved.subject": "{product} 已用实物照片上架",
-  "realMedia.notify.approved.body":
-    "订单 #{n} 的实物照片已进入目录，产品开放销售（展示和主动报价）。",
   "realMedia.task.do.title": "实物照片和视频：订单 #{n}",
   "realMedia.task.do.detail": "为 {count} 个产品的样品拍摄照片和视频并上传。",
   "realMedia.task.approve.title": "审核实物照片：订单 #{n}",
@@ -322,7 +313,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "showroom.error.showroom_note_required": "件数多或少时请在备注中说明。",
   "showroom.notify.sales.subject": "订单 #{n}：样品已到展厅",
   "showroom.notify.sales.body":
-    "以下产品的样品已到巴西展厅：{products}。现在可以推荐给客户（销售 → 样品）。",
+    "以下产品的样品已到巴西展厅：{products}。现在可以推荐给客户（商务 → 样品）。",
   "showroom.notify.divergent.subject": "订单 #{n}：展厅样品有差异",
   "showroom.notify.divergent.body": "实收/应收：{lines}。{note}",
   "showroom.task.title": "展厅收样：订单 #{n}",

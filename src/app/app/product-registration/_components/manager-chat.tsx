@@ -1,9 +1,10 @@
 import type { Translate } from "@/i18n";
 import type { RegistrationChatMessage } from "@/lib/db/schema";
 import type { RegistrationManager } from "@/lib/services/product-registration";
-import { Card, Textarea, cx, intlOf } from "@/components/ui";
+import { Card, Textarea, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { registrationChatAction } from "../../actions/product-registration";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Gerente de Produto e conversa com ele no Cadastrar produto (dono,
@@ -61,17 +62,7 @@ export function RegistrationChat({
   userId: string;
   t: Translate;
 }) {
-  const when = (iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-      ? iso
-      : d.toLocaleString(intlOf(t), {
-          day: "2-digit",
-          month: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-  };
+  const when = (iso: string) => formatDateTime(iso, t, { year: false });
   return (
     <Card
       dense

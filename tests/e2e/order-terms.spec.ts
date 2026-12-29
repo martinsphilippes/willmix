@@ -60,7 +60,7 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   const newCustomer = new URL(page.url()).pathname.split("/").at(-2)!;
 
   await page.goto("/app/requests/new");
-  // O bloco do cliente no lugar da busca por foto ou link.
+  // O bloco do cliente.
   await expect(page.locator("input[name=url]")).toHaveCount(0);
   const contacts = page.locator("[data-customer-contacts]");
   await expect(contacts).toHaveAttribute("data-customer-contacts", "pick");
@@ -299,16 +299,6 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await expect(page.locator("[data-request-origin-missing]")).toHaveCount(0);
 });
 
-test("Nova solicitação do próprio cliente: segue com a busca por foto ou link", async ({
-  page,
-}) => {
-  await login(page, "joao@lojista.com");
-  await page.goto("/app/requests/new");
-  await expect(page.locator("input[name=url]")).toBeVisible();
-  await expect(page.locator("[data-customer-contacts]")).toHaveCount(0);
-  await expect(page.locator("[data-order-terms]")).toHaveCount(0);
-});
-
 test("Histórico do cliente → pedido: filtra pela família, acrescenta com um clique e marca; a composição leva ao produto", async ({
   page,
 }) => {
@@ -341,14 +331,9 @@ test("Histórico do cliente → pedido: filtra pela família, acrescenta com um 
                   11,
                   "Boneca articulada 30 cm",
                   "prod-boneca",
-                  "fm:BRINQUEDOS",
+                  "10000000",
                 ),
-                product(
-                  12,
-                  "Jarra de vidro 1,5 L",
-                  "prod-jarra",
-                  "fm:UTILIDADES_DOMESTICAS",
-                ),
+                product(12, "Jarra de vidro 1,5 L", "prod-jarra", "20000000"),
               ],
               orders: 1,
               from: "2026-09-01",
@@ -431,18 +416,18 @@ test("Histórico do cliente → pedido: filtra pela família, acrescenta com um 
   await editOrderTerms(page);
   const family = page.locator("[data-order-terms-group]");
   const dialog = page.locator("[data-order-terms-switch]");
-  await family.selectOption("fm:INFLAVEIS");
+  await family.selectOption("20000000");
   await expect(dialog).toBeVisible();
   await dialog.locator("[data-order-terms-switch-keep]").click();
   await expect(dialog).toBeHidden();
-  await expect(family).toHaveValue("fm:BRINQUEDOS");
+  await expect(family).toHaveValue("10000000");
   await expect(
     row.locator('[data-product-picker="catalog"] [data-product-picker-input]'),
   ).toHaveValue(/Boneca/);
-  await family.selectOption("fm:INFLAVEIS");
+  await family.selectOption("20000000");
   await dialog.locator("[data-order-terms-switch-confirm]").click();
   await expect(dialog).toBeHidden();
-  await expect(family).toHaveValue("fm:INFLAVEIS");
+  await expect(family).toHaveValue("20000000");
   await expect(page.locator("[data-request-item]")).toHaveCount(1);
   await expect(row).toHaveCount(0);
   await expect(
@@ -452,29 +437,40 @@ test("Histórico do cliente → pedido: filtra pela família, acrescenta com um 
   ).toHaveValue("");
 });
 
-test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleção, quantidade padrão e filtro visto", async ({
+test("Lupa da busca de produto: seletor com Categoria do grupo, Grupo, Sub grupo e Coleção, seleção, quantidade padrão e filtro visto", async ({
   page,
 }) => {
   // O seletor lê /api/products/browse; aqui a família com dois produtos
   // em dois sub grupos (no modo memória não há a árvore do Sankhya).
-  type Combo = [string | null, string | null, string | null];
+  type Combo = Array<string | null>;
   const catalog = [
     {
       id: "prod-boneca",
       name: "Boneca articulada 30 cm",
       sku: "BRQ-001",
       photoId: null,
-      levels: ["lv:BRINQUEDOS", "lv:BONECAS", "lv:ARTICULADAS"] as Combo,
+      levels: [
+        "lv:BRINQUEDO",
+        "lv:BRINQUEDOS",
+        "lv:BONECAS",
+        "lv:ARTICULADAS",
+      ] as Combo,
     },
     {
       id: "prod-piscina",
       name: "Piscina inflável 2.000 L",
       sku: "INF-001",
       photoId: null,
-      levels: ["lv:BRINQUEDOS", "lv:PISCINAS", "lv:INFLAVEIS"] as Combo,
+      levels: [
+        "lv:BRINQUEDO",
+        "lv:BRINQUEDOS",
+        "lv:PISCINAS",
+        "lv:INFLAVEIS",
+      ] as Combo,
     },
   ];
   const names: Record<string, string> = {
+    "lv:BRINQUEDO": "BRINQUEDO",
     "lv:BRINQUEDOS": "BRINQUEDOS",
     "lv:BONECAS": "BONECAS",
     "lv:PISCINAS": "PISCINAS",
@@ -484,12 +480,12 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
   const matches = (c: Combo, l: Combo) => c.every((v, i) => !v || l[i] === v);
   await page.route("**/api/products/browse?**", async (route) => {
     const url = new URL(route.request().url());
-    const filters = [1, 2, 3].map(
+    const filters = [1, 2, 3, 4].map(
       (i) => url.searchParams.get(`l${i}`) || null,
     ) as Combo;
     const seen = JSON.parse(url.searchParams.get("seen") || "[]") as Combo[];
     const isSeen = (l: Combo) => seen.some((c) => matches(c, l));
-    const facets = [0, 1, 2].map((level) => {
+    const facets = [0, 1, 2, 3].map((level) => {
       const counts = new Map<string, { products: number; seen: number }>();
       for (const p of catalog) {
         if (!filters.every((v, i) => i === level || !v || p.levels[i] === v))
@@ -533,13 +529,17 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
   // Quantidade padrão em caixas master (dono, 16/11/2026).
   await browser.locator("[data-product-browser-qty]").fill("60");
 
+  // A Categoria do grupo, só com as da família escolhida.
+  await expect(
+    browser.locator('[data-product-browser-level="1"] option'),
+  ).toHaveText(["Todos", "BRINQUEDO (2)"]);
   // Sub grupo BONECAS: só a boneca; a coleção acompanha. Marca como visto.
   await browser
-    .locator('[data-product-browser-level="2"]')
+    .locator('[data-product-browser-level="3"]')
     .selectOption("lv:BONECAS");
   await expect(browser.locator("[data-product-browser-item]")).toHaveCount(1);
   await expect(
-    browser.locator('[data-product-browser-level="3"] option'),
+    browser.locator('[data-product-browser-level="4"] option'),
   ).toHaveText(["Todos", "ARTICULADAS (1)"]);
   await browser.locator("[data-product-browser-seen]").click();
   await expect(browser.locator("[data-product-browser-seen]")).toHaveAttribute(
@@ -550,10 +550,10 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
     "1 de 2 produtos da família já vistos",
   );
   // De volta a todos: BONECAS aparece como visto.
-  await browser.locator('[data-product-browser-level="2"]').selectOption("");
+  await browser.locator('[data-product-browser-level="3"]').selectOption("");
   await expect(
     browser.locator(
-      '[data-product-browser-level="2"] option[value="lv:BONECAS"]',
+      '[data-product-browser-level="3"] option[value="lv:BONECAS"]',
     ),
   ).toHaveAttribute("data-seen", "all");
 
@@ -577,7 +577,7 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
   await expect(
     browser.locator('[data-product-browser-item="prod-piscina"]'),
   ).toHaveAttribute("data-state", "in-order");
-  await browser.locator("[data-product-browser-close]").click();
+  await browser.locator("[data-dialog-close]").click();
   await expect(browser).toHaveCount(0);
 
   // Os dois no pedido com a quantidade padrão em caixas (60 caixas × peças
@@ -630,24 +630,35 @@ test("Lupa com a ficha demorando: dois produtos seguidos ficam os dois no pedido
 }) => {
   // O seletor lê /api/products/browse; aqui a família com dois produtos
   // em dois sub grupos (no modo memória não há a árvore do Sankhya).
-  type Combo = [string | null, string | null, string | null];
+  type Combo = Array<string | null>;
   const catalog = [
     {
       id: "prod-boneca",
       name: "Boneca articulada 30 cm",
       sku: "BRQ-001",
       photoId: null,
-      levels: ["lv:BRINQUEDOS", "lv:BONECAS", "lv:ARTICULADAS"] as Combo,
+      levels: [
+        "lv:BRINQUEDO",
+        "lv:BRINQUEDOS",
+        "lv:BONECAS",
+        "lv:ARTICULADAS",
+      ] as Combo,
     },
     {
       id: "prod-piscina",
       name: "Piscina inflável 2.000 L",
       sku: "INF-001",
       photoId: null,
-      levels: ["lv:BRINQUEDOS", "lv:PISCINAS", "lv:INFLAVEIS"] as Combo,
+      levels: [
+        "lv:BRINQUEDO",
+        "lv:BRINQUEDOS",
+        "lv:PISCINAS",
+        "lv:INFLAVEIS",
+      ] as Combo,
     },
   ];
   const names: Record<string, string> = {
+    "lv:BRINQUEDO": "BRINQUEDO",
     "lv:BRINQUEDOS": "BRINQUEDOS",
     "lv:BONECAS": "BONECAS",
     "lv:PISCINAS": "PISCINAS",
@@ -657,12 +668,12 @@ test("Lupa com a ficha demorando: dois produtos seguidos ficam os dois no pedido
   const matches = (c: Combo, l: Combo) => c.every((v, i) => !v || l[i] === v);
   await page.route("**/api/products/browse?**", async (route) => {
     const url = new URL(route.request().url());
-    const filters = [1, 2, 3].map(
+    const filters = [1, 2, 3, 4].map(
       (i) => url.searchParams.get(`l${i}`) || null,
     ) as Combo;
     const seen = JSON.parse(url.searchParams.get("seen") || "[]") as Combo[];
     const isSeen = (l: Combo) => seen.some((c) => matches(c, l));
-    const facets = [0, 1, 2].map((level) => {
+    const facets = [0, 1, 2, 3].map((level) => {
       const counts = new Map<string, { products: number; seen: number }>();
       for (const p of catalog) {
         if (!filters.every((v, i) => i === level || !v || p.levels[i] === v))
@@ -706,7 +717,7 @@ test("Lupa com a ficha demorando: dois produtos seguidos ficam os dois no pedido
   await browser.locator("[data-product-browser-qty]").fill("60");
   await browser.locator('[data-product-browser-add="prod-boneca"]').click();
   await browser.locator('[data-product-browser-add="prod-piscina"]').click();
-  await browser.locator("[data-product-browser-close]").click();
+  await browser.locator("[data-dialog-close]").click();
   await expect(page.locator("[data-request-items-row]")).toHaveCount(2);
   const items = page.locator("[data-request-item]");
   await expect(items).toHaveCount(2);
@@ -801,7 +812,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
     ).toHaveCount(0);
   await expect(forecast.locator("[data-price-forecast-sent]")).toHaveCount(0);
   await expect(forecast.getByText("Memória de cálculo")).toHaveCount(0);
-  // O preço de venda desejado só na compra para estoque.
+  // Sem o preço de venda desejado (D14, 21/12/2026).
   await expect(
     forecast.locator('[data-price-forecast-mode="target"]'),
   ).toHaveCount(0);
@@ -875,12 +886,13 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   await expect.poll(() => last().get("caller")).toBe("customer");
   expect(last().get("freight")).toBe("1500.5");
 
-  // Compra para estoque: o cliente sai da busca e aparece o preço desejado.
+  // Compra para estoque: o cliente sai da busca; o preço de venda desejado
+  // (preço máximo de compra) saiu até a volta da V2 (dono, 21/12/2026, D14).
   await page.locator("[data-stock-option]").check();
   await expect(
     page.locator("[data-request-customer] [data-party-picker-input]"),
   ).toHaveValue("");
   await expect(
     forecast.locator('[data-price-forecast-mode="target"]'),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });

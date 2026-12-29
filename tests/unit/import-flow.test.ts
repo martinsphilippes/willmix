@@ -124,6 +124,8 @@ describe("embarque e desembaraço", () => {
     await expect(
       f.submitStep(comex, order.id, "booking", { value: "BK1" }),
     ).rejects.toThrow();
+    // Fora de uma solicitação, só o número (dono, 24/12/2026): os três
+    // documentos são da Solicitação de Container.
     await f.submitStep(logistics, order.id, "booking", { value: "BK123" });
     // Agente não valida o próprio passo (é da Wellmix).
     await expect(

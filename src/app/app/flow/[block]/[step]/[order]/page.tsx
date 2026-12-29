@@ -1,11 +1,15 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isWellmix } from "@/lib/auth/permissions";
+import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
+import { getStore } from "@/lib/db";
+import { orderHasStep } from "@/lib/milestone-release";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   findStep,
+  retiredStepHref,
   isPerProductStep,
   partnerStepsOf,
   stepHelpKey,
@@ -13,6 +17,7 @@ import {
   stepLabelKey,
 } from "@/lib/flow";
 import { stepProductLanes } from "@/lib/step-products";
+import { MasterStepCard } from "@/components/master-step-card";
 import { FlowOrderInStep } from "@/components/flow-order-step";
 import { DownPaymentStep } from "@/components/down-payment-step";
 import { Alert, PageHeader } from "@/components/ui";
@@ -33,6 +38,8 @@ export default async function FlowOrderStepPage({
   searchParams,
 }: PageProps<"/app/flow/[block]/[step]/[order]">) {
   const { block, step: key, order: orderId } = await params;
+  const retired = retiredStepHref(block, key);
+  if (retired && ID.test(orderId)) redirect(`${retired}/${orderId}`);
   const step = findStep(block, key);
   if (!step || step.badgeOnly || !ID.test(orderId)) notFound();
   const user = await getCurrentUser();
@@ -48,6 +55,11 @@ export default async function FlowOrderStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
+  // Passo com tela própria: o pedido não abre numa segunda tela do passo
+  // (dono, 24/12/2026). A Solicitação de Container acha a solicitação do pedido
+  // (abaixo).
+  const bookingSelection = stepId(step) === "production/booking-selection";
+  if (step.href && !bookingSelection) redirect(step.href);
   const sp = await searchParams;
   const str = (k: string) => (typeof sp[k] === "string" ? String(sp[k]) : null);
   const t = await getT();
@@ -59,6 +71,27 @@ export default async function FlowOrderStepPage({
     str("decided") === "approved" || str("decided") === "rejected"
       ? (str("decided") as "approved" | "rejected")
       : null;
+  // Passo que não é do Master control (dono, 23/12/2026): leva às Entregas.
+  const target = await getStore().get("orders", orderId);
+  if (target && !orderHasStep(target, stepId(step))) {
+    if (!canViewOrder(user, target)) notFound();
+    return (
+      <div data-flow-order-step={`${block}/${key}`}>
+        <PageHeader
+          title={t(stepLabelKey(step))}
+          subtitle={t(stepHelpKey(step))}
+        />
+        <MasterStepCard user={user} order={target} step={step} t={t} />
+      </div>
+    );
+  }
+  // Solicitação de Container (dono, 23/12/2026): a solicitação do pedido, ou a fila.
+  if (bookingSelection) {
+    if (!target || !canViewOrder(user, target)) notFound();
+    const { bookingSelectionHref } =
+      await import("@/lib/services/freight-booking");
+    redirect(await bookingSelectionHref(user, target));
+  }
   // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
   if (
     block === "order" &&
@@ -81,6 +114,13 @@ export default async function FlowOrderStepPage({
       await import("@/lib/services/cert-memorial");
     await adoptMemorialLanesFor([orderId]);
   }
+  // Retirada das amostras por produto (dono, 18/12/2026): o pedido de
+  // amostras já aberto ganha a data da retirada de cada produto.
+  if (block === "production" && step.key === "sample") {
+    const { adoptSamplePickupLanesFor } =
+      await import("@/lib/services/sample-pickup");
+    await adoptSamplePickupLanesFor([orderId]);
+  }
   const view = await FlowOrderInStep({
     user,
     step,
@@ -89,7 +129,10 @@ export default async function FlowOrderStepPage({
     tariffOrigin: str("tariffOrigin"),
     focus:
       item &&
-      (isPerProductStep(step) || stepProductLanes(stepId(step))) &&
+      // Inspeção: o produto é a linha do relatório (dono, 19/12/2026).
+      (isPerProductStep(step) ||
+        stepProductLanes(stepId(step)) ||
+        stepId(step) === "production/inspection") &&
       ID.test(item)
         ? item
         : null,
@@ -120,7 +163,8 @@ export default async function FlowOrderStepPage({
         : 0,
       sheetError: str("error"),
       sheetDone: str("sheetDone"),
-      artBriefSaved: str("artBrief") === "saved",
+      shippingDone: str("shippingDone"),
+      shippingAt: str("shippingAt"),
       certAgendaSaved: str("certAgenda") === "saved",
       certMemorialDone: str("certMemorial"),
       certMemorialError: str("error"),
@@ -160,7 +204,7 @@ export default async function FlowOrderStepPage({
       ) : null}
       {str("error") === "reject_note_short" ? (
         <div className="mb-3" data-requirement-error>
-          <Alert tone="danger">{t("orders.error.reject_note_short")}</Alert>
+          <ActionError t={t}>{t("orders.error.reject_note_short")}</ActionError>
         </div>
       ) : null}
       {str("saved") === "1" ? (
@@ -180,15 +224,17 @@ export default async function FlowOrderStepPage({
       {str("error") &&
       str("error") !== "reject_note_short" &&
       !(block === "production" && step.key === "inspection") &&
+      // Dados do pedido e Montagem de caixas da amostra: o erro vai no bloco.
+      !str("shippingAt") &&
       !(block === "order" && step.key === "certification") &&
       !(block === "sales" && step.key === "sale") ? (
         <div className="mb-3" data-flow-order-error={str("error")}>
-          <Alert tone="danger">
+          <ActionError t={t}>
             {errorTextFor(t, str("error")!.slice(0, 60), [
               "orders.error",
               "dieCut.error",
             ])}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       {downPayment}

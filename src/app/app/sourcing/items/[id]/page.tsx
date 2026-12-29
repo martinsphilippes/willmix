@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { listByIds } from "@/lib/db/lookup";
 import { notFound, redirect } from "next/navigation";
@@ -144,11 +145,6 @@ export default async function SourcingItemPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.sourcing.item.body",
-          steps: "help.sourcing.item.steps",
-        }}
-        t={t}
         title={item.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -172,23 +168,20 @@ export default async function SourcingItemPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/sourcing">{t("common.back")}</LinkButton>
-            {item.productId ? (
-              <LinkButton
-                href={`/app/products/${item.productId}`}
-                variant="primary"
-              >
-                {t("sourcing.item.viewProduct")}
-              </LinkButton>
-            ) : null}
-          </>
+          item.productId ? (
+            <LinkButton
+              href={`/app/products/${item.productId}`}
+              variant="primary"
+            >
+              {t("sourcing.item.viewProduct")}
+            </LinkButton>
+          ) : null
         }
       />
       {/* Erro da sugestão da IA aparece na própria seção (lá embaixo). */}
       {errorText && errorFrom !== "ai" ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
 

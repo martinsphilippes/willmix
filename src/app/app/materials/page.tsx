@@ -51,11 +51,10 @@ export default async function MaterialsPage({
   return (
     <div data-materials>
       <PageHeader
-        t={t}
         title={t("materials.title")}
         subtitle={t("materials.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {synced !== null ? (
         <div className="mb-3" role="status" data-materials-notice="synced">
           <Alert tone="success">{t("materials.synced", { n: synced })}</Alert>

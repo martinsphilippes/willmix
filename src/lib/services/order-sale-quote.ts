@@ -27,9 +27,9 @@ import {
 } from "@/lib/order-sale-quote";
 import type { OrderTerms, SaleFormat, WellmixTier } from "@/lib/order-terms";
 import { getSettings } from "@/lib/settings";
-import { brazilDay } from "@/lib/supplier-terms";
 import { OrderSaleError, recordOrderSale } from "./order-sale";
 import { forecastQuery, forecastUnitPrice } from "./request-price-forecast";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Preços WD e Wellmix do card "Venda ao cliente" pela cotação V2 do Sankhya
@@ -155,7 +155,7 @@ export async function saleQuoteContext(
       (item.productId ? byProduct.get(item.productId) : undefined) ?? main,
     products: new Map(products.map((p) => [p.id, p])),
     defaultFreight: settings.deliveryFreightDefaultBrl ?? null,
-    day: brazilDay(now) ?? now.toISOString().slice(0, 10),
+    day: brasiliaDay(now),
     now,
   };
 }

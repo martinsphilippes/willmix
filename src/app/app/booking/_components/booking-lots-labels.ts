@@ -26,7 +26,8 @@ export function bookingLotsTableLabels(
   cols.below = t("booking.signal.below");
   cols.loss = t("booking.signal.loss");
   cols.missing = t("booking.signal.missing");
-  cols.workedPct = t("bookingLots.col.workedShare");
+  // A coluna padrão das tabelas de nível 1 (docs/ORDER_TABLES.md).
+  cols.workedPct = t("orderTable.head.completion");
   // 1º acesso e 1º download do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md).
   cols.firstAccess = t("stepTouch.col.access");
   cols.firstDownload = t("stepTouch.col.download");

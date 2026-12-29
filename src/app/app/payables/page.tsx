@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -33,7 +32,10 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { orderProductCodes } from "@/lib/services/product-codes";
 import { SalesFreight } from "./_components/sales-freight";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
@@ -43,6 +45,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 
 /*
  * Contas a pagar (só Wellmix): uma linha por parcela de pagamento ao
@@ -179,10 +182,12 @@ export default async function PayablesPage({
     page: parseServerPage(
       typeof params.page === "string" ? params.page : undefined,
     ),
-    size: serverMode ? undefined : Math.max(inTabRows.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(inTabRows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const shown = paged.rows;
+  // O código em cinza embaixo do nome (P17), só das linhas da página.
+  const codes = await orderProductCodes(shown.map((r) => r.payable.order.id));
   const listHref = (patch: { sort?: string | null; page?: number }) => {
     const q = new URLSearchParams();
     if (tab !== "open") q.set("status", tab);
@@ -270,21 +275,12 @@ export default async function PayablesPage({
       />
     );
   };
-  const chip = (on: boolean) =>
-    cx(
-      "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition",
-      on
-        ? "border-brand-600 bg-brand-600 text-white"
-        : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-300 hover:bg-brand-50",
-    );
 
   return (
     <>
       <PageHeader
         title={t("payables.title")}
         subtitle={t("payables.subtitle")}
-        help={{ body: "help.payables.body" }}
-        t={t}
       />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {stat("overdue")}
@@ -294,62 +290,50 @@ export default async function PayablesPage({
         {stat("requested")}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <nav
-          className="flex flex-wrap items-center gap-2"
-          aria-label={t("payables.title")}
-          data-payables-tabs
-        >
-          {TABS.map((s) => (
-            <Link
-              key={s}
-              href={href(s)}
-              aria-current={tab === s ? "page" : undefined}
-              className={chip(tab === s)}
-              data-payables-tab={s}
+      <LinkTabs
+        label={t("payables.title")}
+        className="mt-4"
+        data-payables-tabs=""
+        tabs={TABS.map((s) => ({
+          id: s,
+          href: href(s),
+          count: count(s),
+          active: tab === s,
+          label: t(`payables.tab.${s}` as DictionaryKey),
+          data: { "data-payables-tab": s },
+        }))}
+        end={
+          suppliers.length > 1 ? (
+            <form
+              action="/app/payables"
+              className="flex items-end gap-2"
+              data-payables-supplier
             >
-              {t(`payables.tab.${s}` as DictionaryKey)}
-              <span
-                className={cx(
-                  "rounded-full px-1.5 text-xs",
-                  tab === s ? "bg-white/20" : "bg-zinc-100 text-zinc-600",
-                )}
-              >
-                {count(s)}
-              </span>
-            </Link>
-          ))}
-        </nav>
-        {suppliers.length > 1 ? (
-          <form
-            action="/app/payables"
-            className="flex items-end gap-2"
-            data-payables-supplier
-          >
-            {tab !== "open" ? (
-              <input type="hidden" name="status" value={tab} />
-            ) : null}
-            <label className="block min-w-48 space-y-1">
-              <span className="block text-xs font-medium text-zinc-700">
-                {t("payables.supplier")}
-              </span>
-              <Select search name="supplier" defaultValue={supplierId ?? ""}>
-                <option value="">{t("payables.allSuppliers")}</option>
-                {suppliers.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <Button type="submit" variant="secondary">
-              {t("payables.filter")}
-            </Button>
-          </form>
-        ) : null}
-      </div>
+              {tab !== "open" ? (
+                <input type="hidden" name="status" value={tab} />
+              ) : null}
+              <label className="block min-w-48 space-y-1">
+                <span className="block text-xs font-medium text-zinc-700">
+                  {t("payables.supplier")}
+                </span>
+                <Select search name="supplier" defaultValue={supplierId ?? ""}>
+                  <option value="">{t("payables.allSuppliers")}</option>
+                  {suppliers.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <Button type="submit" variant="secondary">
+                {t("payables.filter")}
+              </Button>
+            </form>
+          ) : null
+        }
+      />
 
-      <div className="mt-3">
+      <div>
         {shown.length === 0 ? (
           <Empty>{t("payables.empty")}</Empty>
         ) : (
@@ -366,9 +350,7 @@ export default async function PayablesPage({
                 {header(t("payables.col.amount"), "amount", "text-right")}
                 {header(t("payables.col.paid"), "paid", "text-right")}
                 {header(t("payables.col.status"), "status")}
-                <Th>
-                  <span className="sr-only">{t("payables.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -376,6 +358,7 @@ export default async function PayablesPage({
                 const money = (n: number) =>
                   formatMoney(n, payable.schedule.currency, t);
                 const payable_ = OPEN.includes(i.status) && i.open > 0;
+                const payHref = `/app/orders/${payable.order.id}#supplier-payment`;
                 return (
                   <tr
                     key={`${payable.order.id}-${i.index}`}
@@ -414,14 +397,17 @@ export default async function PayablesPage({
                       )}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      <TextLink
-                        href={`/app/orders/${payable.order.id}`}
-                        className="font-medium"
-                      >
+                      {/* O nº leva ao mesmo lugar do ícone de abrir (P16). */}
+                      <TextLink href={payHref} className="font-medium">
                         #{payable.order.number}
                       </TextLink>
                     </Td>
-                    <Td className="min-w-40">{payable.productName ?? "—"}</Td>
+                    <Td className="min-w-40">
+                      <ItemName
+                        name={payable.productName ?? "—"}
+                        code={codes.get(payable.order.id)}
+                      />
+                    </Td>
                     <Td className="whitespace-nowrap tabular-nums">
                       {i.index}/{i.count}
                     </Td>
@@ -449,27 +435,19 @@ export default async function PayablesPage({
                         {t(`supplierTerms.status.${i.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
-                      <span className="inline-flex items-center gap-1.5">
-                        {payable_ ? (
-                          <LinkButton
-                            href={`/app/orders/${payable.order.id}#supplier-payment`}
-                            variant="primary"
-                          >
-                            {t("payables.pay")}
-                          </LinkButton>
-                        ) : (
-                          <OpenLink
-                            href={`/app/orders/${payable.order.id}#supplier-payment`}
-                            label={t("payables.open")}
-                          />
-                        )}
-                        <ChatOpenButton
-                          target={{ orderId: payable.order.id }}
-                          label={t("chat.open")}
-                        />
-                      </span>
-                    </Td>
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{ orderId: payable.order.id }}
+                        label={t("chat.open")}
+                      />
+                      {payable_ ? (
+                        <LinkButton href={payHref} variant="primary">
+                          {t("payables.pay")}
+                        </LinkButton>
+                      ) : (
+                        <OpenLink href={payHref} label={t("payables.open")} />
+                      )}
+                    </ActionsTd>
                   </tr>
                 );
               })}

@@ -11,7 +11,12 @@ import {
   type PurchaseRound,
   type User,
 } from "@/lib/db";
-import { dueRounds, isRoundsParent, mapLaneKey } from "@/lib/purchase-rounds";
+import {
+  dueRounds,
+  isRoundsParent,
+  mapLaneKey,
+  roundStartAt,
+} from "@/lib/purchase-rounds";
 import {
   legacyGroupOfItem,
   requirementFlowFields,
@@ -25,18 +30,19 @@ import {
   SAMPLE_ORDER_COUNT,
   sampleChildQuantity,
   sampleOrderHash,
-  urgentSampleDestination,
   type SampleLine,
   type SampleOrderDoc,
 } from "@/lib/sample-order";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import type { Translate } from "@/i18n";
 import { audit } from "./audit";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedidos filhos da programação de compra (docs/PURCHASE_SCHEDULE.md). O
  * pedido pai guarda o total, a negociação e a Preparação (artes, certificado,
- * MOQ e prazo confirmados). No dia de cada rodada nasce um pedido filho com as
+ * MOQ e prazo confirmados). No dia de começar cada rodada (`roundStarts`, antes
+ * do Prazo de entrega) nasce um pedido filho com as
  * peças da rodada, o preço negociado e os parceiros do pai; os itens da
  * Preparação vêm feitos (cópia dos do pai, com os mesmos arquivos) e o filho
  * começa no contrato, que cada rodada assina de novo.
@@ -74,7 +80,45 @@ async function preparationDone(orderId: string): Promise<boolean> {
 }
 
 /**
- * Faz nascer os pedidos filhos das rodadas que chegaram ao dia (de um pai ou
+ * O dia em que cada entrega do pai começa, pelo número dela (`roundStartAt`).
+ * O prazo de produção é o maior entre os confirmados na Embalagem do pai para
+ * os produtos da entrega: é ele que o ETD dela vai usar.
+ */
+export async function roundStarts(
+  parent: Pick<Order, "id" | "purchaseRounds">,
+): Promise<Map<number, string>> {
+  const store = getStore();
+  const { getSettings } = await import("@/lib/settings");
+  const { leadTimeDaysOf } = await import("@/lib/pre-production");
+  const { LANE_KEYS, itemIdOf } = await import("@/lib/purchase-lanes");
+  const [settings, items, requirements] = await Promise.all([
+    getSettings(),
+    store.list("order_items", { filter: { orderId: parent.id } }),
+    store.list("requirements", { filter: { orderId: parent.id } }),
+  ]);
+  const rules = {
+    transitDays: settings.freightTransitDays,
+    marginDays: settings.etaMarginDays,
+    slackDays: settings.roundStartSlackDays,
+  };
+  const productOf = new Map(items.map((i) => [i.id, i.productId]));
+  const leads = requirements.filter((r) =>
+    r.key.startsWith(LANE_KEYS.leadTime),
+  );
+  return new Map(
+    (parent.purchaseRounds ?? []).map((round) => {
+      const products = new Set(round.items.map((i) => i.productId));
+      const own = leads.filter((r) => {
+        const product = productOf.get(itemIdOf(r.key) ?? "");
+        return !!product && products.has(product);
+      });
+      return [round.index, roundStartAt(round, leadTimeDaysOf(own), rules)];
+    }),
+  );
+}
+
+/**
+ * Faz nascer os pedidos filhos das rodadas que chegaram ao dia de começar (de um pai ou
  * de todos). Pai cancelado não gera; pai com a Preparação aberta espera.
  * Devolve os pedidos criados.
  */
@@ -83,7 +127,7 @@ export async function spawnDueRounds(
   options: { orderId?: string; now?: Date } = {},
 ): Promise<Order[]> {
   const store = getStore();
-  const today = todayIso(options.now);
+  const today = brasiliaDay(options.now);
   const parents = options.orderId
     ? [await store.get("orders", options.orderId)].filter(
         (o): o is Order => !!o,
@@ -105,13 +149,14 @@ export async function spawnDueRounds(
       continue;
     // Algo no dia: uma rodada por nascer, um filho em espera por começar ou
     // o pedido de amostras em espera (ele não espera data, só a Preparação).
+    const starts = await roundStarts(parent);
     if (
-      !(parent.purchaseRounds ?? []).some((r) => r.expectedAt <= today) &&
+      ![...starts.values()].some((start) => start <= today) &&
       !(parent.samplesApart && (await heldSampleOrders(parent.id)).length)
     )
       continue;
     if (!(await preparationDone(parent.id))) continue;
-    created.push(...(await spawnParent(user, parent, today)));
+    created.push(...(await spawnParent(user, parent, today, starts)));
   }
   return created;
 }
@@ -134,7 +179,9 @@ async function spawnParent(
   user: User | null,
   parent: Order,
   today: string,
+  starts: ReadonlyMap<number, string>,
 ): Promise<Order[]> {
+  const startOf = (r: PurchaseRound) => starts.get(r.index) ?? r.expectedAt;
   const store = getStore();
   // Os filhos que já existem valem mais que a marca no pai (dois disparos
   // juntos, ou a marca que não chegou a ser gravada).
@@ -142,13 +189,15 @@ async function spawnParent(
     filter: { parentOrderId: parent.id },
   });
   const rounds: PurchaseRound[] = (parent.purchaseRounds ?? []).map((r) => {
-    const child = existing.find((o) => o.roundIndex === r.index);
+    const child = existing.find(
+      (o) => !o.splitOfOrderId && o.roundIndex === r.index,
+    );
     return child && !r.orderId
       ? { ...r, orderId: child.id, createdAt: child.createdAt }
       : r;
   });
   const created: Order[] = [];
-  for (const round of dueRounds(rounds, today)) {
+  for (const round of dueRounds(rounds, today, startOf)) {
     const child = await createRoundOrder(user, parent, round, rounds.length);
     // Pedido da consulta (docs/INQUIRY_ORDER.md): o documento da entrega
     // já foi incluído no Sankhya na confirmação; o filho o recebe.
@@ -160,10 +209,10 @@ async function spawnParent(
     await store.update("orders", parent.id, { purchaseRounds: rounds });
   }
   // Filhos nascidos na confirmação (docs/INQUIRY_ORDER.md, seção 9): ficam
-  // em espera até a Preparação do pai concluir e o dia da entrega chegar;
+  // em espera até a Preparação do pai concluir e o dia de começar chegar;
   // aí recebem a Preparação pronta e começam no contrato.
   for (const round of rounds) {
-    if (!round.orderId || round.expectedAt > today) continue;
+    if (!round.orderId || startOf(round) > today) continue;
     const child = existing.find((o) => o.id === round.orderId);
     if (!child?.held) continue;
     created.push(await releaseRoundOrder(user, parent, child, rounds.length));
@@ -202,7 +251,7 @@ async function spawnParent(
  * Todos os pedidos filhos nascem na confirmação do pedido pai (dono,
  * 01/12/2026; docs/INQUIRY_ORDER.md, seção 9), cada um com as peças da sua
  * entrega. Nascem em espera: aparecem nas telas de pedidos, sem pendências
- * nem avisos, até a Preparação do pai concluir e o dia da entrega chegar
+ * nem avisos, até a Preparação do pai concluir e o dia de começar chegar
  * (`spawnDueRounds`). Devolve os criados.
  */
 export async function spawnWaitingRounds(
@@ -221,7 +270,9 @@ export async function spawnWaitingRounds(
   }));
   const created: Order[] = [];
   for (const round of rounds) {
-    const born = existing.find((o) => o.roundIndex === round.index);
+    const born = existing.find(
+      (o) => !o.splitOfOrderId && o.roundIndex === round.index,
+    );
     if (born) {
       round.orderId = born.id;
       round.createdAt = born.createdAt;
@@ -258,11 +309,6 @@ export async function sampleOrdersOf(parentId: string): Promise<Order[]> {
       (a, b) =>
         (a.sampleIndex ?? 1) - (b.sampleIndex ?? 1) || a.number - b.number,
     );
-}
-
-/** O 1º pedido de amostra filho do pai (nulo: sem amostras). */
-export async function sampleOrderOf(parentId: string): Promise<Order | null> {
-  return (await sampleOrdersOf(parentId))[0] ?? null;
 }
 
 /**
@@ -335,7 +381,7 @@ async function createSampleChild(
     parent,
     {
       index: 0,
-      expectedAt: sample.etd ?? todayIso(),
+      expectedAt: sample.etd ?? brasiliaDay(),
       items: lines.map((l) => ({
         productId: l.productId!,
         quantity: l.quantity,
@@ -386,7 +432,7 @@ export async function spawnUrgentSampleOrders(
   if (!lines.length) throw new PurchaseRoundsError("sample_adopt_no_items");
   const { getSettings } = await import("@/lib/settings");
   const days = (await getSettings()).urgentSampleEtdDays ?? 3;
-  const etd = addDaysIso(todayIso(), days);
+  const etd = addDaysIso(brasiliaDay(), days);
   const created: Order[] = [];
   for (let i = 1; i <= SAMPLE_ORDER_COUNT; i++)
     created.push(
@@ -623,49 +669,12 @@ async function startUrgentSample(
   for (let i = 0; i < writes.length; i += 8)
     await Promise.all(writes.slice(i, i + 8).map((w) => w()));
   // O que foi pedido, com o destino desta amostra: abre a etapa Amostras.
-  if (!requirements.some((r) => r.key === SAMPLE_ORDER_KEY)) {
-    const destination = urgentSampleDestination(child.sampleIndex);
-    const items = await store.list("order_items", {
-      filter: { orderId: child.id },
-    });
-    const own: SampleLine[] = items
-      .filter((i) => i.quantity > 0)
-      .map((i) => ({
-        itemId: i.id,
-        productId: i.productId ?? null,
-        name: i.name,
-        variants:
-          lines.find((l) => l.productId && l.productId === i.productId)
-            ?.variants ?? 1,
-        quantity: i.quantity,
-        destination,
-      }));
-    const doc: SampleOrderDoc = {
-      status: "ordered",
-      lines: own,
-      note: `Amostra emergencial ${child.sampleIndex ?? ""} (${destination === "china" ? "agência na China" : "show room no Brasil"})`,
-      at,
-      userId: user.id,
-      userName: user.name,
-      hash: sampleOrderHash(child.id, "ordered", own),
-    };
-    await store.create("requirements", {
-      orderId: child.id,
-      stageId: null,
-      key: SAMPLE_ORDER_KEY,
-      label: "Pedido de amostras definido (show room e agência na China)",
-      type: "confirm",
-      required: false,
-      role: "operator",
-      status: "done",
-      value: JSON.stringify(doc),
-      documentId: null,
-      submittedByUserId: user.id,
-      submittedAt: at,
-      note: null,
-      ...requirementFlowFields("PACKAGING", SAMPLE_ORDER_KEY),
-    });
-  }
+  const { recordOwnSample } = await import("./sample-release");
+  await recordOwnSample(
+    user,
+    child,
+    new Map(lines.map((l) => [l.productId ?? "", l.variants])),
+  );
   await store.update("orders", child.id, { held: null });
   const { syncMilestones } = await import("./order-milestones");
   await syncMilestones(child.id).catch((error) =>
@@ -691,11 +700,10 @@ interface SampleSpec {
 }
 
 /**
- * As amostras andam com a 1ª entrega depois da inspeção (retirada, envios,
- * fotos reais e a devolução antes do carregamento; docs/SAMPLE_FLOW.md). O
- * pedido de amostras filho deixa nela o registro do que foi pedido, já feito
- * e não obrigatório (o contrato da entrega não espera nada por ele), no
- * mesmo formato do pedido de amostras antigo, que essas telas leem.
+ * O pedido de amostras filho deixa na 1ª entrega o registro do que foi
+ * pedido, já feito e não obrigatório. É só registro (dono, 23/12/2026): quem
+ * passa pela Amostra são os pedidos de amostras (`carriesSamples`,
+ * docs/SAMPLE_FLOW.md), nunca a entrega.
  */
 async function recordSamplesOnFirstRound(
   user: User | null,
@@ -706,7 +714,11 @@ async function recordSamplesOnFirstRound(
   const store = getStore();
   const first = (
     await store.list("orders", {
-      filter: { parentOrderId: parent.id, roundIndex: 1 },
+      filter: {
+        parentOrderId: parent.id,
+        roundIndex: 1,
+        splitOfOrderId: null,
+      },
     })
   )[0];
   if (!first) return;
@@ -812,7 +824,7 @@ export async function adoptSampleOrder(
   // Os itens antigos deixam de esperar: o aceite não se aplica mais, e o do
   // pai (que não vai a contrato) também fecha. O da 1ª entrega guarda o que
   // foi pedido (`recordSamplesOnFirstRound`).
-  const first = children.find((o) => o.roundIndex === 1);
+  const first = children.find((o) => !o.splitOfOrderId && o.roundIndex === 1);
   const now = new Date().toISOString();
   for (const req of oldReqs) {
     if (req.status === "done") continue;
@@ -992,7 +1004,6 @@ async function createRoundOrder(
     erpNumber: null,
     agencyId: parent.agencyId,
     brokerId: parent.brokerId,
-    shippingLineId: parent.shippingLineId,
     carrierId: parent.carrierId,
     comexId: parent.comexId ?? null,
     logisticsId: parent.logisticsId ?? null,
@@ -1059,6 +1070,11 @@ async function createRoundOrder(
     { shadow: !!options.waiting },
   );
   const fresh = (await store.get("orders", child.id)) ?? child;
+  // Pedido de amostras: a data da retirada de cada produto (dono, 18/12/2026).
+  if (fresh.sampleOrder) {
+    const { adoptSamplePickupLanesFor } = await import("./sample-pickup");
+    await adoptSamplePickupLanesFor([fresh.id]);
+  }
   if (!options.waiting) await notifyRoundBorn(parent, fresh);
   return fresh;
 }

@@ -1,7 +1,10 @@
 import "server-only";
+import { followupDays } from "./activity-due";
+import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 
 import { realName } from "@/lib/placeholder-name";
+import { isHiddenLoadOrder } from "@/lib/sankhya-origin";
 import {
   getStore,
   type ArtIssue,
@@ -16,7 +19,6 @@ import {
   type Receiving,
   type Requirement,
   type RequirementStatus,
-  type Role,
   type SkuInspection,
   type User,
 } from "@/lib/db";
@@ -36,7 +38,11 @@ import {
   saleFxFromRecord,
   type FinanceSummaryRow,
 } from "./finance";
-import { SCHEDULE_REQUIREMENT_KEYS, payableFor } from "./supplier-terms";
+import {
+  SCHEDULE_REQUIREMENT_KEYS,
+  etaTravelDays,
+  payableFor,
+} from "./supplier-terms";
 import type { BoardOrder } from "./tower-board";
 import {
   compactMilestones,
@@ -111,8 +117,20 @@ import { releaseOf } from "@/lib/milestone-release";
  * para Entrega → Armazenagem e Retorno até o RIC e a devolução do container
  * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
  * parados"); antes, o encerrado não contribuía.
+ * 26: a inspeção é do pedido (N×1; dono, 23/12/2026): não conta como outro
+ * pedido em andamento, não entra nos totais e não tem parcela a pagar.
+ * 27: o ETD do pedido (`etd`): as parcelas do Supplier que contam do embarque
+ * e da entrega vencem por ele, e a mudança pedida do ETD é pendência (`e`;
+ * dono, 23/12/2026).
+ * 28: a Produção anda junto com o Booking depois da inspeção (dono,
+ * 23/12/2026).
+ * 29: a Solicitação de Container é um passo à parte, antes do Booking (dono,
+ * 23/12/2026).
+ * 30: a entrega não passa pela Amostra; a primeira inspeção aprovada abre o
+ * passo nos pedidos de amostras (dono, 23/12/2026).
+ * 31: e encerra a Pré-produção e a Inspeção deles (dono, 23/12/2026).
  */
-export const SUMMARY_VERSION = 24;
+export const SUMMARY_VERSION = 32;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -150,7 +168,7 @@ export interface OrderFacts {
    * Quem age agora (fase 5g, no lugar da etapa em andamento): o papel do
    * próximo item obrigatório do marco atual.
    */
-  resp: Role | null;
+  resp: TurnRole | null;
   /** Itens que dividem os quadros de posição (journey.ts). */
   reqs: FactRequirement[];
   /** Todos os itens do pedido de compra (raias e contrato); nulo no importado. */
@@ -174,6 +192,8 @@ export interface OrderFacts {
   ship: FactMilestoneRow[];
   /** Itens do cronograma de pagamento (datas de embarque e entrega, pagamento antigo). */
   sreqs: FactScheduleRequirement[];
+  /** ETD do pedido: as parcelas do Supplier vencem por ele. */
+  etd?: string | null;
   /**
    * Os 16 marcos do pedido (docs/MILESTONES.md, fase 4a). Opcional: resumo
    * de formato antigo não tem; quem lê cai na situação (`milestoneOfFacts`).
@@ -229,6 +249,10 @@ interface Sources {
   /** Frete das ordens de venda ligadas ao pedido (docs/SALES_ORDERS.md). */
   salesFreights: Map<string, import("./finance").OriginCost[]>;
   tracks: Map<string, ProductionTrack[]>;
+  /** Dias do ETD ao ETA (vencimento das parcelas do Supplier). */
+  travelDays: number;
+  /** Os dias dos acompanhamentos da produção, das Configurações. */
+  followDays?: readonly [number, number, number];
   skus: Map<string, SkuInspection[]>;
   art: Map<string, ArtIssue[]>;
   receivings: Map<string, Receiving[]>;
@@ -293,6 +317,7 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
       steps: new Map(),
       salesFreights: new Map(),
       tracks: new Map(),
+      travelDays: 0,
       skus: new Map(),
       art: new Map(),
       receivings: new Map(),
@@ -393,6 +418,8 @@ async function loadSources(ids: string[] | null): Promise<Sources> {
     steps: groupBy(steps, (r) => r.orderId),
     salesFreights,
     tracks: groupBy(tracks, (r) => r.orderId),
+    travelDays: await etaTravelDays(),
+    followDays: await followupDays(),
     skus: groupBy(skus, (r) => r.orderId),
     art: groupBy(art, (r) => r.orderId),
     receivings: groupBy(receivings, (r) => r.orderId),
@@ -442,6 +469,8 @@ export function factMilestones(
 }
 
 const pickOrder = (o: Order): BoardOrder => ({
+  ...(o.splitOfOrderId ? { splitOfOrderId: o.splitOfOrderId } : {}),
+  ...(o.sampleOrder ? { sampleOrder: true } : {}),
   id: o.id,
   number: o.number,
   status: o.status,
@@ -497,6 +526,7 @@ export function buildOrderFacts(
       salesFreights: sfr,
     },
   );
+  const etd = src.tracks.get(id)?.[0]?.etd ?? null;
   const payable = payableFor(
     order,
     supplier,
@@ -505,6 +535,7 @@ export function buildOrderFacts(
     reqs.filter((r) => SCHEDULE_KEYS.includes(r.key)),
     items,
     today,
+    { etd, travelDays: src.travelDays },
   );
   const m = factMilestones(order, src);
   return {
@@ -560,6 +591,7 @@ export function buildOrderFacts(
     ...(pop.length ? { pop } : {}),
     ...(sfr.length ? { sfr } : {}),
     ship: shipRows,
+    etd,
     sreqs: reqs
       .filter((r) => SCHEDULE_KEYS.includes(r.key))
       .map((r) => ({
@@ -658,6 +690,8 @@ export interface StoredTasks {
   o: TaskOrder;
   /** Produção: follows ainda não registrados (com a data) e reinspeção. */
   p?: import("./production").ProductionCandidate[];
+  /** Mudança do ETD à espera da Diretoria de compras (docs/PRODUCTION.md). */
+  e?: import("@/lib/db/schema").EtdRequest;
   /** Embarque, desembaraço e certificação, antes de saber quem vê. */
   i?: import("./import-flow").ImportCandidate[];
   /** Artes: as não conformidades abertas ou corrigidas (ordem de criação). */
@@ -778,9 +812,17 @@ async function tasksOf(
         (src.milestoneRequirements.get(order.id) ?? []).some(
           (r) => r.key === "inspection_sheet_sent",
         ),
+        src.followDays,
       );
       if (p.length) stored.p = p;
     }
+    const track = src.tracks.get(order.id)?.[0];
+    if (
+      track?.etdRequestStatus === "pending" &&
+      track.etdRequest &&
+      isOrderOpen(order.status)
+    )
+      stored.e = track.etdRequest;
     // Embarque, desembaraço e certificação (Fases D e F).
     if (phase.beforeDelivery) {
       const needsCert =
@@ -847,6 +889,7 @@ async function tasksOf(
         f.sreqs as Requirement[],
         (f.product != null ? [{ name: f.product }] : []) as OrderItem[],
         today,
+        { etd: f.etd ?? null, travelDays: src.travelDays },
       );
       const parts = payable.schedule.installments
         .filter((i) => i.open > 0 && TIMED.includes(i.status))
@@ -864,7 +907,14 @@ async function tasksOf(
           parts,
         };
     }
-    if (stored.s.length || stored.p || stored.i || stored.a || stored.f)
+    if (
+      stored.s.length ||
+      stored.p ||
+      stored.e ||
+      stored.i ||
+      stored.a ||
+      stored.f
+    )
       out.set(order.id, stored);
   }
   return out;
@@ -938,6 +988,9 @@ async function flowsOf(src: Sources) {
   const { baseKeyOf, LANE_KEYS } = await import("@/lib/purchase-lanes");
   // LPCO: lido uma vez com as fontes (loadSources).
   const lpco = src.lpco;
+  const bookingHeld = await (
+    await import("./freight-booking")
+  ).bookingHeldIds(src.orders);
   const out = new Map<string, unknown>();
   for (const order of src.orders) {
     const reqs = src.flowRequirements.get(order.id) ?? [];
@@ -956,6 +1009,8 @@ async function flowsOf(src: Sources) {
           null,
         sampleOrder: reqs.find((r) => r.key === "sample_order") ?? null,
         lpco: lpco.has(order.id),
+        bookingHeld: bookingHeld.has(order.id),
+        followDays: src.followDays,
         milestones: src.milestoneRows.get(order.id) ?? [],
         sealArt: sealArtApplies(
           order,
@@ -981,7 +1036,7 @@ async function writeSummaries(rows: ReturnType<typeof summaryRow>[]) {
     await store.upsertMany("order_summaries", rows);
     return;
   }
-  // Sem gravação em lote (Appwrite): uma a uma.
+  // Sem gravação em lote (modo memória): uma a uma.
   for (const row of rows) {
     const { id, ...rest } = row;
     const existing = await store.get("order_summaries", id);
@@ -1005,11 +1060,6 @@ async function readMarker(): Promise<SummaryMarker | null> {
   return marker;
 }
 
-/** Os resumos estão em uso (houve uma reconstrução completa)? */
-export async function summariesEnabled(): Promise<boolean> {
-  return !!(await readMarker());
-}
-
 export async function summaryStatus(): Promise<SummaryMarker | null> {
   return readMarker();
 }
@@ -1019,7 +1069,11 @@ export async function recomputeOrderSummaries(
   ids: string[],
   now: Date = new Date(),
 ): Promise<number> {
-  const unique = [...new Set(ids.filter(Boolean))];
+  // O pedido oculto da carga do Sankhya existe, só não é lido: o resumo dele
+  // fica como está (não é "pedido que não existe mais").
+  const unique = [...new Set(ids.filter(Boolean))].filter(
+    (id) => !isHiddenLoadOrder(id),
+  );
   if (!unique.length) return 0;
   const src = await loadSources(unique);
   const today = brazilDay(now.toISOString()) as string;
@@ -1077,6 +1131,9 @@ export async function applySummaryChanges(changes: {
     // Overview dos blocos (flow-kpis.ts): o mesmo evento muda os números.
     const { rebuildFlowKpis } = await import("./flow-kpis");
     await rebuildFlowKpis();
+    // Pendência pronta da Solicitação de Container (docs/FREIGHT_BOOKING.md).
+    const { rebuildFreightBookingTasks } = await import("./freight-booking");
+    await rebuildFreightBookingTasks().catch(() => []);
   }
   return done;
 }
@@ -1278,6 +1335,8 @@ async function finishRebuild(
   await rebuildTowerKpis(now);
   const { rebuildFlowKpis } = await import("./flow-kpis");
   await rebuildFlowKpis(now);
+  const { rebuildFreightBookingTasks } = await import("./freight-booking");
+  await rebuildFreightBookingTasks(now).catch(() => []);
   return marker;
 }
 
@@ -1356,6 +1415,29 @@ export async function rebuildOrderSummariesStep(options: {
   await saveProgress({ ...progress, lockUntil: lock() });
   const marker = await finishRebuild(progress, ids, options.now ?? new Date());
   return { state: "done", marker };
+}
+
+/**
+ * Pedido sem resumo (dono, 18/12/2026): o pedido gravado fora das telas (um
+ * pedido de teste criado direto no banco) não marcava o resumo e ficava fora
+ * dos passos, dos balões e das Pendências até a reconstrução da madrugada.
+ * Aqui só os que faltam são resumidos (uma fatia por vez), com os
+ * indicadores refeitos; a reconstrução em andamento cuida deles sozinha.
+ */
+export async function repairMissingSummaries(): Promise<number> {
+  if (!(await summariesReady())) return 0;
+  if (await readProgress()) return 0;
+  const { listColumns } = await import("@/lib/db/lookup");
+  const have = new Set(
+    (await listColumns(getStore(), "order_summaries", ["orderId"])).map(
+      (r) => r.id,
+    ),
+  );
+  const missing = (await orderIdsSorted())
+    .filter((id) => !have.has(id))
+    .slice(0, REBUILD_CHUNK);
+  if (!missing.length) return 0;
+  return applySummaryChanges({ orders: missing, parties: [] });
 }
 
 /**

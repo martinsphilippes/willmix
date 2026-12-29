@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId, withoutTests } from "@/lib/test-seed/ids";
 
 import { getStore, type Payment } from "@/lib/db";
 import { loadFinance, type OrderFinance } from "./finance";
@@ -15,6 +16,7 @@ import {
 } from "./inventory";
 import { safeList } from "./stock";
 import { STOCK_PARTY_ID } from "./stock-party";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Painel do dono: os números do negócio numa tela só (só quem abre
@@ -27,11 +29,7 @@ import { STOCK_PARTY_ID } from "./stock-party";
 
 /** Mês (AAAA-MM) em Brasília. */
 export function monthOf(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date(iso));
+  return brasiliaDay(iso).slice(0, 7);
 }
 
 /** Os últimos `n` meses (AAAA-MM), do mais antigo ao atual. */
@@ -127,14 +125,19 @@ export async function loadOwnerPanel(now = new Date()) {
   const store = getStore();
   const [{ rows, summary }, payments, requests, inventory, movements, counts] =
     await Promise.all([
-      loadFinance(),
+      // Dinheiro e estoque: sem a carga de teste (docs/CARGA_TESTE.md).
+      loadFinance({ realOnly: true }),
       // Só os que entram nas contas do painel (antes: as tabelas inteiras).
-      store.list("payments", { filter: { status: ["confirmed", "received"] } }),
-      store.list("requests", {
-        filter: { status: [...OPEN_REQUEST, "WAITING_DOWN_PAYMENT"] },
-      }),
-      loadInventory(now),
-      listStockMovements(),
+      store
+        .list("payments", { filter: { status: ["confirmed", "received"] } })
+        .then(withoutTests),
+      store
+        .list("requests", {
+          filter: { status: [...OPEN_REQUEST, "WAITING_DOWN_PAYMENT"] },
+        })
+        .then(withoutTests),
+      loadInventory(now).then((l) => l.filter((r) => !isTestId(r.productId))),
+      listStockMovements().then(withoutTests),
       safeList("stock_counts"),
     ]);
   const currency = summary.currency;

@@ -3,9 +3,6 @@
  * Linha de produto e divisão; permissões por função): mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "team.tab.team": "Equipe",
-  "team.tab.functions": "Funções e acessos",
-  "team.tab.lines": "Família e divisão",
   "team.newUser": "Novo usuário",
   "team.modal.close": "Fechar",
   "fn.list": "Funções",
@@ -20,16 +17,19 @@ export const pt = {
   "fn.view.screens": "Telas e links",
   "fn.view.actions": "Ações",
   "fn.screens.hint":
-    "Marque as telas que esta função abre. O que não estiver marcado não aparece no menu e não abre (o portal recusa, inclusive pelo endereço). As telas do Início também são configuráveis por função: vêm marcadas e quem tem mais de uma função abre a tela se qualquer uma delas a liberar.",
-  "fn.screens.base": "sempre, para toda a equipe",
-  "fn.screens.baseDefault": "do Início · marcada por padrão",
+    "Marque os links do menu que esta função abre, na mesma ordem e com o mesmo nome do menu. O que não estiver marcado some do menu, das Pendências e dos atalhos, e o portal recusa o endereço. Quem tem mais de uma função abre o link se qualquer uma delas o liberar.",
+  "fn.link.offMenu": "fora do menu hoje; abre pelo endereço e pelos atalhos",
+  "fn.link.byButton": 'abre pelo botão "+ Adicionar" (Trade Sales e Reposição)',
+  "fn.link.adminLocked": "só o administrador abre",
+  "fn.same.follows":
+    "Copia as telas e ações de {name}: o que mudar lá vale aqui. Ao salvar uma mudança aqui, esta função passa a ter o acesso próprio.",
+  "fn.same.equal": "Mesmas telas e ações de: {list}.",
   "fn.screens.adminOnly": "normalmente só do administrador",
   "fn.actions.hint":
     "Marque o que esta função pode fazer dentro das telas. Abrir uma tela não dá as ações dela: sem a permissão, o botão some e o portal recusa a ação.",
   "fn.save": "Salvar",
   "fn.rename": "Renomear",
   "fn.rename.hint": "Vazio volta ao nome de fábrica.",
-  "fn.reset": "Voltar ao padrão",
   "fn.reset.hint": "Nome, telas e ações voltam ao padrão do portal.",
   "fn.archive": "Desativar função",
   "fn.restore": "Reativar função",
@@ -52,9 +52,9 @@ export const pt = {
   "action.group.order": "Pedido",
   "action.group.logistics": "Logística e financeiro do pedido",
   "action.group.money": "Valores",
-  "action.supplierRequest.decide": "Decidir a solicitação ao fornecedor",
+  "action.supplierRequest.decide": "Decidir a Pre-order",
   "action.desc.supplierRequest.decide":
-    "Aprovar, recusar ou cancelar a solicitação depois da resposta do fornecedor.",
+    "Aprovar, recusar ou cancelar a Pre-order depois da resposta do fornecedor.",
   "action.sampling.validate": "Validar a amostragem",
   "action.desc.sampling.validate":
     "Aprovar ou reprovar as fotos e vídeos da amostra enviados pelo responsável pelo book.",
@@ -129,14 +129,10 @@ export const pt = {
   "fn.menu.renameSave": "Salvar nome",
   "fn.menu.restoreName": "Restaurar nome padrão",
   "fn.menu.restoreNameNone": "A função já está com o nome padrão.",
-  "fn.menu.reset": "Voltar ao padrão (telas e ações)",
+  "fn.menu.reset": "Restaurar o padrão (telas e ações)",
   "perm.search": "Buscar permissão",
   "perm.empty": "Nenhuma permissão encontrada.",
   "perm.count": "{n} de {total}",
-  "perm.note.booking": "Book e Seleção de itens",
-  "perm.note.quotes": "Solicitações ao fornecedor e Convites de book",
-  "perm.note.products": "também Vendas: estoque, amostras, ofertas e venda",
-  "perm.note.finance": "também Fluxo de caixa, Comissões e o Painel do dono",
   "access.savedFor": "Acessos de {name} salvos.",
   "access.addFunction": "Adicionar função",
   "access.removeFunction": "Tirar a função {name}",
@@ -162,9 +158,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "team.tab.team": "Team",
-  "team.tab.functions": "Functions and access",
-  "team.tab.lines": "Family and division",
   "team.newUser": "New user",
   "team.modal.close": "Close",
   "fn.list": "Functions",
@@ -179,16 +172,20 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.view.screens": "Screens and links",
   "fn.view.actions": "Actions",
   "fn.screens.hint":
-    "Tick the screens this function opens. Anything unticked does not show in the menu and does not open (the portal refuses it, even by address). The Home screens are also configurable per function: they come ticked, and someone with more than one function opens the screen if any of them allows it.",
-  "fn.screens.base": "always, for the whole team",
-  "fn.screens.baseDefault": "Home · ticked by default",
+    "Check the menu links this function opens, in the same order and with the same name as the menu. Anything unchecked leaves the menu, the pending items and the shortcuts, and the portal refuses the address. Someone with more than one function opens the link if any of them allows it.",
+  "fn.link.offMenu": "not in the menu today; opens by address and shortcuts",
+  "fn.link.byButton":
+    'opens from the "+ Add" button (Trade Sales and Replenishment)',
+  "fn.link.adminLocked": "only the administrator opens it",
+  "fn.same.follows":
+    "Copies the screens and actions of {name}: what changes there applies here. Once you save a change here, this function has its own access.",
+  "fn.same.equal": "Same screens and actions as: {list}.",
   "fn.screens.adminOnly": "usually admin only",
   "fn.actions.hint":
     "Tick what this function can do inside the screens. Opening a screen does not grant its actions: without the permission, the button disappears and the portal refuses the action.",
   "fn.save": "Save",
   "fn.rename": "Rename",
   "fn.rename.hint": "Empty goes back to the built-in name.",
-  "fn.reset": "Back to default",
   "fn.reset.hint": "Name, screens and actions go back to the portal default.",
   "fn.archive": "Disable function",
   "fn.restore": "Enable function",
@@ -211,9 +208,9 @@ export const en: Record<keyof typeof pt, string> = {
   "action.group.order": "Order",
   "action.group.logistics": "Logistics and order finance",
   "action.group.money": "Values",
-  "action.supplierRequest.decide": "Decide the supplier request",
+  "action.supplierRequest.decide": "Decide the Pre-order",
   "action.desc.supplierRequest.decide":
-    "Approve, decline or cancel the request after the supplier answers.",
+    "Approve, decline or cancel the Pre-order after the supplier answers.",
   "action.sampling.validate": "Validate the sampling",
   "action.desc.sampling.validate":
     "Approve or reject the sample photos and videos sent by the book owner.",
@@ -288,14 +285,10 @@ export const en: Record<keyof typeof pt, string> = {
   "fn.menu.renameSave": "Save name",
   "fn.menu.restoreName": "Restore default name",
   "fn.menu.restoreNameNone": "The function already has its default name.",
-  "fn.menu.reset": "Back to default (screens and actions)",
+  "fn.menu.reset": "Restore default (screens and actions)",
   "perm.search": "Search permission",
   "perm.empty": "No permission found.",
   "perm.count": "{n} of {total}",
-  "perm.note.booking": "Book and Item selection",
-  "perm.note.quotes": "Supplier requests and Book invitations",
-  "perm.note.products": "also Sales: stock, samples, offers and sale",
-  "perm.note.finance": "also Cash flow, Commissions and the Owner dashboard",
   "access.savedFor": "Access for {name} saved.",
   "access.addFunction": "Add function",
   "access.removeFunction": "Remove the {name} function",
@@ -321,9 +314,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "team.tab.team": "团队",
-  "team.tab.functions": "职能与权限",
-  "team.tab.lines": "品类与部门",
   "team.newUser": "新用户",
   "team.modal.close": "关闭",
   "fn.list": "职能",
@@ -338,16 +328,19 @@ export const zh: Record<keyof typeof pt, string> = {
   "fn.view.screens": "页面与链接",
   "fn.view.actions": "操作",
   "fn.screens.hint":
-    "勾选此职能可打开的页面。未勾选的页面不会出现在菜单中，也无法打开（即使通过网址，门户也会拒绝）。首页的页面也可按职能设置：默认勾选；拥有多个职能的人，只要其中任一职能允许即可打开。",
-  "fn.screens.base": "始终开放给整个团队",
-  "fn.screens.baseDefault": "首页 · 默认勾选",
+    "勾选该职能可打开的菜单链接，顺序和名称与菜单一致。未勾选的链接会从菜单、待办和快捷方式中消失，门户也会拒绝其地址。拥有多个职能的人，只要其中一个允许即可打开。",
+  "fn.link.offMenu": "目前不在菜单中；可通过地址和快捷方式打开",
+  "fn.link.byButton": "通过“+ 添加”按钮打开（Trade Sales 和补货）",
+  "fn.link.adminLocked": "仅管理员可打开",
+  "fn.same.follows":
+    "复制 {name} 的页面和操作：那边的更改在此同样生效。在此保存更改后，该职能将拥有自己的权限。",
+  "fn.same.equal": "页面和操作与以下职能相同：{list}。",
   "fn.screens.adminOnly": "通常仅限管理员",
   "fn.actions.hint":
     "勾选此职能在页面内可以执行的操作。能打开页面并不代表拥有该页面的操作：没有权限时按钮会隐藏，门户也会拒绝该操作。",
   "fn.save": "保存",
   "fn.rename": "重命名",
   "fn.rename.hint": "留空则恢复系统名称。",
-  "fn.reset": "恢复默认",
   "fn.reset.hint": "名称、页面和操作恢复为门户默认值。",
   "fn.archive": "停用职能",
   "fn.restore": "重新启用职能",
@@ -369,7 +362,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.group.order": "订单",
   "action.group.logistics": "物流与订单财务",
   "action.group.money": "金额",
-  "action.supplierRequest.decide": "决定供应商 Pre-order",
+  "action.supplierRequest.decide": "决定 Pre-order",
   "action.desc.supplierRequest.decide":
     "供应商答复后批准、拒绝或取消 Pre-order。",
   "action.sampling.validate": "验证样品",
@@ -437,10 +430,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "perm.search": "搜索权限",
   "perm.empty": "未找到权限。",
   "perm.count": "{n} / {total}",
-  "perm.note.booking": "Book 和商品选择",
-  "perm.note.quotes": "向供应商的询价和 Book 邀请",
-  "perm.note.products": "也包括销售：库存、样品、报价和销售",
-  "perm.note.finance": "也包括现金流、佣金和老板看板",
   "access.savedFor": "{name} 的权限已保存。",
   "access.addFunction": "添加职能",
   "access.removeFunction": "移除职能 {name}",

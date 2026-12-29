@@ -34,9 +34,6 @@ export const pt = {
   "certFlow.sealHint":
     "Selo de certificação: a certificadora (OCP) do pedido envia o selo. Quem faz a arte da embalagem (a agência do pedido ou a Wellmix) baixa o selo, aplica na arte e envia a arte com o selo. A Wellmix confere.",
   "certFlow.sheetNote": "Certificação pedida na ficha: {note}",
-  "certFlow.sheet.intro":
-    "Ficha de compra do pedido, para a certificação: fornecedor, produto, caixa, programação, fotos, preço e classificação fiscal. Só leitura.",
-  "certFlow.sheet.photosHint": "Fotos do produto e da caixa enviadas na ficha.",
   "certFlow.dossier.hint":
     "Para gerar o selo, o pedido completo está aqui: os itens com foto e código, a ficha de compra (dados técnicos, preço e fotos) e os arquivos do pedido.",
   "certFlow.dossier.certs":
@@ -59,16 +56,6 @@ export const pt = {
     "Pedido #{n}: sem certificadora (OCP) para o selo e o memorial",
   "certFlow.notify.noOcp.body":
     "O selo de certificação e o memorial descritivo são enviados pela certificadora (OCP) do pedido, e este está sem ela. Vincule a certificadora em Parceiros do pedido.",
-  "certFlow.brief.sealPending":
-    "Selo de certificação: aguardando o despachante. Deixe o espaço do selo na arte.",
-  "certFlow.brief.sealReady":
-    "Selo de certificação disponível: baixe no pedido, aplique na arte e envie a arte com o selo.",
-  "certFlow.brief.sealSent": "Arte com o selo enviada; a Wellmix confere.",
-  "certFlow.brief.sealDone":
-    "Selo de certificação aplicado na arte e conferido.",
-  "certFlow.brief.sealRejected":
-    "Arte com o selo a refazer: veja o motivo no pedido e envie a arte de novo.",
-  "certFlow.brief.open": "Ver no pedido",
   "tasks.group.cert_step": "Certificação",
   "tasks.group.cert_validate": "Validar certificação",
   "tasks.seal.issue.title": "Gerar o selo de certificação: pedido #{n}",
@@ -90,8 +77,8 @@ export const pt = {
   "tasks.memorial.validate.title": "Validar o memorial descritivo: pedido #{n}",
   "tasks.memorial.validate.detail":
     "Confira o memorial no cartão Certificação e valide, ou recuse com o motivo.",
-  "tasks.missing.designer":
-    "O pedido está sem designer: designe em Artes → Designer do pedido.",
+  "tasks.missing.pool":
+    "A arte deste pedido está no bolsão das agências: ninguém a recebe até uma agência ou o Designer da Wellmix iniciar o trabalho.",
   "tasks.missing.certifier":
     "O pedido está sem certificadora: vincule em Parceiros do pedido.",
   "tasks.missing.analyst":
@@ -109,11 +96,11 @@ export const pt = {
   "certFlow.assignee.validate": "Para validar: {name}",
   "certFlow.assignee.team": "equipe Wellmix",
   "certFlow.missing.ocp": "Sem despachante.",
-  "certFlow.missing.designer": "Sem designer.",
+  "certFlow.missing.pool": "No bolsão das agências.",
   "certFlow.missing.certifier": "Sem certificadora.",
   "certFlow.missing.analyst": "Sem analista.",
   "certFlow.assign.ocp": "Designar em Parceiros do pedido",
-  "certFlow.assign.designer": "Designar em Artes",
+  "certFlow.assign.pool": "Abrir o bolsão das agências",
   "certFlow.assign.certifier": "Vincular em Parceiros do pedido",
   "lane.with": "Com: {name}",
   "lane.undefined": "Responsável não definido",
@@ -140,8 +127,8 @@ export const pt = {
     "Formato de arquivo não aceito: envie PDF, imagem ou planilha.",
   "importFlow.error.empty": "O arquivo está vazio.",
   "importFlow.error.too_large": "O arquivo passa do tamanho máximo (50 MB).",
-  "certFlow.missingHint.designer":
-    "A arte deste pedido é feita pela Wellmix e ele está sem designer: a aplicação do selo e as correções da arte ficam com {who}. Escolha o designer no cartão Artes.",
+  "certFlow.missingHint.pool":
+    "A arte deste pedido está no bolsão das agências: a aplicação do selo e as correções da arte ficam com quem iniciar o trabalho (uma agência ou o Designer da Wellmix).",
   "certFlow.missingHint.analyst":
     "Este pedido está sem analista (responsável interno): o memorial e as validações ficam com toda a equipe Wellmix. Distribua em Equipe Acessos e Parceiros.",
   "certFlow.noCertNeeded":
@@ -149,8 +136,8 @@ export const pt = {
   "certFlow.sealDownload": "Baixar o selo",
   "artwork.maker": "Quem faz a arte: {name}",
   "artwork.maker.team": "equipe Wellmix",
-  "artwork.missingDesigner":
-    "Sem designer: a arte é feita pela Wellmix e as correções ficam com {who}. Escolha o designer acima.",
+  "artwork.inPool":
+    "No bolsão das agências: a arte fica com a agência ou o Designer da Wellmix que iniciar o trabalho.",
   "artwork.title": "Artes",
   "artwork.itemTitle": "Histórico de não conformidades da arte",
   "artwork.itemHint":
@@ -158,10 +145,6 @@ export const pt = {
   "artwork.itemWait":
     "Registrar não conformidade fica disponível depois que a arte deste produto for aprovada. Antes disso, quem devolve a arte é o Reprovar.",
   "artwork.downloadAll": "Baixar todas as artes",
-  "artwork.designer": "Designer",
-  "artwork.saveDesigner": "Salvar designer",
-  "artwork.noCandidates":
-    "Ninguém disponível: dê a função Designer em Equipe ou designe a agência do pedido.",
   "artwork.noIssues": "Sem não conformidade",
   "artwork.status.open": "Não conforme",
   "artwork.status.fixed": "Corrigida, aguardando aceite",
@@ -175,18 +158,13 @@ export const pt = {
   "artwork.reopen": "Reabrir",
   "artwork.issuePh": "Não conformidade na arte deste SKU",
   "artwork.report": "Apontar",
-  "artwork.done.designer": "Designer salvo.",
   "artwork.done.reported": "Não conformidade enviada ao designer.",
   "artwork.done.fixed": "Correção enviada.",
   "artwork.done.accepted": "Correção aceita.",
   "artwork.done.reopened": "Reaberta; o designer foi avisado.",
-  "artwork.notify.assigned.subject": "Pedido #{n}: você é o designer",
-  "artwork.notify.assigned.body": "Acompanhe as artes do pedido.",
   "artwork.notify.issue.subject": "Pedido #{n}: arte de {item} não conforme",
   "artwork.notify.fixed.subject": "Pedido #{n}: arte corrigida",
   "artwork.notify.reopened.subject": "Pedido #{n}: correção da arte reaberta",
-  "artwork.error.invalid_designer":
-    "Essa pessoa não pode ser designer deste pedido.",
   "artwork.error.item_not_found": "Item não encontrado neste pedido.",
   "artwork.error.note_required": "Escreva o motivo.",
   "artwork.error.invalid_status": "Essa não conformidade mudou; recarregue.",
@@ -236,10 +214,6 @@ export const en: Record<keyof typeof pt, string> = {
   "certFlow.sealHint":
     "Certification seal: the order's certifier (OCP) sends the seal. Whoever makes the packaging artwork (the order's agency or Wellmix) downloads the seal, applies it to the artwork and sends the artwork with the seal. Wellmix checks it.",
   "certFlow.sheetNote": "Certification requested on the sheet: {note}",
-  "certFlow.sheet.intro":
-    "Purchase sheet of the order, for certification: supplier, product, carton, schedule, photos, price and tax classification. Read only.",
-  "certFlow.sheet.photosHint":
-    "Photos of the product and the carton sent on the sheet.",
   "certFlow.dossier.hint":
     "To issue the seal, the complete order is here: the items with photo and code, the purchase sheet (technical data, price and photos) and the order files.",
   "certFlow.dossier.certs":
@@ -262,17 +236,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Order #{n}: no certifier (OCP) for the seal and the technical description",
   "certFlow.notify.noOcp.body":
     "The certification seal and the technical description are sent by the order's certifier (OCP), and this order has none. Link the certifier under Order partners.",
-  "certFlow.brief.sealPending":
-    "Certification seal: waiting for the customs broker. Leave room for the seal in the artwork.",
-  "certFlow.brief.sealReady":
-    "Certification seal available: download it on the order, apply it to the artwork and send the artwork with the seal.",
-  "certFlow.brief.sealSent":
-    "Artwork with the seal sent; Wellmix is checking it.",
-  "certFlow.brief.sealDone":
-    "Certification seal applied to the artwork and checked.",
-  "certFlow.brief.sealRejected":
-    "Artwork with the seal to be redone: see the reason on the order and send the artwork again.",
-  "certFlow.brief.open": "View on the order",
   "tasks.group.cert_step": "Certification",
   "tasks.group.cert_validate": "Validate certification",
   "tasks.seal.issue.title": "Issue the certification seal: order #{n}",
@@ -296,8 +259,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Validate the technical description: order #{n}",
   "tasks.memorial.validate.detail":
     "Check the technical description on the Certification card and validate it, or reject it with the reason.",
-  "tasks.missing.designer":
-    "The order has no designer: assign one under Artwork → Order designer.",
+  "tasks.missing.pool":
+    "This order's artwork is in the agency pool: nobody receives it until an agency or the Wellmix designer starts work.",
   "tasks.missing.certifier":
     "The order has no certifier: link one under Order partners.",
   "tasks.missing.analyst":
@@ -314,11 +277,11 @@ export const en: Record<keyof typeof pt, string> = {
   "certFlow.assignee.validate": "To validate: {name}",
   "certFlow.assignee.team": "Wellmix team",
   "certFlow.missing.ocp": "No customs broker.",
-  "certFlow.missing.designer": "No designer.",
+  "certFlow.missing.pool": "In the agency pool.",
   "certFlow.missing.certifier": "No certifier.",
   "certFlow.missing.analyst": "No analyst.",
   "certFlow.assign.ocp": "Assign under Order partners",
-  "certFlow.assign.designer": "Assign on Artwork",
+  "certFlow.assign.pool": "Open the agency pool",
   "certFlow.assign.certifier": "Link under Order partners",
   "lane.with": "With: {name}",
   "lane.undefined": "No assignee defined",
@@ -345,8 +308,8 @@ export const en: Record<keyof typeof pt, string> = {
     "File format not accepted: upload a PDF, image or spreadsheet.",
   "importFlow.error.empty": "The file is empty.",
   "importFlow.error.too_large": "The file is over the maximum size (50 MB).",
-  "certFlow.missingHint.designer":
-    "Wellmix makes the artwork of this order and it has no designer: applying the seal and fixing the artwork stay with {who}. Choose the designer on the Artwork card.",
+  "certFlow.missingHint.pool":
+    "This order's artwork is in the agency pool: applying the seal and fixing the artwork stay with whoever starts work (an agency or the Wellmix designer).",
   "certFlow.missingHint.analyst":
     "This order has no analyst (internal owner): the technical description and the validations stay with the whole Wellmix team. Distribute it under Team, Access and Partners.",
   "certFlow.noCertNeeded":
@@ -354,8 +317,8 @@ export const en: Record<keyof typeof pt, string> = {
   "certFlow.sealDownload": "Download the seal",
   "artwork.maker": "Who makes the artwork: {name}",
   "artwork.maker.team": "Wellmix team",
-  "artwork.missingDesigner":
-    "No designer: Wellmix makes the artwork and the fixes stay with {who}. Choose the designer above.",
+  "artwork.inPool":
+    "In the agency pool: the artwork goes to the agency or Wellmix designer that starts work.",
   "artwork.title": "Artwork",
   "artwork.itemTitle": "Artwork non-conformity history",
   "artwork.itemHint":
@@ -363,10 +326,6 @@ export const en: Record<keyof typeof pt, string> = {
   "artwork.itemWait":
     "Registering a non-conformity becomes available once this product's artwork is approved. Before that, Reject returns the artwork.",
   "artwork.downloadAll": "Download all artwork",
-  "artwork.designer": "Designer",
-  "artwork.saveDesigner": "Save designer",
-  "artwork.noCandidates":
-    "Nobody available: give someone the Designer function in Team or assign the order's agency.",
   "artwork.noIssues": "No non-conformity",
   "artwork.status.open": "Non-conforming",
   "artwork.status.fixed": "Fixed, awaiting acceptance",
@@ -380,18 +339,13 @@ export const en: Record<keyof typeof pt, string> = {
   "artwork.reopen": "Reopen",
   "artwork.issuePh": "Non-conformity in this SKU's artwork",
   "artwork.report": "Report",
-  "artwork.done.designer": "Designer saved.",
   "artwork.done.reported": "Non-conformity sent to the designer.",
   "artwork.done.fixed": "Fix sent.",
   "artwork.done.accepted": "Fix accepted.",
   "artwork.done.reopened": "Reopened; the designer was notified.",
-  "artwork.notify.assigned.subject": "Order #{n}: you are the designer",
-  "artwork.notify.assigned.body": "Follow the order's artwork.",
   "artwork.notify.issue.subject": "Order #{n}: {item} artwork non-conforming",
   "artwork.notify.fixed.subject": "Order #{n}: artwork fixed",
   "artwork.notify.reopened.subject": "Order #{n}: artwork fix reopened",
-  "artwork.error.invalid_designer":
-    "This person cannot be this order's designer.",
   "artwork.error.item_not_found": "Item not found on this order.",
   "artwork.error.note_required": "Write the reason.",
   "artwork.error.invalid_status": "This non-conformity changed; reload.",
@@ -440,9 +394,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "certFlow.sealHint":
     "认证标志：由订单的认证机构（OCP）提交认证标志。负责包装设计稿的一方（订单的设计公司或 Wellmix）下载标志，放入设计稿，并提交带标志的设计稿。由 Wellmix 核对。",
   "certFlow.sheetNote": "采购单要求的认证：{note}",
-  "certFlow.sheet.intro":
-    "订单采购单（供认证使用）：供应商、产品、外箱、排期、照片和价格和税则归类。仅可查看。",
-  "certFlow.sheet.photosHint": "采购单中上传的产品和外箱照片。",
   "certFlow.dossier.hint":
     "出具标志所需的完整订单资料都在这里：带照片和编码的产品明细、采购单（技术数据、价格和照片）以及订单文件。",
   "certFlow.dossier.certs": "产品和供应商已登记的认证：",
@@ -461,15 +412,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "订单 #{n}：尚未关联负责标志和说明书的认证机构（OCP）",
   "certFlow.notify.noOcp.body":
     "认证标志和技术说明书由订单的认证机构（OCP）提交，而此订单尚未关联认证机构。请在“订单合作方”中关联认证机构。",
-  "certFlow.brief.sealPending":
-    "认证标志：等待报关行提交。请在设计稿中预留标志位置。",
-  "certFlow.brief.sealReady":
-    "认证标志已可用：请在订单中下载，放入设计稿，并提交带标志的设计稿。",
-  "certFlow.brief.sealSent": "带标志的设计稿已提交，Wellmix 正在核对。",
-  "certFlow.brief.sealDone": "认证标志已放入设计稿并核对通过。",
-  "certFlow.brief.sealRejected":
-    "带标志的设计稿需要重做：请在订单中查看原因并重新提交设计稿。",
-  "certFlow.brief.open": "在订单中查看",
   "tasks.group.cert_step": "认证",
   "tasks.group.cert_validate": "审核认证",
   "tasks.seal.issue.title": "出具认证标志：订单 #{n}",
@@ -489,8 +431,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.memorial.validate.title": "审核技术说明书：订单 #{n}",
   "tasks.memorial.validate.detail":
     "请在“认证”卡片中核对技术说明书并审核通过，或填写原因后退回。",
-  "tasks.missing.designer":
-    "此订单没有设计师：请在“设计稿 → 订单设计师”中指定。",
+  "tasks.missing.pool":
+    "此订单的设计稿在代理机构订单池中：在代理机构或 Wellmix 设计师开始工作之前，没有人接收。",
   "tasks.missing.certifier": "此订单没有认证机构：请在“订单合作方”中关联。",
   "tasks.missing.analyst": "此订单没有专员：请在“团队、权限与合作伙伴”中分配。",
   "tasks.art.fix.title": "修改 {item} 的设计稿：订单 #{n}",
@@ -504,11 +446,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "certFlow.assignee.validate": "审核人：{name}",
   "certFlow.assignee.team": "Wellmix 团队",
   "certFlow.missing.ocp": "未指定报关行。",
-  "certFlow.missing.designer": "未指定设计师。",
+  "certFlow.missing.pool": "在代理机构订单池中。",
   "certFlow.missing.certifier": "未关联认证机构。",
   "certFlow.missing.analyst": "未指定专员。",
   "certFlow.assign.ocp": "在订单合作方中指定",
-  "certFlow.assign.designer": "在设计稿中指定",
+  "certFlow.assign.pool": "打开代理机构订单池",
   "certFlow.assign.certifier": "在订单合作方中关联",
   "lane.with": "负责：{name}",
   "lane.undefined": "未指定负责人",
@@ -530,8 +472,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "importFlow.error.mime": "不支持的文件格式：请上传 PDF、图片或表格。",
   "importFlow.error.empty": "文件为空。",
   "importFlow.error.too_large": "文件超过最大限制（50 MB）。",
-  "certFlow.missingHint.designer":
-    "此订单的设计稿由 Wellmix 制作，且未指定设计师：放入标志和修改设计稿由 {who} 负责。请在“设计稿”卡片中选择设计师。",
+  "certFlow.missingHint.pool":
+    "此订单的设计稿在代理机构订单池中：放入标志和修改设计稿由开始工作的一方（代理机构或 Wellmix 设计师）负责。",
   "certFlow.missingHint.analyst":
     "此订单没有专员（内部负责人）：技术说明书和审核由整个 Wellmix 团队负责。请在“团队、权限与合作伙伴”中分配。",
   "certFlow.noCertNeeded":
@@ -539,8 +481,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "certFlow.sealDownload": "下载标志",
   "artwork.maker": "设计稿制作方：{name}",
   "artwork.maker.team": "Wellmix 团队",
-  "artwork.missingDesigner":
-    "未指定设计师：设计稿由 Wellmix 制作，修改由 {who} 负责。请在上方选择设计师。",
+  "artwork.inPool":
+    "在代理机构订单池中：设计稿由开始工作的代理机构或 Wellmix 设计师负责。",
   "artwork.title": "设计稿",
   "artwork.itemTitle": "设计稿不合格记录",
   "artwork.itemHint":
@@ -548,10 +490,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "artwork.itemWait":
     "此产品的设计稿批准后才能登记不合格。在此之前,用“驳回”退回设计稿。",
   "artwork.downloadAll": "下载全部设计稿",
-  "artwork.designer": "设计师",
-  "artwork.saveDesigner": "保存设计师",
-  "artwork.noCandidates":
-    "暂无人选：请在团队中分配设计师职能，或为订单指定代理公司。",
   "artwork.noIssues": "无不符合项",
   "artwork.status.open": "不符合",
   "artwork.status.fixed": "已修改，待确认",
@@ -565,17 +503,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "artwork.reopen": "重新打开",
   "artwork.issuePh": "该 SKU 设计稿的不符合项",
   "artwork.report": "提出",
-  "artwork.done.designer": "设计师已保存。",
   "artwork.done.reported": "不符合项已发送给设计师。",
   "artwork.done.fixed": "修改已提交。",
   "artwork.done.accepted": "修改已确认。",
   "artwork.done.reopened": "已重新打开，已通知设计师。",
-  "artwork.notify.assigned.subject": "订单 #{n}：您是设计师",
-  "artwork.notify.assigned.body": "请跟进订单的设计稿。",
   "artwork.notify.issue.subject": "订单 #{n}：{item} 设计稿不符合",
   "artwork.notify.fixed.subject": "订单 #{n}：设计稿已修改",
   "artwork.notify.reopened.subject": "订单 #{n}：设计稿修改被重新打开",
-  "artwork.error.invalid_designer": "此人不能担任该订单的设计师。",
   "artwork.error.item_not_found": "该订单中未找到此产品。",
   "artwork.error.note_required": "请填写原因。",
   "artwork.error.invalid_status": "该不符合项已变更，请刷新。",

@@ -184,9 +184,7 @@ export const canCounterQuote = (
 export const canMessageQuote = (
   quoteStatus: string,
   response: Pick<PurchaseQuoteResponse, "status">,
-) =>
-  (quoteStatus === "open" || quoteStatus === "chosen") &&
-  response.status !== "declined";
+) => quoteStatus === "open" && response.status !== "declined";
 
 export const appendQuoteEvent = (
   response: Pick<PurchaseQuoteResponse, "negotiation">,

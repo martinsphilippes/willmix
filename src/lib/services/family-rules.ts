@@ -1,22 +1,14 @@
 import "server-only";
 
-import { getStore, type ProductFamilyRow, type ProductLine } from "@/lib/db";
+import { getStore, type ProductLine } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { withFamilyRules } from "@/lib/family-rules";
+import { familyIndex } from "./families";
 
 /*
  * Leitura das regras pela família (dono, 03/12/2026; src/lib/family-rules.ts):
  * o grupo (linha) vem com as regras da família dele no lugar das próprias.
- * O cadastro de famílias é pequeno (algumas dezenas): lido inteiro.
  */
-
-/** Famílias por código (todas, também as inativas: a regra continua valendo). */
-export async function familiesByCode(): Promise<Map<string, ProductFamilyRow>> {
-  const rows = await getStore()
-    .list("product_families")
-    .catch(() => [] as ProductFamilyRow[]);
-  return new Map(rows.map((f) => [f.code, f]));
-}
 
 /** O grupo com as regras da família (nulo: grupo não encontrado). */
 export async function lineWithRules(
@@ -25,7 +17,7 @@ export async function lineWithRules(
   if (!lineId) return null;
   const line = await getStore().get("product_lines", lineId);
   if (!line) return null;
-  return withFamilyRules(line, await familiesByCode());
+  return withFamilyRules(line, await familyIndex());
 }
 
 /** Vários grupos com as regras da família de cada um. */
@@ -34,6 +26,6 @@ export async function linesWithRules(
 ): Promise<ProductLine[]> {
   const lines = await listByIds(getStore(), "product_lines", lineIds);
   if (!lines.length) return [];
-  const families = await familiesByCode();
-  return lines.map((l) => withFamilyRules(l, families));
+  const index = await familyIndex();
+  return lines.map((l) => withFamilyRules(l, index));
 }

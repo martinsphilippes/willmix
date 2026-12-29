@@ -23,18 +23,15 @@ export const pt = {
   "rollout.error": "Não foi possível salvar a fase ({code}).",
   "rollout.notYet":
     "Esta tela ainda não foi liberada nesta fase do go-live. Ela abre quando a Wellmix liberar a área.",
-  "rollout.historyBlocked":
-    "O histórico continua em espera enquanto a área Pedido não estiver liberada em Configurações → Fases do go-live.",
   "rollout.tools.title": "Ferramentas de implantação e manutenção",
   "rollout.tools.hint":
     "Usadas na implantação ou em manutenção. Não fazem parte do dia a dia; leia a tela antes de confirmar qualquer uma.",
-  "rollout.tools.historyHold": "Histórico do Sankhya em espera",
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books e Seleção de itens; para o fornecedor, Meus books e Importar book.",
   "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Pre-orders (negociação, amostragem, convites de book) e a criação do pedido.",
+    "Pre-orders (negociação e amostragem) e a criação do pedido.",
   "rollout.area.productRegistration": "Cadastrar produto",
   "rollout.area.productRegistration.hint":
     "O cadastro do produto do book, enviado ao Sankhya.",
@@ -46,12 +43,12 @@ export const pt = {
   "rollout.area.backlogOverview": "Overview do Backlog",
   "rollout.area.backlogOverview.hint":
     "A linha do tempo do bloco, com todos os passos.",
-  "rollout.area.demands": "Encomendas e Reposição",
+  "rollout.area.demands": "Trade Sales e Reposição",
   "rollout.area.demands.hint":
-    "Encomendas do cliente, Reposição e a Nova solicitação (TS e Venda).",
-  "rollout.area.purchaseStrategy": "Estratégia e cotação de compra",
+    "Trade Sales, Reposição e a Nova solicitação (TS e Venda).",
+  "rollout.area.purchaseStrategy": "Estratégia e Pre-order de compra",
   "rollout.area.purchaseStrategy.hint":
-    "Estratégia de compra, cotações de compra e fichas técnicas dos fornecedores.",
+    "Estratégia de compra, Pre-orders de compra e fichas técnicas dos fornecedores.",
   "rollout.area.order": "Pedido",
   "rollout.area.order.hint":
     "Pedidos e os passos do bloco Pedido (certificação, arte, contrato). Liga também os lembretes de prazo dos pedidos.",
@@ -60,7 +57,7 @@ export const pt = {
     "Da pré-produção ao embarque, com a inspeção.",
   "rollout.area.delivery": "Entrega",
   "rollout.area.delivery.hint": "Da LPCO à armazenagem, Containers e Fretes.",
-  "rollout.area.sales": "Vendas",
+  "rollout.area.sales": "Comercial",
   "rollout.area.sales.hint":
     "Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing.",
   "rollout.area.finance": "Financeiro",
@@ -97,18 +94,15 @@ export const en = {
   "rollout.error": "Could not save the phase ({code}).",
   "rollout.notYet":
     "This screen has not been released in this go-live phase yet. It opens when Wellmix releases the area.",
-  "rollout.historyBlocked":
-    "The history stays on hold while the Order area is not released in Settings → Go-live phases.",
   "rollout.tools.title": "Deployment and maintenance tools",
   "rollout.tools.hint":
     "Used during deployment or maintenance. Not part of daily work; read the screen before confirming any of them.",
-  "rollout.tools.historyHold": "Sankhya history on hold",
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books and Item selection; for the supplier, My books and Import book.",
   "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Pre-orders (negotiation, sampling, book invitations) and order creation.",
+    "Pre-orders (negotiation and sampling) and order creation.",
   "rollout.area.productRegistration": "Register product",
   "rollout.area.productRegistration.hint":
     "The book product registration, sent to Sankhya.",
@@ -119,12 +113,12 @@ export const en = {
     "The team's home, with the order cards. Closed, the team starts at Tasks.",
   "rollout.area.backlogOverview": "Backlog overview",
   "rollout.area.backlogOverview.hint": "The block timeline, with every step.",
-  "rollout.area.demands": "Orders and Replenishment",
+  "rollout.area.demands": "Trade Sales and Replenishment",
   "rollout.area.demands.hint":
-    "Customer orders, Replenishment and New request (TS and Sale).",
+    "Trade Sales, Replenishment and New request (TS and Sale).",
   "rollout.area.purchaseStrategy": "Purchase strategy and quotes",
   "rollout.area.purchaseStrategy.hint":
-    "Purchase strategy, purchase quotes and supplier technical sheets.",
+    "Purchase strategy, Purchase Pre-orders and supplier technical sheets.",
   "rollout.area.order": "Order",
   "rollout.area.order.hint":
     "Orders and the Order block steps (certification, artwork, contract). Also turns on the order deadline reminders.",
@@ -133,7 +127,7 @@ export const en = {
     "From pre-production to shipment, with inspection.",
   "rollout.area.delivery": "Delivery",
   "rollout.area.delivery.hint": "From LPCO to storage, Containers and Freight.",
-  "rollout.area.sales": "Sales",
+  "rollout.area.sales": "Commercial",
   "rollout.area.sales.hint":
     "Stock, offers, sales orders, portfolio, showcase, after-sales and marketing.",
   "rollout.area.finance": "Finance",
@@ -166,18 +160,14 @@ export const zh = {
   "rollout.error": "无法保存阶段（{code}）。",
   "rollout.notYet":
     "此页面在当前上线阶段尚未开放。Wellmix 放开该区域后即可打开。",
-  "rollout.historyBlocked":
-    "在“设置 → 上线阶段”中放开“订单”区域之前，历史记录保持等待状态。",
   "rollout.tools.title": "实施与维护工具",
   "rollout.tools.hint":
     "用于实施或维护，不属于日常工作；确认任何一项之前请先阅读页面说明。",
-  "rollout.tools.historyHold": "Sankhya 历史记录（等待中）",
   "rollout.area.books": "Book",
   "rollout.area.books.hint":
     "Book 和选品；供应商端为“我的 Book”和“导入 Book”。",
   "rollout.area.inquiry": "Pre-order",
-  "rollout.area.inquiry.hint":
-    "Pre-order（谈判、打样、Book 邀请）以及创建订单。",
+  "rollout.area.inquiry.hint": "Pre-order（谈判、打样）以及创建订单。",
   "rollout.area.productRegistration": "产品建档",
   "rollout.area.productRegistration.hint":
     "Book 产品的建档，并发送到 Sankhya。",
@@ -188,10 +178,11 @@ export const zh = {
     "团队首页，含订单卡片。关闭时，团队从待办开始。",
   "rollout.area.backlogOverview": "Backlog 总览",
   "rollout.area.backlogOverview.hint": "该板块的时间线及全部步骤。",
-  "rollout.area.demands": "订货与补货",
-  "rollout.area.demands.hint": "客户订货、补货和新建需求（TS 与销售）。",
-  "rollout.area.purchaseStrategy": "采购策略与采购报价",
-  "rollout.area.purchaseStrategy.hint": "采购策略、采购报价和供应商技术资料。",
+  "rollout.area.demands": "Trade Sales 与补货",
+  "rollout.area.demands.hint": "Trade Sales、补货和新建需求（TS 与销售）。",
+  "rollout.area.purchaseStrategy": "采购策略与采购 Pre-order",
+  "rollout.area.purchaseStrategy.hint":
+    "采购策略、采购 Pre-order 和供应商技术资料。",
   "rollout.area.order": "订单",
   "rollout.area.order.hint":
     "订单及订单板块的步骤（认证、设计稿、合同）。同时开启订单期限提醒。",
@@ -199,7 +190,7 @@ export const zh = {
   "rollout.area.production.hint": "从产前到装运，含验货。",
   "rollout.area.delivery": "交付",
   "rollout.area.delivery.hint": "从 LPCO 到仓储、集装箱和运费。",
-  "rollout.area.sales": "销售",
+  "rollout.area.sales": "商务",
   "rollout.area.sales.hint":
     "库存、报价、销售订单、客户组合、展示、售后和营销。",
   "rollout.area.finance": "财务",

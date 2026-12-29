@@ -1,6 +1,7 @@
 import "server-only";
 
 import { supabaseEnv } from "@/lib/env";
+import { assertNotInView } from "@/lib/db/test-scope";
 
 /*
  * Supabase Auth (docs/SUPABASE.md, etapa 3). O Supabase guarda e confere a
@@ -35,6 +36,7 @@ async function call(
   path: string,
   init: RequestInit & { key: string; bearer?: string },
 ) {
+  if (/^(admin|invite)\b/.test(path)) await assertNotInView();
   const { url } = env();
   const res = await fetch(`${url}/auth/v1/${path}`, {
     ...init,
@@ -290,6 +292,29 @@ export async function supabaseUserIdByEmail(
     if (users.length < perPage) return null;
   }
   return null;
+}
+
+/**
+ * Senha nova dada por quem gerencia o login (o master da empresa, dono,
+ * 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15): grava na conta do e-mail
+ * ou, sem conta ainda, cria a conta com ela.
+ */
+export async function supabaseAdminSetPassword(
+  email: string,
+  password: string,
+  name: string,
+): Promise<void> {
+  const id = await supabaseUserIdByEmail(email);
+  if (!id) {
+    await supabaseCreateUser(email, password, name);
+    return;
+  }
+  const { service } = env();
+  await call(`admin/users/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    key: service,
+    body: JSON.stringify({ password }),
+  });
 }
 
 /**

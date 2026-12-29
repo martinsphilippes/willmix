@@ -1,5 +1,18 @@
 # Pedido de compra (das solicitações ao fornecedor)
 
+## A regra que vale hoje
+
+O pedido nasce pela tela de criação do pedido (docs/INQUIRY_ORDER.md), sem a ficha de compra (D7b). A ordem dos passos é Contrato → Embalagem e Sinal → Artwork pronto → Pré-produção → Inspeção (docs/FLOW_MENU.md, docs/MILESTONES.md).
+
+Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
+
+- **Reconferência no pedido** (dono, 15/12/2026): no pedido, o "NCM validado" fecha sozinho com o NCM do book e o "MOQ confirmado" e o "Prazo de produção confirmado" com a resposta do fornecedor na consulta (`refreshPurchaseGates`); a dupla checagem volta pelas Configurações → Pedido e produção (`orderRecheckNcm`, `orderRecheckMoqLeadTime`, padrão Não).
+- **Ficha mestre: só os dados seguram** (dono, 23/12/2026, "Foto não segura mais"): "Ficha mestre completa" fecha com os campos preenchidos (`masterSheetMissing`). As fotos dela (docs/PRODUCT_MEDIA.md) são aviso na aba Fotos e medições do produto e não seguram a Pré-produção nem a aprovação do GP.
+
+<!-- fim da regra -->
+
+> **21/12/2026 (D7b de docs/LIMPEZA_GO_LIVE.md; dono: "deixa de nascer nos pedidos novos"):** a ficha de compra do pedido (planilha COMPRAS) saiu. O item "Ficha de compra" (`purchase_sheet`) não nasce mais na Preparação (nem pelo checklist da família; `DEFAULT_PREPARATION_REQUIREMENTS` vazio, `RETIRED_PREPARATION_KEYS`), a tela `/app/orders/<id>/purchase-sheet` leva ao pedido, e saíram os atalhos (checklist, partes do pedido, certificadora), a pendência "Fazer a programação de compra", a trava da validação do comprador pela programação e as ações da tela (salvar, fotos, cadastrar ou atualizar o produto pela ficha e aplicar a quantidade). Os itens que nasceram nos pedidos antigos saem pela limpeza do banco, com cópia. Ficam a tabela `purchase_sheets` e quem lê os dados já gravados (invoice, contrato, frete, inspeção, carga, NCM) e a ficha mestre do produto (a mesma tabela, pelo produto).
+
 Decisão do dono (11/11/2026). O portal começa para uso interno: a vitrine ainda não é aberta ao público e o Booking antigo saiu. O caminho de hoje é:
 
 1. Booking por planilha (docs/BOOKING.md, seção 0).
@@ -52,7 +65,7 @@ Pedido gerado ──► Vendas avisada (P2 → V1)
 | Passo                                          | Quem faz                                                | Depende de                                                        | Prazo (Configurações → SLA)                          | Quem é avisado                                                       |
 | ---------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------- |
 | NCM validado (`ncm_validated__item`)           | Cadastro e fiscal, na tela fiscal do produto            | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | Wellmix, no pedido gerado, com os produtos que faltam                |
-| Ficha mestre completa (`sheet_complete__item`) | Cadastro, na tela do produto (campos e 5 fotos)         | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | idem                                                                 |
+| Ficha mestre completa (`sheet_complete__item`) | Cadastro, na tela do produto (campos; a foto só avisa)  | pedido gerado                                                     | `purchaseRegistrationSlaDays` (3) do pedido          | idem                                                                 |
 | Faca, foto em alta, MOQ, prazo                 | Fornecedor (quadro Die Cut)                             | pedido gerado                                                     | `purchaseDieCutSlaDays` (7) do pedido                | fornecedor, no pedido gerado                                         |
 | Arte                                           | Designer do pedido (seção 2, "Quem faz cada tarefa")    | faca **e** foto em alta do produto                                | `purchaseArtSlaDays` (5) da faca/foto                | o designer, quando a faca e a foto chegam                            |
 | Validação da arte                              | Operador responsável pelo pedido (`art.validate`)       | arte                                                              | `purchaseArtReviewSlaDays` (2) do envio              | quem valida, a cada envio                                            |
@@ -205,9 +218,9 @@ Pedido do dono: na página do pedido, o **operador** da Wellmix vê na tabela "E
 ## 3a. Frete marítimo (11/11/2026)
 
 - **Onde:** no pedido, cartão "Frete marítimo" (só a Wellmix). Até 11/11/2026 o frete nascia da cotação do fornecedor, que saiu.
-- **Pedir o frete:** "Pedir frete às companhias marítimas" manda a carga do pedido a cada companhia marítima ativa (pendência + aviso). A carga é a soma dos itens: caixas, volume e peso da ficha de compra do pedido (pedido de um item) e do cadastro do produto (`orderCargo`).
+- **Pedir o frete:** "Pedir frete aos agentes de carga" manda a carga do pedido a cada agente de carga ativo (pendência + aviso). A carga é a soma dos itens: caixas, volume e peso da ficha de compra do pedido (pedido de um item) e do cadastro do produto (`orderCargo`).
 - **Pedir de novo:** com a carga mudada, o frete já informado volta a "Aguardando valor" para a companhia revisar; sem mudança, nada muda.
-- **Recusas:** sem companhia marítima ativa (`no_carriers`); sem caixas nem volume conhecidos (`no_cargo`).
+- **Recusas:** sem agente de carga ativo (`no_carriers`); sem caixas nem volume conhecidos (`no_cargo`).
 - **Resposta:** a companhia informa valor, moeda, trânsito, validade e observação na tela do frete (`/app/freight/[id]`); a Wellmix é avisada no pedido. A companhia vê o número do pedido e os itens, nunca preço, fornecedor ou cliente.
 - **Pedido cancelado:** os pedidos de frete em aberto são encerrados.
 - **Dados:** `freight_quotes.orderId` (no lugar de `quoteId`).

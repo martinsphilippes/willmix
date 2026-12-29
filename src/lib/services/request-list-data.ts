@@ -28,9 +28,16 @@ type Scope = { customerId?: string | null };
  * e a compra para estoque) e fica só na Reposição (`listDemands`). Vale para
  * a lista, os cards, o CSV e "Ver canceladas e excluídas"; o lote aberto pelo
  * endereço (?group=) segue mostrando tudo.
+ *
+ * Também fica fora a solicitação interna que todo pedido de compra cria junto
+ * (`INTERNAL_ORIGIN`, cliente = a própria Wellmix; dono, 22/12/2026): não é
+ * venda. A venda que originou o pedido é outra solicitação, ligada a ele.
  */
-export const listedInRequests = (r: Pick<Request, "customerId">) =>
-  !isStockCustomer(r.customerId);
+export const listedInRequests = (r: Pick<Request, "customerId" | "origin">) =>
+  !isStockCustomer(r.customerId) && r.origin !== INTERNAL_ORIGIN;
+
+/** Origem da solicitação interna do pedido de compra (não é encomenda). */
+const INTERNAL_ORIGIN = "supplier_request" as const;
 
 const scoped = (scope: Scope) =>
   scope.customerId ? { customerId: scope.customerId } : {};
@@ -134,20 +141,29 @@ export async function closedRequestCount(scope: Scope = {}): Promise<number> {
       : listColumns(store, "requests", ["status"], { filter }).then(
           (r) => r.length,
         );
-  // As do estoque não entram (listedInRequests): contadas à parte e tiradas.
+  // As do estoque e as internas do pedido de compra não entram
+  // (listedInRequests): contadas à parte e tiradas.
   const ownStock = !scope.customerId || isStockCustomer(scope.customerId);
-  const [deleted, stockDeleted, orderCancelled] = await Promise.all([
-    countOf({ ...scoped(scope), status: "CANCELLED" }),
-    ownStock
-      ? countOf({ customerId: STOCK_PARTY_ID, status: "CANCELLED" })
-      : Promise.resolve(0),
-    orderIds.length
-      ? listColumns(store, "requests", ["customerId"], {
-          filter: { ...scoped(scope), status: "ORDERED", orderId: orderIds },
-        }).then((r) => r.filter(listedInRequests).length)
-      : Promise.resolve(0),
-  ]);
-  return deleted - stockDeleted + orderCancelled;
+  const [deleted, stockDeleted, internalDeleted, orderCancelled] =
+    await Promise.all([
+      countOf({ ...scoped(scope), status: "CANCELLED" }),
+      ownStock
+        ? countOf({ customerId: STOCK_PARTY_ID, status: "CANCELLED" })
+        : Promise.resolve(0),
+      listColumns(store, "requests", ["customerId"], {
+        filter: {
+          ...scoped(scope),
+          status: "CANCELLED",
+          origin: INTERNAL_ORIGIN,
+        },
+      }).then((r) => r.filter((x) => !isStockCustomer(x.customerId)).length),
+      orderIds.length
+        ? listColumns(store, "requests", ["customerId", "origin"], {
+            filter: { ...scoped(scope), status: "ORDERED", orderId: orderIds },
+          }).then((r) => r.filter(listedInRequests).length)
+        : Promise.resolve(0),
+    ]);
+  return deleted - stockDeleted - internalDeleted + orderCancelled;
 }
 
 /** As solicitações de um lote (?group=), em qualquer situação. */

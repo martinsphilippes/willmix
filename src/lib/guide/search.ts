@@ -188,8 +188,3 @@ export function snippetOf(c: GuideChunk, query: string, size = 300): string {
     (start > 0 ? "…" : "") + s + (start + size < c.texto.length ? "…" : "")
   );
 }
-
-/** Nome legível da fonte ("DELIVERY.md › Canal e pausa", "Curso Fornecedor · Módulo 2"). */
-export function sourceLabel(c: GuideChunk): string {
-  return c.titulo || c.fonte;
-}

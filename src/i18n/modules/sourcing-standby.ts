@@ -1,6 +1,6 @@
 /**
  * Dicionário do módulo "sourcing-standby" (Sourcing em espera, decisão do
- * dono em 10/11/2026, docs/RFQ_STANDBY.md): o quadro no alto da tela
+ * dono em 10/11/2026, docs/historico/QUOTE_FLOW.md): o quadro no alto da tela
  * Pedidos → Sourcing com a situação e o interruptor. Mesmas chaves em pt, en
  * e zh. O nome no menu ("Sourcing (em espera)") fica em dictionaries.ts.
  */
@@ -16,8 +16,7 @@ export const pt = {
   "sourcingStandby.kept.1": "Visitas a feiras e fornecedores, com as fotos.",
   "sourcingStandby.kept.2":
     "Itens encontrados, com preço, medidas, fotos e negociação.",
-  "sourcingStandby.kept.3":
-    "Transformar um item em produto do catálogo e a busca por foto ou link.",
+  "sourcingStandby.kept.3": "Transformar um item em produto do catálogo.",
   "sourcingStandby.switch.hintOff":
     "Ao ativar, o pedido de produto fora do catálogo volta a abrir item de Sourcing e pendência para a equipe.",
   "sourcingStandby.switch.hintOn":
@@ -44,8 +43,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcingStandby.kept.1": "Visits to fairs and suppliers, with the photos.",
   "sourcingStandby.kept.2":
     "Items found, with price, sizes, photos and negotiation.",
-  "sourcingStandby.kept.3":
-    "Turning an item into a catalogue product and the search by photo or link.",
+  "sourcingStandby.kept.3": "Turning an item into a catalogue product.",
   "sourcingStandby.switch.hintOff":
     "When activated, a request for a product outside the catalogue opens a Sourcing item and a task for the team again.",
   "sourcingStandby.switch.hintOn":
@@ -71,7 +69,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcingStandby.kept.title": "已保存的内容（没有删除任何数据）",
   "sourcingStandby.kept.1": "展会和供应商走访记录及照片。",
   "sourcingStandby.kept.2": "已找到的条目：价格、尺寸、照片和谈判记录。",
-  "sourcingStandby.kept.3": "把条目转为目录产品，以及按照片或链接搜索。",
+  "sourcingStandby.kept.3": "把条目转为目录产品。",
   "sourcingStandby.switch.hintOff":
     "启用后，目录外产品的需求会重新创建寻源条目并给团队生成待办。",
   "sourcingStandby.switch.hintOn":

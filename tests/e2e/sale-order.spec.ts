@@ -8,7 +8,9 @@ import {
   openOrder,
   openOrderFold,
   sendRequest,
+  servePartyFamily,
   setAutoQuote,
+  pickQuotePort,
 } from "./helpers";
 
 /*
@@ -22,12 +24,7 @@ import {
 
 /** O fornecedor B passa a atender a família das utilidades. */
 async function serveUtilities(page: Page, supplierId: string) {
-  await page.goto(`/app/suppliers/${supplierId}?tab=info`);
-  const box = page.locator('[data-party-family="20000000"]');
-  if (await box.isChecked()) return;
-  await box.check();
-  await page.locator("[data-party-families-save]").click();
-  await page.waitForURL(/[?&]families=saved/);
+  await servePartyFamily(page, supplierId, "20000000");
 }
 
 test("pedido de venda: encomenda do cliente → cotação → Consulta → pedido com Venda e Pagamento do cliente", async ({
@@ -87,38 +84,29 @@ test("pedido de venda: encomenda do cliente → cotação → Consulta → pedid
   await price.pressSequentially("185");
   await fillQuoteSheet(form, "prod-jarra");
   await form.locator("[data-quote-lead]").fill("35");
-  await form.locator("[data-quote-port]").fill("Ningbo");
+  await pickQuotePort(form, "Ningbo");
   await form.locator("[data-quote-moq]").fill("500");
   await form.locator("[data-quote-submit]").click();
   await page.waitForURL(/[?&]answered=1/);
 
-  // Todos responderam: o Comprador escolhe o B e a Diretoria aprova.
+  // Só um respondeu: o Comprador decide seguir com ele. O container está
+  // incompleto e é Trade Sales: a Pre-order nasce aprovada e o pedido fica
+  // para o Criar pedido, onde a quantidade se ajusta (dono, 23/12/2026).
   await login(page, "operador@wellmix.com");
   await page.goto(`/app/purchase-quotes/${quoteId}`);
   const board = page.locator("[data-quote-choose-form]");
   await board.locator('[data-quote-winner-option="fornecedor-b"]').check();
+  await board.locator("[data-quote-short-confirm]").check();
   await board.locator("[data-quote-choose]").click();
-  await page.waitForURL(/[?&]chosen=1/);
-  await login(page, "diretoria@wellmix.com");
-  await page.goto(`/app/purchase-quotes/${quoteId}`);
-  await page.locator("[data-quote-approve]").click();
-  await page.waitForURL(/[?&]decided=approve/);
-  await page.locator("[data-quote-supplier-request]").first().click();
-  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+/);
-  const requestUrl = page.url().split("?")[0];
-  const requestId = requestUrl.split("/").pop()!;
-
-  // A Wellmix aprova o item da Consulta e o Comprador cria o pedido.
-  await login(page, "admin@wellmix.com");
-  await page.goto(`${requestUrl}?view=item`);
-  await page.click("[data-supplier-decide=approved]");
-  await page.waitForURL(/[?&]decided=approved/);
-  await page.goto("/app/supplier-requests?tab=closed");
-  await page.locator(`[data-request-to-order="${requestId}"]`).click();
+  await page.waitForURL(/[?&]placing=1/);
+  const create = page.locator("[data-quote-create-order]");
+  await expect(async () => {
+    await page.goto(`/app/purchase-quotes/${quoteId}`);
+    await expect(create).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 60_000, intervals: [2000] });
+  const requestId = (await create.getAttribute("data-quote-create-order"))!;
+  await create.click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
-  const orderPageUrl = page.url();
-  await login(page, "operador@wellmix.com");
-  await page.goto(orderPageUrl);
   await fillInquiryOrderContainer(page, requestId);
   await clickPastOccupancyGate(
     page,

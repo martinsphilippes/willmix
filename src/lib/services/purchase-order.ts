@@ -6,7 +6,7 @@ import {
   withoutPlaceholder,
 } from "@/lib/placeholder-name";
 import { buildPurchaseRounds } from "@/lib/purchase-rounds";
-import { todayIso } from "@/lib/workflow/request-schedule";
+import {} from "@/lib/workflow/request-schedule";
 import { adjustedRounds } from "@/lib/inquiry-order";
 import { colorTotals, planMatches, splitByColor } from "@/lib/color-split";
 import { assertCan } from "@/lib/auth/function-access";
@@ -39,6 +39,7 @@ import { ROLE_PARTY_FIELD, isPurchaseFlow } from "@/lib/workflow/templates";
 import { samplingApproved } from "@/lib/supplier-request-sampling";
 import { audit } from "./audit";
 import type { NotifyTarget } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Pedido de compra (docs/PURCHASE_ORDER.md). Depois da solicitação ao
@@ -251,7 +252,11 @@ export async function createPurchaseOrder(
       productId: o.product.id,
       schedule: o.schedule,
       colorPlan: o.request.colorPlan ?? null,
+      quantity: o.quantity,
     })),
+    // Da Pre-order de compra (dono, 23/12/2026): as datas de cada produto se
+    // juntam num pedido só.
+    { mergeDates: ordered.every((o) => !!o.request.quoteResponseId) },
   );
   if ("error" in planned) throw new PurchaseOrderError(planned.error);
   // Sem programação, o pedido da consulta é o pai de uma entrega só, que
@@ -262,7 +267,7 @@ export async function createPurchaseOrder(
       ? [
           {
             index: 1,
-            expectedAt: todayIso(),
+            expectedAt: brasiliaDay(),
             items: ordered.map((o) => ({
               productId: o.product.id,
               quantity: o.quantity,
@@ -291,7 +296,7 @@ export async function createPurchaseOrder(
     createdByUserId: user.id,
     productId: first.product.id,
     productName: first.product.name,
-    description: `Pedido de compra das solicitações ao fornecedor ${summary}`,
+    description: `Pedido de compra das Pre-orders ${summary}`,
     specification: null,
     quantity: first.quantity,
     unit: "pcs",
@@ -322,7 +327,6 @@ export async function createPurchaseOrder(
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,
@@ -355,6 +359,13 @@ export async function createPurchaseOrder(
     ...new Set(ordered.flatMap((o) => o.request.demandIds ?? [])),
   ];
   if (demandIds.length) {
+    const { giveProductToDemands } = await import("./demand-book");
+    await giveProductToDemands(
+      ordered.map((o) => ({
+        demandIds: o.request.demandIds ?? [],
+        productId: o.product.id,
+      })),
+    );
     const { linkDemandsToOrder } = await import("./purchase-strategy");
     await linkDemandsToOrder(user, order, demandIds);
   }
@@ -464,7 +475,6 @@ export async function createDirectPurchaseOrder(
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes:

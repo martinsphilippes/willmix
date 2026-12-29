@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
@@ -12,6 +11,7 @@ import {
 } from "@/lib/services/dashboards";
 import { canSeeAudit } from "@/lib/services/audit-view";
 import { Card, Empty, PageHeader, Stat, TextLink } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { ChatOpenButton } from "@/components/chat-open-button";
 
 /*
@@ -62,23 +62,17 @@ export default async function DashboardsPage({
           </span>
         }
       />
-      <nav className="flex flex-wrap gap-1.5" data-dash-tabs>
-        {areas.map((a) => (
-          <Link
-            key={a}
-            href={`/app/dashboards?area=${a}`}
-            scroll={false}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              a === area
-                ? "border-brand-600 bg-brand-600 text-white"
-                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-            }`}
-            aria-current={a === area ? "page" : undefined}
-          >
-            {t(`dash.area.${a}` as DictionaryKey)}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("dash.title")}
+        data-dash-tabs=""
+        scroll={false}
+        tabs={areas.map((a) => ({
+          id: a,
+          href: `/app/dashboards?area=${a}`,
+          active: a === area,
+          label: t(`dash.area.${a}` as DictionaryKey),
+        }))}
+      />
       <div
         className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
         data-dash-area={area}

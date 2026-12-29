@@ -135,6 +135,8 @@ export function sheetSectionsView(
   if (master) {
     required.delete("productionStartAt");
     required.delete("lot1");
+    // Na ficha mestre a foto que falta só avisa (dono, 23/12/2026).
+    for (const f of Object.values(REQUIRED_SHEET_PHOTOS)) required.delete(f);
   }
   const fieldsOf = (key: SheetSectionKey) =>
     SHEET_SECTION_FIELDS[key].filter((f) => !exclude.includes(f));

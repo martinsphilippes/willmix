@@ -300,6 +300,29 @@ export async function deleteRequestDraft(
   await getStore().remove("request_drafts", draft.id);
 }
 
+/**
+ * Exclui o rascunho pela lista do Trade Sales (dono, 22/12/2026), de qualquer
+ * das telas que a lista mostra: quem o salvou e o administrador
+ * (`canContinueDraft`). O rascunho sai de vez, como no "Apagar" do
+ * formulário; a Auditoria guarda o número, o título e quem excluiu.
+ */
+export async function deleteListedDraft(
+  user: User,
+  id: string,
+): Promise<boolean> {
+  const draft = await getListedDraft(user, id);
+  if (!draft || !canContinueDraft(user, draft)) return false;
+  await getStore().remove("request_drafts", draft.id);
+  await audit(
+    user,
+    "request.draft_delete",
+    "request_draft",
+    draft.id,
+    `Rascunho nº ${draft.number ?? "—"} excluído: ${draft.title}`,
+  );
+  return true;
+}
+
 /** Um rascunho na lista de Encomendas ou de Reposição, com o endereço para continuar. */
 export interface ListedDraft {
   draft: RequestDraft;

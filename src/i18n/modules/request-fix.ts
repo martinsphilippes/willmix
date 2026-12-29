@@ -38,7 +38,6 @@ export const pt = {
   "reqFix.error.not_found":
     "Encomenda ou cliente não encontrado. Atualize a tela.",
   "reqFix.error.invalid_input": "Confira o login, o nome e a senha.",
-  "reqQuick.send.label": "Ação rápida: Enviar para Pre-order",
   "partnerLogin.open": "Gerar o login aqui",
   "partnerLogin.loading": "Preparando…",
   "partnerLogin.title": "Login de acesso de {name}",
@@ -58,9 +57,6 @@ export const pt = {
   "partnerLogin.error.not_found": "Parceiro não encontrado. Recarregue a tela.",
   "partnerLogin.error.user_role_mismatch":
     "O tipo deste parceiro ainda não tem login (Tipos e acessos).",
-  "reqQuick.send.title": "Próxima ação: Enviar para Pre-order",
-  "reqQuick.send.detail":
-    "A encomenda ({n} produto(s)) entra na fila da Estratégia de compra.",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -95,7 +91,6 @@ export const en: Record<keyof typeof pt, string> = {
   "reqFix.error.forbidden": "Only the administrator creates customer logins.",
   "reqFix.error.not_found": "Order or customer not found. Refresh the screen.",
   "reqFix.error.invalid_input": "Check the login, the name and the password.",
-  "reqQuick.send.label": "Quick action: Send to Pre-order",
   "partnerLogin.open": "Create the login here",
   "partnerLogin.loading": "Preparing…",
   "partnerLogin.title": "Access login for {name}",
@@ -115,9 +110,6 @@ export const en: Record<keyof typeof pt, string> = {
   "partnerLogin.error.not_found": "Partner not found. Reload the screen.",
   "partnerLogin.error.user_role_mismatch":
     "This partner type has no login yet (Types and access).",
-  "reqQuick.send.title": "Next action: Send to Pre-order",
-  "reqQuick.send.detail":
-    "The order ({n} product(s)) joins the Purchase strategy queue.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -149,7 +141,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqFix.error.forbidden": "只有管理员可以创建客户登录。",
   "reqFix.error.not_found": "未找到订单或客户。请刷新页面。",
   "reqFix.error.invalid_input": "请检查登录名、名称和密码。",
-  "reqQuick.send.label": "快捷操作：发送 Pre-order",
   "partnerLogin.open": "在此生成登录",
   "partnerLogin.loading": "正在准备…",
   "partnerLogin.title": "{name} 的访问登录",
@@ -166,6 +157,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "partnerLogin.error.not_found": "未找到合作伙伴。请重新加载页面。",
   "partnerLogin.error.user_role_mismatch":
     "该合作伙伴类型还没有登录（类型与权限）。",
-  "reqQuick.send.title": "下一步：发送 Pre-order",
-  "reqQuick.send.detail": "该订货（{n} 个产品）进入采购策略队列。",
 };

@@ -11,6 +11,7 @@ import {
 import { getStore } from "@/lib/db";
 import { listByIds, listColumns } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
+import { deliveryRulesOf } from "@/lib/delivery-dates";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -25,26 +26,20 @@ import {
   type CalendarEvent,
   type CalendarState,
 } from "@/lib/purchase-calendar";
-import { Card, PageHeader, cx } from "@/components/ui";
+import { Card, cx, PageHeader, Table, Td, Th } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { FLOW_ORDERS_HREF, usesFlowOrders } from "@/lib/flow";
 import { QuickDialog } from "@/components/quick-dialog";
-import { CellText } from "@/components/cell-text";
+import { brasiliaDay, DAY_MONTH, formatDate, MONTH_YEAR } from "@/lib/dates";
 
 /*
  * Programação de compra em calendário (dono, 04/12/2026;
  * docs/PURCHASE_SCHEDULE.md, "Calendário da programação"): cada entrega no
- * dia dela, com o dia combinado, o embarque, a chegada ao porto e a chegada
+ * dia dela, com o Prazo de entrega, o embarque, a chegada ao porto e a chegada
  * na Wellmix, e o filtro para ver só uma dessas datas. A Wellmix vê todos os
  * pedidos; quem é de fora, os que já vê em Pedidos (canViewOrder), sem preço.
  * Só leitura.
  */
-
-/** Hoje em Brasília (AAAA-MM-DD). */
-const brazilToday = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
-    new Date(),
-  );
 
 const STATE_STYLE: Record<CalendarState, string> = {
   planned: "border-sky-300 bg-sky-50 text-sky-900",
@@ -73,7 +68,7 @@ export default async function OrdersCalendarPage({
   requireScreen(user, "orders");
   const t = await getT();
   const params = await searchParams;
-  const today = brazilToday();
+  const today = brasiliaDay();
   const month = calendarMonth(params.m, today);
   const kind = calendarKindFilter(params.k);
   const store = getStore();
@@ -88,6 +83,7 @@ export default async function OrdersCalendarPage({
       "purchaseRounds",
       "importTerms",
       "sankhyaRefs",
+      "createdAt",
     ])
   ).filter((o) => canViewOrder(user, o));
   const weeks = monthWeeks(month);
@@ -97,8 +93,18 @@ export default async function OrdersCalendarPage({
   // pedidos que o login vê e cuja agenda ele abre.
   const { certAgendaForOrders } = await import("@/lib/services/cert-agenda");
   const certRows = await certAgendaForOrders(user, orders).catch(() => []);
+  // O ETD da produção (depois do sinal) move o ETA (docs/PRODUCTION.md).
+  const [settings, tracks] = await Promise.all([
+    getSettings(),
+    listColumns(store, "production_tracks", ["orderId", "etd"]).catch(() => []),
+  ]);
   const events = [
-    ...calendarEvents(orders, today),
+    ...calendarEvents(
+      orders,
+      today,
+      deliveryRulesOf(settings),
+      new Map(tracks.map((x) => [x.orderId, x.etd])),
+    ),
     ...certCalendarEvents(
       certRows,
       new Map(orders.map((o) => [o.id, o])),
@@ -113,7 +119,7 @@ export default async function OrdersCalendarPage({
   // Fornecedor (quem pode ver) e containers de cada entrega, só do que
   // aparece na tela.
   const showSupplier = canSeeSupplier(user) && user.role !== "supplier";
-  const [suppliers, products, settings] = await Promise.all([
+  const [suppliers, products] = await Promise.all([
     showSupplier
       ? listByIds(store, "parties", [
           ...new Set(events.map((e) => e.supplierId)),
@@ -122,7 +128,6 @@ export default async function OrdersCalendarPage({
     listByIds(store, "products", [
       ...new Set(events.flatMap((e) => e.items.map((i) => i.productId))),
     ]),
-    getSettings(),
   ]);
   const supplierName = new Map(suppliers.map((p) => [p.id, p.name]));
   const packing = new Map(
@@ -141,22 +146,13 @@ export default async function OrdersCalendarPage({
   const num = (n: number) => n.toLocaleString(t.intl);
   const href = (m: string, k: string) =>
     `/app/orders/calendar?m=${m}${k === "all" ? "" : `&k=${k}`}`;
-  const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString(
-    t.intl,
-    { month: "long", year: "numeric", timeZone: "UTC" },
-  );
-  const weekdays = weeks[0].map((d) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString(t.intl, {
-      weekday: "short",
-      timeZone: "UTC",
-    }),
-  );
+  const monthLabel = formatDate(`${month}-01`, t, MONTH_YEAR);
+  const weekdays = weeks[0].map((d) => formatDate(d, t, { weekday: "short" }));
   const dayLabel = (d: string) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString(t.intl, {
+    formatDate(d, t, {
       weekday: "long",
       day: "2-digit",
       month: "long",
-      timeZone: "UTC",
     });
   const kindLabel = (k: CalendarEvent["kind"]) =>
     t(`purchaseCalendar.kind.${k}` as DictionaryKey);
@@ -198,7 +194,6 @@ export default async function OrdersCalendarPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("orders.title")}
         subtitle={t("purchaseCalendar.subtitle")}
         actions={
@@ -423,119 +418,78 @@ export default async function OrdersCalendarPage({
             {t("purchaseCalendar.empty")}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-calendar-list>
-              <thead className="text-left text-xs text-zinc-500">
-                <tr>
-                  <th className="py-1 pr-3">
-                    <CellText max="">{t("purchaseCalendar.col.date")}</CellText>
-                  </th>
-                  <th className="py-1 pr-3">
-                    <CellText max="">{t("purchaseCalendar.col.kind")}</CellText>
-                  </th>
-                  <th className="py-1 pr-3">
-                    <CellText max="">
-                      {t("purchaseCalendar.col.order")}
-                    </CellText>
-                  </th>
-                  {showSupplier ? (
-                    <th className="py-1 pr-3">
-                      <CellText max="">
-                        {t("purchaseCalendar.col.supplier")}
-                      </CellText>
-                    </th>
-                  ) : null}
-                  <th className="py-1 pr-3 text-right">
-                    <CellText max="">
-                      {t("purchaseCalendar.col.pieces")}
-                    </CellText>
-                  </th>
-                  <th className="py-1 pr-3 text-right">
-                    <CellText max="">
-                      {t("purchaseCalendar.col.containers", {
-                        type: reference?.code ?? "",
-                      })}
-                    </CellText>
-                  </th>
-                  <th className="py-1">
-                    <CellText max="">
-                      {t("purchaseCalendar.col.state")}
-                    </CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {inMonth.map((e, i) => {
-                  const containers = containersOf(e);
-                  return (
-                    <tr
-                      key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
-                      className="border-t border-zinc-100"
-                      data-calendar-row={e.kind}
-                    >
-                      <td className="py-1 pr-3 tabular-nums">
-                        <CellText>
-                          {new Date(`${e.date}T12:00:00Z`).toLocaleDateString(
-                            t.intl,
-                            {
-                              day: "2-digit",
-                              month: "2-digit",
-                              timeZone: "UTC",
-                            },
-                          )}
-                        </CellText>
-                      </td>
-                      <td className="py-1 pr-3">
-                        <CellText>
-                          {KIND_MARK[e.kind]} {kindLabel(e.kind)}
-                        </CellText>
-                      </td>
-                      <td className="py-1 pr-3">
-                        <Link
-                          href={eventHref(e)}
-                          className="font-medium text-brand-700 hover:underline"
-                        >
-                          {label(e)}
-                        </Link>
-                        {e.source === "sankhya" ? (
-                          <span className="ml-1 text-[11px] text-zinc-400">
-                            {t("purchaseCalendar.fromSankhya")}
-                          </span>
-                        ) : null}
-                      </td>
-                      {showSupplier ? (
-                        <td className="py-1 pr-3">
-                          <CellText>
-                            {supplierName.get(e.supplierId) ?? "—"}
-                          </CellText>
-                        </td>
-                      ) : null}
-                      <td className="py-1 pr-3 text-right tabular-nums">
-                        <CellText>
-                          {e.pieces !== null ? num(e.pieces) : "—"}
-                        </CellText>
-                      </td>
-                      <td className="py-1 pr-3 text-right tabular-nums">
-                        <CellText>
-                          {containers !== null ? num(containers) : "—"}
-                        </CellText>
-                      </td>
-                      <td className="py-1">
-                        <span
-                          className={cx(
-                            "rounded border px-1.5 py-0.5 text-[11px]",
-                            STATE_STYLE[e.state],
-                          )}
-                        >
-                          {stateLabel(e.state)}
+          <Table dense data-calendar-list>
+            <thead>
+              <tr>
+                <Th>{t("purchaseCalendar.col.date")}</Th>
+                <Th>{t("purchaseCalendar.col.kind")}</Th>
+                <Th>{t("purchaseCalendar.col.order")}</Th>
+                {showSupplier ? (
+                  <Th>{t("purchaseCalendar.col.supplier")}</Th>
+                ) : null}
+                <Th className="text-right">
+                  {t("purchaseCalendar.col.pieces")}
+                </Th>
+                <Th className="text-right">
+                  {t("purchaseCalendar.col.containers", {
+                    type: reference?.code ?? "",
+                  })}
+                </Th>
+                <Th>{t("purchaseCalendar.col.state")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {inMonth.map((e, i) => {
+                const containers = containersOf(e);
+                return (
+                  <tr
+                    key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
+                    className="border-t border-zinc-100"
+                    data-calendar-row={e.kind}
+                  >
+                    <Td className="tabular-nums">
+                      {formatDate(e.date, t, DAY_MONTH)}
+                    </Td>
+                    <Td>
+                      {KIND_MARK[e.kind]} {kindLabel(e.kind)}
+                    </Td>
+                    <Td>
+                      <Link
+                        href={eventHref(e)}
+                        className="font-medium text-brand-700 hover:underline"
+                      >
+                        {label(e)}
+                      </Link>
+                      {e.source === "sankhya" ? (
+                        <span className="ml-1 text-[11px] text-zinc-400">
+                          {t("purchaseCalendar.fromSankhya")}
                         </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      ) : null}
+                    </Td>
+                    {showSupplier ? (
+                      <Td>{supplierName.get(e.supplierId) ?? "—"}</Td>
+                    ) : null}
+                    <Td className="text-right tabular-nums">
+                      {e.pieces !== null ? num(e.pieces) : "—"}
+                    </Td>
+                    <Td className="text-right tabular-nums">
+                      {containers !== null ? num(containers) : "—"}
+                    </Td>
+                    <Td>
+                      <span
+                        className={cx(
+                          "rounded border px-1.5 py-0.5 text-[11px]",
+                          STATE_STYLE[e.state],
+                        )}
+                      >
+                        {stateLabel(e.state)}
+                      </span>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         )}
       </Card>
     </>

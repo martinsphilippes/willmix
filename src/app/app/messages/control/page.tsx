@@ -28,6 +28,8 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Controladoria de mensagens (Wellmix): cartões de indicadores que filtram a
@@ -45,17 +47,6 @@ function waitingText(t: Translate, hours: number) {
   return hours >= 48
     ? t("msgctl.waiting.days", { n: Math.floor(hours / 24) })
     : t("msgctl.waiting.hours", { n: Math.round(hours) });
-}
-
-function formatWhen(value: string, intl: string) {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export default async function MessageControlPage({
@@ -154,10 +145,8 @@ export default async function MessageControlPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("msgctl.title")}
         subtitle={t("msgctl.subtitle", { days: view.slaBusinessDays })}
-        actions={<TextLink href="/app/messages">{t("msgctl.back")}</TextLink>}
       />
 
       {/* Indicadores como filtros: o escolhido fica marcado. */}
@@ -283,7 +272,7 @@ export default async function MessageControlPage({
               <Th>{t("msgctl.col.due")}</Th>
               <Th>{t("msgctl.col.last")}</Th>
               <Th>{t("msgctl.col.analyst")}</Th>
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -313,6 +302,14 @@ export default async function MessageControlPage({
                         {r.productNames.join(", ")}
                       </span>
                     ) : null}
+                    {r.productCodes.some(Boolean) ? (
+                      <span
+                        className="block font-mono text-xs text-zinc-500"
+                        data-item-code
+                      >
+                        {r.productCodes.filter(Boolean).join(", ")}
+                      </span>
+                    ) : null}
                   </Td>
                   <Td className="whitespace-nowrap">
                     <Badge tone={r.ball === "wellmix" ? "warning" : "info"}>
@@ -324,7 +321,7 @@ export default async function MessageControlPage({
                   </Td>
                   <Td className="whitespace-nowrap">
                     <span className={cx(late && "font-semibold text-red-700")}>
-                      {formatWhen(r.dueAt, t.intl)}
+                      {formatDateTime(r.dueAt, t.intl, { year: false })}
                     </span>
                     <span className="block text-xs">
                       {r.overdue ? (
@@ -345,7 +342,8 @@ export default async function MessageControlPage({
                       {r.lastPreview}
                     </span>
                     <span className="block text-xs text-zinc-500">
-                      {r.lastAuthorName} · {formatWhen(r.lastAt, t.intl)}
+                      {r.lastAuthorName} ·{" "}
+                      {formatDateTime(r.lastAt, t.intl, { year: false })}
                     </span>
                   </Td>
                   <Td className="whitespace-nowrap">
@@ -355,17 +353,19 @@ export default async function MessageControlPage({
                       </span>
                     )}
                   </Td>
-                  <Td className="whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1">
-                      <OpenLink href={r.href} label={t("msgctl.open")} />
-                      {target ? (
-                        <ChatOpenButton
-                          target={target}
-                          label={t("chat.open")}
-                        />
-                      ) : null}
-                    </span>
-                  </Td>
+                  {/* A coluna presa segue o fundo da linha atrasada (opaco). */}
+                  <ActionsTd
+                    className={
+                      late
+                        ? "bg-[color-mix(in_srgb,var(--color-red-50)_40%,white)]"
+                        : undefined
+                    }
+                  >
+                    {target ? (
+                      <ChatOpenButton target={target} label={t("chat.open")} />
+                    ) : null}
+                    <OpenLink href={r.href} label={t("msgctl.open")} />
+                  </ActionsTd>
                 </tr>
               );
             })}
@@ -413,9 +413,11 @@ export default async function MessageControlPage({
                   data-msgctl-product={p.productId}
                 >
                   <Td>
-                    <TextLink href={href({ product: p.productId })}>
-                      {p.name}
-                    </TextLink>
+                    <ItemName
+                      name={p.name}
+                      href={href({ product: p.productId })}
+                      code={p.code}
+                    />
                   </Td>
                   <Td className="text-right tabular-nums">{p.topics}</Td>
                   <Td className="text-right tabular-nums">{p.withWellmix}</Td>

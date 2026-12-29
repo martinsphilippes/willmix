@@ -9,7 +9,8 @@ import {
   type TariffDestination,
   type TariffRate,
 } from "@/lib/services/freight-tariff-calc";
-import { Card, cx, formatMoney } from "./ui";
+import { Card, cx, formatMoney, Table, Td, Th } from "./ui";
+import { formatDate } from "@/lib/dates";
 
 /*
  * O tarifário "como na planilha": cada destino com as mesmas colunas da aba
@@ -19,19 +20,12 @@ import { Card, cx, formatMoney } from "./ui";
  * Sankhya. Dá para conferir tudo sem baixar a planilha.
  */
 
-const th =
-  "border-b border-zinc-200 bg-zinc-50/80 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-const td = "border-b border-zinc-100 px-2 py-1.5 align-top text-sm";
 /** Coluna da companhia: linha de separação, como os blocos da planilha. */
 const groupStart = "border-l border-zinc-200";
 
 /** Rolagem horizontal da tabela larga (a página não rola de lado). */
 function Wide({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative -mx-4 overflow-x-auto border-y border-zinc-200/80 bg-white sm:mx-0 sm:rounded-xl sm:border">
-      <table className="w-full border-collapse text-left">{children}</table>
-    </div>
-  );
+  return <Table dense>{children}</Table>;
 }
 
 type Mark = "bestDirect" | "bestLong" | "worst" | "mismatch";
@@ -151,21 +145,17 @@ export function TariffSheetView({
     <Wide>
       <thead>
         <tr>
-          <th className={th} rowSpan={2}>
-            {t("tariff.sheet.country")}
-          </th>
-          <th className={th} rowSpan={2}>
-            {t("tariff.table.origin")}
-          </th>
+          <Th rowSpan={2}>{t("tariff.sheet.country")}</Th>
+          <Th rowSpan={2}>{t("tariff.table.origin")}</Th>
           {forwarders.map(({ f, i }) => (
-            <th key={i} className={cx(th, groupStart)} colSpan={4}>
+            <Th key={i} className={groupStart} colSpan={4}>
               <span className="block normal-case text-zinc-800">{f.name}</span>
               <span className="block text-[10px] font-normal normal-case text-zinc-500">
                 {f.paymentTermDays !== null
                   ? t("tariff.table.term", { n: String(f.paymentTermDays) })
                   : t("tariff.table.noTerm")}
               </span>
-            </th>
+            </Th>
           ))}
         </tr>
         <tr>
@@ -178,12 +168,9 @@ export function TariffSheetView({
                 "tariff.sheet.brlLong",
               ] as DictionaryKey[]
             ).map((key, k) => (
-              <th
-                key={`${i}-${k}`}
-                className={cx(th, "whitespace-nowrap", k === 0 && groupStart)}
-              >
+              <Th key={`${i}-${k}`} className={cx(k === 0 && groupStart)}>
                 {t(key)}
-              </th>
+              </Th>
             )),
           )}
         </tr>
@@ -194,48 +181,32 @@ export function TariffSheetView({
           const marks = rowMarks(dest.rates.filter((r) => r.origin === oi));
           return (
             <tr key={oi} data-sheet-origin={o.name}>
-              <td
-                className={cx(
-                  td,
-                  "whitespace-nowrap text-[11px] font-semibold uppercase text-zinc-500",
-                )}
-              >
+              <Td className="whitespace-nowrap text-[11px] font-semibold uppercase text-zinc-500">
                 {o.country && o.country !== prev ? o.country : ""}
-              </td>
-              <td
-                className={cx(
-                  td,
-                  "whitespace-nowrap font-medium text-zinc-900",
-                )}
-              >
-                {o.name}
-              </td>
+              </Td>
+              <Td className="whitespace-nowrap font-medium">{o.name}</Td>
               {forwarders.map(({ i }) => {
                 const direct = rateOf(oi, i, "direct");
                 const long = rateOf(oi, i, "long");
                 return [
-                  <td
+                  <Td
                     key={`${i}-ud`}
-                    className={cx(
-                      td,
-                      groupStart,
-                      "whitespace-nowrap tabular-nums",
-                    )}
+                    className={cx(groupStart, "whitespace-nowrap tabular-nums")}
                   >
                     {priceCell(direct)}
-                  </td>,
-                  <td
+                  </Td>,
+                  <Td
                     key={`${i}-ul`}
-                    className={cx(td, "whitespace-nowrap tabular-nums")}
+                    className="whitespace-nowrap tabular-nums"
                   >
                     {priceCell(long)}
-                  </td>,
-                  <td key={`${i}-bd`} className={cx(td, "whitespace-nowrap")}>
+                  </Td>,
+                  <Td key={`${i}-bd`} className="whitespace-nowrap">
                     {totalCell(direct, marks)}
-                  </td>,
-                  <td key={`${i}-bl`} className={cx(td, "whitespace-nowrap")}>
+                  </Td>,
+                  <Td key={`${i}-bl`} className="whitespace-nowrap">
                     {totalCell(long, marks)}
-                  </td>,
+                  </Td>,
                 ];
               })}
             </tr>
@@ -263,22 +234,21 @@ export function TariffSheetView({
     cell: (f: TariffDestination["forwarders"][number]) => ReactNode,
     key: string,
   ) => (
-    <tr key={key} className="bg-zinc-50">
-      <td className={cx(td, "font-semibold text-zinc-900")} colSpan={2}>
+    <tr key={key}>
+      <Td className="font-semibold" colSpan={2}>
         {label}
-      </td>
+      </Td>
       {forwarders.map(({ f, i }) => (
-        <td
+        <Td
           key={i}
           className={cx(
-            td,
             groupStart,
             "whitespace-nowrap font-semibold tabular-nums",
           )}
           colSpan={2}
         >
           {cell(f)}
-        </td>
+        </Td>
       ))}
     </tr>
   );
@@ -286,30 +256,20 @@ export function TariffSheetView({
     <Wide>
       <thead>
         <tr>
-          <th className={th} rowSpan={2}>
-            {t("tariff.sheet.side")}
-          </th>
-          <th className={th} rowSpan={2}>
-            {t("tariff.fees.fee")}
-          </th>
+          <Th rowSpan={2}>{t("tariff.sheet.side")}</Th>
+          <Th rowSpan={2}>{t("tariff.fees.fee")}</Th>
           {forwarders.map(({ f, i }) => (
-            <th
-              key={i}
-              className={cx(th, groupStart, "normal-case text-zinc-800")}
-              colSpan={2}
-            >
+            <Th key={i} className={cx(groupStart, "normal-case")} colSpan={2}>
               {f.name}
-            </th>
+            </Th>
           ))}
         </tr>
         <tr>
           {forwarders.map(({ i }) => [
-            <th key={`${i}-u`} className={cx(th, groupStart)}>
+            <Th key={`${i}-u`} className={groupStart}>
               USD
-            </th>,
-            <th key={`${i}-b`} className={th}>
-              BRL
-            </th>,
+            </Th>,
+            <Th key={`${i}-b`}>BRL</Th>,
           ])}
         </tr>
       </thead>
@@ -318,46 +278,29 @@ export function TariffSheetView({
           const prevSide = li > 0 ? labels[li - 1].side : null;
           return (
             <tr key={l.label}>
-              <td
-                className={cx(
-                  td,
-                  "text-[11px] font-semibold uppercase text-zinc-500",
-                )}
-              >
+              <Td className="text-[11px] font-semibold uppercase text-zinc-500">
                 {l.side && l.side !== prevSide ? l.side : ""}
-              </td>
-              <td
-                className={cx(
-                  td,
-                  "whitespace-nowrap font-medium text-zinc-900",
-                )}
-              >
+              </Td>
+              <Td className="whitespace-nowrap font-medium">
                 {l.label}
                 {l.perShipment ? (
                   <span className="ml-1 text-[11px] font-normal text-zinc-500">
                     ({t("tariff.fees.perShipment")})
                   </span>
                 ) : null}
-              </td>
+              </Td>
               {forwarders.map(({ f, i }) => {
                 const fee = f.fees.find((x) => x.label === l.label);
                 return [
-                  <td
+                  <Td
                     key={`${i}-u`}
-                    className={cx(
-                      td,
-                      groupStart,
-                      "whitespace-nowrap tabular-nums",
-                    )}
+                    className={cx(groupStart, "whitespace-nowrap tabular-nums")}
                   >
                     {money(fee?.usd ?? null, "usd")}
-                  </td>,
-                  <td
-                    key={`${i}-b`}
-                    className={cx(td, "whitespace-nowrap tabular-nums")}
-                  >
+                  </Td>,
+                  <Td key={`${i}-b`} className="whitespace-nowrap tabular-nums">
                     {money(fee?.brl ?? null, "brl")}
-                  </td>,
+                  </Td>,
                 ];
               })}
             </tr>
@@ -428,7 +371,7 @@ export function TariffSheetView({
           <div>
             <dt className="text-xs text-zinc-500">{t("tariff.sheet.date")}</dt>
             <dd className="font-semibold tabular-nums text-zinc-900">
-              {referenceDate.split("-").reverse().join("/")}
+              {formatDate(referenceDate, t)}
             </dd>
           </div>
         </dl>
@@ -473,21 +416,21 @@ export function TariffSheetView({
             <Wide>
               <thead>
                 <tr>
-                  <th className={th}>{t("tariff.sheet.company")}</th>
-                  <th className={th}>CODPARC</th>
+                  <Th>{t("tariff.sheet.company")}</Th>
+                  <Th>CODPARC</Th>
                 </tr>
               </thead>
               <tbody>
                 {forwarders.map(({ f, i }) => (
                   <tr key={i}>
-                    <td className={td}>{f.name}</td>
-                    <td className={cx(td, "tabular-nums")}>
+                    <Td>{f.name}</Td>
+                    <Td className="tabular-nums">
                       {f.code ?? (
                         <span className="text-amber-700">
                           {t("tariff.sheet.noCode")}
                         </span>
                       )}
-                    </td>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
@@ -495,35 +438,35 @@ export function TariffSheetView({
             <Wide>
               <thead>
                 <tr>
-                  <th className={th}>{t("tariff.sheet.port")}</th>
-                  <th className={th}>ID</th>
+                  <Th>{t("tariff.sheet.port")}</Th>
+                  <Th>ID</Th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className={cx(td, "font-semibold")}>
+                  <Td className="font-semibold">
                     {dest.name} ({t("tariff.sheet.destination")})
-                  </td>
-                  <td className={cx(td, "tabular-nums")}>
+                  </Td>
+                  <Td className="tabular-nums">
                     {dest.portId ?? (
                       <span className="text-amber-700">
                         {t("tariff.sheet.noId")}
                       </span>
                     )}
-                  </td>
+                  </Td>
                 </tr>
                 {dest.origins
                   .filter((_, oi) => dest.rates.some((r) => r.origin === oi))
                   .map((o) => (
                     <tr key={o.name}>
-                      <td className={td}>{o.name}</td>
-                      <td className={cx(td, "tabular-nums")}>
+                      <Td>{o.name}</Td>
+                      <Td className="tabular-nums">
                         {o.portId ?? (
                           <span className="text-amber-700">
                             {t("tariff.sheet.noId")}
                           </span>
                         )}
-                      </td>
+                      </Td>
                     </tr>
                   ))}
               </tbody>
@@ -577,33 +520,25 @@ export function SankhyaLines({
                     "TAXA_USD",
                     "TAXA_BRL",
                   ].map((h) => (
-                    <th key={h} className={cx(th, "whitespace-nowrap")}>
-                      {h}
-                    </th>
+                    <Th key={h}>{h}</Th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={`${r.externalId}-${r.destId}`}>
-                    <td
-                      className={cx(td, "whitespace-nowrap font-mono text-xs")}
-                    >
+                    <Td className="whitespace-nowrap font-mono">
                       {r.externalId}
-                    </td>
-                    <td className={cx(td, "whitespace-nowrap")}>
-                      {r.forwarder}
-                    </td>
-                    <td className={cx(td, "tabular-nums")}>{r.code}</td>
-                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {r.date}
-                    </td>
-                    <td className={cx(td, "tabular-nums")}>{r.destId}</td>
-                    <td className={cx(td, "whitespace-nowrap")}>{r.origin}</td>
-                    <td className={cx(td, "tabular-nums")}>{r.originId}</td>
-                    <td className={cx(td, "tabular-nums")}>{num(r.value)}</td>
-                    <td className={cx(td, "tabular-nums")}>{num(r.feesUsd)}</td>
-                    <td className={cx(td, "tabular-nums")}>{num(r.feesBrl)}</td>
+                    </Td>
+                    <Td className="whitespace-nowrap">{r.forwarder}</Td>
+                    <Td className="tabular-nums">{r.code}</Td>
+                    <Td className="whitespace-nowrap tabular-nums">{r.date}</Td>
+                    <Td className="tabular-nums">{r.destId}</Td>
+                    <Td className="whitespace-nowrap">{r.origin}</Td>
+                    <Td className="tabular-nums">{r.originId}</Td>
+                    <Td className="tabular-nums">{num(r.value)}</Td>
+                    <Td className="tabular-nums">{num(r.feesUsd)}</Td>
+                    <Td className="tabular-nums">{num(r.feesBrl)}</Td>
                   </tr>
                 ))}
               </tbody>

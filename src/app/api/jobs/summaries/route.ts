@@ -25,8 +25,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const url = new URL(request.url);
   const hop = Number(url.searchParams.get("hop") ?? "0") || 0;
-  const { rebuildOrderSummariesStep } =
+  const { rebuildOrderSummariesStep, repairMissingSummaries } =
     await import("@/lib/services/order-summary");
+  // De hora em hora (`?missing=1`): só os pedidos que ficaram sem resumo.
+  if (url.searchParams.get("missing"))
+    return NextResponse.json({ repaired: await repairMissingSummaries() });
   const result = await rebuildOrderSummariesStep({
     budgetMs: BUDGET_MS,
     start: hop === 0,

@@ -25,11 +25,18 @@ import {
 import {
   baseKeyOf,
   isRetiredArtReview,
+  isRetiredPreProductionApproval,
   LANE_KEYS,
   SAMPLE_ORDER_KEY,
 } from "@/lib/purchase-lanes";
-import { parseSampleOrder } from "@/lib/sample-order";
+import { carriesSamples, parseSampleOrder } from "@/lib/sample-order";
+import { isInspection, orderHasStep } from "@/lib/milestone-release";
 import { isRoundsParent } from "@/lib/purchase-rounds";
+import {
+  autoPreProduction,
+  preProductionDone,
+  passesProduction,
+} from "@/lib/pre-production";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import {
   IMPORT_STEPS,
@@ -125,6 +132,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     if (stage?.status === "cancelled") continue;
     // A validação da arte pendente saiu (dono, 17/12/2026).
     if (isRetiredArtReview(r)) continue;
+    // A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026).
+    if (isRetiredPreProductionApproval(r)) continue;
     // Fase 5d: o item opcional (e o do pagamento antigo, fora do fluxo) não
     // segura os marcos seguintes.
     const optional =
@@ -165,6 +174,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   );
   const samples =
     isPurchaseFlow(order) &&
+    carriesSamples(order) &&
     sampleDoc?.status === "ordered" &&
     !!sampleDoc.lines?.length;
   // Fase 5d: a certificação do cartão do pedido (memorial, selo e arte com
@@ -201,6 +211,17 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       done: importStepDone(saved.get(tpl.key)),
     });
   }
+  // Master control (dono, 23/12/2026): para nos marcos dele. A produção, a
+  // inspeção, o booking e o resto são de cada entrega e de cada amostra; sem
+  // isto, o pai ia sozinho para a Inspeção com a quantidade total.
+  if (isRoundsParent(order))
+    return out.filter((s) => orderHasStep(order, s.step));
+  // Pedido inspecionado em partes (dono, 23/12/2026): até as Amostras é
+  // do pedido; da Produção em diante, de cada inspeção.
+  const own = isInspection(order)
+    ? out.filter((s) => orderHasStep(order, s.step))
+    : out;
+  if (own !== out) out.splice(0, out.length, ...own);
   // Fase 5e: a produção e o recebimento pelos marcos, não mais pela etapa
   // da Inspeção nem pela situação do pedido. Uma primeira conta só com os
   // itens e os passos diz onde o pedido está.
@@ -208,7 +229,7 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
   const finished = finishedMilestones(firstViews, first);
   // Produção: dados e ETD depois do sinal; a inspeção começa (como a etapa
   // começava) quando os marcos do bloco Pedido estão prontos; a produção
-  // conclui (liberada para carregar) quando a Inspeção conclui.
+  // anda junto com o Booking depois da Inspeção (dono, 23/12/2026).
   const paid = input.requirements.some(
     (r) => r.key === "down_payment" && r.status === "done",
   );
@@ -221,13 +242,37 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
     out.push({
       step: "production/pre-production",
       key: "production_plan",
-      done: !!input.track?.etd || inspecting,
+      done: !!input.track?.etd || inspecting || !!order.sampleReleasedAt,
     });
-  if (inspection && inspection.state !== "na")
+  // Pedido de compra (dono, 18/12/2026): a Pré-produção conclui com a
+  // ciência do Supplier de que a produção começou (o início e o ETD são
+  // automáticos); com inspeção parcial, o que faltou volta para ela até o
+  // Supplier abrir a nova inspeção (dono, 23/12/2026).
+  if (autoPreProduction(order) && (paid || input.track))
+    out.push({
+      step: "production/pre-production",
+      key: "production_ack",
+      done: preProductionDone(input.track, order),
+    });
+  // A inspeção já nasce inspecionada: a Produção dela começa na hora.
+  const inspected = isInspection(order);
+  if (inspected || (inspection && inspection.state !== "na"))
     out.push({
       step: "production/production",
       key: "production",
-      done: inspecting && cleared(inspection),
+      // Fecha com a mercadoria no container; sem esse passo no pedido, com o
+      // Carregamento.
+      // A amostra não passa pela Produção: a emergencial, desde o sinal; a
+      // normal, desde a primeira inspeção (dono, 24/12/2026).
+      done:
+        !!order.sampleUrgent ||
+        !!order.sampleReleasedAt ||
+        ((inspected || (inspecting && cleared(inspection!))) &&
+          (!passesProduction(order) ||
+            startedStep(saved.get("container_loaded")) ||
+            finished.has("loading"))),
+      // O prazo da Produção é o ETD.
+      dueAt: input.track?.etd ?? null,
     });
   // Recebimento no CD (descarga, contagem, RIC e fechamento): com a nota
   // fiscal e o transporte prontos (antes, a situação "Entregue").
@@ -241,6 +286,8 @@ export function orderSubtasks(input: MilestoneInput): Subtask[] {
       key: "receiving",
       done: !!input.receiving?.closedAt || order.status === "CLOSED",
     });
+  if (isInspection(order) || order.splitDoneAt)
+    return out.filter((s) => orderHasStep(order, s.step));
   return out;
 }
 
@@ -297,6 +344,8 @@ export function withStoredDue<
   const due = new Map(rows.map((r) => [r.key, r.dueAt ?? null]));
   return views.map((v) => {
     if (v.state !== "active") return v;
+    // A Produção vence no ETD, que pode mudar.
+    if (v.key === "production" && v.dueAt) return v;
     const stored = due.get(v.key);
     return stored ? { ...v, dueAt: stored } : v;
   });

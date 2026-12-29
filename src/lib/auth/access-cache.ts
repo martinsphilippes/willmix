@@ -14,6 +14,11 @@ export interface ResolvedAccess {
    * função). Ausente = todas, como antes.
    */
   base?: string[];
+  /**
+   * Links do menu que as funções do login desmarcaram dentro das telas que
+   * abrem (src/lib/auth/menu-links.ts). Ausente = nenhum.
+   */
+  linksOff?: string[];
   /** Ações que as funções do login liberam. */
   actions: string[];
   /**
@@ -35,6 +40,17 @@ export function accessOf(user: object): ResolvedAccess | null {
   return byUser.get(user) ?? null;
 }
 
+/** Endereço pedido nesta requisição (o proxy informa), para a guarda dos links. */
+const pathByUser = new WeakMap<object, string | null>();
+
+export function attachRequestPath(user: object, path: string | null) {
+  pathByUser.set(user, path);
+}
+
+export function requestPathOf(user: object): string | null {
+  return pathByUser.get(user) ?? null;
+}
+
 /*
  * Go-live gradual (src/lib/rollout.ts): a lente da fase para o login desta
  * requisição, guardada à parte do acesso das funções para não mexer nele.
@@ -53,4 +69,25 @@ export function attachRollout(user: object, lens: AttachedRollout) {
 
 export function rolloutOf(user: object): AttachedRollout | null {
   return rolloutByUser.get(user) ?? null;
+}
+
+/*
+ * Telas liberadas pelo treinamento (src/lib/training-gate.ts): a lente do
+ * login desta requisição, à parte das outras. Sem lente (administrador,
+ * chave desligada, visão por perfil, testes): nada é travado.
+ */
+export interface AttachedTrainingGate {
+  courses: readonly import("@/lib/training").TrainingCourseId[];
+  done: ReadonlySet<string>;
+  path: string | null;
+}
+
+const trainingGateByUser = new WeakMap<object, AttachedTrainingGate>();
+
+export function attachTrainingGate(user: object, lens: AttachedTrainingGate) {
+  trainingGateByUser.set(user, lens);
+}
+
+export function trainingGateOf(user: object): AttachedTrainingGate | null {
+  return trainingGateByUser.get(user) ?? null;
 }

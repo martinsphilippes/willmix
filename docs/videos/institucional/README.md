@@ -97,7 +97,7 @@ Estas coisas **não** estão ditas nem mostradas, porque não é assim que o por
 - **Quem deve a resposta:** a controladoria de mensagens é só da Wellmix; o vídeo diz "Wellmix sees who owes a reply".
 - **Assinatura digital certificada:** o pedido de compra é assinado enviando o PDF assinado e carimbado.
 - **Uso sem conexão**, **IA que decide sozinha** e a **vitrine do cliente** (escondida do menu).
-- **Fluxo antigo:** RFQ, cotação ao cliente, proposta e sinal saíram em 11/11/2026 (`docs/QUOTE_FLOW.md`).
+- **Fluxo antigo:** RFQ, cotação ao cliente, proposta e sinal saíram em 11/11/2026 (`docs/historico/QUOTE_FLOW.md`).
 - **"Tempo real":** a tela atualiza ao abrir; o vídeo diz "a gestão vê", não "em tempo real".
 
 Decisões do dono em 15/11/2026, depois de assistir à primeira versão:

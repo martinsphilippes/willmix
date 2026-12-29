@@ -56,7 +56,6 @@ export const pt = {
   "tradePlan.create": "Criar ação",
   "tradePlan.save": "Salvar",
 
-  "tradePlan.back": "← Plano de ação Trade",
   "tradePlan.detail.created": "Criada por {name} em {date}",
   "tradePlan.detail.product": "Produto: {product}",
   "tradePlan.detail.description": "Descrição",
@@ -163,7 +162,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tradePlan.create": "Create action",
   "tradePlan.save": "Save",
 
-  "tradePlan.back": "← Trade action plan",
   "tradePlan.detail.created": "Created by {name} on {date}",
   "tradePlan.detail.product": "Product: {product}",
   "tradePlan.detail.description": "Description",
@@ -268,7 +266,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "tradePlan.create": "创建行动",
   "tradePlan.save": "保存",
 
-  "tradePlan.back": "← 渠道行动计划",
   "tradePlan.detail.created": "由 {name} 于 {date} 创建",
   "tradePlan.detail.product": "产品：{product}",
   "tradePlan.detail.description": "描述",

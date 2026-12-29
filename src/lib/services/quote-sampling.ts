@@ -75,10 +75,8 @@ async function load(
     : await ownResponse(user, quoteId);
   if (!response || response.quoteId !== quote.id)
     throw new PurchaseQuoteError("not_found");
-  // Amostragem enquanto a cotação corre (aberta ou com a vencedora escolhida,
-  // esperando a aprovação).
-  if (quote.status !== "open" && quote.status !== "chosen")
-    throw new PurchaseQuoteError("quote_closed");
+  // Amostragem enquanto a cotação corre.
+  if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
   const known = (await knownQuoteProducts(quote, response.supplierId)).has(
     productId,
   );
@@ -172,7 +170,7 @@ export async function addQuoteSamplingFile(
     "sampling.file",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
+    `Pre-order de compra nº ${quote.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
   );
   return updated;
 }
@@ -241,7 +239,7 @@ export async function submitQuoteSampling(
     "sampling.submit",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem de ${item.name} enviada (rodada ${sampling.round}, ${files} arquivos)`,
+    `Pre-order de compra nº ${quote.number}: amostragem de ${item.name} enviada (rodada ${sampling.round}, ${files} arquivos)`,
   );
   await notifyTo(quote, response, "wellmix", "submitted", item.name, {
     files,
@@ -287,7 +285,7 @@ export async function reviewQuoteSampling(
     `sampling.${decision}`,
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: amostragem de ${item.name} ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
+    `Pre-order de compra nº ${quote.number}: amostragem de ${item.name} ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
   );
   await notifyTo(
     quote,
@@ -394,7 +392,7 @@ export async function supplierQuotesProduct(
 /**
  * "Necessita amostragem" da cotação de compra (dono, 27/11/2026): só a
  * Wellmix que escolhe a vencedora marca ou desmarca, enquanto a cotação
- * corre (aberta ou com a vencedora escolhida). Marcada, cada convidado vê e
+ * corre. Marcada, cada convidado vê e
  * envia a amostra, e a vencedora precisa dela aprovada; desmarcada, nada
  * espera a amostra e o que já foi enviado fica guardado.
  */
@@ -409,8 +407,7 @@ export async function setQuoteSamplingNeed(
   const store = getStore();
   const quote = await store.get("purchase_quotes", quoteId);
   if (!quote) throw new PurchaseQuoteError("not_found");
-  if (quote.status !== "open" && quote.status !== "chosen")
-    throw new PurchaseQuoteError("quote_closed");
+  if (quote.status !== "open") throw new PurchaseQuoteError("quote_closed");
   const updated = await store.update("purchase_quotes", quote.id, {
     samplingNeed: need ? "yes" : "no",
   });
@@ -419,7 +416,7 @@ export async function setQuoteSamplingNeed(
     "purchase_quote.sampling_need",
     "purchase_quote",
     quote.id,
-    `Cotação de compra nº ${quote.number}: necessita amostragem = ${need ? "sim" : "não"}`,
+    `Pre-order de compra nº ${quote.number}: necessita amostragem = ${need ? "sim" : "não"}`,
     { samplingNeed: quote.samplingNeed ?? null },
     { samplingNeed: need ? "yes" : "no" },
   );

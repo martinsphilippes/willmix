@@ -11,7 +11,7 @@ import {
   getStore,
   MEASUREMENT_KINDS,
   PHOTO_KINDS,
-  SCHEDULE_STATUSES,
+  type Product,
 } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { audit } from "@/lib/services/audit";
@@ -22,9 +22,11 @@ import {
   setPrimaryPhoto,
 } from "@/lib/services/sourcing";
 import {
+  dateField,
   field,
   files,
   num,
+  oneFile,
   requireUser,
   run,
   str,
@@ -46,14 +48,6 @@ const currencySchema = z
   .regex(/^[A-Za-z]{3}$/)
   .transform((s) => s.toUpperCase())
   .nullable();
-
-/** "2026-11-05" (input date) → ISO; vazio → null. */
-function dateToIso(value: string): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) throw new Error("invalid_date");
-  return d.toISOString();
-}
 
 const sheetSchema = z.object({
   name: z.string().min(2).max(160),
@@ -77,6 +71,7 @@ const sheetSchema = z.object({
   heightCm: optionalNumber,
   netWeightKg: optionalNumber,
   grossWeightKg: optionalNumber,
+  pricePerKg: optionalNumber,
   masterBoxQty: optionalInt,
   innerBoxQty: optionalInt,
   boxLengthCm: optionalNumber,
@@ -97,8 +92,21 @@ type SheetInput = z.infer<typeof sheetSchema>;
  */
 function readSheetForm(
   form: FormData,
-  before: { brand?: string | null; notesToEcommerce?: boolean | null } | null,
+  before: Partial<
+    Pick<
+      Product,
+      | "brand"
+      | "notesToEcommerce"
+      | "material"
+      | "color"
+      | "pantone"
+      | "pricePerKg"
+    >
+  > | null,
 ): SheetInput {
+  // Campo que o formulário não manda fica como estava.
+  const kept = (key: "material" | "brand" | "color" | "pantone") =>
+    form.has(key) ? str(form, key) || null : (before?.[key] ?? null);
   return sheetSchema.parse({
     name: str(form, "name"),
     lineId: str(form, "lineId"),
@@ -114,19 +122,22 @@ function readSheetForm(
       ? parseCurrency(str(form, "currency"))
       : null,
     moq: num(form, "moq"),
-    negotiatedAt: dateToIso(str(form, "negotiatedAt")),
-    material: str(form, "material") || null,
+    negotiatedAt: dateField(form, "negotiatedAt"),
+    // Material e cor: na ficha com Características, saem de lá (abaixo).
+    material: kept("material"),
     // Marca (TGFPRO.MARCA): sem o campo no envio, fica como estava.
-    brand: form.has("brand")
-      ? str(form, "brand") || null
-      : (before?.brand ?? null),
-    color: str(form, "color") || null,
-    pantone: str(form, "pantone") || null,
+    brand: kept("brand"),
+    color: kept("color"),
+    pantone: kept("pantone"),
     lengthCm: num(form, "lengthCm"),
     widthCm: num(form, "widthCm"),
     heightCm: num(form, "heightCm"),
     netWeightKg: num(form, "netWeightKg"),
     grossWeightKg: num(form, "grossWeightKg"),
+    // Sem o campo no envio, fica como estava.
+    pricePerKg: form.has("pricePerKg")
+      ? num(form, "pricePerKg")
+      : (before?.pricePerKg ?? null),
     masterBoxQty: num(form, "masterBoxQty"),
     innerBoxQty: num(form, "innerBoxQty"),
     boxLengthCm: num(form, "boxLengthCm"),
@@ -232,6 +243,42 @@ export async function createProductSheetAction(form: FormData) {
   });
 }
 
+/*
+ * Características na ficha do produto (dono, 18/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Características na ficha do produto"): os campos "f.<campo>" do quadro e
+ * a base, o que o quadro mostrou do Sankhya ao abrir (só o que mudou vai).
+ */
+const FEATURE_BASE = z.record(z.string().max(80), z.string().max(4000));
+
+function featureForm(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of form.entries())
+    if (key.startsWith("f.") && typeof value === "string")
+      out[key.slice(2)] = value.slice(0, 4000);
+  return out;
+}
+
+function featureBase(form: FormData): Record<string, string> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(form, "features.base") || "{}");
+  } catch {
+    throw new Error("invalid_input");
+  }
+  return FEATURE_BASE.parse(raw);
+}
+
+/** O quadro das Características no envio (nulo se a base não for lida). */
+function featuresOf(
+  form: FormData,
+): { base: Record<string, string>; next: Record<string, string> } | null {
+  try {
+    return { base: featureBase(form), next: featureForm(form) };
+  } catch {
+    return null;
+  }
+}
+
 export async function updateProductSheetAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "id");
@@ -241,6 +288,25 @@ export async function updateProductSheetAction(form: FormData) {
     const store = getStore();
     const product = await store.get("products", id);
     if (!product) throw new Error("product_not_found");
+    // Características (dono, 18/12/2026): o que mudou no quadro fica guardado
+    // até o Sankhya gravar, para voltar ao quadro se a ficha não salvar (o
+    // quadro chega depois do rascunho da tela e não seria restaurado por ele).
+    const featuresOn = str(form, "features.on") === "1";
+    let typedKept = false;
+    const typed = featuresOn ? featuresOf(form) : null;
+    if (typed) {
+      const { rememberTypedFeatures } =
+        await import("@/lib/services/product-features");
+      typedKept = await rememberTypedFeatures(
+        user,
+        id,
+        typed.base,
+        typed.next,
+      ).catch((error) => {
+        console.error("[product-features] rascunho do digitado", id, error);
+        return false;
+      });
+    }
     // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
     const { assertRealProductName } = await import("@/lib/placeholder-name");
     assertRealProductName(str(form, "name"));
@@ -263,6 +329,20 @@ export async function updateProductSheetAction(form: FormData) {
         throw new Error("supplier_not_found");
     }
     const next = sheetValues(form, parsed);
+    // Material, cor e Pantone só em Características (dono, 22/12/2026): o que
+    // o quadro manda ao Sankhya também fica nas colunas do portal, que a
+    // especificação, a folha do pedido e o briefing da arte leem.
+    if (typed && !form.has("material")) {
+      const { featureLook } = await import("@/lib/product-features");
+      const look = featureLook(typed.base, typed.next);
+      Object.assign(next, look);
+      // As cores do seletor antigo não contradizem o Pantone de agora.
+      if ("pantone" in look && product.colorPantones?.length)
+        next.colorPantones = null;
+    }
+    // Capacidade: um campo só, o de Características (dono, 23/12/2026); a
+    // ficha mestre acompanha.
+    let capacityMl: number | null | undefined;
     const cbm = next.cbm;
     // Formulário sem a caixa e produto que nunca a teve: a coluna não é gravada.
     if (next.notesToEcommerce === null)
@@ -274,17 +354,45 @@ export async function updateProductSheetAction(form: FormData) {
         await import("@/lib/services/product-sheet");
       const { sameSpec } = await import("@/lib/product-spec");
       const master = await getProductSheet(id);
-      const typed = parsed.specification;
-      const after = autoProductSpec({ ...product, ...next }, master);
+      if (typed) {
+        const { featureCapacity } = await import("@/lib/product-features");
+        capacityMl = featureCapacity(
+          typed.base,
+          typed.next,
+          master?.capacityMl,
+        );
+      }
+      const written = parsed.specification;
+      const after = autoProductSpec(
+        { ...product, ...next },
+        capacityMl === undefined ? master : { ...master, capacityMl },
+      );
       // Automática (o campo diz, ou o texto é o montado com os dados de
       // antes ou de agora): monta com o que fica gravado.
       if (
         str(form, "specificationAuto") === "1" ||
-        !typed ||
-        sameSpec(typed, autoProductSpec(product, master)) ||
-        sameSpec(typed, after)
+        !written ||
+        sameSpec(written, autoProductSpec(product, master)) ||
+        sameSpec(written, after)
       )
         next.specification = after || null;
+    }
+    // Características (dono, 18/12/2026): o Sankhya depois de ler e conferir
+    // a ficha inteira e antes de gravar no portal; recusado, nada da ficha é
+    // salvo e o que foi digitado volta pelo rascunho do formulário.
+    if (featuresOn) {
+      const { saveProductFeatures, forgetTypedFeatures } =
+        await import("@/lib/services/product-features");
+      await saveProductFeatures(
+        user,
+        product,
+        featureBase(form),
+        featureForm(form),
+      );
+      if (typedKept)
+        await forgetTypedFeatures(user, id).catch((error) =>
+          console.error("[product-features] rascunho do digitado", id, error),
+        );
     }
     const ps = await import("@/lib/services/product-suppliers");
     // Troca de fornecedor pelo cadastro: a mesma troca do "Tornar principal"
@@ -341,9 +449,11 @@ export async function updateProductSheetAction(form: FormData) {
       await ps.syncMainSupplierLink(user, product, next, id);
     }
     // Ficha mestre do produto (se existir) acompanha preço, caixa, medidas, cor e material.
-    const { syncMasterFromProduct } =
+    const { saveProductSheet, syncMasterFromProduct } =
       await import("@/lib/services/product-sheet");
     await syncMasterFromProduct(id);
+    if (capacityMl !== undefined)
+      await saveProductSheet(user, id, { capacityMl });
     await audit(user, "product.update", "product", id, parsed.name, product, {
       ...next,
       cbm,
@@ -378,7 +488,10 @@ export async function addProductPhotosAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const photos = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const photos = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (photos.length === 0) throw new Error("file_required");
     const added = await addPhotos(user, { productId }, photos, parsed.kind, {
       caption: parsed.caption,
@@ -437,136 +550,12 @@ export async function addProductMeasurementAction(form: FormData) {
       });
     if (!(await getStore().get("products", productId)))
       throw new Error("product_not_found");
-    const [photo] = files(form, "photo");
+    const photo = await oneFile(form, "photo");
     await addMeasurement(user, "product", productId, {
       ...parsed,
       photo: photo ?? null,
     });
     return `/app/products/${productId}#measurements`;
-  });
-}
-
-export async function savePurchaseScheduleAction(form: FormData) {
-  const user = await requireUser();
-  const productId = str(form, "productId");
-  await run(`/app/products/${productId}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const store = getStore();
-    const product = await store.get("products", productId);
-    if (!product) throw new Error("product_not_found");
-    const parsed = z
-      .object({
-        sequence: optionalInt,
-        quantity: z.number().finite().positive(),
-        unit: z.string().min(1).max(20),
-        scheduledFor: z.string().nullable(),
-        periodLabel: optionalText(60),
-        supplierId: z.string().nullable(),
-        customerId: z.string().nullable(),
-        price: optionalNumber,
-        currency: currencySchema,
-        status: z.enum(SCHEDULE_STATUSES),
-        notes: z.string().nullable(),
-      })
-      .parse({
-        sequence: num(form, "sequence"),
-        quantity: num(form, "quantity"),
-        unit: str(form, "unit") || "un",
-        scheduledFor: dateToIso(str(form, "scheduledFor")),
-        periodLabel: str(form, "periodLabel") || null,
-        supplierId: str(form, "supplierId") || null,
-        customerId: str(form, "customerId") || null,
-        price: num(form, "price"),
-        currency: str(form, "currency")
-          ? parseCurrency(str(form, "currency"))
-          : null,
-        status: str(form, "status") || "planned",
-        notes: str(form, "notes") || null,
-      });
-    // Fornecedor e cliente, quando informados, precisam existir com o tipo certo.
-    for (const [key, type] of [
-      ["supplierId", "supplier"],
-      ["customerId", "customer"],
-    ] as const) {
-      const partyId = parsed[key];
-      if (!partyId) continue;
-      const party = await store.get("parties", partyId);
-      if (!party || party.type !== type) throw new Error(`${type}_not_found`);
-    }
-    const existing = await store.list("purchase_schedules", {
-      filter: { productId },
-    });
-    const sequence =
-      parsed.sequence ??
-      existing.reduce((max, s) => Math.max(max, s.sequence), 0) + 1;
-    const schedule = await store.create("purchase_schedules", {
-      ...parsed,
-      sequence,
-      productId,
-      sourcingItemId: product.sourcingItemId ?? null,
-      requestId: null,
-      orderId: null,
-      createdByUserId: user.id,
-    });
-    await audit(
-      user,
-      "schedule.create",
-      "purchase_schedule",
-      schedule.id,
-      `${product.name}: #${sequence} ${parsed.quantity} ${parsed.unit}`,
-    );
-    return `/app/products/${productId}#schedules`;
-  });
-}
-
-export async function setScheduleStatusAction(form: FormData) {
-  const user = await requireUser();
-  const productId = str(form, "productId");
-  await run(`/app/products/${productId}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const parsed = z
-      .object({
-        scheduleId: z.string().min(1),
-        status: z.enum(SCHEDULE_STATUSES),
-      })
-      .parse({
-        scheduleId: str(form, "scheduleId"),
-        status: str(form, "status"),
-      });
-    const store = getStore();
-    const schedule = await store.get("purchase_schedules", parsed.scheduleId);
-    if (!schedule || schedule.productId !== productId)
-      throw new Error("schedule_not_found");
-    await store.update("purchase_schedules", parsed.scheduleId, {
-      status: parsed.status,
-    });
-    await audit(
-      user,
-      "schedule.status",
-      "purchase_schedule",
-      parsed.scheduleId,
-      `${schedule.status} → ${parsed.status}`,
-    );
-    return `/app/products/${productId}#schedules`;
-  });
-}
-
-/** Campos de sourcing do parceiro (cidade, endereço, contato, WeChat); o cadastro básico segue em savePartyAction. */
-export async function updatePartyExtraAction(form: FormData) {
-  const user = await requireUser();
-  const id = str(form, "id");
-  await run(`/app/parties/${id}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "parties");
-    const party = await getStore().get("parties", id);
-    if (!party) throw new Error("party_not_found");
-    // A mesma gravação do Salvar único da ficha (dono, 06/12/2026).
-    const { applyPartyExtra, parsePartyExtra } =
-      await import("@/lib/services/party-record-save");
-    await applyPartyExtra(user, party, parsePartyExtra(form), form);
-    return `/app/parties/${id}?saved=1`;
   });
 }
 

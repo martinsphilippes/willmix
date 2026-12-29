@@ -23,6 +23,7 @@ import {
   type User,
 } from "@/lib/db";
 import { normalizeNcm } from "@/lib/fiscal";
+import { capacityMlOf } from "@/lib/product-features";
 import { itemTypeKey } from "@/lib/booking-locks";
 import {
   OFF,
@@ -81,7 +82,8 @@ import {
 } from "@/lib/ncm-fiscal";
 import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
-import { familiesByCode } from "./family-rules";
+import { familyIndex } from "./families";
+import type { FamilyIndex } from "@/lib/families";
 import { rulesOfFamily } from "@/lib/family-rules";
 import {
   readLookupSources,
@@ -377,10 +379,7 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  | "complete"
-  | "register"
-  | "send"
-  | "wait_sample";
+  "complete" | "register" | "send" | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -790,8 +789,11 @@ export interface RegistrationContext {
    * 01/12/2026): os níveis de cima do grupo e se dá para criar agora.
    */
   registry: { parents: GroupParentTuple[]; canCreate: boolean };
-  /** Família escolhida antes (a do book), para o aviso de divergência. */
-  family: GroupNode | null;
+  /**
+   * A Família do book e as Categorias do grupo dela (códigos do Sankhya),
+   * para o aviso de divergência.
+   */
+  family: { name: string; categories: string[] } | null;
   /**
    * O Gerente de Produto do cabeçalho (dono, 30/11/2026), sem edição: o do
    * produto que já existe ou o de quem travou o book.
@@ -870,7 +872,7 @@ async function prefillSource(
   // Certificações: as da família do book (Regras pela Família, dono,
   // 03/12/2026; src/lib/family-rules.ts).
   const family = lot?.familyCode
-    ? ((await familiesByCode()).get(lot.familyCode) ?? null)
+    ? ((await familyIndex()).byCode.get(lot.familyCode) ?? null)
     : null;
   const variant = request.variant ?? null;
   return {
@@ -1087,14 +1089,22 @@ export async function usableGroups(): Promise<Set<string> | null> {
 /**
  * Os Grupos para escolher (dono, 27/11/2026): os do último nível da árvore do
  * Sankhya, cada um com Sub grupo, Coleção e Categoria. Sem a árvore (Sankhya
- * fora do ar ou não configurado, e nos testes), as linhas do portal.
+ * fora do ar ou não configurado, e nos testes), as linhas do portal. A
+ * Categoria com "-" no mapeamento das Famílias não aparece; o Grupo já
+ * gravado no rascunho (`keep`) continua.
  */
-async function groupChoices(lines: ProductLine[]): Promise<{
+async function groupChoices(
+  lines: ProductLine[],
+  families: FamilyIndex,
+  keep: string | null,
+): Promise<{
   groups: GroupChoice[];
   fromSankhya: boolean;
   /** Categorias, Coleções e Sub grupos para o modal "criar novo grupo". */
   parents: GroupParentTuple[];
 }> {
+  const offered = (g: GroupChoice) =>
+    g.value === keep || !families.isUnused(g.path.category?.code);
   // Com os grupos criados pelo portal por cima (01/12/2026): aparecem na
   // hora, antes de a árvore guardada ser lida de novo.
   const { groupTree } = await import("./sankhya-registry");
@@ -1109,23 +1119,32 @@ async function groupChoices(lines: ProductLine[]): Promise<{
       .map((code) => groupPath(code, tree))
       .filter((p): p is GroupPath => !!p)
       .map((path) => ({ value: path.group.code, path }))
+      .filter(offered)
       .sort((a, b) => a.path.group.name.localeCompare(b.path.group.name));
     const leaves = new Set([...(usable ?? leafGroups(tree)), ...created]);
-    return { groups, fromSankhya: true, parents: groupParents(tree, leaves) };
+    return {
+      groups,
+      fromSankhya: true,
+      parents: groupParents(tree, leaves).filter(
+        (p) => !families.isUnused(p[0]),
+      ),
+    };
   }
   return {
     parents: [],
-    groups: lines.map((l) => ({
-      value: l.id,
-      path: {
-        group: { code: l.sankhyaCode ?? "", name: l.name },
-        subgroup: null,
-        collection: null,
-        category: l.familyCode
-          ? { code: l.familyCode, name: l.familyCode }
-          : null,
-      },
-    })),
+    groups: lines
+      .map((l) => ({
+        value: l.id,
+        path: {
+          group: { code: l.sankhyaCode ?? "", name: l.name },
+          subgroup: null,
+          collection: null,
+          category: l.familyCode
+            ? { code: l.familyCode, name: l.familyCode }
+            : null,
+        },
+      }))
+      .filter(offered),
     fromSankhya: false,
   };
 }
@@ -1337,15 +1356,17 @@ export async function registrationContext(
     request.item.photoDocumentId,
     ...(item?.extraPhotoDocumentIds ?? []),
   ].filter((x): x is string => !!x);
-  const [lookups, lookupSources, groupData, families] = await Promise.all([
+  const families = await familyIndex();
+  const [lookups, lookupSources, groupData] = await Promise.all([
     registrationLookups(),
     readLookupSources(),
-    groupChoices(lines),
-    lot?.familyCode
-      ? import("./product-families")
-          .then((m) => m.listProductFamilies({ includeInactive: true }))
-          .catch(() => [])
-      : Promise.resolve([]),
+    groupChoices(
+      lines,
+      families,
+      request.registration?.values?.group ||
+        request.registration?.values?.lineId ||
+        null,
+    ),
   ]);
   // Criar no Sankhya: quem cadastra, com a execução ligada.
   const creates =
@@ -1353,9 +1374,6 @@ export async function registrationContext(
     (await import("./sankhya-registry")
       .then((m) => m.registryWritable())
       .catch(() => false));
-  const familyRow = lot?.familyCode
-    ? families.find((f) => f.code === lot.familyCode)
-    : null;
   // Rascunho de antes da lista de grupos (27/11/2026): a linha do portal
   // escolhida vale como o Grupo.
   const saved = request.registration?.values ?? null;
@@ -1388,7 +1406,10 @@ export async function registrationContext(
     groupsFromSankhya: groupData.fromSankhya,
     registry: { parents: groupData.parents, canCreate: creates },
     family: lot?.familyCode
-      ? { code: lot.familyCode, name: familyRow?.name ?? lot.familyCode }
+      ? {
+          name: families.nameOf(lot.familyCode),
+          categories: families.categoriesOf(lot.familyCode).map((c) => c.code),
+        }
       : null,
     columns,
     dictionary: dict,
@@ -1539,6 +1560,10 @@ async function applyToProduct(
   if (patch.boxLengthCm !== undefined) sheet.lengthCm = patch.boxLengthCm;
   if (patch.material !== undefined) sheet.material = patch.material;
   if (update.ncm) sheet.ncm = update.ncm;
+  // A capacidade do formulário, que vai ao Sankhya, é também a da ficha
+  // (dono, 23/12/2026); a do book pode vir errada e ser corrigida aqui.
+  const capacityMl = capacityMlOf(values.capacity);
+  if (capacityMl !== null) sheet.capacityMl = capacityMl;
   if (Object.keys(sheet).length) {
     const { saveProductSheet } = await import("./product-sheet");
     await saveProductSheet(user, product.id, sheet);
@@ -2472,8 +2497,7 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      | "productRegistration.task.title"
-      | "productRegistration.task.videoTitle";
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
@@ -2551,7 +2575,7 @@ export async function registrationTaskDrafts(
     tasks.push({
       ...task,
       kind: "product_registration_video",
-      title: `Assistir o vídeo do item: consulta nº ${r.number}`,
+      title: `Assistir o vídeo do item: Pre-order nº ${r.number}`,
       text: { ...task.text, title: "productRegistration.task.videoTitle" },
       ownerUserId: user.id,
     });
@@ -2651,141 +2675,6 @@ export async function postRegistrationChat(
     request.id,
     `Conversa com o GP: ${preview}`,
   ).catch(() => undefined);
-}
-
-/* ------------------------------------------------------------------------ */
-/* Cópia de teste só no portal                                               */
-/* ------------------------------------------------------------------------ */
-
-/**
- * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
- * "Cópia de teste só no portal"): um caminho paralelo para testar as etapas
- * depois do cadastro. Copia o item aprovado da Consulta numa consulta própria
- * (marcada `portalOnly`), cria o produto com o que o cadastro já tem
- * preenchido e, dele, o pedido de compra com as entregas da programação. Nada
- * vai ao Sankhya, e o item original fica como está (segue pelo caminho normal
- * do portal). Só o administrador; a cópia será apagada depois dos testes.
- */
-export async function createPortalTestCopy(
-  user: User,
-  requestId: string,
-): Promise<{ requestId: string; productId: string; orderId: string }> {
-  assertWellmix(user);
-  if (!isAdmin(user)) throw new ForbiddenError();
-  const store = getStore();
-  const original = await approvedRequest(requestId);
-  if (original.portalOnly)
-    throw new ProductRegistrationError("portal_test_of_test");
-  const ctx = await registrationContext(user, original.id);
-  if (!ctx) throw new ProductRegistrationError("not_found");
-
-  // A consulta da cópia: o mesmo item, num número e numa consulta próprios
-  // (a consulta do original não muda e não conta a cópia).
-  const {
-    id: _id,
-    createdAt: _createdAt,
-    updatedAt: _updatedAt,
-    ...rest
-  } = original;
-  void _id;
-  void _createdAt;
-  void _updatedAt;
-  const clone = await store.create("supplier_requests", {
-    ...rest,
-    number: await store.nextNumber("supplier_request_number"),
-    batchId: crypto.randomUUID(),
-    productId: null,
-    productAction: null,
-    productLinkedAt: null,
-    productLinkedByUserId: null,
-    orderId: null,
-    orderDraft: null,
-    registration: null,
-    registrationChat: null,
-    portalOnly: true,
-  });
-
-  // O produto, com o que o cadastro já tem preenchido (sem o envio).
-  const base = ctx.values.descrPt?.trim() || clone.item.description || "";
-  const values = cleanValues({
-    ...ctx.values,
-    descrPt: `[TESTE] ${base}`.trim().slice(0, 160),
-  });
-  let line: ProductLine | null = null;
-  if (values.group?.trim())
-    line = await lineForGroup(values.group)
-      .then((r) => r.line)
-      .catch(() => null);
-  if (!line) {
-    const lot = clone.bookingLotId
-      ? await store.get("booking_lots", clone.bookingLotId)
-      : null;
-    const lines = await store.list("product_lines", {
-      filter: { active: true },
-      orderBy: "name",
-    });
-    line =
-      lines.find((l) => lot?.familyCode && l.familyCode === lot.familyCode) ??
-      lines[0] ??
-      null;
-  }
-  if (!line)
-    throw new ProductRegistrationError("registration_required", ["f.group"]);
-  const { createProductFromRequest } =
-    await import("./supplier-request-product");
-  // O item do book continua livre para o cadastro do original: a ligação
-  // que a criação do produto faz no item volta ao que era.
-  const bookItem = clone.bookingItemId
-    ? await store.get("booking_items", clone.bookingItemId)
-    : null;
-  const created = await createProductFromRequest(
-    user,
-    clone.id,
-    {
-      name: values.descrPt || `[TESTE] ${clone.number}`,
-      lineId: line.id,
-      itemIds: [],
-    },
-    { access: "registration" },
-  );
-  await store.update("products", created.id, { portalOnly: true });
-  if (bookItem)
-    await store.update("booking_items", bookItem.id, {
-      productId: bookItem.productId ?? null,
-    });
-  const product = await applyToProduct(
-    user,
-    { ...created, portalOnly: true },
-    values,
-    clone,
-  );
-  const linked = (await store.get("supplier_requests", clone.id)) ?? clone;
-  await saveValues(user, linked, values, {
-    sendStatus: "off",
-    sendDetail: "portal_only",
-    skipped: null,
-  });
-
-  // O pedido de compra (pai e entregas), com os dados do pedido de
-  // importação que a tela de criação do pedido sugere; sem o Sankhya.
-  const { inquiryOrderView } = await import("./inquiry-order");
-  const view = await inquiryOrderView(user, clone.id);
-  const { createPurchaseOrder } = await import("./purchase-order");
-  const order = await createPurchaseOrder(
-    user,
-    [{ requestId: clone.id, quantity: null }],
-    { importTerms: view?.terms ?? null, portalOnly: true },
-  );
-  const { spawnWaitingRounds } = await import("./purchase-rounds");
-  await spawnWaitingRounds(user, order.id);
-  await audit(
-    user,
-    "product_registration.portal_test_copy",
-    "supplier_request",
-    clone.id,
-    `Cópia de teste só no portal do item nº ${original.number} (${original.id}): consulta nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
-  );
-  return { requestId: clone.id, productId: product.id, orderId: order.id };
 }
 
 /**

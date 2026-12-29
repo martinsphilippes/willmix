@@ -1,27 +1,23 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect } from "react";
 import {
-  LIST_RETURN_PATHS,
   isFresh,
   parseTableView,
   readListReturn,
   writeListReturn,
   type ReturnList,
 } from "@/lib/list-return";
-import { TextLink } from "./ui";
 
 /*
  * Volta para a lista como ela estava (dono, 19/11/2026; src/lib/list-return.ts):
- * - `ListReturnMemory`, na lista: ao abrir uma linha (links com
- *   `data-list-return`), guarda o endereço, a vista da tabela e a rolagem; ao
- *   voltar para o mesmo endereço, devolve a rolagem (a TableTools devolve a
- *   busca, a ordem e a página dela);
- * - `ListReturnLink`, nos detalhes: "Voltar às solicitações" para o endereço
- *   guardado; sem nada guardado, a lista do início.
+ * `ListReturnMemory`, na lista: ao abrir uma linha (links com
+ * `data-list-return`), guarda o endereço, a vista da tabela e a rolagem; ao
+ * voltar para o mesmo endereço (pelo "Voltar" do portal, o único da tela;
+ * P4, dono, 21/12/2026), devolve a rolagem (a TableTools devolve a busca, a
+ * ordem e a página dela).
  */
 
-const noSubscribe = () => () => {};
 /** O que a pessoa faz que interrompe a volta da rolagem (ela já está rolando). */
 const USER_INPUT = ["wheel", "touchstart", "keydown", "mousedown"] as const;
 
@@ -94,40 +90,4 @@ export function ListReturnMemory({ list }: { list: ReturnList }) {
     };
   }, [list]);
   return null;
-}
-
-/** O endereço guardado da lista (ainda valendo), ou nulo. */
-function savedUrl(list: ReturnList): string | null {
-  const saved = readListReturn(list);
-  return saved && isFresh(saved, Date.now()) ? saved.url : null;
-}
-
-export function ListReturnLink({
-  list,
-  children,
-  className,
-  ...rest
-}: {
-  list: ReturnList;
-  children: ReactNode;
-  className?: string;
-} & { [key: `data-${string}`]: string | undefined }) {
-  const path = LIST_RETURN_PATHS[list];
-  const saved = useSyncExternalStore(
-    noSubscribe,
-    () => savedUrl(list),
-    () => null,
-  );
-  return (
-    <TextLink
-      href={saved ?? path}
-      // Com a vista guardada, a lista devolve a rolagem (sem ir ao topo).
-      scroll={saved ? false : undefined}
-      className={className}
-      data-list-return-link={saved ? "saved" : "start"}
-      {...rest}
-    >
-      {children}
-    </TextLink>
-  );
 }

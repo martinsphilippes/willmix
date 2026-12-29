@@ -6,9 +6,9 @@ export const pt = {
   "orderTerms.payment.plan": "Forma de pagamento",
   "orderTerms.payment.choose": "Escolha a forma de pagamento",
   "orderTerms.payment.none":
-    "Nenhuma condição usada para cliente em Cadastros → Condições de pagamento",
+    'Nenhuma condição marcada "Venda TS" em Cadastros → Condições de pagamento',
   "orderTerms.payment.hint":
-    'As condições do Sankhya marcadas "Usada para cliente" em Cadastros → Condições de pagamento. O pedido nasce com ela; a escolha valendo (alçada e boletos) fica no pedido.',
+    'As condições do Sankhya marcadas "Venda TS" em Cadastros → Condições de pagamento. O pedido nasce com ela; a escolha valendo (alçada e boletos) fica no pedido.',
   "orderTerms.payment.preview": "Previsão de pagamento",
   "orderTerms.payment.noCharge": "sem cobrança",
   "orderTerms.payment.interest": "+ juros de {rate}% ao mês ({days} dias)",
@@ -16,7 +16,7 @@ export const pt = {
   "orderTerms.payment.noTotal":
     "Os valores aparecem com o valor total do pedido (produtos com preço previsto). As datas saem no pedido, quando cada evento acontece.",
   "reqBatch.error.order_terms_payment_plan":
-    "Escolha a forma de pagamento (uma das condições usadas para cliente em Cadastros → Condições de pagamento).",
+    "Escolha a forma de pagamento (uma das condições marcadas em Venda TS, em Cadastros → Condições de pagamento).",
   "orderTerms.title": "Condições do pedido",
   "orderTerms.hint":
     "Valem para todos os produtos desta solicitação: tipo de operação, formato de venda e forma de pagamento.",
@@ -37,11 +37,10 @@ export const pt = {
   "orderTerms.delivery": "Entrega",
   // Quadro Entrega (dono, 21/11/2026; docs/ORDER_TERMS.md, seção 11.24).
   "orderTerms.deliveryHint":
-    "Como o pedido sai do fornecedor e chega ao cliente. Escolha o país e o grupo antes dos produtos.",
+    "Como o pedido sai do fornecedor e chega ao cliente. Escolha o país e a família antes dos produtos.",
   "orderTerms.carrier": "Transportador",
   "orderTerms.carrierNone": "Escolha o transportador",
   "orderTerms.redispatch": "Re-despacho",
-  "orderTerms.redispatchNone": "Sem re-despacho",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "Integração Sankhya não configurada: só as transportadoras do cadastro do portal.",
@@ -49,15 +48,14 @@ export const pt = {
     "Não deu para ler as transportadoras no Sankhya agora: só as do cadastro do portal.",
   "orderTerms.country": "País (de origem)",
   "orderTerms.countryChoose": "Escolha o país",
-  "orderTerms.countryUnknown": "País não informado no cadastro",
-  "orderTerms.group": "Grupo de produto (família)",
-  "orderTerms.groupChoose": "Escolha o grupo",
+  "orderTerms.group": "Família",
+  "orderTerms.groupChoose": "Escolha a família",
   "orderTerms.groupPickCountry": "Escolha o país primeiro",
-  "orderTerms.groupNone": "Nenhum grupo com produto neste país",
+  "orderTerms.groupNone": "Nenhuma família com produto neste país",
   "orderTerms.originHint":
-    "País do fornecedor do produto (cadastro ou Sankhya) e família (o grupo acima das linhas no Sankhya). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
+    "País do fornecedor do produto (cadastro ou Sankhya) e família (agrega as Categorias do grupo do Sankhya, em Cadastros → Famílias). Só os produtos deste país e família entram no pedido; produto sem país não é vendido.",
   "orderTerms.originFirst":
-    "Escolha o país de origem e o grupo de produto nas condições do pedido para buscar o produto.",
+    "Escolha o país de origem e a família nas condições do pedido para buscar o produto.",
   "orderTerms.loading": "Carregando…",
   "orderTerms.error": "Não deu para carregar as opções. Recarregue a página.",
   "orderTerms.productsCount": "{n} produtos",
@@ -182,7 +180,7 @@ export const pt = {
   "composition.gate.or": " ou ",
   "composition.gate.noFit":
     "Nenhuma caixa master dos produtos do pedido cabe no espaço livre.",
-  "composition.gate.back": "Voltar e ajustar",
+  "composition.gate.back": "Fechar e ajustar",
   "composition.gate.sendAnyway": "Enviar assim mesmo",
   "composition.gate.close": "Fechar",
   "orderTerms.switchTitle": "Trocar o país ou a família?",
@@ -193,6 +191,7 @@ export const pt = {
   "productBrowser.open": "Escolher produtos pela foto",
   "productBrowser.title": "Escolher produtos da família",
   "productBrowser.close": "Fechar",
+  "productBrowser.category": "Categoria do grupo",
   "productBrowser.level1": "Grupo",
   "productBrowser.level2": "Sub grupo",
   "productBrowser.level3": "Coleção do grupo",
@@ -272,7 +271,6 @@ export const pt = {
   "orderTerms.summaryCode": "Código {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "Condições do pedido",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation":
     "Escolha o tipo de operação (TS ou Venda).",
   "reqBatch.error.order_terms_format":
@@ -281,11 +279,10 @@ export const pt = {
     "Formato Wellmix: escolha Pleno, Mega, Hiper, Ultra, Evo ou Super.",
   "reqBatch.error.order_terms_carrier":
     "A transportadora escolhida não está mais na lista. Escolha de novo.",
-  "reqBatch.error.order_terms_origin":
-    "Escolha o país de origem e o grupo de produto.",
+  "reqBatch.error.order_terms_origin": "Escolha o país de origem e a família.",
   "reqBatch.error.order_terms_invalid": "Confira as condições do pedido.",
   "reqBatch.error.order_terms_mismatch":
-    "Há produto de outro país ou grupo. Um pedido só tem produtos do país e do grupo escolhidos.",
+    "Há produto de outro país ou família. Um pedido só tem produtos do país e da família escolhidos.",
   "reqBatch.error.rca_invalid":
     "Escolha um RCA da lista de vendedores ativos do Sankhya.",
   "reqBatch.error.container_occupancy":
@@ -329,8 +326,6 @@ export const pt = {
   "customerContacts.saveFailed": "Não deu para salvar os dados do cliente.",
   "requestDraft.autosaved": "Rascunho salvo automaticamente às {time}",
   "requestDraft.status": "Rascunho",
-  "requestDraft.listHint":
-    "Salvo por você; só você vê. Continue de onde parou.",
   "customerContacts.optional":
     "Opcional para a equipe interna: preencha o que tiver. O que for preenchido precisa de telefone e e-mail válidos.",
   "customerContacts.empty": "Preencha ao menos um contato para salvar.",
@@ -340,9 +335,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.payment.plan": "Payment terms",
   "orderTerms.payment.choose": "Choose the payment terms",
   "orderTerms.payment.none":
-    "No term used for customers in Master data → Payment terms",
+    "No term marked TS Sale in Master data → Payment terms",
   "orderTerms.payment.hint":
-    'The Sankhya terms marked "Used for customers" in Master data → Payment terms. The order starts with them; the binding choice (approval and bank slips) stays in the order.',
+    'The Sankhya terms marked "TS Sale" in Master data → Payment terms. The order starts with them; the binding choice (approval and bank slips) stays in the order.',
   "orderTerms.payment.preview": "Payment forecast",
   "orderTerms.payment.noCharge": "no charge",
   "orderTerms.payment.interest": "+ {rate}% monthly interest ({days} days)",
@@ -350,7 +345,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.payment.noTotal":
     "Amounts appear with the order total (products with a forecast price). Dates come in the order, as each event happens.",
   "reqBatch.error.order_terms_payment_plan":
-    "Choose the payment terms (one of the terms used for customers in Master data → Payment terms).",
+    "Choose the payment terms (one of the terms marked TS Sale in Master data → Payment terms).",
   "orderTerms.title": "Order terms",
   "orderTerms.hint":
     "They apply to every product in this request: operation type, sale format and payment terms.",
@@ -375,7 +370,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.carrier": "Carrier",
   "orderTerms.carrierNone": "Choose the carrier",
   "orderTerms.redispatch": "Redispatch",
-  "orderTerms.redispatchNone": "No redispatch",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "Sankhya integration not configured: only the carriers registered in the portal.",
@@ -383,15 +377,14 @@ export const en: Record<keyof typeof pt, string> = {
     "Could not read the carriers from Sankhya right now: only the portal ones.",
   "orderTerms.country": "Country (of origin)",
   "orderTerms.countryChoose": "Choose the country",
-  "orderTerms.countryUnknown": "Country not registered",
-  "orderTerms.group": "Product group (family)",
-  "orderTerms.groupChoose": "Choose the group",
+  "orderTerms.group": "Family",
+  "orderTerms.groupChoose": "Choose the family",
   "orderTerms.groupPickCountry": "Choose the country first",
-  "orderTerms.groupNone": "No group with products in this country",
+  "orderTerms.groupNone": "No family with products in this country",
   "orderTerms.originHint":
-    "Country of the product's supplier (portal or Sankhya) and family (the group above the lines in Sankhya). Only products of this country and family go into the order; products without a country are not sold.",
+    "Country of the product's supplier (portal or Sankhya) and family (it brings together the Sankhya Group categories, in Registers → Families). Only products of this country and family go into the order; products without a country are not sold.",
   "orderTerms.originFirst":
-    "Choose the country of origin and the product group in the order terms to search for the product.",
+    "Choose the country of origin and the family in the order terms to search for the product.",
   "orderTerms.loading": "Loading…",
   "orderTerms.error": "Could not load the options. Reload the page.",
   "orderTerms.productsCount": "{n} products",
@@ -514,7 +507,7 @@ export const en: Record<keyof typeof pt, string> = {
   "composition.gate.or": " or ",
   "composition.gate.noFit":
     "No master carton of the order's products fits in the free space.",
-  "composition.gate.back": "Go back and adjust",
+  "composition.gate.back": "Close and adjust",
   "composition.gate.sendAnyway": "Send anyway",
   "composition.gate.close": "Close",
   "orderTerms.switchTitle": "Change the country or family?",
@@ -525,6 +518,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productBrowser.open": "Pick products by photo",
   "productBrowser.title": "Pick products from the family",
   "productBrowser.close": "Close",
+  "productBrowser.category": "Group category",
   "productBrowser.level1": "Group",
   "productBrowser.level2": "Subgroup",
   "productBrowser.level3": "Group collection",
@@ -604,7 +598,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.summaryCode": "Code {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "Order terms",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation":
     "Choose the operation type (TS or Sale).",
   "reqBatch.error.order_terms_format":
@@ -614,7 +607,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.error.order_terms_carrier":
     "The chosen carrier is no longer on the list. Choose again.",
   "reqBatch.error.order_terms_origin":
-    "Choose the country of origin and the product group.",
+    "Choose the country of origin and the family.",
   "reqBatch.error.order_terms_invalid": "Check the order terms.",
   "reqBatch.error.order_terms_mismatch":
     "There is a product from another country or group. An order only has products of the chosen country and group.",
@@ -660,8 +653,6 @@ export const en: Record<keyof typeof pt, string> = {
   "customerContacts.saveFailed": "Could not save the customer data.",
   "requestDraft.autosaved": "Draft saved automatically at {time}",
   "requestDraft.status": "Draft",
-  "requestDraft.listHint":
-    "Saved by you; only you see it. Continue where you left off.",
   "customerContacts.optional":
     "Optional for the internal team: fill in what you have. Whatever you fill in needs a valid phone and e-mail.",
   "customerContacts.empty": "Fill in at least one contact to save.",
@@ -670,9 +661,9 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.payment.plan": "付款方式",
   "orderTerms.payment.choose": "选择付款方式",
-  "orderTerms.payment.none": "档案 → 付款条件 中没有用于客户的条件",
+  "orderTerms.payment.none": "档案 → 付款条件 中没有标记为“TS 销售”的条件",
   "orderTerms.payment.hint":
-    "来自 档案 → 付款条件 中标记为“用于客户”的 Sankhya 条件。订单以此为初始值；正式选择（审批与付款单）在订单中进行。",
+    "来自 档案 → 付款条件 中标记为“TS 销售”的 Sankhya 条件。订单以此为初始值；正式选择（审批与付款单）在订单中进行。",
   "orderTerms.payment.preview": "付款预估",
   "orderTerms.payment.noCharge": "不收费",
   "orderTerms.payment.interest": "+ 每月 {rate}% 利息（{days} 天）",
@@ -680,7 +671,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.payment.noTotal":
     "金额随订单总额（有预估价格的产品）显示。日期在订单中随各事件发生而确定。",
   "reqBatch.error.order_terms_payment_plan":
-    "请选择付款方式（档案 → 付款条件 中用于客户的条件之一）。",
+    "请选择付款方式（档案 → 付款条件 中标记为“TS 销售”的条件之一）。",
   "orderTerms.title": "订单条件",
   "orderTerms.hint": "适用于本申请的所有产品：业务类型、销售模式和付款方式。",
   "orderTerms.operationType": "业务类型",
@@ -700,11 +691,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.delivery": "交货",
   // 交货卡片（所有者，2026/11/21；docs/ORDER_TERMS.md 第 11.24 节）。
   "orderTerms.deliveryHint":
-    "订单如何从供应商发出并送达客户。请先选择国家和产品组，再选择产品。",
+    "订单如何从供应商发出并送达客户。请先选择国家和品类，再选择产品。",
   "orderTerms.carrier": "承运商",
   "orderTerms.carrierNone": "请选择承运商",
   "orderTerms.redispatch": "转运",
-  "orderTerms.redispatchNone": "无转运",
   "orderTerms.carrierSankhya": "Sankhya",
   "orderTerms.carrierSankhyaOff":
     "未配置 Sankhya 集成：仅显示门户登记的承运商。",
@@ -712,14 +702,13 @@ export const zh: Record<keyof typeof pt, string> = {
     "暂时无法从 Sankhya 读取承运商：仅显示门户登记的承运商。",
   "orderTerms.country": "原产国",
   "orderTerms.countryChoose": "选择国家",
-  "orderTerms.countryUnknown": "登记中未填写国家",
-  "orderTerms.group": "产品组（产品系列）",
-  "orderTerms.groupChoose": "选择产品组",
+  "orderTerms.group": "品类",
+  "orderTerms.groupChoose": "选择品类",
   "orderTerms.groupPickCountry": "请先选择国家",
-  "orderTerms.groupNone": "该国家没有含产品的产品组",
+  "orderTerms.groupNone": "该国家没有含产品的品类",
   "orderTerms.originHint":
-    "产品供应商所在国家（门户或 Sankhya）以及产品系列（Sankhya 中产品线的上一级分组）。订单只包含该国家和产品系列的产品；没有国家的产品不予销售。",
-  "orderTerms.originFirst": "请先在订单条件中选择原产国和产品组，再搜索产品。",
+    "产品供应商所在国家（门户或 Sankhya）以及品类（汇总 Sankhya 的组类别，见 登记 → 品类）。订单只包含该国家和品类的产品；没有国家的产品不予销售。",
+  "orderTerms.originFirst": "请先在订单条件中选择原产国和品类，再搜索产品。",
   "orderTerms.loading": "加载中…",
   "orderTerms.error": "无法加载选项，请刷新页面。",
   "orderTerms.productsCount": "{n} 个产品",
@@ -813,8 +802,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.draft_not_found": "未找到草稿（已提交或已删除）。",
   "historyPick.add": "加入订单",
   "historyPick.inOrder": "已在订单中",
-  "historyPick.filtered":
-    "只显示所选产品系列的产品（其他系列的 {n} 个已隐藏）。",
+  "historyPick.filtered": "只显示所选品类的产品（其他品类的 {n} 个已隐藏）。",
   "composition.goTo": "跳转到订单中的该产品",
   "composition.gate.blockedTitle": "集装箱装载率不足",
   "composition.gate.blockedText":
@@ -828,17 +816,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "composition.gate.fit": "{name} {cartons} 箱",
   "composition.gate.or": " 或 ",
   "composition.gate.noFit": "订单中产品的外箱都放不进剩余空间。",
-  "composition.gate.back": "返回调整",
+  "composition.gate.back": "关闭并调整",
   "composition.gate.sendAnyway": "仍然发送",
   "composition.gate.close": "关闭",
-  "orderTerms.switchTitle": "要更换国家或产品系列吗？",
+  "orderTerms.switchTitle": "要更换国家或品类吗？",
   "orderTerms.switchBody":
-    "此订单已包含所选国家和产品系列的产品。建议先完成此订单，之后再为其他国家或产品系列新建订单。如果现在更换，订单中的所有产品都将被移除。",
+    "此订单已包含所选国家和品类的产品。建议先完成此订单，之后再为其他国家或品类新建订单。如果现在更换，订单中的所有产品都将被移除。",
   "orderTerms.switchKeep": "保留并完成此订单",
   "orderTerms.switchConfirm": "更换并移除产品",
   "productBrowser.open": "按图片选择产品",
-  "productBrowser.title": "从产品族中选择产品",
+  "productBrowser.title": "从品类中选择产品",
   "productBrowser.close": "关闭",
+  "productBrowser.category": "组类别",
   "productBrowser.level1": "组",
   "productBrowser.level2": "子组",
   "productBrowser.level3": "组系列",
@@ -847,7 +836,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productBrowser.partialSeen": "已看 {n}/{m}",
   "productBrowser.markSeen": "将此筛选标记为已看",
   "productBrowser.unmarkSeen": "已看的筛选（取消标记）",
-  "productBrowser.progress": "产品族中已看 {n}/{m} 个产品",
+  "productBrowser.progress": "品类中已看 {n}/{m} 个产品",
   "productBrowser.defaultQty": "默认数量（箱）",
   "productBrowser.defaultQtyHint":
     "每个添加的产品按此外箱数量加入订单（箱数 × 每箱件数，不低于最小起订量），并在“订单中的产品”中收起。留空：最小起订量，产品表展开。",
@@ -917,16 +906,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.summaryCode": "代码 {code}",
   "orderTerms.summaryCnpj": "CNPJ {cnpj}",
   "orderTerms.view.title": "订单条件",
-  "orderTerms.view.none": "—",
   "reqBatch.error.order_terms_operation": "请选择业务类型（TS 或销售）。",
   "reqBatch.error.order_terms_format": "请选择销售模式（WD 或 Wellmix）。",
   "reqBatch.error.order_terms_tier":
     "Wellmix 模式：请选择 Pleno、Mega、Hiper、Ultra、Evo 或 Super。",
   "reqBatch.error.order_terms_carrier": "所选承运商已不在列表中，请重新选择。",
-  "reqBatch.error.order_terms_origin": "请选择原产国和产品组。",
+  "reqBatch.error.order_terms_origin": "请选择原产国和品类。",
   "reqBatch.error.order_terms_invalid": "请检查订单条件。",
   "reqBatch.error.order_terms_mismatch":
-    "有来自其他国家或产品组的产品。订单只能包含所选国家和产品组的产品。",
+    "有来自其他国家或品类的产品。订单只能包含所选国家和品类的产品。",
   "reqBatch.error.rca_invalid":
     "请从 Sankhya 的在职销售代表列表中选择一位销售代表。",
   "reqBatch.error.container_occupancy":
@@ -967,7 +955,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "customerContacts.saveFailed": "无法保存客户资料。",
   "requestDraft.autosaved": "草稿已于 {time} 自动保存",
   "requestDraft.status": "草稿",
-  "requestDraft.listHint": "由您保存，仅您可见。从上次中断处继续。",
   "customerContacts.optional":
     "内部团队可选填：有什么填什么。填写的联系人需要有效的电话和邮箱。",
   "customerContacts.empty": "请至少填写一个联系人再保存。",

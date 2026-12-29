@@ -11,7 +11,6 @@ export const pt = {
   "demand.kind.replenishment": "Reposições",
   "demand.kind.order.one": "Encomenda",
   "demand.kind.replenishment.one": "Reposição",
-  "demand.filter.kind": "Tipo de demanda",
   "demand.channel.vitrine": "Vitrine",
   "demand.channel.cliente": "Cliente",
   "demand.channel.vendedor": "Vendedor",
@@ -30,8 +29,6 @@ export const pt = {
     "Produtos ativos que precisam repor: abertos pelo Planner ou vindos do pós-venda. Cada reposição segue para a estratégia de compra.",
   "demand.replenishment.manualOnly":
     "A reposição automática pelo estoque está desligada: o estoque ainda não é controlado no portal. Abra a reposição à mão.",
-  "demand.replenishment.new": "Abrir reposição",
-  "demand.replenishment.submit": "Abrir reposição",
   "demand.replenishment.opened":
     "Reposição aberta. Ela entrou na fila da estratégia de compra.",
   "demand.replenishment.queue": "Fila ({n} em aberto)",
@@ -58,28 +55,18 @@ export const pt = {
   "action.replenishment.open": "Abrir reposição",
   "action.desc.replenishment.open":
     "Abre a reposição de um produto ativo (produto, quantidade e data desejada) na tela Reposição.",
-  "settings.label.autoReplenishmentByStock":
-    "Reposição automática pelo estoque",
-  "settings.hint.autoReplenishmentByStock":
-    "Desligada e sem efeito: o estoque ainda não é controlado no portal (dono, 15/11/2026).",
   "strategy.title": "Estratégia de compra",
   "strategy.subtitle":
-    "Um produto por linha: cote com o fornecedor da última compra ou com outros parceiros, ou faça o pedido direto. Confira o resumo e confirme o envio; a cotação vai na hora e a Diretoria de compras aprova a vencedora (e o pedido direto).",
+    "A reposição aparece em blocos por fornecedor e família, com as datas como programações; Trade Sales, por solicitação. A Pre-order de compra vai na hora e o portal devolve a todos o melhor preço de cada produto.",
   "strategy.waiting": "Esperando a escolha ({n})",
-  "strategy.waitingEmpty": "Nenhuma demanda esperando a estratégia.",
-  "strategy.noLine": "Sem grupo",
   "strategy.noProduct": "Produto fora do catálogo",
   "strategy.noProductHint":
     "Cadastre o produto (ou associe a encomenda a um produto) antes de escolher a estratégia.",
-  "strategy.question": "Qual a estratégia de compra?",
   "strategy.choice.last_supplier":
     "Pedido direto com o fornecedor da última compra (sem Pre-order)",
   "strategy.choice.quote": "Cotar com outros fornecedores",
   "strategy.noLastPurchase":
     "Sem compra anterior deste produto: só dá para cotar entre fornecedores.",
-  "strategy.lastOneProduct":
-    "Fornecedor da última compra: marque as demandas de um produto só, com compra anterior.",
-  "strategy.submit": "Enviar para aprovação",
   "strategy.chosen":
     "Estratégia nº {n} enviada para a aprovação da Diretoria de compras.",
   "strategy.decided": "Estratégia nº {n} decidida.",
@@ -94,9 +81,6 @@ export const pt = {
   "strategy.approve": "Aprovar",
   "strategy.reject": "Recusar",
   "strategy.waitingApproval": "Esperando a aprovação da Diretoria de compras.",
-  "strategy.waitingOrder":
-    "Aprovada: quem gera pedido de compra gera o pedido.",
-  "strategy.generateOrder": "Gerar pedido de compra",
   "strategy.quotePending":
     "Aprovada para cotar entre fornecedores: a Pre-order de compra (B13) segue daqui.",
   "strategy.currency": "Moeda",
@@ -111,9 +95,8 @@ export const pt = {
   "tasks.group.purchase_strategy_approve": "Aprovação da estratégia de compra",
   "tasks.group.purchase_strategy_order": "Pedido de compra da estratégia",
   "tasks.group.purchase_quote_answer": "Pre-order de compra a responder",
-  "tasks.group.purchase_quote_choose": "Pre-order de compra a escolher",
+  "tasks.group.purchase_quote_choose": "Pre-order de compra a decidir",
   "tasks.group.purchase_quote_empty": "Pre-order de compra sem resposta",
-  "tasks.group.purchase_quote_approve": "Aprovação da Pre-order de compra",
   "strategy.last.supplier": "Fornecedor da última compra",
   "strategy.last.price": "Preço unitário",
   "strategy.last.date": "Pedido e data",
@@ -140,7 +123,7 @@ export const pt = {
   "strategy.error.strategy_book_quote_only":
     "Item de book sem produto do cadastro: só dá para cotar com fornecedores (sem última compra nem pedido direto).",
   "strategy.error.strategy_same_line":
-    "Junte só demandas do mesmo produto ou da mesma linha.",
+    "Junte só demandas do mesmo produto ou do mesmo grupo.",
   "strategy.error.strategy_last_one_product":
     '"Fornecedor da última compra" vale para um produto só.',
   "strategy.error.strategy_no_last_purchase":
@@ -152,22 +135,19 @@ export const pt = {
   "strategy.error.invalid_input": "Confira os campos.",
   "action.purchaseStrategy.choose": "Escolher a estratégia de compra",
   "action.desc.purchaseStrategy.choose":
-    "Na reposição e na encomenda, escolhe entre o fornecedor da última compra e cotar entre fornecedores.",
+    "Na reposição e na encomenda, escolhe quem recebe a Pre-order e envia (Comprador e Diretoria de compras).",
   "action.purchaseStrategy.approve": "Aprovar a estratégia de compra",
   "action.desc.purchaseStrategy.approve":
     "Aprova ou recusa a estratégia escolhida pelo Comprador (Diretoria de compras).",
-  "nav.purchaseQuotes": "Pre-orders de compra",
   "quote.title": "Pre-order de compra",
   "quote.subtitle":
-    "Aberta pelo sistema para os fornecedores das linhas dos produtos. Cada fornecedor tem o próprio prazo; o Comprador escolhe a vencedora e a Diretoria de compras aprova.",
+    "Os fornecedores mandam os preços; o portal compara num container cheio, devolve a todos o melhor preço de cada produto e transforma o resultado em pedido.",
   "quote.empty": "Nenhuma Pre-order de compra.",
   "quote.number": "Nº",
   "quote.items": "Produtos",
   "quote.answers": "Respostas",
   "quote.state": "Situação",
-  "quote.deadline": "Prazo",
   "quote.productsTitle": "Produtos da Pre-order",
-  "quote.photo": "Foto",
   "quote.unitsPerBox": "Peças por caixa",
   "quote.boxes": "Caixas",
   "quote.one": "Pre-order de compra nº {n}",
@@ -183,19 +163,16 @@ export const pt = {
   "quote.total": "Total",
   "quote.conditions": "Condição de envio",
   "quote.winner": "Vencedora",
-  "quote.choose": "Escolher a vencedora",
-  "quote.chooseSubmit": "Enviar para aprovação",
   "quote.waitingAnswers":
-    "Ainda há fornecedor no prazo: a escolha abre quando todos responderem ou o prazo de todos passar.",
-  "quote.approval": "Aprovação da vencedora",
-  "quote.approvedTitle": "Aprovada: solicitação ao fornecedor criada",
-  "quote.supplierRequest": "Solicitação ao fornecedor nº {n}",
+    "Esperando os fornecedores. Com todos respondidos (ou o prazo encerrado), o portal compara os preços.",
+  "quote.approvedTitle": "Fechada: os pedidos por fornecedor",
+  "quote.supplierRequest": "Pre-order nº {n}",
   "quote.noAnswer": "Ninguém respondeu no prazo",
   "quote.noAnswerHint":
-    "Reabra por mais um prazo para quem não respondeu, convide outros fornecedores ou volte para a estratégia de compra (fornecedor da última compra).",
+    "Reabra por mais um prazo para quem não respondeu, convide outros fornecedores ou devolva à estratégia de compra (fornecedor da última compra).",
   "quote.reopen": "Reabrir por mais {hours} h",
   "quote.inviteMore": "Convidar este fornecedor",
-  "quote.backToStrategy": "Voltar para a estratégia de compra",
+  "quote.backToStrategy": "Devolver à estratégia de compra",
   "quote.left": "Faltam {h} h {m} min",
   "quote.expired": "Prazo encerrado",
   "quote.dueAt": "Vence em {br} (Brasília) · {cn} (China)",
@@ -211,9 +188,9 @@ export const pt = {
   "quote.draft.error":
     "Não deu para salvar o rascunho agora; tentamos de novo na próxima alteração.",
   "quote.port": "Porto de embarque",
-  "quote.incotermValue": "Valor do Incoterm (EXW)",
+  "quote.incotermValue": "Plus charge (EXW), por container",
   "quote.incotermValueHint":
-    "Quanto custa levar a mercadoria da fábrica até o porto, na moeda da Pre-order.",
+    "O valor fixo para levar um container da fábrica ao porto. Se não houver, informe zero.",
   "quote.port.add": "Adicionar porto",
   "quote.port.search": "Buscar porto…",
   "quote.port.empty": "Nenhum porto com esse nome.",
@@ -231,12 +208,11 @@ export const pt = {
   "quote.products.title": "Produtos da Pre-order",
   "quote.products.hint":
     "Abra cada produto para informar o preço e a ficha técnica. Depois envie a Pre-order aqui embaixo.",
-  "quote.products.yourPrice": "Seu preço",
   "quote.products.answer": "Sua resposta",
   "quote.products.filled": "Preenchido",
   "quote.products.pending": "Falta preencher",
   "quote.products.open": "Abrir o produto",
-  "quote.products.back": "Voltar aos produtos da Pre-order",
+  "quote.products.back": "Ver todos os produtos da Pre-order",
   "quote.products.of": "Produto {n} de {total}",
   "quote.products.chat": "Conversar sobre este produto",
   "quote.products.chatTitle": "Conversa · {product}",
@@ -250,14 +226,10 @@ export const pt = {
   "quote.response.declined": "Recusou",
   "quote.response.expired": "Sem resposta no prazo",
   "quote.status.open": "Esperando respostas",
-  "quote.status.closed": "Pronta para escolher",
+  "quote.status.closed": "Esperando a decisão",
   "quote.status.empty": "Sem resposta",
-  "quote.status.chosen": "Esperando aprovação",
   "quote.status.approved": "Aprovada",
   "quote.status.cancelled": "Cancelada",
-  "quote.notice.chosen":
-    "Vencedora enviada para a aprovação da Diretoria de compras.",
-  "quote.notice.decided": "Decisão gravada.",
   "quote.notice.reopened": "Pre-order reaberta para quem não respondeu.",
   "quote.notice.invited": "Fornecedor convidado, com o prazo cheio.",
   "quote.supplier.subtitle":
@@ -267,13 +239,13 @@ export const pt = {
     "Responda em até {hours} h: incoterm, moeda e preço por item, prazo de produção, porto e pedido mínimo.",
   "quote.supplier.locked": "Esta Pre-order não aceita mais resposta.",
   "quote.supplier.answeredDone":
-    "Pre-order enviada. Você pode corrigir até {br} (Brasília) · {cn} (China), enquanto a Wellmix não escolher a vencedora.",
+    "Pre-order enviada. Você pode corrigir até {br} (Brasília) · {cn} (China), enquanto a Wellmix não encerrar esta etapa.",
   "quote.supplier.declinedDone":
-    "Você recusou esta Pre-order. Se mudar de ideia, pode responder até {br} (Brasília) · {cn} (China), enquanto a Wellmix não escolher a vencedora.",
+    "Você recusou esta Pre-order. Se mudar de ideia, pode responder até {br} (Brasília) · {cn} (China), enquanto a Wellmix não encerrar esta etapa.",
   "quote.supplier.lockedDeadline":
     "O prazo para responder acabou em {br} (Brasília) · {cn} (China). A Pre-order não aceita mais mudanças.",
   "quote.supplier.lockedClosed":
-    "A Wellmix já escolheu a vencedora ou encerrou esta Pre-order. Ela não aceita mais mudanças.",
+    "A Wellmix já recebeu as ofertas desta Pre-order. A resposta não muda mais por aqui.",
   "quote.supplier.yourAnswer": "A resposta que você enviou",
   "quote.supplier.sentAt": "Enviada em {date}.",
   "quote.supplier.noAnswer": "Você não respondeu esta Pre-order.",
@@ -290,9 +262,12 @@ export const pt = {
     "Lembrete: Pre-order de compra nº {n} vence em breve",
   "quote.notify.reminder.body": "Responda antes do prazo acabar.",
   "quote.notify.reopen.subject": "Pre-order de compra nº {n} reaberta",
-  "quote.notify.won.subject": "Sua Pre-order nº {n} foi a escolhida",
+  "quote.notify.cancelled.subject": "Pre-order de compra nº {n} cancelada",
+  "quote.notify.cancelled.body":
+    "A Wellmix cancelou esta Pre-order. Não é preciso responder.",
+  "quote.notify.won.subject": "Pre-order nº {n}: a Wellmix fechou com você",
   "quote.notify.won.body":
-    "A Wellmix abriu a solicitação com o preço e a condição que você cotou.",
+    "A Wellmix abriu a Pre-order com os produtos, o preço e a condição combinados.",
   "quote.error.forbidden": "Seu acesso não permite esta ação.",
   "quote.error.not_found": "Pre-order não encontrada.",
   "quote.error.quote_closed": "Esta Pre-order não está mais aberta.",
@@ -302,26 +277,113 @@ export const pt = {
   "quote.error.quote_incoterm_required": "Escolha o incoterm.",
   "quote.error.quote_still_open": "Ainda há fornecedor no prazo.",
   "quote.error.quote_winner_invalid": "Escolha uma resposta enviada.",
-  "quote.error.quote_not_chosen": "Ainda não há vencedora escolhida.",
-  "quote.error.quote_reject_note": "Para recusar, escreva o motivo.",
   "quote.error.quote_nothing_to_reopen":
     "Ninguém para reabrir: todos responderam ou ainda estão no prazo.",
   "quote.error.quote_invite_none": "Fornecedor já convidado ou inativo.",
+  "quote.status.proposal": "Contraproposta com os fornecedores",
+  "quote.status.placing": "Criando os pedidos",
+  "quote.notice.placing":
+    "Confirmado. O portal está criando o pedido; em alguns minutos ele aparece aqui.",
+  "quote.plusCharge.short": "plus charge {value} por container",
+  "quote.task.proposal.title": "Contraproposta da Pre-order nº {n}",
+  "quote.notify.proposal.subject":
+    "Wellmix: contraproposta da Pre-order nº {n}",
+  "quote.notify.proposal.body":
+    "A Wellmix propôs um preço para cada produto. Aceite, recuse ou informe um novo preço em até {hours} h.",
+  "quote.proposal.title": "Contraproposta da Wellmix",
+  "quote.proposal.hint":
+    "Os preços já estão na sua moeda e no seu incoterm. Responda cada produto até {br} (Brasília) · {cn} (China).",
+  "quote.proposal.sent": "Resposta enviada. A Wellmix está concluindo.",
+  "quote.proposal.sentNotice": "Resposta da contraproposta enviada.",
+  "quote.proposal.expired":
+    "O prazo acabou sem resposta: valem os preços que você já tinha enviado.",
+  "quote.proposal.offered": "Seu preço",
+  "quote.proposal.proposed": "Preço proposto",
+  "quote.proposal.accept": "Aceitar",
+  "quote.proposal.counter": "Novo preço",
+  "quote.proposal.reject": "Recusar",
+  "quote.proposal.kept": "Seu preço foi mantido",
+  "quote.proposal.noPrice": "Sem preço proposto",
+  "quote.proposal.acceptAll": "Aceitar todos",
+  "quote.proposal.newPrice": "Novo preço",
+  "quote.proposal.rejectHint": "Continua valendo o preço que você já enviou.",
+  "quote.proposal.submit": "Enviar a resposta",
+  "quote.proposal.note":
+    "O novo preço não pode ser maior que o que você já enviou. Você pode corrigir até o fim do prazo, enquanto a Wellmix não concluir.",
+  "quote.round.compareTitle": "Preço comparável por produto",
+  "quote.round.compareHint":
+    "Supõe um container cheio ({cbm} m³) de cada produto, em {currency}. No EXW, o plus charge do container é dividido pelas peças que cabem nele.",
+  "quote.round.champion": "Preço campeão",
+  "quote.round.championSupplier": "Fornecedor campeão",
+  "quote.round.notComparable": "Sem comparação",
+  "quote.round.plusShare": "{value} ÷ {pieces} peças",
+  "quote.round.proposed": "Proposto {price}",
+  "quote.round.own": "preço dele mantido",
+  "quote.round.accepted": "aceitou",
+  "quote.round.rejected": "recusou, vale a oferta dele",
+  "quote.round.countered": "novo preço {price}",
+  "quote.round.waiting": "esperando resposta",
+  "quote.round.noReply": "sem resposta, vale a oferta dele",
+  "quote.round.waitingReplies":
+    "A contraproposta com os preços campeões está com os fornecedores. Quando todos responderem (ou o prazo acabar), o portal fecha a rodada.",
+  "quote.round.placing":
+    "O portal está criando o pedido de cada fornecedor. Isto leva alguns minutos.",
+  "quote.round.chooseTitle": "Escolher com qual seguir",
+  "quote.round.chooseLead":
+    "{n} fornecedores aceitaram todos os preços campeões",
+  "quote.round.chooseHint": "O escolhido vira pedido na hora.",
+  "quote.round.chooseSubmit": "Seguir com este fornecedor",
+  "quote.round.confirmTitle": "Confirmar o pedido",
+  "quote.round.splitTitle": "Confirmar o desmembramento em {n} pedidos",
+  "quote.round.confirmHint": "Confira antes de o portal criar o pedido.",
+  "quote.round.splitHint":
+    "Ninguém aceitou tudo. Cada produto ficou com quem tem o menor preço, um pedido por fornecedor.",
+  "quote.round.confirmSubmit": "Confirmar e criar o pedido",
+  "quote.round.splitSubmit": "Confirmar e criar {n} pedidos",
+  "quote.round.holdSampling":
+    "Falta aprovar a amostra de algum produto. O pedido só segue depois.",
+  "quote.round.short": "{n} container(s) abaixo de 98%",
+  "quote.round.shortWarn":
+    "Há containers incompletos. A reposição pode virar pedido assim mesmo; na Trade Sales, as quantidades são ajustadas em Criar pedido.",
+  "quote.round.shortConfirm":
+    "Confirmo a estratégia com containers incompletos",
+  "quote.round.oneInstead": "Ou seguir com um fornecedor só",
+  "quote.round.oneTitle": "Um fornecedor para todos os produtos",
+  "quote.round.oneHint": "Vale o preço final que ele deu para cada produto.",
+  "quote.round.decideTitle": "Decidir a Pre-order",
+  "quote.round.onlyOne": "Só um fornecedor respondeu",
+  "quote.round.noCompare": "Não deu para comparar todos os produtos",
+  "quote.round.decideHint":
+    "Siga com o preço dele ou, para uma contraproposta, abra o produto na lista acima.",
+  "quote.round.otherWays":
+    "Ou convide outro fornecedor para ter com quem comparar.",
+  "quote.round.openOrder": "Abrir o pedido",
+  "quote.round.createOrder": "Criar pedido",
+  "quote.round.orderPending": "Pedido a criar",
+  "quote.round.creating": "Criando o pedido",
+  "quote.error.quote_plus_required":
+    "No EXW, informe o plus charge por container (zero se não houver).",
+  "quote.error.quote_round_started":
+    "A contraproposta com os preços campeões já foi enviada; ninguém mais entra nesta Pre-order.",
+  "quote.error.quote_proposal_none": "Não há contraproposta para responder.",
+  "quote.error.quote_proposal_incomplete":
+    "Responda todos os produtos da contraproposta.",
+  "quote.error.quote_proposal_price": "Informe o novo preço, maior que zero.",
+  "quote.error.quote_proposal_above":
+    "O novo preço não pode ser maior que o que você já enviou.",
+  "quote.error.quote_containers_unconfirmed":
+    "Há containers incompletos: marque a confirmação para seguir.",
+  "quote.error.quote_order_failed":
+    "O portal não conseguiu criar o pedido. Tente em Criar pedido.",
+  "quote.error.quote_order_interrupted":
+    "A criação do pedido foi interrompida. Confira em Criar pedido.",
   "quote.error.invalid_input": "Confira os campos.",
-  "action.purchaseQuote.choose": "Escolher a Pre-order de compra vencedora",
+  "action.purchaseQuote.choose": "Decidir a Pre-order de compra",
   "action.desc.purchaseQuote.choose":
-    "Escolhe a vencedora e decide o que fazer quando ninguém responde (reabrir, convidar, voltar à estratégia).",
-  "action.purchaseQuote.approve": "Aprovar a Pre-order de compra vencedora",
-  "action.desc.purchaseQuote.approve":
-    "Aprova ou recusa a vencedora escolhida pelo Comprador; aprovada, vira a Solicitação ao fornecedor.",
-  "quote.lines.title": "Linhas atendidas",
-  "quote.lines.hint":
-    "O fornecedor entra na Pre-order de compra das linhas marcadas (além do fornecedor principal dos produtos da linha).",
-  "quote.lines.save": "Gravar as linhas",
-  "quote.lines.saved": "Linhas gravadas.",
+    "Escolhe com qual fornecedor seguir, confirma os pedidos (e o desmembramento) e decide o que fazer quando ninguém responde.",
   "strategy.openQuote": "Abrir a Pre-order",
   "quote.notice.opened":
-    "Estratégia aprovada: o sistema abriu a Pre-order de compra e convidou os fornecedores da linha.",
+    "Estratégia aprovada: o sistema abriu a Pre-order de compra e convidou os fornecedores da família.",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -332,7 +394,6 @@ export const en: Record<keyof typeof pt, string> = {
   "demand.kind.replenishment": "Replenishments",
   "demand.kind.order.one": "Customer order",
   "demand.kind.replenishment.one": "Replenishment",
-  "demand.filter.kind": "Demand type",
   "demand.channel.vitrine": "Storefront",
   "demand.channel.cliente": "Customer",
   "demand.channel.vendedor": "Salesperson",
@@ -351,8 +412,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Active products that need restocking: opened by the Planner or coming from after-sales. Each replenishment goes to the purchase strategy.",
   "demand.replenishment.manualOnly":
     "Automatic replenishment from stock is off: stock is not controlled in the portal yet. Open the replenishment by hand.",
-  "demand.replenishment.new": "Open replenishment",
-  "demand.replenishment.submit": "Open replenishment",
   "demand.replenishment.opened":
     "Replenishment opened. It is now in the purchase strategy queue.",
   "demand.replenishment.queue": "Queue ({n} open)",
@@ -381,28 +440,18 @@ export const en: Record<keyof typeof pt, string> = {
   "action.replenishment.open": "Open replenishment",
   "action.desc.replenishment.open":
     "Opens the replenishment of an active product (product, quantity and desired date) on the Replenishment screen.",
-  "settings.label.autoReplenishmentByStock":
-    "Automatic replenishment from stock",
-  "settings.hint.autoReplenishmentByStock":
-    "Off and without effect: stock is not controlled in the portal yet (owner, 15/11/2026).",
   "strategy.title": "Purchase strategy",
   "strategy.subtitle":
-    "One product per line: quote with the last purchase's supplier or with other partners, or place the direct order. Check the summary and confirm the send; the quote goes out at once and the Purchasing board approves the winner (and the direct order).",
+    "Replenishment appears in blocks by supplier and family, with the dates as schedules; Trade Sales, by request. The Purchase Pre-order goes out at once and the portal sends everyone the best price for each product.",
   "strategy.waiting": "Waiting for a choice ({n})",
-  "strategy.waitingEmpty": "No demand waiting for a strategy.",
-  "strategy.noLine": "No group",
   "strategy.noProduct": "Product not in the catalog",
   "strategy.noProductHint":
     "Register the product (or link the order to a product) before choosing the strategy.",
-  "strategy.question": "Which purchase strategy?",
   "strategy.choice.last_supplier":
     "Direct order with the last purchase's supplier (no quote)",
   "strategy.choice.quote": "Quote with other suppliers",
   "strategy.noLastPurchase":
     "No previous purchase of this product: only quoting among suppliers is possible.",
-  "strategy.lastOneProduct":
-    "Last purchase's supplier: select the demands of a single product with a previous purchase.",
-  "strategy.submit": "Send for approval",
   "strategy.chosen":
     "Strategy no. {n} sent to the Purchasing board for approval.",
   "strategy.decided": "Strategy no. {n} decided.",
@@ -417,9 +466,6 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.approve": "Approve",
   "strategy.reject": "Reject",
   "strategy.waitingApproval": "Waiting for the Purchasing board's approval.",
-  "strategy.waitingOrder":
-    "Approved: whoever generates purchase orders creates the order.",
-  "strategy.generateOrder": "Generate purchase order",
   "strategy.quotePending":
     "Approved to quote among suppliers: the Purchase Pre-order (B13) continues from here.",
   "strategy.currency": "Currency",
@@ -436,9 +482,8 @@ export const en: Record<keyof typeof pt, string> = {
   "tasks.group.purchase_strategy_approve": "Purchase strategy approval",
   "tasks.group.purchase_strategy_order": "Purchase order from the strategy",
   "tasks.group.purchase_quote_answer": "Purchase Pre-order to answer",
-  "tasks.group.purchase_quote_choose": "Purchase Pre-order to choose",
+  "tasks.group.purchase_quote_choose": "Purchase Pre-order to decide",
   "tasks.group.purchase_quote_empty": "Purchase Pre-order with no answer",
-  "tasks.group.purchase_quote_approve": "Purchase Pre-order approval",
   "strategy.last.supplier": "Last purchase's supplier",
   "strategy.last.price": "Unit price",
   "strategy.last.date": "Order and date",
@@ -465,7 +510,7 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_book_quote_only":
     "Book item without a catalog product: it can only be quoted with suppliers (no last purchase or direct order).",
   "strategy.error.strategy_same_line":
-    "Group only demands of the same product or the same line.",
+    "Group only demands of the same product or the same group.",
   "strategy.error.strategy_last_one_product":
     '"Last purchase\'s supplier" applies to a single product.',
   "strategy.error.strategy_no_last_purchase":
@@ -477,22 +522,19 @@ export const en: Record<keyof typeof pt, string> = {
   "strategy.error.invalid_input": "Check the fields.",
   "action.purchaseStrategy.choose": "Choose the purchase strategy",
   "action.desc.purchaseStrategy.choose":
-    "For replenishments and customer orders, chooses between the last purchase's supplier and quoting among suppliers.",
+    "For replenishments and customer orders, chooses who receives the Pre-order and sends it (Buyer and Purchasing board).",
   "action.purchaseStrategy.approve": "Approve the purchase strategy",
   "action.desc.purchaseStrategy.approve":
     "Approves or rejects the strategy chosen by the Buyer (Purchasing board).",
-  "nav.purchaseQuotes": "Purchase Pre-orders",
   "quote.title": "Purchase Pre-order",
   "quote.subtitle":
-    "Opened by the system for the suppliers of the products' lines. Each supplier has its own deadline; the Buyer picks the winner and the Purchasing board approves.",
+    "Suppliers send their prices; the portal compares them on a full container, sends everyone the best price for each product and turns the result into orders.",
   "quote.empty": "No purchase Pre-orders.",
   "quote.number": "No.",
   "quote.items": "Products",
   "quote.answers": "Answers",
   "quote.state": "Status",
-  "quote.deadline": "Deadline",
   "quote.productsTitle": "Products in this Pre-order",
-  "quote.photo": "Photo",
   "quote.unitsPerBox": "Pieces per carton",
   "quote.boxes": "Cartons",
   "quote.one": "Purchase Pre-order no. {n}",
@@ -508,19 +550,16 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.total": "Total",
   "quote.conditions": "Shipping terms",
   "quote.winner": "Winner",
-  "quote.choose": "Pick the winner",
-  "quote.chooseSubmit": "Send for approval",
   "quote.waitingAnswers":
-    "A supplier is still within the deadline: picking opens when everyone answers or every deadline passes.",
-  "quote.approval": "Winner approval",
-  "quote.approvedTitle": "Approved: supplier request created",
-  "quote.supplierRequest": "Supplier request no. {n}",
+    "Waiting for the suppliers. Once everyone has answered (or time is up), the portal compares the prices.",
+  "quote.approvedTitle": "Closed: the orders by supplier",
+  "quote.supplierRequest": "Pre-order no. {n}",
   "quote.noAnswer": "Nobody answered in time",
   "quote.noAnswerHint":
-    "Reopen for another deadline for those who did not answer, invite other suppliers or go back to the purchase strategy (last purchase's supplier).",
+    "Reopen for another deadline for those who did not answer, invite other suppliers or send it back to the purchase strategy (last purchase's supplier).",
   "quote.reopen": "Reopen for {hours} more hours",
   "quote.inviteMore": "Invite this supplier",
-  "quote.backToStrategy": "Back to the purchase strategy",
+  "quote.backToStrategy": "Send back to the purchase strategy",
   "quote.left": "{h} h {m} min left",
   "quote.expired": "Deadline passed",
   "quote.dueAt": "Due {br} (Brasília) · {cn} (China)",
@@ -536,9 +575,9 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.draft.error":
     "Couldn't save the draft right now; we'll try again on your next change.",
   "quote.port": "Port of loading",
-  "quote.incotermValue": "Incoterm value (EXW)",
+  "quote.incotermValue": "Plus charge (EXW), per container",
   "quote.incotermValueHint":
-    "Cost to take the goods from the factory to the port, in the Pre-order currency.",
+    "The fixed amount to take one container from the factory to the port. If there is none, enter zero.",
   "quote.port.add": "Add a port",
   "quote.port.search": "Search port…",
   "quote.port.empty": "No port with that name.",
@@ -556,12 +595,11 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.products.title": "Pre-order products",
   "quote.products.hint":
     "Open each product to enter the price and the technical sheet. Then send the Pre-order below.",
-  "quote.products.yourPrice": "Your price",
   "quote.products.answer": "Your answer",
   "quote.products.filled": "Filled in",
   "quote.products.pending": "To fill in",
   "quote.products.open": "Open the product",
-  "quote.products.back": "Back to the Pre-order products",
+  "quote.products.back": "See all the Pre-order products",
   "quote.products.of": "Product {n} of {total}",
   "quote.products.chat": "Chat about this product",
   "quote.products.chatTitle": "Conversation · {product}",
@@ -575,13 +613,10 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.response.declined": "Declined",
   "quote.response.expired": "No answer in time",
   "quote.status.open": "Waiting for answers",
-  "quote.status.closed": "Ready to pick",
+  "quote.status.closed": "Waiting for a decision",
   "quote.status.empty": "No answer",
-  "quote.status.chosen": "Waiting for approval",
   "quote.status.approved": "Approved",
   "quote.status.cancelled": "Cancelled",
-  "quote.notice.chosen": "Winner sent to the Purchasing board for approval.",
-  "quote.notice.decided": "Decision saved.",
   "quote.notice.reopened": "Quote reopened for those who did not answer.",
   "quote.notice.invited": "Supplier invited, with the full deadline.",
   "quote.supplier.subtitle":
@@ -591,13 +626,13 @@ export const en: Record<keyof typeof pt, string> = {
     "Answer within {hours} h: incoterm, currency and price per item, production lead time, port and minimum order.",
   "quote.supplier.locked": "This quote no longer accepts answers.",
   "quote.supplier.answeredDone":
-    "Quote sent. You can correct it until {br} (Brasília) · {cn} (China), while Wellmix has not chosen the winner.",
+    "Pre-order sent. You can correct it until {br} (Brasília) · {cn} (China), as long as Wellmix has not closed this step.",
   "quote.supplier.declinedDone":
-    "You declined this Pre-order. If you change your mind, you can answer until {br} (Brasília) · {cn} (China), while Wellmix has not chosen the winner.",
+    "You declined this Pre-order. If you change your mind, you can answer until {br} (Brasília) · {cn} (China), as long as Wellmix has not closed this step.",
   "quote.supplier.lockedDeadline":
     "The deadline to answer ended on {br} (Brasília) · {cn} (China). The quote no longer accepts changes.",
   "quote.supplier.lockedClosed":
-    "Wellmix has already chosen the winner or closed this Pre-order. It no longer accepts changes.",
+    "Wellmix has already collected the offers for this Pre-order. The answer can no longer be changed here.",
   "quote.supplier.yourAnswer": "The answer you sent",
   "quote.supplier.sentAt": "Sent on {date}.",
   "quote.supplier.noAnswer": "You did not answer this Pre-order.",
@@ -614,9 +649,13 @@ export const en: Record<keyof typeof pt, string> = {
     "Reminder: purchase Pre-order no. {n} is due soon",
   "quote.notify.reminder.body": "Answer before the deadline.",
   "quote.notify.reopen.subject": "Purchase Pre-order no. {n} reopened",
-  "quote.notify.won.subject": "Your Pre-order no. {n} was chosen",
+  "quote.notify.cancelled.subject": "Purchase Pre-order no. {n} cancelled",
+  "quote.notify.cancelled.body":
+    "Wellmix cancelled this Pre-order. No answer is needed.",
+  "quote.notify.won.subject":
+    "Pre-order no. {n}: Wellmix closed the deal with you",
   "quote.notify.won.body":
-    "Wellmix opened the request with the price and terms you quoted.",
+    "Wellmix opened the Pre-order with the agreed products, price and terms.",
   "quote.error.forbidden": "Your access does not allow this action.",
   "quote.error.not_found": "Quote not found.",
   "quote.error.quote_closed": "This quote is no longer open.",
@@ -626,26 +665,112 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.error.quote_incoterm_required": "Choose the incoterm.",
   "quote.error.quote_still_open": "A supplier is still within the deadline.",
   "quote.error.quote_winner_invalid": "Choose a sent answer.",
-  "quote.error.quote_not_chosen": "No winner chosen yet.",
-  "quote.error.quote_reject_note": "Write the reason to reject.",
   "quote.error.quote_nothing_to_reopen":
     "Nobody to reopen: everyone answered or is still within the deadline.",
   "quote.error.quote_invite_none": "Supplier already invited or inactive.",
+  "quote.status.proposal": "Counter-offer with the suppliers",
+  "quote.status.placing": "Creating the orders",
+  "quote.notice.placing":
+    "Confirmed. The portal is creating the order; it will show here in a few minutes.",
+  "quote.plusCharge.short": "plus charge {value} per container",
+  "quote.task.proposal.title": "Counter-offer on Pre-order no. {n}",
+  "quote.notify.proposal.subject":
+    "Wellmix: counter-offer on Pre-order no. {n}",
+  "quote.notify.proposal.body":
+    "Wellmix proposed a price for each product. Accept, decline or enter a new price within {hours} h.",
+  "quote.proposal.title": "Wellmix counter-offer",
+  "quote.proposal.hint":
+    "The prices are already in your currency and incoterm. Answer each product by {br} (Brasília) · {cn} (China).",
+  "quote.proposal.sent": "Answer sent. Wellmix is wrapping up.",
+  "quote.proposal.sentNotice": "Counter-offer answer sent.",
+  "quote.proposal.expired":
+    "Time ran out without an answer: the prices you had already sent stand.",
+  "quote.proposal.offered": "Your price",
+  "quote.proposal.proposed": "Proposed price",
+  "quote.proposal.accept": "Accept",
+  "quote.proposal.counter": "New price",
+  "quote.proposal.reject": "Decline",
+  "quote.proposal.kept": "Your price was kept",
+  "quote.proposal.noPrice": "No proposed price",
+  "quote.proposal.acceptAll": "Accept all",
+  "quote.proposal.newPrice": "New price",
+  "quote.proposal.rejectHint": "The price you already sent still stands.",
+  "quote.proposal.submit": "Send the answer",
+  "quote.proposal.note":
+    "The new price cannot be higher than the one you already sent. You can correct it until the deadline, as long as Wellmix has not finished.",
+  "quote.round.compareTitle": "Comparable price by product",
+  "quote.round.compareHint":
+    "Assumes a full container ({cbm} m³) of each product, in {currency}. For EXW, the container plus charge is divided by the pieces that fit in it.",
+  "quote.round.champion": "Best price",
+  "quote.round.championSupplier": "Best supplier",
+  "quote.round.notComparable": "Not comparable",
+  "quote.round.plusShare": "{value} ÷ {pieces} pieces",
+  "quote.round.proposed": "Proposed {price}",
+  "quote.round.own": "their price kept",
+  "quote.round.accepted": "accepted",
+  "quote.round.rejected": "declined, their offer stands",
+  "quote.round.countered": "new price {price}",
+  "quote.round.waiting": "waiting for an answer",
+  "quote.round.noReply": "no answer, their offer stands",
+  "quote.round.waitingReplies":
+    "The counter-offer with the best prices is with the suppliers. When everyone answers (or time is up), the portal closes the round.",
+  "quote.round.placing":
+    "The portal is creating the order for each supplier. This takes a few minutes.",
+  "quote.round.chooseTitle": "Choose who to go with",
+  "quote.round.chooseLead": "{n} suppliers accepted all the best prices",
+  "quote.round.chooseHint": "The chosen one becomes an order right away.",
+  "quote.round.chooseSubmit": "Go with this supplier",
+  "quote.round.confirmTitle": "Confirm the order",
+  "quote.round.splitTitle": "Confirm the split into {n} orders",
+  "quote.round.confirmHint": "Check before the portal creates the order.",
+  "quote.round.splitHint":
+    "Nobody accepted everything. Each product went to the lowest price, one order per supplier.",
+  "quote.round.confirmSubmit": "Confirm and create the order",
+  "quote.round.splitSubmit": "Confirm and create {n} orders",
+  "quote.round.holdSampling":
+    "A product sample still needs approval. The order goes on only after that.",
+  "quote.round.short": "{n} container(s) below 98%",
+  "quote.round.shortWarn":
+    "There are incomplete containers. A replenishment can become an order anyway; for Trade Sales, the quantities are adjusted in Create order.",
+  "quote.round.shortConfirm":
+    "I confirm the strategy with incomplete containers",
+  "quote.round.oneInstead": "Or go with a single supplier",
+  "quote.round.oneTitle": "One supplier for all products",
+  "quote.round.oneHint": "The final price they gave for each product applies.",
+  "quote.round.decideTitle": "Decide the Pre-order",
+  "quote.round.onlyOne": "Only one supplier answered",
+  "quote.round.noCompare": "Not every product could be compared",
+  "quote.round.decideHint":
+    "Go with their price or, to counter-offer, open the product in the list above.",
+  "quote.round.otherWays":
+    "Or invite another supplier so there is someone to compare with.",
+  "quote.round.openOrder": "Open the order",
+  "quote.round.createOrder": "Create order",
+  "quote.round.orderPending": "Order to create",
+  "quote.round.creating": "Creating the order",
+  "quote.error.quote_plus_required":
+    "For EXW, enter the plus charge per container (zero if none).",
+  "quote.error.quote_round_started":
+    "The counter-offer with the best prices was already sent; nobody else can join this Pre-order.",
+  "quote.error.quote_proposal_none": "There is no counter-offer to answer.",
+  "quote.error.quote_proposal_incomplete":
+    "Answer every product in the counter-offer.",
+  "quote.error.quote_proposal_price": "Enter the new price, above zero.",
+  "quote.error.quote_proposal_above":
+    "The new price cannot be higher than the one you already sent.",
+  "quote.error.quote_containers_unconfirmed":
+    "There are incomplete containers: tick the confirmation to go on.",
+  "quote.error.quote_order_failed":
+    "The portal could not create the order. Try in Create order.",
+  "quote.error.quote_order_interrupted":
+    "The order creation was interrupted. Check in Create order.",
   "quote.error.invalid_input": "Check the fields.",
-  "action.purchaseQuote.choose": "Pick the winning purchase Pre-order",
+  "action.purchaseQuote.choose": "Decide the purchase Pre-order",
   "action.desc.purchaseQuote.choose":
-    "Picks the winner and decides what to do when nobody answers (reopen, invite, back to strategy).",
-  "action.purchaseQuote.approve": "Approve the winning purchase Pre-order",
-  "action.desc.purchaseQuote.approve":
-    "Approves or rejects the Buyer's winner; approved, it becomes the supplier request.",
-  "quote.lines.title": "Product lines served",
-  "quote.lines.hint":
-    "The supplier is invited to purchase Pre-orders of the checked lines (besides the main supplier of the line's products).",
-  "quote.lines.save": "Save lines",
-  "quote.lines.saved": "Lines saved.",
+    "Chooses which supplier to go with, confirms the orders (and the split) and decides what to do when nobody answers.",
   "strategy.openQuote": "Open the Pre-order",
   "quote.notice.opened":
-    "Strategy approved: the system opened the purchase Pre-order and invited the line's suppliers.",
+    "Strategy approved: the system opened the purchase Pre-order and invited the family's suppliers.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -656,7 +781,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "demand.kind.replenishment": "补货",
   "demand.kind.order.one": "客户订货",
   "demand.kind.replenishment.one": "补货",
-  "demand.filter.kind": "需求类型",
   "demand.channel.vitrine": "橱窗",
   "demand.channel.cliente": "客户",
   "demand.channel.vendedor": "销售",
@@ -675,8 +799,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "需要补货的在售产品：由计划员发起或来自售后。每个补货都进入采购策略。",
   "demand.replenishment.manualOnly":
     "按库存自动补货已关闭：门户尚未管理库存。请手动发起补货。",
-  "demand.replenishment.new": "发起补货",
-  "demand.replenishment.submit": "发起补货",
   "demand.replenishment.opened": "补货已发起，已进入采购策略队列。",
   "demand.replenishment.queue": "队列（{n} 个待处理）",
   "demand.replenishment.empty": "没有待处理的补货。",
@@ -701,24 +823,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "action.replenishment.open": "发起补货",
   "action.desc.replenishment.open":
     "在“补货”页面为在售产品发起补货（产品、数量和期望日期）。",
-  "settings.label.autoReplenishmentByStock": "按库存自动补货",
-  "settings.hint.autoReplenishmentByStock":
-    "已关闭且不生效：门户尚未管理库存（业主，2026/11/15）。",
   "strategy.title": "采购策略",
   "strategy.subtitle":
-    "每行一个产品：向上次采购的供应商或其他合作伙伴 Pre-order，或直接下单。核对摘要并确认发送；Pre-order 立即发出，由采购总监批准中选方（以及直接下单）。",
+    "补货按供应商和品类分块显示，日期即交货计划；Trade Sales 按申请显示。Pre-order 立即发出，系统会把每个产品的最优价格发回给所有供应商。",
   "strategy.waiting": "等待选择（{n}）",
-  "strategy.waitingEmpty": "没有等待采购策略的需求。",
-  "strategy.noLine": "无分组",
   "strategy.noProduct": "不在目录中的产品",
   "strategy.noProductHint": "选择策略前，请先登记产品（或将订货关联到产品）。",
-  "strategy.question": "采用哪种采购策略？",
   "strategy.choice.last_supplier": "向上次采购的供应商直接下单（不询价）",
   "strategy.choice.quote": "向其他供应商询价",
   "strategy.noLastPurchase": "该产品没有采购记录：只能在供应商之间 Pre-order。",
-  "strategy.lastOneProduct":
-    "上次采购的供应商：只勾选同一个有采购记录的产品的需求。",
-  "strategy.submit": "提交审批",
   "strategy.chosen": "第 {n} 号策略已提交采购总监审批。",
   "strategy.decided": "第 {n} 号策略已决定。",
   "strategy.open": "进行中（{n}）",
@@ -732,8 +845,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.approve": "批准",
   "strategy.reject": "拒绝",
   "strategy.waitingApproval": "等待采购总监审批。",
-  "strategy.waitingOrder": "已批准：由负责生成采购订单的人员生成订单。",
-  "strategy.generateOrder": "生成采购订单",
   "strategy.quotePending":
     "已批准在供应商之间 Pre-order：从这里进入采购 Pre-order（B13）。",
   "strategy.currency": "币种",
@@ -748,9 +859,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.purchase_strategy_approve": "采购策略审批",
   "tasks.group.purchase_strategy_order": "按策略生成采购订单",
   "tasks.group.purchase_quote_answer": "待回复的采购 Pre-order",
-  "tasks.group.purchase_quote_choose": "待选择的采购 Pre-order",
+  "tasks.group.purchase_quote_choose": "待决定的采购 Pre-order",
   "tasks.group.purchase_quote_empty": "无回复的采购 Pre-order",
-  "tasks.group.purchase_quote_approve": "采购 Pre-order 审批",
   "strategy.last.supplier": "上次采购的供应商",
   "strategy.last.price": "单价",
   "strategy.last.date": "订单和日期",
@@ -774,7 +884,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.error.strategy_product_missing": "需求没有目录产品：请先登记产品。",
   "strategy.error.strategy_book_quote_only":
     "没有目录产品的 Book 产品：只能向供应商询价（没有上次采购，也不能直接下单）。",
-  "strategy.error.strategy_same_line": "只能合并同一产品或同一产品线的需求。",
+  "strategy.error.strategy_same_line": "只能合并同一产品或同一分组的需求。",
   "strategy.error.strategy_last_one_product":
     "“上次采购的供应商”只适用于单个产品。",
   "strategy.error.strategy_no_last_purchase":
@@ -785,22 +895,19 @@ export const zh: Record<keyof typeof pt, string> = {
   "strategy.error.invalid_input": "请检查字段。",
   "action.purchaseStrategy.choose": "选择采购策略",
   "action.desc.purchaseStrategy.choose":
-    "在补货和客户订货中，选择上次采购的供应商或在供应商之间 Pre-order。",
+    "在补货和客户订货中，选择 Pre-order 的接收方并发送（采购员和采购总监）。",
   "action.purchaseStrategy.approve": "批准采购策略",
   "action.desc.purchaseStrategy.approve":
     "批准或拒绝采购员选择的策略（采购总监）。",
-  "nav.purchaseQuotes": "采购 Pre-order",
   "quote.title": "采购 Pre-order",
   "quote.subtitle":
-    "系统向产品线的供应商发起询价。每个供应商有各自的期限；采购员选择中标方，采购总监批准。",
+    "供应商报价；系统按整柜比较，把每个产品的最优价格发回给所有供应商，并将结果转为订单。",
   "quote.empty": "没有采购 Pre-order。",
   "quote.number": "编号",
   "quote.items": "产品",
   "quote.answers": "回复",
   "quote.state": "状态",
-  "quote.deadline": "期限",
   "quote.productsTitle": "本次 Pre-order 的产品",
-  "quote.photo": "图片",
   "quote.unitsPerBox": "每箱件数",
   "quote.boxes": "箱数",
   "quote.one": "第 {n} 号采购 Pre-order",
@@ -816,19 +923,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.total": "合计",
   "quote.conditions": "发货条件",
   "quote.winner": "中标",
-  "quote.choose": "选择中标方",
-  "quote.chooseSubmit": "提交审批",
   "quote.waitingAnswers":
-    "仍有供应商在期限内：所有人回复或期限全部结束后才能选择。",
-  "quote.approval": "中标审批",
-  "quote.approvedTitle": "已批准：已创建供应商申请",
-  "quote.supplierRequest": "第 {n} 号供应商申请",
+    "等待供应商回复。全部回复后（或截止后），系统会比较价格。",
+  "quote.approvedTitle": "已完成：按供应商的订单",
+  "quote.supplierRequest": "Pre-order 第 {n} 号",
   "quote.noAnswer": "期限内无人回复",
   "quote.noAnswerHint":
-    "为未回复的供应商重新开放一个期限，邀请其他供应商，或返回采购策略（上次采购的供应商）。",
+    "为未回复的供应商重新开放一个期限，邀请其他供应商，或退回采购策略（上次采购的供应商）。",
   "quote.reopen": "再开放 {hours} 小时",
   "quote.inviteMore": "邀请该供应商",
-  "quote.backToStrategy": "返回采购策略",
+  "quote.backToStrategy": "退回采购策略",
   "quote.left": "剩余 {h} 小时 {m} 分",
   "quote.expired": "期限已过",
   "quote.dueAt": "截止 {br}（巴西利亚）· {cn}（中国）",
@@ -843,8 +947,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.draft.saved": "草稿已于 {time} 保存",
   "quote.draft.error": "暂时无法保存草稿，下次修改时会重试。",
   "quote.port": "装运港",
-  "quote.incotermValue": "贸易术语金额 (EXW)",
-  "quote.incotermValueHint": "将货物从工厂运到港口的费用，按报价币种。",
+  "quote.incotermValue": "附加费（EXW），每柜",
+  "quote.incotermValueHint":
+    "将一个货柜从工厂运至港口的固定费用。如没有，请填零。",
   "quote.port.add": "添加港口",
   "quote.port.search": "搜索港口…",
   "quote.port.empty": "没有该名称的港口。",
@@ -860,12 +965,11 @@ export const zh: Record<keyof typeof pt, string> = {
     "贸易术语、币种和港口适用于本次 Pre-order 的所有产品；生产周期和最小起订量仅针对此产品。",
   "quote.products.title": "Pre-order 产品",
   "quote.products.hint": "打开每个产品填写价格和技术资料，然后在下方发送报价。",
-  "quote.products.yourPrice": "您的价格",
   "quote.products.answer": "您的回复",
   "quote.products.filled": "已填写",
   "quote.products.pending": "待填写",
   "quote.products.open": "打开产品",
-  "quote.products.back": "返回 Pre-order 产品",
+  "quote.products.back": "查看 Pre-order 全部产品",
   "quote.products.of": "第 {n} 个产品，共 {total} 个",
   "quote.products.chat": "就此产品沟通",
   "quote.products.chatTitle": "对话 · {product}",
@@ -879,13 +983,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.response.declined": "已拒绝",
   "quote.response.expired": "期限内未回复",
   "quote.status.open": "等待回复",
-  "quote.status.closed": "可以选择",
+  "quote.status.closed": "等待决定",
   "quote.status.empty": "无人回复",
-  "quote.status.chosen": "等待审批",
   "quote.status.approved": "已批准",
   "quote.status.cancelled": "已取消",
-  "quote.notice.chosen": "中标方已提交采购总监审批。",
-  "quote.notice.decided": "决定已保存。",
   "quote.notice.reopened": "已为未回复的供应商重新开放 Pre-order。",
   "quote.notice.invited": "已邀请供应商，期限重新计算。",
   "quote.supplier.subtitle":
@@ -895,13 +996,13 @@ export const zh: Record<keyof typeof pt, string> = {
     "请在 {hours} 小时内回复：贸易术语、币种和每个商品的价格、生产周期、港口和最小起订量。",
   "quote.supplier.locked": "此 Pre-order 已不接受回复。",
   "quote.supplier.answeredDone":
-    "报价已发送。在 {br}（巴西利亚）· {cn}（中国）之前，且 Wellmix 尚未选定中标方时，您可以修改。",
+    "Pre-order 已提交。在 Wellmix 结束此阶段之前，您可以在 {br}（巴西利亚）· {cn}（中国）前更正。",
   "quote.supplier.declinedDone":
-    "您已拒绝此 Pre-order。如改变主意，可在 {br}（巴西利亚）· {cn}（中国）之前、且 Wellmix 尚未选定中标方时回复。",
+    "您已拒绝此 Pre-order。如改变主意，在 Wellmix 结束此阶段之前，可于 {br}（巴西利亚）· {cn}（中国）前回复。",
   "quote.supplier.lockedDeadline":
     "回复期限已于 {br}（巴西利亚）· {cn}（中国）结束。此 Pre-order 不再接受修改。",
   "quote.supplier.lockedClosed":
-    "Wellmix 已选定中标方或已结束此 Pre-order，不再接受修改。",
+    "Wellmix 已收取此 Pre-order 的报价，此处的回复不能再更改。",
   "quote.supplier.yourAnswer": "您提交的报价",
   "quote.supplier.sentAt": "提交于 {date}。",
   "quote.supplier.noAnswer": "您未回复此 Pre-order。",
@@ -916,8 +1017,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.notify.reminder.subject": "提醒：第 {n} 号采购 Pre-order 即将截止",
   "quote.notify.reminder.body": "请在期限结束前回复。",
   "quote.notify.reopen.subject": "第 {n} 号采购 Pre-order 已重新开放",
-  "quote.notify.won.subject": "您的第 {n} 号报价已中标",
-  "quote.notify.won.body": "Wellmix 已按您的报价和条件发起申请。",
+  "quote.notify.cancelled.subject": "第 {n} 号采购 Pre-order 已取消",
+  "quote.notify.cancelled.body": "Wellmix 已取消此 Pre-order，无需回复。",
+  "quote.notify.won.subject": "Pre-order 第 {n} 号：Wellmix 已与您成交",
+  "quote.notify.won.body": "Wellmix 已按商定的产品、价格和条件开立 Pre-order。",
   "quote.error.forbidden": "您的权限不允许此操作。",
   "quote.error.not_found": "未找到 Pre-order。",
   "quote.error.quote_closed": "此 Pre-order 已关闭。",
@@ -927,24 +1030,99 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.error.quote_incoterm_required": "请选择贸易术语。",
   "quote.error.quote_still_open": "仍有供应商在期限内。",
   "quote.error.quote_winner_invalid": "请选择已提交的回复。",
-  "quote.error.quote_not_chosen": "尚未选择中标方。",
-  "quote.error.quote_reject_note": "拒绝时请填写原因。",
   "quote.error.quote_nothing_to_reopen":
     "无需重新开放：所有人已回复或仍在期限内。",
   "quote.error.quote_invite_none": "供应商已被邀请或未启用。",
+  "quote.status.proposal": "反报价待供应商回复",
+  "quote.status.placing": "正在创建订单",
+  "quote.notice.placing": "已确认。系统正在创建订单，几分钟后会显示在此处。",
+  "quote.plusCharge.short": "附加费 {value} 每柜",
+  "quote.task.proposal.title": "Pre-order 第 {n} 号的反报价",
+  "quote.notify.proposal.subject": "Wellmix：Pre-order 第 {n} 号的反报价",
+  "quote.notify.proposal.body":
+    "Wellmix 对每个产品提出了价格。请在 {hours} 小时内接受、拒绝或填写新价格。",
+  "quote.proposal.title": "Wellmix 的反报价",
+  "quote.proposal.hint":
+    "价格已按您的币种和贸易术语换算。请在 {br}（巴西利亚）· {cn}（中国）前逐个产品回复。",
+  "quote.proposal.sent": "回复已提交，Wellmix 正在处理。",
+  "quote.proposal.sentNotice": "反报价回复已提交。",
+  "quote.proposal.expired": "已过期未回复：以您之前提交的价格为准。",
+  "quote.proposal.offered": "您的价格",
+  "quote.proposal.proposed": "建议价格",
+  "quote.proposal.accept": "接受",
+  "quote.proposal.counter": "新价格",
+  "quote.proposal.reject": "拒绝",
+  "quote.proposal.kept": "保留您的价格",
+  "quote.proposal.noPrice": "无建议价格",
+  "quote.proposal.acceptAll": "全部接受",
+  "quote.proposal.newPrice": "新价格",
+  "quote.proposal.rejectHint": "仍以您已提交的价格为准。",
+  "quote.proposal.submit": "提交回复",
+  "quote.proposal.note":
+    "新价格不能高于您已提交的价格。在截止前且 Wellmix 未完成时可更正。",
+  "quote.round.compareTitle": "各产品可比价格",
+  "quote.round.compareHint":
+    "假设每个产品整柜（{cbm} 立方米），以 {currency} 计。EXW 时，每柜附加费按整柜可装件数分摊。",
+  "quote.round.champion": "最优价格",
+  "quote.round.championSupplier": "最优供应商",
+  "quote.round.notComparable": "无法比较",
+  "quote.round.plusShare": "{value} ÷ {pieces} 件",
+  "quote.round.proposed": "建议 {price}",
+  "quote.round.own": "保留其价格",
+  "quote.round.accepted": "已接受",
+  "quote.round.rejected": "已拒绝，以其报价为准",
+  "quote.round.countered": "新价格 {price}",
+  "quote.round.waiting": "等待回复",
+  "quote.round.noReply": "未回复，以其报价为准",
+  "quote.round.waitingReplies":
+    "含最优价格的反报价已发给供应商。全部回复后（或截止后），系统会结束本轮。",
+  "quote.round.placing": "系统正在为各供应商创建订单，需要几分钟。",
+  "quote.round.chooseTitle": "选择合作供应商",
+  "quote.round.chooseLead": "{n} 家供应商接受了全部最优价格",
+  "quote.round.chooseHint": "选定后立即生成订单。",
+  "quote.round.chooseSubmit": "选择此供应商",
+  "quote.round.confirmTitle": "确认订单",
+  "quote.round.splitTitle": "确认拆分为 {n} 个订单",
+  "quote.round.confirmHint": "请在系统创建订单前核对。",
+  "quote.round.splitHint":
+    "无人全部接受。每个产品归最低价供应商，每家供应商一个订单。",
+  "quote.round.confirmSubmit": "确认并创建订单",
+  "quote.round.splitSubmit": "确认并创建 {n} 个订单",
+  "quote.round.holdSampling": "尚有产品样品待批准，批准后订单才能继续。",
+  "quote.round.short": "{n} 个货柜低于 98%",
+  "quote.round.shortWarn":
+    "有未装满的货柜。补货可照常生成订单；Trade Sales 需在“创建订单”中调整数量。",
+  "quote.round.shortConfirm": "我确认货柜未满的策略",
+  "quote.round.oneInstead": "或只选一家供应商",
+  "quote.round.oneTitle": "所有产品由一家供应商提供",
+  "quote.round.oneHint": "以其对每个产品的最终价格为准。",
+  "quote.round.decideTitle": "决定 Pre-order",
+  "quote.round.onlyOne": "只有一家供应商回复",
+  "quote.round.noCompare": "并非所有产品都能比较",
+  "quote.round.decideHint":
+    "可按其价格继续；如需反报价，请在上方列表打开产品。",
+  "quote.round.otherWays": "或邀请其他供应商以便比较。",
+  "quote.round.openOrder": "打开订单",
+  "quote.round.createOrder": "创建订单",
+  "quote.round.orderPending": "待创建订单",
+  "quote.round.creating": "正在创建订单",
+  "quote.error.quote_plus_required": "EXW 请填写每柜附加费（没有则填零）。",
+  "quote.error.quote_round_started":
+    "含最优价格的反报价已发出，此 Pre-order 不再接受新供应商。",
+  "quote.error.quote_proposal_none": "没有待回复的反报价。",
+  "quote.error.quote_proposal_incomplete": "请回复反报价中的所有产品。",
+  "quote.error.quote_proposal_price": "请填写大于零的新价格。",
+  "quote.error.quote_proposal_above": "新价格不能高于您已提交的价格。",
+  "quote.error.quote_containers_unconfirmed":
+    "有未装满的货柜：请勾选确认后继续。",
+  "quote.error.quote_order_failed": "系统无法创建订单，请在“创建订单”中重试。",
+  "quote.error.quote_order_interrupted":
+    "订单创建被中断，请在“创建订单”中核对。",
   "quote.error.invalid_input": "请检查字段。",
-  "action.purchaseQuote.choose": "选择中标的采购 Pre-order",
+  "action.purchaseQuote.choose": "决定采购 Pre-order",
   "action.desc.purchaseQuote.choose":
-    "选择中标方，并决定无人回复时的处理（重新开放、邀请、返回策略）。",
-  "action.purchaseQuote.approve": "批准中标的采购 Pre-order",
-  "action.desc.purchaseQuote.approve":
-    "批准或拒绝采购员选择的中标方；批准后生成供应商申请。",
-  "quote.lines.title": "供应的产品线",
-  "quote.lines.hint":
-    "供应商会被邀请参加所勾选产品线的采购 Pre-order（以及该产品线产品的主供应商）。",
-  "quote.lines.save": "保存产品线",
-  "quote.lines.saved": "产品线已保存。",
+    "选择与哪家供应商合作，确认订单（及拆分），并决定无人回复时的处理方式。",
   "strategy.openQuote": "打开 Pre-order",
   "quote.notice.opened":
-    "策略已批准：系统已发起采购 Pre-order 并邀请该产品线的供应商。",
+    "策略已批准：系统已发起采购 Pre-order 并邀请该品类的供应商。",
 };

@@ -2,7 +2,6 @@ import "server-only";
 
 import { getStore, type Order } from "@/lib/db";
 import { milestoneTitle } from "@/lib/milestones";
-import { getSettings } from "@/lib/settings";
 import {
   LANE_KEYS,
   baseKeyOf,
@@ -13,9 +12,10 @@ import { audit } from "./audit";
 import { notify } from "./notifications";
 
 /*
- * Arte do pedido clássico: a agência (ou a Wellmix, sem agência) faz e envia a
- * arte de cada produto; a Wellmix aprova (dono, 05/12/2026, um processo só). Ao designar ou trocar a agência no
- * pedido, a arte ainda não enviada passa para quem faz a arte agora.
+ * Arte do pedido clássico: quem travou o pedido no bolsão (a agência ou o
+ * Designer da Wellmix, D6b) faz e envia a arte de cada produto; a Wellmix
+ * aprova (dono, 05/12/2026, um processo só). Ao travar ou vencer a trava, a
+ * arte ainda não enviada passa para quem faz a arte agora.
  *
  * Fase 5g (docs/MILESTONES.md): sem etapas. A passada que convertia os
  * pedidos de antes da inversão da arte (arte do fornecedor, aprovação da
@@ -45,8 +45,7 @@ export async function reassignOrderArt(orderId: string): Promise<boolean> {
       !isRetiredInspectionItem(r),
   );
   if (!arts.length) return false;
-  const settings = await getSettings();
-  const want = artRole(order, settings.agencyValidationEnabled);
+  const want = artRole(order);
   const moved = arts.filter((a) => a.role !== want);
   if (!moved.length) return false;
   for (const a of moved)
@@ -56,23 +55,25 @@ export async function reassignOrderArt(orderId: string): Promise<boolean> {
     "order.art_role",
     "order",
     order.id,
-    `Pedido #${order.number}: arte por ${want === "agency" ? "agência" : "Wellmix"}, aprovação pela Wellmix`,
+    `Pedido #${order.number}: arte por ${want === "agency" ? "agência" : "Designer da Wellmix"}, aprovação pela Wellmix`,
   );
   // A arte mudou de dono com o marco dela liberado: o novo dono é avisado.
   const { requirementIsReleased } = await import("./order-milestones");
   for (const a of moved)
     if (await requirementIsReleased(a)) {
-      await notifyArtOwner(order, want);
+      await notifyArtOwner(order);
       break;
     }
   return true;
 }
 
-async function notifyArtOwner(order: Order, role: string) {
+async function notifyArtOwner(order: Order) {
+  // Quem faz a arte agora (a agência ou o Designer da Wellmix que travou);
+  // ainda no bolsão, ninguém (D6b).
+  const { artMakerRoute, loadRoutingContext, notifyTargetOf } =
+    await import("./cert-art-routing");
   await notify(
-    role === "agency" && order.agencyId
-      ? { role: "agency", partyId: order.agencyId }
-      : { role: ["admin", "operator"] },
+    notifyTargetOf(artMakerRoute(order, await loadRoutingContext())),
     {
       kind: "action",
       link: `/app/orders/${order.id}`,

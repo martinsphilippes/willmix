@@ -53,6 +53,7 @@ import {
   visibleLots,
   workedShare,
 } from "@/lib/booking-locks";
+import { contestLot } from "@/lib/demand-book";
 import { audit } from "./audit";
 import {
   fileKeyTaken,
@@ -403,9 +404,7 @@ export async function registerBookingLotPartner(
 }
 
 /**
- * O mesmo, sem conferir o papel (quem chama confere): o booking concorrente
- * que o parceiro convidado sobe (services/booking-invites.ts) nasce com ele
- * como responsável e com a Wellmix que convidou como dona; o booking que o
+ * O mesmo, sem conferir o papel (quem chama confere): o booking que o
  * parceiro lança por conta própria (services/booking-partner.ts) nasce com
  * ele como responsável, sem dono interno (`ownerUserId: null`) e "em
  * preenchimento" (`preparing`): sem número e sem a aproximação de NCM, que
@@ -421,6 +420,9 @@ export async function createLotFromSheet(
     ownerUserId?: string | null;
     /** Lançado pelo parceiro: fica em preenchimento até ele enviar. */
     preparing?: boolean;
+    /** Book do GP (docs/GP_BOOK.md): o GP que subiu e a família escolhida. */
+    gpPartyId?: string | null;
+    familyCode?: string | null;
   } & BookingLotMeta = {},
 ): Promise<BookingLot> {
   const sources = Array.isArray(source) ? source : [source];
@@ -428,7 +430,7 @@ export async function createLotFromSheet(
   if (!sources.length) throw new SheetImportError("file_required");
   if (sources.length > BOOKING_SHEETS_MAX)
     throw new BookingLotError("booking_sheets_too_many");
-  // Login externo (convidado ou parceiro que lança): a chave tem de ser de um
+  // Login externo (o parceiro que lança): a chave tem de ser de um
   // arquivo recém-subido, nunca a de um documento já registrado (a planilha
   // guardada de outro booking, por exemplo, não é lida para dentro do dele).
   if (!isWellmix(user))
@@ -520,6 +522,8 @@ export async function createLotFromSheet(
       createdByUserId: user.id,
       // Colunas opcionais: só vão quando há valor.
       ...(options.partnerId ? { partnerId: options.partnerId } : {}),
+      ...(options.gpPartyId ? { gpPartyId: options.gpPartyId } : {}),
+      ...(options.familyCode ? { familyCode: options.familyCode } : {}),
       ...(clip(options.storeNumber, 60)
         ? { storeNumber: clip(options.storeNumber, 60) }
         : {}),
@@ -1077,6 +1081,12 @@ export async function setBookingLotPartner(
       console.error("[booking] login do Supplier", error),
     );
   }
+  // Supplier indicado direto, sem disputa: a TS também volta para a
+  // definição final (docs/WANTED_PRODUCTS.md).
+  if (partnerId && !lot.partnerId && lot.demandKey && lot.status === "draft") {
+    const { announceFinalDefinition } = await import("./demand-book");
+    await announceFinalDefinition(lot);
+  }
   return updated;
 }
 
@@ -1328,10 +1338,24 @@ export async function setBookingItemsFields(
   const failed = new Set(result.failed.map((f) => f.itemId));
   const ncmIds = items.map((i) => i.id).filter((id) => !failed.has(id));
   if (!ncmIds.length) return result;
+  await applyNcmInChunks(user, ncmIds, ncm, result);
+  return result;
+}
+
+/**
+ * O NCM nos itens pelo serviço do NCM, que grava até 200 itens por vez: o
+ * lote recusado sai de "updated" e vai para "failed" com o motivo. Vazio
+ * tira o NCM (só no rascunho; o serviço recusa o resto).
+ */
+async function applyNcmInChunks(
+  user: User,
+  ids: readonly string[],
+  ncm: string,
+  result: BookingBulkResult,
+): Promise<void> {
   const { setBookingItemsNcm } = await import("./booking-ncm");
-  // O serviço do NCM grava até 200 itens por vez.
-  for (let start = 0; start < ncmIds.length; start += 200) {
-    const chunk = ncmIds.slice(start, start + 200);
+  for (let start = 0; start < ids.length; start += 200) {
+    const chunk = ids.slice(start, start + 200);
     try {
       await setBookingItemsNcm(user, chunk, ncm);
     } catch (error) {
@@ -1341,6 +1365,37 @@ export async function setBookingItemsFields(
         result.failed.push({ itemId, field: "ncm", error });
     }
   }
+}
+
+/**
+ * Vassoura do NCM (dono, 18/12/2026; docs/BOOKING.md, "NCM do item"): tira
+ * o NCM das linhas marcadas (ou de todas à vista) do book de uma vez, a
+ * mesma gravação da célula vazia. Só no rascunho: o book fechado exige NCM
+ * em todos os itens, e o pedido é recusado inteiro. Os itens sem NCM não
+ * mudam nem contam.
+ */
+export async function clearBookingItemsNcm(
+  user: User,
+  lotId: string,
+  itemIds: readonly string[],
+): Promise<BookingBulkResult> {
+  assertBooking(user);
+  const lot = await wellmixLot(lotId);
+  if (!lot) throw new BookingLotError("not_found");
+  if (lot.status !== "draft") {
+    const { BookingNcmError } = await import("./booking-ncm");
+    throw new BookingNcmError("booking_ncm_required");
+  }
+  const { items, ...result } = await applyBookingItemsBulk(
+    user,
+    lotId,
+    itemIds,
+    [],
+  );
+  const filled = new Set(items.filter((i) => !!i.ncm).map((i) => i.id));
+  result.updated = result.updated.filter((id) => filled.has(id));
+  if (result.updated.length)
+    await applyNcmInChunks(user, [...result.updated], "", result);
   return result;
 }
 
@@ -1467,8 +1522,8 @@ export async function setBookingLotFamily(
   const code = familyCode?.trim() || null;
   let name: string | null = null;
   if (code) {
-    const { listProductFamilies } = await import("./product-families");
-    const family = (await listProductFamilies()).find((f) => f.code === code);
+    const { listFamilies } = await import("./families");
+    const family = (await listFamilies()).find((f) => f.code === code);
     if (!family) throw new BookingLotError("family_unknown");
     name = family.name;
   }
@@ -1510,6 +1565,20 @@ export async function setBookingLotFamily(
     },
     { familyCode: code, productLineCode: patch.productLineCode ?? null },
   );
+  // Book do GP enviado sem família (docs/GP_BOOK.md): com a família
+  // escolhida, os Suppliers dela são convidados.
+  // O da TS espera o "Enviar aos Suppliers" (`openGpOffers` confere).
+  if (
+    contestLot(updated) &&
+    code &&
+    !updated.partnerId &&
+    !updated.gpOfferDueAt
+  ) {
+    const { openGpOffers } = await import("./gp-book");
+    await openGpOffers(updated.id, user).catch((error) =>
+      console.error("openGpOffers", error),
+    );
+  }
   return updated;
 }
 
@@ -1868,40 +1937,6 @@ async function clearManufacturerOk(lotId: string) {
 }
 
 /**
- * "A planilha estava errada": confirma que vale o Fabricante da tela nas
- * linhas divergentes (uma, ou todas as do book com `itemId` nulo). Quem
- * chama conferiu o login e se o book aceita edição.
- */
-export async function confirmManufacturerItems(
-  user: User,
-  lot: BookingLot,
-  itemId: string | null,
-): Promise<number> {
-  const store = getStore();
-  const items = await store.list("booking_items", {
-    filter: { lotId: lot.id },
-  });
-  const wrong = (await manufacturerMismatches(lot, items)).filter(
-    (i) => !itemId || i.id === itemId,
-  );
-  const at = new Date().toISOString();
-  for (const item of wrong)
-    await store.update("booking_items", item.id, {
-      manufacturerOkAt: at,
-      manufacturerOkByUserId: user.id,
-    });
-  if (wrong.length)
-    await audit(
-      user,
-      "booking_item.manufacturer_ok",
-      "booking_lot",
-      lot.id,
-      `Fabricante confirmado pela tela em ${wrong.length} item(ns): a planilha trazia ${[...new Set(wrong.map((i) => i.sheetSupplier))].join(", ")}`,
-    );
-  return wrong.length;
-}
-
-/**
  * Remove um item do book (a linha de outro fabricante, por exemplo). Quem
  * chama conferiu o login e se o book aceita edição. Um item já trabalhado
  * ou ligado a um produto não sai.
@@ -1926,16 +1961,6 @@ export async function removeLotItem(
     lot.id,
     `Item removido do book: ${item.factoryItemCode ?? item.description ?? item.id} (linha ${item.position + 1}${item.sheetSupplier ? `, fabricante da planilha ${item.sheetSupplier}` : ""})`,
   );
-}
-
-/** Wellmix, no rascunho: confirma o Fabricante da tela (um item ou todos). */
-export async function confirmBookingManufacturer(
-  user: User,
-  lotId: string,
-  itemId: string | null,
-): Promise<number> {
-  assertBooking(user);
-  return confirmManufacturerItems(user, await editableLot(lotId), itemId);
 }
 
 /** Wellmix, no rascunho: remove um item do book. */

@@ -98,8 +98,11 @@ test("administrador: Parceiros dentro de Equipe Acessos e Parceiros, as três ab
   await expect(page.locator("[data-party-new]")).toBeVisible();
   await expect(page.locator("[data-parties-filter]")).toBeVisible();
   // Os clientes têm a página própria (Cadastros → Clientes, 15/11/2026).
-  await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
+  // Pela busca: a lista mostra 15 por página, e a suíte inteira passa disso.
+  await page.goto("/app/parties?q=Loja do João");
   await expect(page.locator("main")).not.toContainText("Loja do João Ltda");
+  await page.goto("/app/parties?q=Shenzhen Supplier A");
+  await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
 
   // Tipos e acessos → Tipos de parceiro: o catálogo, com o menu ⋯ do
   // administrador.
@@ -167,12 +170,12 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
   await page.goto("/app/parties/access?profile=role:customer");
   await expect(homeName).toHaveText("Início (vitrine ou solicitações)");
 
-  // Tipos, cadastro novo, ficha do parceiro e a lista de Fornecedores
+  // Tipos, cadastro novo, ficha do parceiro e a avaliação de fornecedores
   // (Clientes é de Cadastros: tests/e2e/customers-registry.spec.ts).
   // O cadastro de cliente e o novo cliente passaram para Cadastros →
   // Clientes (etapa 4; os endereços de antes levam para lá: ver
   // tests/e2e/customers-registry.spec.ts).
-  for (const path of ["/app/parties/types", "/app/suppliers"]) {
+  for (const path of ["/app/parties/types", "/app/suppliers/scorecard"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
     expect(page.url(), path).toContain(path.split("?")[0]);
@@ -181,6 +184,12 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
       "page",
     );
   }
+  // A lista de Fornecedores saiu (dono, 21/12/2026, D7a): o endereço antigo
+  // leva à aba Fornecedor de Parceiros.
+  await page.goto("/app/suppliers");
+  await page.waitForURL(/\/app\/parties\?type=supplier$/);
+  await expect(page.locator("[data-parties-filter]")).toBeVisible();
+  await page.goto("/app/parties?type=supplier&q=shenzhen");
   await expect(page.locator("main")).toContainText("Shenzhen Supplier A");
 });
 

@@ -94,8 +94,16 @@ export const FLOW_STEPS: FlowStep[] = [
   s("production", "inspection", "production"),
   s("production", "sample", "production"),
   s("production", "production", "production"),
+  // Solicitação de Container (dono, 23/12/2026; docs/FREIGHT_BOOKING.md): a Wellmix
+  // junta as inspeções em containers e envia a solicitação ao agente de
+  // carga. O pedido só entra no Booking com a solicitação enviada.
+  s(
+    "production",
+    "booking-selection",
+    "production",
+    "/app/production/booking-requests",
+  ),
   s("production", "booking", "production"),
-  s("production", "logistics", "production"),
   s("production", "loading", "production"),
   s("production", "cargo-docs", "production"),
   s("production", "shipment", "production"),
@@ -103,8 +111,9 @@ export const FLOW_STEPS: FlowStep[] = [
   s("delivery", "lpco", "containers"),
   s("delivery", "cargo-presence", "containers"),
   s("delivery", "channel", "containers"),
-  s("delivery", "logistics", "containers"),
+  // A nota fiscal vem antes da Logística (dono, 28/12/2026).
   s("delivery", "invoice", "containers"),
+  s("delivery", "logistics", "containers"),
   s("delivery", "delivery", "containers"),
   s("delivery", "return", "containers"),
   s("delivery", "storage", "containers"),
@@ -142,6 +151,20 @@ export const stepHref = (step: FlowStep) =>
 
 export const stepsOf = (block: FlowBlock) =>
   FLOW_STEPS.filter((x) => x.block === block);
+
+/**
+ * Passos que saíram do menu, para o endereço antigo levar ao passo de agora.
+ * Logística da Produção (dono, 28/12/2026): o que restou fica no Carregamento.
+ */
+const RETIRED_STEPS: Readonly<Record<string, string>> = {
+  "production/logistics": "production/loading",
+};
+
+/** O endereço do passo de agora, para o de um que saiu (nulo: não saiu). */
+export function retiredStepHref(block: string, key: string): string | null {
+  const now = RETIRED_STEPS[`${block}/${key}`];
+  return now ? `/app/flow/${now}` : null;
+}
 
 export function findStep(block: string, key: string): FlowStep | undefined {
   return FLOW_STEPS.find((x) => x.block === block && x.key === key);
@@ -185,6 +208,17 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_approval: "order/art",
   // Artwork baixado pelo Supplier (dono, 17/12/2026): fecha o Artwork pronto.
   art_downloaded: "order/art",
+  // Retirada das amostras por produto (dono, 18/12/2026).
+  sample_pickup: "production/sample",
+  // Fotos e vídeo da amostra e a aprovação (dono, 20/12/2026).
+  sample_photo_box: "production/sample",
+  sample_photo_out: "production/sample",
+  sample_photo_scale: "production/sample",
+  sample_photo_water: "production/sample",
+  sample_photo_numbered: "production/sample",
+  sample_photo_package: "production/sample",
+  sample_video: "production/sample",
+  sample_review: "production/sample",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
   cert_memorial_item: "order/certification",
@@ -263,6 +297,10 @@ const SIGNAL_ITEM_KEYS: ReadonlySet<string> = new Set([
   "approval_down_payment",
 ]);
 
+/** Item do sinal: gravado no Financeiro, é do passo Sinal do bloco Pedido. */
+export const isSignalItem = (key: string) =>
+  SIGNAL_ITEM_KEYS.has(baseKeyOf(key));
+
 /** Etapa do pedido → passo, quando o item não diz (ex.: medidas da ficha). */
 const STAGE_STEP: Partial<Record<string, Ref>> = {
   ORDER_CREATED: "order/orders",
@@ -289,13 +327,15 @@ function importStep(stepKey: string): Ref | null {
   switch (stepKey) {
     case "booking":
       return "production/booking";
-    // Compra EXW: transportadora e custos de origem (R17, R18).
+    // A Logística da Produção saiu (dono, 28/12/2026): o agente de carga já
+    // entrega o container no local de carga na data de carregamento. O que o
+    // Supplier registra do container vazio e da compra EXW (R17, R18) fica no
+    // Carregamento.
     case "origin_carrier":
     case "origin_carrier_eta":
     case "origin_costs":
     case "container_at_factory":
     case "container_empty":
-      return "production/logistics";
     case "container_loaded":
     case "container_sealed":
       return "production/loading";
@@ -332,10 +372,13 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   supplier_request: "new-product/negotiations",
   sampling: "new-product/negotiations",
   sampling_validate: "new-product/negotiations",
-  purchase_schedule: "order/orders",
   review: "order/review",
   art_fix: "order/art",
   art_review: "order/art",
+  // Foto comercial sem pedido (docs/AGENCY_POOL.md).
+  photo_request: "order/art",
+  order_photo: "order/art",
+  photo_request_review: "order/art",
   cert_step: "order/certification",
   cert_validate: "order/certification",
   production_follow: "production/production",
@@ -348,7 +391,14 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   quality_check: "delivery/storage",
   // Amostras chegando ao show room do Brasil: Vendas → Amostras.
   showroom_receive: "sales/samples",
-  freight_quote: "production/logistics",
+  // Solicitação de Container a montar (docs/FREIGHT_BOOKING.md).
+  freight_booking: "production/booking-selection",
+  // O agente de carga responde a solicitação que recebeu: é o Booking.
+  freight_answer: "production/booking",
+  // O Supplier diz se adianta a produção para completar o container.
+  freight_advance: "production/inspection",
+  // Mudança do ETD a aprovar (docs/PRODUCTION.md).
+  etd_change: "production/production",
   confirm_receipt: "delivery/delivery",
   supplier_payment: "finance/finance",
   invoice_due: "finance/finance",
@@ -375,7 +425,6 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   purchase_quote_choose: "new-product/negotiations",
   purchase_quote_inner: "new-product/negotiations",
   purchase_quote_empty: "new-product/negotiations",
-  purchase_quote_approve: "new-product/negotiations",
   product_registration: "new-product/registration",
   product_registration_video: "new-product/registration",
   // Ficha técnica corrigida pelo fornecedor: o Cadastro, em Cadastros → Produtos.
@@ -383,7 +432,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   after_sales: "sales/sale",
   // Recebimento no CD (casos do menu, fora das Pendências; docs/FLOW_MENU.md).
   receiving_storage: "delivery/storage",
-  // Pré-produção: sinal pago e a produção sem ETD (casos do menu).
+  // Pré-produção: do Supplier, nas Pendências (dono, 23/12/2026); da Wellmix,
+  // no pedido antigo sem ETD, só no menu.
   preproduction_plan: "production/pre-production",
   // Vendas: amostra no Brasil e produto com a venda ativada, a oferecer.
   sales_sample: "sales/samples",
@@ -399,6 +449,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   // sem o pedido: Consulta ("Criar pedido").
   partner_book_preparing: "new-product/books",
   book_draft: "new-product/books",
+  demand_book: "new-product/books",
+  demand_final: "new-product/demands",
   inquiry_order: "new-product/negotiations",
   // O contrato das entregas em espera (dono, 17/12/2026): Contrato.
   contract_sign: "order/contract",
@@ -426,7 +478,7 @@ export function flowStepsOf(task: FlowTaskLike): FlowStep[] {
         toStep(REQUIREMENT_STEP[baseKeyOf(item.key)]) ??
         toStep(STAGE_STEP[task.stageKey ?? ""]);
       if (step) steps.set(`${step.block}/${step.key}`, step);
-      if (SIGNAL_ITEM_KEYS.has(baseKeyOf(item.key))) {
+      if (isSignalItem(item.key)) {
         const signal = toStep("order/down-payment");
         if (signal) steps.set(stepId(signal), signal);
       }
@@ -565,17 +617,17 @@ export function caseHref(
     if (step.block === "order" && step.key === "contract")
       return `/app/orders/${order}/purchase-order`;
   }
-  if (
-    order &&
-    task.kind === "import_step" &&
-    step.block === "production" &&
-    step.key === "sample" &&
-    !task.link.includes("/samples")
-  )
-    return `/app/orders/${order}/samples`;
+  // Amostra: a tela do pedido no passo (retirada, fotos e aprovação por
+  // produto, docs/SAMPLE_FLOW.md). A página do pedido de amostras antigo
+  // (/samples) só abre com o item dele; a pendência que já aponta para lá
+  // segue direta (abaixo). Antes, todo caso do passo ia para /samples, que
+  // dava "não encontrado" nos pedidos novos.
   // Telas focadas do pedido que já existem (Die Cut, documento do pedido,
   // documentos do embarque, amostras, fotos reais, ficha): o atalho direto.
   if (/\/app\/orders\/[^/]+\/[a-z-]+/.test(task.link)) return task.link;
+  // Passo com tela própria (Revisão…): o atalho da pendência já é dela.
+  const own = findStep(step.block, step.key)?.href;
+  if (own && task.link.startsWith(own)) return task.link;
   // O resto: o pedido na tela do passo (dono, 14/11/2026: a visão é do
   // passo e das necessidades dele, não do pedido inteiro). Nos passos por
   // produto, já no produto da linha; o passo da certificação (memorial,
@@ -677,7 +729,9 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     "production/production",
     "production/inspection",
     "production/sample",
-    "production/logistics",
+    // Solicitação de Container (dono, 24/12/2026): o Supplier acompanha as
+    // da carga dele, com os documentos.
+    "production/booking-selection",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -691,7 +745,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // Registro da certificação, documentos, origem, presença, canal e NF.
   comex: [
     "order/certification",
-    "production/logistics",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -703,7 +756,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // Booking, draft BL e BL; acompanha a origem, a chegada e o canal.
   logistics: [
     "production/booking",
-    "production/logistics",
     "production/loading",
     "production/cargo-docs",
     "production/shipment",
@@ -711,8 +763,6 @@ export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
     "delivery/channel",
     "delivery/invoice",
   ],
-  // Etapa de embarque (data, ETA, navio, BL).
-  shipping_line: ["production/shipment"],
   // Transporte e entrega.
   carrier: ["delivery/logistics", "delivery/delivery"],
   // Recebe as amostras e devolve (R14/R15).
@@ -729,9 +779,30 @@ export function partnerStepsOf(role: string): FlowStep[] {
  * A lista de pedidos de cada login (dono, 17/12/2026): quem tem o passo
  * Pedidos no menu (a Wellmix e o fornecedor) vê os pedidos em Pedido →
  * Pedidos (`/app/flow/order/orders`); a lista antiga (`/app/orders`) segue
- * só para quem não tem o passo (o cliente e os outros parceiros).
+ * só para o cliente e o jurídico, que não têm passos.
  */
 export const FLOW_ORDERS_HREF = "/app/flow/order/orders";
+
+/**
+ * Parceiros com passos e sem o passo Pedidos (dono, 23/12/2026): o "Pedidos"
+ * saiu do menu deles e a lista, com os concluídos, é a aba "Todos os
+ * pedidos" de cada passo. A agência tem só os trabalhos do Artwork.
+ */
+export const hasOrdersTab = (role: string): boolean => {
+  const steps = partnerStepsOf(role);
+  return (
+    role !== "agency" &&
+    steps.length > 0 &&
+    !steps.some((s) => stepId(s) === "order/orders")
+  );
+};
+
+/** Onde fica essa aba (o Booking do agente de carga tem a tela própria). */
+export const ordersTabStep = (role: string): FlowStep | null =>
+  hasOrdersTab(role)
+    ? (partnerStepsOf(role).find((s) => stepId(s) !== "production/booking") ??
+      null)
+    : null;
 
 export function usesFlowOrders(
   user: Pick<User, "role">,

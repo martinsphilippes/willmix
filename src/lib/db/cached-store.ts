@@ -1,34 +1,47 @@
-import { cache } from "react";
-import { TABLES, type TableName, type Tables } from "./schema";
+import { cache } from "@/lib/request-cache";
+import { TABLES, type BaseRow, type TableName, type Tables } from "./schema";
 import type { Filter, ListOptions, NewRow, Patch, Store } from "./store";
 import { pickColumns, projectJson } from "./store";
 import type { ByteRange } from "@/lib/http-range";
 import { noteWrite, removalNeedsRow } from "./summary-dirty";
 import { hidesSankhyaLoad, isLoadRow } from "@/lib/sankhya-origin";
+import { isSharedTestFile } from "@/lib/test-seed/files";
+import { isTestId } from "@/lib/test-seed/ids";
+import {
+  checkChange,
+  checkMany,
+  checkWhere,
+  hidesTestLogins,
+  markNew,
+  testScopeColumns,
+  visibleTests,
+} from "./test-scope";
 
 /**
  * Pedidos do Sankhya fora do portal (dono, 15/12/2026): as linhas da carga
- * saem das listas gerais aqui, para todas as telas, jobs e contagens de uma
- * vez (src/lib/sankhya-origin.ts). A opção não vai ao banco.
+ * saem das leituras aqui (listas, contagens e por id), para todas as telas,
+ * ações e jobs de uma vez (src/lib/sankhya-origin.ts). Nas listas quem as
+ * tira é o banco, na própria consulta (dono, 24/12/2026).
  */
-function withoutLoad<K extends TableName, R extends object>(
-  table: K,
-  options: ListOptions<Tables[K]>,
-  load: (options: ListOptions<Tables[K]>) => Promise<R[]>,
-): Promise<R[]> {
+function withoutLoad<T extends BaseRow>(
+  table: TableName,
+  options: ListOptions<T>,
+): ListOptions<T> {
   const { includeSankhyaLoad, ...rest } = options;
-  if (!hidesSankhyaLoad(table, options)) return load(rest);
   void includeSankhyaLoad;
-  return load(rest).then((rows) => rows.filter((r) => !isLoadRow(table, r)));
+  return hidesSankhyaLoad(table, options)
+    ? { ...rest, withoutSankhyaLoad: true }
+    : rest;
 }
 
 /**
  * Leituras memorizadas por requisição. Uma página chama o mesmo `get`/`list`
- * várias vezes (layout, página, serviços); cada chamada ao Appwrite custa uma
+ * várias vezes (layout, página, serviços); cada chamada ao banco custa uma
  * ida e volta. Aqui a mesma leitura vira uma chamada só por requisição.
  *
- * - Escopo: `cache()` do React vale para uma renderização; fora dela (testes,
- *   scripts) não memoriza e tudo passa direto.
+ * - Escopo: uma página, ou um endereço dentro de `withRequestCache`
+ *   (src/lib/request-cache.ts); fora deles (ações, rotinas, testes, scripts)
+ *   não memoriza e tudo passa direto.
  * - Qualquer escrita limpa o que foi memorizado, para a página não ler dado velho.
  * - Cada chamada recebe uma cópia, para ninguém alterar o resultado de outra.
  * - DB_TRACE=1 registra cada ida ao banco com o tempo (diagnóstico).
@@ -36,33 +49,24 @@ function withoutLoad<K extends TableName, R extends object>(
 const requestReads = cache(() => new Map<string, Promise<unknown>>());
 
 /*
- * Visão por perfil do administrador (docs/PROFILE_VIEW.md): é só consulta.
- * Numa ação (Server Action, que o proxy marca com o método POST) com a
- * visão ligada, nenhuma
- * gravação passa: o administrador vê as telas e os botões do perfil, mas
- * nada é gravado em nome de ninguém. A página (GET) não é barrada: o que ela
- * grava sozinha (marcas de leitura, resumos) segue como sempre.
+ * Visão por perfil do administrador (docs/PROFILE_VIEW.md) e carga de teste
+ * (docs/CARGA_TESTE.md): numa ação com a visão ligada só passa a gravação em
+ * artefato de teste; no real, a visão continua só consulta. As regras estão
+ * em test-scope.ts.
  */
-const VIEW_COOKIE = "wm_view";
+export { ProfileViewReadonlyError, TestMixError } from "./test-scope";
 
-export class ProfileViewReadonlyError extends Error {
-  constructor() {
-    super("profile_view_readonly");
-  }
-}
-
-async function assertWritable() {
-  let blocked = false;
-  try {
-    const { headers, cookies } = await import("next/headers");
-    const [h, jar] = await Promise.all([headers(), cookies()]);
-    const method = (h.get("x-wm-method") ?? "GET").toUpperCase();
-    blocked =
-      method !== "GET" && method !== "HEAD" && !!jar.get(VIEW_COOKIE)?.value;
-  } catch {
-    // Fora de uma requisição (job, teste, script): grava como sempre.
-  }
-  if (blocked) throw new ProfileViewReadonlyError();
+/*
+ * Texto no idioma de quem escreveu (dono, 21/12/2026; docs/TRANSLATION.md):
+ * o que uma pessoa grava ganha a marca do idioma dela, para não ser traduzido
+ * para ele. Depois da resposta e sem falhar a gravação.
+ */
+function ownLanguage(base: Store, table: TableName, data: unknown) {
+  void import("@/lib/services/own-language")
+    .then((m) => m.noteOwnLanguageWrite(base, table, data))
+    .catch(() => {
+      // Sem a marca: a tradução segue como antes.
+    });
 }
 
 const trace = process.env.DB_TRACE === "1";
@@ -114,13 +118,31 @@ export class CachedStore implements Store {
     return pending.then((value) => structuredClone(value));
   }
 
+  /** A leitura só com os testes que a requisição pode ver (test-scope.ts). */
+  private withTests<K extends TableName, R extends object>(
+    table: K,
+    asked: ListOptions<Tables[K]>,
+    load: (options: ListOptions<Tables[K]>) => Promise<R[]>,
+  ) {
+    return async (options: ListOptions<Tables[K]>): Promise<R[]> => {
+      const { includeTestLogins, ...rest } = options;
+      void includeTestLogins;
+      const rows = await visibleTests(this.base, table, await load(rest));
+      return hidesTestLogins(table, asked as never)
+        ? rows.filter((r) => !isTestId((r as { id?: unknown }).id))
+        : rows;
+    };
+  }
+
   private written() {
     requestReads().clear();
   }
 
   list<K extends TableName>(table: K, options: ListOptions<Tables[K]> = {}) {
     return this.read(`list:${table}:${JSON.stringify(options)}`, () =>
-      withoutLoad(table, options, (o) => this.base.list(table, o)),
+      this.withTests(table, options, (rest) => this.base.list(table, rest))(
+        withoutLoad(table, options),
+      ),
     );
   }
 
@@ -133,21 +155,21 @@ export class CachedStore implements Store {
     return this.read(
       `cols:${table}:${columns.join(",")}:${JSON.stringify(options)}`,
       () => {
-        const hides = hidesSankhyaLoad(table, options);
-        // A regra precisa do id e do pedido de cada linha.
-        const extra = (hides ? ["orderId", "containerId"] : []).filter(
-          (c) =>
+        // A regra dos testes precisa de outras colunas de cada linha.
+        const extra = testScopeColumns(table).filter(
+          (c, i, all) =>
+            all.indexOf(c) === i &&
             !(columns as readonly string[]).includes(c) &&
             c in (TABLES[table].columns as object),
         ) as C[];
         const wide = [...columns, ...extra];
-        return withoutLoad(table, options, async (o) =>
+        return this.withTests(table, options, async (o) =>
           this.base.listColumns
             ? this.base.listColumns(table, wide, o)
             : (await this.base.list(table, o)).map((r) =>
                 projectJson(pickColumns(r, wide), o.jsonKeys as never),
               ),
-        ).then((rows) =>
+        )(withoutLoad(table, options)).then((rows) =>
           extra.length
             ? rows.map((r) => {
                 const out = { ...(r as Record<string, unknown>) };
@@ -161,16 +183,22 @@ export class CachedStore implements Store {
   }
 
   get<K extends TableName>(table: K, id: string) {
-    return this.read(`get:${table}:${id}`, () => this.base.get(table, id));
+    return this.read(`get:${table}:${id}`, async () => {
+      const row = await this.base.get(table, id);
+      if (!row) return null;
+      if (hidesSankhyaLoad(table) && isLoadRow(table, row)) return null;
+      return (await visibleTests(this.base, table, [row]))[0] ?? null;
+    });
   }
 
   async create<K extends TableName>(table: K, data: NewRow<Tables[K]>) {
-    await assertWritable();
+    const marked = await markNew(this.base, table, data);
     this.written();
     try {
-      const row = await this.base.create(table, data);
+      const row = await this.base.create(table, marked);
       // Resumo do pedido (docs/RESUMOS.md): o pedido desta gravação é recalculado.
       noteWrite(table, row.id, row);
+      ownLanguage(this.base, table, data);
       return row;
     } finally {
       this.written();
@@ -182,11 +210,12 @@ export class CachedStore implements Store {
     id: string,
     patch: Patch<Tables[K]>,
   ) {
-    await assertWritable();
+    await checkChange(this.base, table, id, patch);
     this.written();
     try {
       const row = await this.base.update(table, id, patch);
       noteWrite(table, id, row, patch);
+      ownLanguage(this.base, table, patch);
       return row;
     } finally {
       this.written();
@@ -200,10 +229,11 @@ export class CachedStore implements Store {
       table: K,
       rows: Array<NewRow<Tables[K]> & { id: string }>,
     ) => {
-      await assertWritable();
+      await checkMany(this.base, table, rows);
       this.written();
       try {
         await base(table, rows);
+        ownLanguage(this.base, table, rows);
       } finally {
         this.written();
       }
@@ -219,7 +249,7 @@ export class CachedStore implements Store {
     filter: Filter<Tables[K]>,
     patch: Patch<Tables[K]>,
   ) {
-    await assertWritable();
+    await checkWhere(filter);
     this.written();
     try {
       if (this.base.updateWhere)
@@ -232,6 +262,9 @@ export class CachedStore implements Store {
   }
 
   count<K extends TableName>(table: K, filter: Filter<Tables[K]>) {
+    // Tabela com linhas da carga: conta só as que a lista mostra.
+    if (hidesSankhyaLoad(table))
+      return this.list(table, { filter }).then((rows) => rows.length);
     return this.read(`count:${table}:${JSON.stringify(filter)}`, async () =>
       this.base.count
         ? this.base.count(table, filter)
@@ -240,7 +273,7 @@ export class CachedStore implements Store {
   }
 
   async remove<K extends TableName>(table: K, id: string) {
-    await assertWritable();
+    await checkChange(this.base, table, id);
     this.written();
     try {
       // Linha lida antes de apagar: o pedido dela também é recalculado.
@@ -255,7 +288,7 @@ export class CachedStore implements Store {
   }
 
   async putFile(bytes: Uint8Array, name: string, mime: string) {
-    await assertWritable();
+    // Só guarda o arquivo: quem confere é a gravação da linha que o usa.
     return this.base.putFile(bytes, name, mime);
   }
 
@@ -271,7 +304,14 @@ export class CachedStore implements Store {
     return this.base.streamFile(key, range);
   }
 
-  removeFile(key: string) {
+  /** O banco por baixo, só para a própria carga de teste. */
+  get raw(): Store {
+    return this.base;
+  }
+
+  async removeFile(key: string) {
+    // Um arquivo só para muitos registros de teste: fica.
+    if (isSharedTestFile(key)) return;
     return this.base.removeFile(key);
   }
 

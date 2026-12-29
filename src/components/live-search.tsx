@@ -44,6 +44,14 @@ export function LiveSearch({
       timer = setTimeout(run, delayMs);
     };
     form.addEventListener("input", onInput);
+    // Digitou antes de a página terminar de carregar: a busca não se perde.
+    const typed = form.elements.namedItem(field);
+    if (
+      typed instanceof HTMLInputElement &&
+      typed === document.activeElement &&
+      typed.value !== typed.defaultValue
+    )
+      timer = setTimeout(run, delayMs);
     return () => {
       clearTimeout(timer);
       form.removeEventListener("input", onInput);

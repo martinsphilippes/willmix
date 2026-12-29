@@ -4,7 +4,7 @@ import { z } from "zod";
 import { assertRole, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { REQUEST_NCM_SOURCES, type User } from "@/lib/db/schema";
-import { field, files, requireUser, run, str } from "./helpers";
+import { field, requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Tributos da importação: tabela fiscal (TEC/TIPI) em Configurações (admin) e
@@ -40,7 +40,7 @@ export async function uploadFiscalTableAction(form: FormData) {
   await run(back, async () => {
     assertRole(user, ["admin"]);
     const kind = z.enum(["tec", "tipi"]).parse(str(form, "kind"));
-    const [file] = files(form, "file");
+    const file = await oneFile(form, "file");
     if (!file) throw new Error("fiscal_file_required");
     if (file.size > MAX_FILE) throw new Error("fiscal_file_too_big");
     if (!/\.(xlsx|csv|txt)$/i.test(file.name))

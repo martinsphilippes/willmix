@@ -47,7 +47,7 @@ describe("telas por papel e por função", () => {
       functions: ["buyer" as const, "catalog" as const],
     };
     expect(canOpen(both, "lines")).toBe(true);
-    expect(canOpen(both, "import")).toBe(true);
+    expect(canOpen(both, "explore")).toBe(true);
     expect(() => assertScreen(both, "lines")).not.toThrow();
   });
 
@@ -90,7 +90,7 @@ describe("telas por papel e por função", () => {
     expect(has("supplier", "quotes")).toBe(true);
     expect(has("supplier", "account")).toBe(true);
     expect(has("supplier", "requests")).toBe(false);
-    expect(has("shipping_line", "freightTariff")).toBe(true);
+    expect(has("logistics", "freightTariff")).toBe(true);
     expect(has("legal", "penalties")).toBe(true);
     for (const role of [
       "broker",

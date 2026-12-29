@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestId, sameWorld } from "@/lib/test-seed/ids";
 
 import { isAdmin, isWellmix, ForbiddenError } from "@/lib/auth/permissions";
 import { getStore, type Order, type Party, type User } from "@/lib/db";
@@ -114,12 +115,20 @@ const norm = (v: string) =>
     .replace(/[^a-z0-9]/g, "");
 
 /** A transportadora cadastrada com esse nome (ativa). */
-export async function carrierByName(name: string): Promise<Party | null> {
+export async function carrierByName(
+  name: string,
+  orderId: string,
+): Promise<Party | null> {
   const wanted = norm(name);
   if (!wanted) return null;
-  const carriers = await getStore().list("parties", {
-    filter: { type: "carrier", active: true },
-  });
+  const carriers = sameWorld(
+    await getStore().list("parties", {
+      filter: { type: "carrier", active: true },
+    }),
+    orderId,
+  );
+  // Pedido da carga de teste: sempre a transportadora de teste.
+  if (isTestId(orderId)) return carriers[0] ?? null;
   return (
     carriers.find((p) => norm(p.name) === wanted) ??
     carriers.find((p) => norm(p.name).includes(wanted)) ??
@@ -138,7 +147,7 @@ export interface DeliveryView {
 export async function deliveryView(order: Order): Promise<DeliveryView> {
   const port = order.arrivalPort ?? null;
   const carrierName = await defaultCarrierName(port);
-  const carrier = port ? await carrierByName(carrierName) : null;
+  const carrier = port ? await carrierByName(carrierName, order.id) : null;
   return {
     port,
     carrierName,

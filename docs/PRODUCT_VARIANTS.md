@@ -14,29 +14,29 @@ Um produto por planilha; cada linha (grupo de linhas com as mesmas medidas/preç
 
 ### Tabela nova `product_variants`
 
-| Coluna | Tipo | Observação |
-| --- | --- | --- |
-| `productId` | id, obrigatório | produto dono; índice `by_product` |
-| `name` | str 160, obrigatório | "GRECIE 4X6 / 10 X 15" (descrição/OBS + tamanho, ou a coluna NAME) |
-| `key` | str 80, obrigatório | chave normalizada (código de fábrica + nome, minúsculas, sem acentos/espaços repetidos) para a reimportação achar a mesma variação; índice único `product_key_unique` (`productId`, `key`) |
-| `sortOrder` | int | ordem da planilha |
-| `active` | bool | desativar em vez de apagar |
-| `factoryItemCode` | str 60 | SKU/código na fábrica |
-| `sizeText` | str 60 | texto do tamanho ("8X10 / 20X25") |
-| `price` | float | preço do fornecedor de referência |
-| `currency` | str 3 | USD/CNY/BRL/EUR |
-| `moq` | int | pedido mínimo da variação |
-| `masterBoxQty`, `innerBoxQty` | int | |
-| `netWeightKg`, `grossWeightKg` | float | por peça |
-| `lengthCm`, `widthCm`, `heightCm` | float | medidas da peça |
-| `cbm` | float | CBM por caixa master |
-| `colorAssortment` | str 200 | cores juntas ("White / Gray / bege") |
-| `material` | str 200 | |
-| `packageType` | str 120 | |
-| `capacityMl` | float | |
-| `notes` | text | |
-| `photoDocumentId` | id (nulo) | foto da variação (documento) |
-| `importBatchId` | id (nulo) | lote que criou/atualizou |
+| Coluna                            | Tipo                 | Observação                                                                                                                                                                                 |
+| --------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `productId`                       | id, obrigatório      | produto dono; índice `by_product`                                                                                                                                                          |
+| `name`                            | str 160, obrigatório | "GRECIE 4X6 / 10 X 15" (descrição/OBS + tamanho, ou a coluna NAME)                                                                                                                         |
+| `key`                             | str 80, obrigatório  | chave normalizada (código de fábrica + nome, minúsculas, sem acentos/espaços repetidos) para a reimportação achar a mesma variação; índice único `product_key_unique` (`productId`, `key`) |
+| `sortOrder`                       | int                  | ordem da planilha                                                                                                                                                                          |
+| `active`                          | bool                 | desativar em vez de apagar                                                                                                                                                                 |
+| `factoryItemCode`                 | str 60               | SKU/código na fábrica                                                                                                                                                                      |
+| `sizeText`                        | str 60               | texto do tamanho ("8X10 / 20X25")                                                                                                                                                          |
+| `price`                           | float                | preço do fornecedor de referência                                                                                                                                                          |
+| `currency`                        | str 3                | USD/CNY/BRL/EUR                                                                                                                                                                            |
+| `moq`                             | int                  | pedido mínimo da variação                                                                                                                                                                  |
+| `masterBoxQty`, `innerBoxQty`     | int                  |                                                                                                                                                                                            |
+| `netWeightKg`, `grossWeightKg`    | float                | por peça                                                                                                                                                                                   |
+| `lengthCm`, `widthCm`, `heightCm` | float                | medidas da peça                                                                                                                                                                            |
+| `cbm`                             | float                | CBM por caixa master                                                                                                                                                                       |
+| `colorAssortment`                 | str 200              | cores juntas ("White / Gray / bege")                                                                                                                                                       |
+| `material`                        | str 200              |                                                                                                                                                                                            |
+| `packageType`                     | str 120              |                                                                                                                                                                                            |
+| `capacityMl`                      | float                |                                                                                                                                                                                            |
+| `notes`                           | text                 |                                                                                                                                                                                            |
+| `photoDocumentId`                 | id (nulo)            | foto da variação (documento)                                                                                                                                                               |
+| `importBatchId`                   | id (nulo)            | lote que criou/atualizou                                                                                                                                                                   |
 
 ### Colunas novas (todas opcionais; linhas antigas ficam nulas)
 
@@ -48,7 +48,7 @@ Um produto por planilha; cada linha (grupo de linhas com as mesmas medidas/preç
 
 ### Índice do carrinho
 
-`cart_items` tinha o índice único `user_product_unique` (`userId`, `productId`): impedia duas variações do mesmo produto no carrinho. Passa a `user_product_variant_unique` (`userId`, `productId`, `variantId`). `IndexDef` ganha `drops?: string[]` (chaves de índices antigos que o publicador remove antes de criar o novo); `scripts/appwrite-push.ts` apaga só os índices listados em `drops`, nunca outros. O carrinho continua juntando no mesmo item pela regra do serviço (produto + variação), sem depender do índice.
+`cart_items` tinha o índice único `user_product_unique` (`userId`, `productId`): impedia duas variações do mesmo produto no carrinho. Passa a `user_product_variant_unique` (`userId`, `productId`, `variantId`). O carrinho continua juntando no mesmo item pela regra do serviço (produto + variação), sem depender do índice.
 
 ### Colunas do produto
 
@@ -85,4 +85,4 @@ Unitários: serviço de variações (upsert por chave, referência, sync), impor
 
 ## 8. Publicação
 
-`npm run appwrite:config` e, depois do deploy, a Action "Publicar esquema Appwrite" (tabela nova, colunas novas e a troca do índice do carrinho). Até lá, o portal lê "sem variações" (`isSchemaMissing`) e só envia as colunas novas quando há variação.
+O esquema (tabela nova, colunas novas e a troca do índice do carrinho) se publica como em docs/SUPABASE.md. Até lá, o portal lê "sem variações" (`isSchemaMissing`) e só envia as colunas novas quando há variação.

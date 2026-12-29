@@ -1,9 +1,9 @@
 import type {
-  BookingInvite,
   PurchaseQuote,
   PurchaseQuoteResponse,
   SupplierRequest,
 } from "@/lib/db/schema";
+import { completion, type Completion } from "@/lib/completion";
 import { quoteNeedsSampling, quoteSamplingOf } from "@/lib/quote-sampling";
 import { samplingRequired } from "@/lib/supplier-request-sampling";
 
@@ -19,24 +19,7 @@ import { samplingRequired } from "@/lib/supplier-request-sampling";
  *   amostra aprovada.
  * - Cotação de compra na visão da Wellmix: cada convidado respondido (ou que
  *   recusou) e a escolha da vencedora.
- * - Convite de book: o book enviado.
  */
-
-export interface Completion {
-  done: number;
-  total: number;
-  /** 0 a 100, arredondado para baixo (só 100 com tudo resolvido). */
-  percent: number;
-}
-
-export function completion(done: number, total: number): Completion {
-  const d = Math.max(0, Math.min(done, total));
-  return {
-    done: d,
-    total,
-    percent: total > 0 ? Math.floor((d / total) * 100) : 0,
-  };
-}
 
 const CLOSED: readonly string[] = ["declined", "cancelled"];
 
@@ -109,7 +92,7 @@ export function quoteResponseCompletion(
 
 /** A cotação de compra na visão da Wellmix: respostas e a escolha. */
 export function quoteCompletion(
-  quote: Pick<PurchaseQuote, "status">,
+  quote: Pick<PurchaseQuote, "status" | "round">,
   responses: ReadonlyArray<Pick<PurchaseQuoteResponse, "status">>,
 ): Completion {
   const total = responses.length + 1;
@@ -118,12 +101,5 @@ export function quoteCompletion(
   const answered = responses.filter(
     (r) => r.status === "answered" || r.status === "declined",
   ).length;
-  return completion(answered + (quote.status === "chosen" ? 1 : 0), total);
-}
-
-/** Convite de book: o book enviado (ou o convite cancelado). */
-export function inviteCompletion(
-  invite: Pick<BookingInvite, "status">,
-): Completion {
-  return completion(invite.status === "open" ? 0 : 1, 1);
+  return completion(answered, total);
 }

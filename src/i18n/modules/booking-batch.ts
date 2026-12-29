@@ -8,8 +8,6 @@ export const pt = {
   "bookingBatch.title": "Importar vários books",
   "bookingBatch.subtitle":
     'Uma pasta do Google Drive ou um .zip com as planilhas: as regras da carga dizem quais planilhas formam cada book. Cada book nasce em rascunho, pela mesma importação do "Importar book".',
-  "bookingBatch.back": "Voltar",
-  "bookingBatch.backToBatches": "Cargas",
   "bookingBatch.new": "Nova carga",
   "bookingBatch.source": "Origem",
   "bookingBatch.driveUrl": "Link da pasta do Google Drive",
@@ -36,7 +34,6 @@ export const pt = {
   "bookingBatch.list": "Cargas anteriores",
   "bookingBatch.empty": "Nenhuma carga ainda.",
   "bookingBatch.col.created": "Criada em",
-  "bookingBatch.col.source": "Origem",
   "bookingBatch.col.books": "Books",
   "bookingBatch.col.status": "Situação",
   "bookingBatch.col.store": "Nº da loja",
@@ -80,21 +77,15 @@ export const pt = {
   "bookingBatch.serverNote":
     "A carga roda no servidor: pode fechar a tela ou desligar o computador. Um book que já está no portal (mesmas planilhas, loja e tipo) não é criado de novo.",
   "bookingBatch.book.reused": "Já estava no portal: ligado, sem criar outro.",
-  "bookingBatch.pause": "Pausar",
-  "bookingBatch.resume": "Continuar a carga",
   "bookingBatch.retry": "Tentar de novo os com erro",
   "bookingBatch.cancel": "Parar a carga",
   "bookingBatch.cancelConfirm":
     "Parar a carga? Os books já criados continuam; os que faltam ficam de fora.",
-  "bookingBatch.runningNote":
-    'Um book por vez. Deixe esta tela aberta; se fechar, a carga continua de onde parou quando você voltar e tocar em "Continuar a carga".',
   "bookingBatch.progress": "{done} de {total} books",
   "bookingBatch.ignored": "Arquivos fora do plano",
   "bookingBatch.ignored.not_sheet": "não é planilha (.xlsx ou .xls)",
   "bookingBatch.ignored.name_pattern": "o nome não segue o molde",
   "bookingBatch.ignored.no_type": "sem o Tipo de item no nome",
-  "bookingBatch.stepFailed":
-    'A importação deste book não respondeu. Toque em "Continuar a carga".',
   "bookingBatch.error.drive_url_invalid":
     "O link não é de uma pasta do Google Drive.",
   "bookingBatch.error.drive_private":
@@ -126,8 +117,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.title": "Import several books",
   "bookingBatch.subtitle":
     'A Google Drive folder or a .zip with the spreadsheets: the load rules say which spreadsheets form each book. Each book is created as a draft by the same import as "Import book".',
-  "bookingBatch.back": "Back",
-  "bookingBatch.backToBatches": "Loads",
   "bookingBatch.new": "New load",
   "bookingBatch.source": "Source",
   "bookingBatch.driveUrl": "Google Drive folder link",
@@ -154,7 +143,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.list": "Previous loads",
   "bookingBatch.empty": "No loads yet.",
   "bookingBatch.col.created": "Created",
-  "bookingBatch.col.source": "Source",
   "bookingBatch.col.books": "Books",
   "bookingBatch.col.status": "Status",
   "bookingBatch.col.store": "Store no.",
@@ -199,21 +187,15 @@ export const en: Record<keyof typeof pt, string> = {
     "The load runs on the server: you can close this page or turn off the computer. A book already in the portal (same sheets, store and type) is not created again.",
   "bookingBatch.book.reused":
     "Already in the portal: linked, not created again.",
-  "bookingBatch.pause": "Pause",
-  "bookingBatch.resume": "Continue the load",
   "bookingBatch.retry": "Retry the ones with errors",
   "bookingBatch.cancel": "Stop the load",
   "bookingBatch.cancelConfirm":
     "Stop the load? Books already created stay; the remaining ones are left out.",
-  "bookingBatch.runningNote":
-    'One book at a time. Keep this screen open; if you close it, the load continues where it stopped when you come back and tap "Continue the load".',
   "bookingBatch.progress": "{done} of {total} books",
   "bookingBatch.ignored": "Files left out of the plan",
   "bookingBatch.ignored.not_sheet": "not a spreadsheet (.xlsx or .xls)",
   "bookingBatch.ignored.name_pattern": "the name does not follow the pattern",
   "bookingBatch.ignored.no_type": "no item type in the name",
-  "bookingBatch.stepFailed":
-    'This book\'s import did not respond. Tap "Continue the load".',
   "bookingBatch.error.drive_url_invalid":
     "The link is not a Google Drive folder.",
   "bookingBatch.error.drive_private":
@@ -246,8 +228,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.title": "批量导入 Book",
   "bookingBatch.subtitle":
     "Google Drive 文件夹或包含表格的 .zip：导入规则决定哪些表格组成同一个 Book。每个 Book 以草稿创建，与“导入 Book”相同。",
-  "bookingBatch.back": "返回",
-  "bookingBatch.backToBatches": "导入批次",
   "bookingBatch.new": "新批次",
   "bookingBatch.source": "来源",
   "bookingBatch.driveUrl": "Google Drive 文件夹链接",
@@ -272,7 +252,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.list": "以往批次",
   "bookingBatch.empty": "还没有批次。",
   "bookingBatch.col.created": "创建时间",
-  "bookingBatch.col.source": "来源",
   "bookingBatch.col.books": "Book",
   "bookingBatch.col.status": "状态",
   "bookingBatch.col.store": "店铺号",
@@ -316,20 +295,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.serverNote":
     "导入在服务器上运行：可以关闭本页面或关闭电脑。门户中已有的 Book（相同表格、店铺和类型）不会重复创建。",
   "bookingBatch.book.reused": "门户中已有：已关联，不重复创建。",
-  "bookingBatch.pause": "暂停",
-  "bookingBatch.resume": "继续导入",
   "bookingBatch.retry": "重试有错误的",
   "bookingBatch.cancel": "停止导入",
   "bookingBatch.cancelConfirm":
     "停止导入？已创建的 Book 保留，剩余的不再导入。",
-  "bookingBatch.runningNote":
-    "一次一个 Book。请保持此页面打开；如关闭，回来后点“继续导入”即可从中断处继续。",
   "bookingBatch.progress": "{done} / {total} 个 Book",
   "bookingBatch.ignored": "未纳入计划的文件",
   "bookingBatch.ignored.not_sheet": "不是表格（.xlsx 或 .xls）",
   "bookingBatch.ignored.name_pattern": "名称不符合格式",
   "bookingBatch.ignored.no_type": "名称中没有物品类型",
-  "bookingBatch.stepFailed": "此 Book 的导入没有响应。请点“继续导入”。",
   "bookingBatch.error.drive_url_invalid": "该链接不是 Google Drive 文件夹。",
   "bookingBatch.error.drive_private":
     "文件夹或文件未通过链接共享。在 Drive 中：共享 →“知道链接的任何人”。",

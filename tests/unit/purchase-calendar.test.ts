@@ -16,6 +16,7 @@ import {
 
 const order = (o: Partial<CalendarOrder> & { id: string }): CalendarOrder => ({
   number: 10,
+  createdAt: "2026-12-01T12:00:00.000Z",
   status: "PREPARATION",
   supplierId: "sup-1",
   parentOrderId: null,
@@ -26,8 +27,15 @@ const order = (o: Partial<CalendarOrder> & { id: string }): CalendarOrder => ({
   ...o,
 });
 
+const RULES = { deadlineDays: 120, transitDays: 45, marginDays: 3 };
+
 const terms = (
-  deliveries: Array<{ etd: string; eta: string; wellmixAt: string }>,
+  deliveries: Array<{
+    dueAt?: string;
+    etd: string;
+    eta: string;
+    wellmixAt: string;
+  }>,
 ) => ({ deliveries }) as unknown as CalendarOrder["importTerms"];
 
 describe("calendarEvents", () => {
@@ -66,14 +74,15 @@ describe("calendarEvents", () => {
   });
 
   it("uma linha por data de cada entrega, o filho pela entrega do pai", () => {
-    const events = calendarEvents([parent, child], "2026-12-04");
+    const events = calendarEvents([parent, child], "2026-12-04", RULES);
     expect(events).toHaveLength(8);
     const first = events.filter((e) => e.round === 1);
     expect(first.map((e) => [e.kind, e.date])).toEqual([
+      // Pedido de antes de 22/12/2026: a data da programação é o Prazo.
+      ["etd", "2026-11-23"],
       ["delivery", "2027-01-10"],
-      ["etd", "2027-01-25"],
-      ["eta", "2027-03-16"],
-      ["wellmix", "2027-03-26"],
+      ["eta", "2027-01-10"],
+      ["wellmix", "2027-01-20"],
     ]);
     // O clique abre o filho, em espera até o dia; o número é o do pai.
     expect(first.every((e) => e.orderId === "c1")).toBe(true);
@@ -84,7 +93,7 @@ describe("calendarEvents", () => {
   });
 
   it("entrega sem filho: prevista, ou atrasada quando o dia passou", () => {
-    const second = calendarEvents([parent, child], "2026-12-04").filter(
+    const second = calendarEvents([parent, child], "2026-12-04", RULES).filter(
       (e) => e.round === 2,
     );
     expect(second.find((e) => e.kind === "delivery")?.state).toBe("late");
@@ -108,6 +117,7 @@ describe("calendarEvents", () => {
         }),
       ],
       "2026-12-04",
+      RULES,
     );
     expect(events).toEqual([
       expect.objectContaining({
@@ -131,9 +141,11 @@ describe("calendarEvents", () => {
         }),
       ],
       "2026-12-04",
+      RULES,
     );
     expect(events.map((e) => [e.kind, e.state])).toEqual([
-      ["etd", "late"],
+      ["etd", "started"],
+      ["delivery", "started"],
       ["eta", "started"],
       ["wellmix", "started"],
     ]);

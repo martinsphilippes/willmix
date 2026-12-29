@@ -1,4 +1,13 @@
 import "server-only";
+import {
+  activityDaysOf,
+  activityDueAt,
+  bookDueAt,
+  followupDaysOf,
+  plusDays,
+  type ActivityDays,
+} from "@/lib/activity-due";
+import type { TurnRole } from "@/lib/turn";
 import { realName } from "@/lib/placeholder-name";
 import { listByIds } from "@/lib/db/lookup";
 
@@ -18,7 +27,6 @@ import {
   type Receiving,
   type Requirement,
   type ReviewItem,
-  type Role,
   type SkuInspection,
   type StageKey,
   type SupplierRequest,
@@ -65,6 +73,7 @@ import {
   baseKeyOf,
   blockedBy,
   isRetiredArtReview,
+  isRetiredPreProductionApproval,
   laneOf,
 } from "@/lib/purchase-lanes";
 import {
@@ -261,6 +270,8 @@ export type BoardOrder = Pick<
   | "cancelStageKey"
   | "erpSyncStatus"
   | "cancelRequestStatus"
+  | "splitOfOrderId"
+  | "sampleOrder"
 >;
 
 /** Pedido de compra (tem o fluxo do portal); o importado do Sankhya não tem. */
@@ -268,6 +279,11 @@ const isPortalOrder = (o: Pick<Order, "flow">) => o.flow === "supplier_request";
 
 export interface BoardInput {
   now: Date;
+  /** Os dias dos acompanhamentos da produção (Configurações). */
+  followDays?: readonly [number, number, number];
+  /** O prazo de cada atividade (Configurações) e o do cadastro do produto. */
+  activityDays?: ActivityDays;
+  registrationDays?: number;
   finance: boolean;
   orders: BoardOrder[];
   parties: Pick<Party, "id" | "name">[];
@@ -277,7 +293,7 @@ export interface BoardInput {
    * Quem age agora em cada pedido (fase 5g: o papel do próximo item
    * obrigatório do marco atual, `responsibleOfItems`).
    */
-  responsible?: ReadonlyMap<string, Role | null>;
+  responsible?: ReadonlyMap<string, TurnRole | null>;
   /** Itens com as chaves de BOARD_REQUIREMENT_KEYS (passo e chave, fase 5g). */
   requirements: (Pick<Requirement, "orderId" | "key" | "status" | "value"> & {
     step?: string | null;
@@ -290,7 +306,15 @@ export interface BoardInput {
   /** Bookings (planilhas) ainda em andamento: rascunho, fechado ou em andamento. */
   lots?: Pick<
     BookingLot,
-    "id" | "number" | "status" | "supplierId" | "fileName" | "itemCount"
+    | "id"
+    | "number"
+    | "status"
+    | "supplierId"
+    | "fileName"
+    | "itemCount"
+    | "createdAt"
+    | "statusChangedAt"
+    | "workDoneAt"
   >[];
   /** Solicitações ao fornecedor abertas, respondidas ou aprovadas. */
   supplierRequests?: Pick<
@@ -304,6 +328,7 @@ export interface BoardInput {
     | "negotiation"
     | "productId"
     | "orderId"
+    | "decidedAt"
   >[];
   /** SLA da negociação com o fornecedor, em minutos. */
   supplierRequestSlaMinutes?: number;
@@ -337,6 +362,8 @@ export interface BoardInput {
 /** Monta os quadrados (função pura; `loadTowerBoard` busca os dados). */
 export function buildTowerBoard(input: BoardInput): TowerBoard {
   const now = input.now.getTime();
+  const days = input.activityDays ?? activityDaysOf();
+  const isLate = (dueAt: string | null) => !!dueAt && Date.parse(dueAt) < now;
   const today = brazilDay(input.now) ?? "";
   const month = today.slice(0, 7);
   const parties = new Map(input.parties.map((p) => [p.id, p.name]));
@@ -468,6 +495,7 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
   for (const lot of input.lots ?? []) {
     const key = LOT_CARD[lot.status as keyof typeof LOT_CARD];
     if (!key) continue;
+    const dueAt = bookDueAt(lot, days);
     rows.get(key)!.push({
       id: lot.id,
       number: `B${lot.number}`,
@@ -476,8 +504,8 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
       stageKey: null,
       requestStatus: null,
       responsible: "operator",
-      dueAt: null,
-      overdue: false,
+      dueAt,
+      overdue: isLate(dueAt),
       blocked: false,
       link: `/app/booking/lots/${lot.id}`,
       kind: "booking",
@@ -499,16 +527,24 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
     }
     if (!key) continue;
     const active = r.status === "open" || r.status === "answered";
+    // Aprovada: o cadastro do produto e, com ele, criar o pedido.
+    const approvedAt = r.decidedAt ?? r.createdAt;
+    const nextDueAt = r.productId
+      ? activityDueAt("inquiry_order", approvedAt, days)
+      : plusDays(approvedAt, input.registrationDays ?? 3);
     rows.get(key)!.push({
       id: r.id,
       number: `SF${r.number}`,
       customer: partyName(r.supplierId),
       product: r.item.description ?? r.item.productName ?? "—",
+      productId: r.productId ?? null,
       stageKey: null,
       requestStatus: null,
       responsible: key === "srWaitingSupplier" ? "supplier" : "operator",
-      dueAt: active ? supplierRequestSlaDue(r, slaMinutes) : null,
-      overdue: active && supplierRequestLate(r, slaMinutes, input.now),
+      dueAt: active ? supplierRequestSlaDue(r, slaMinutes) : nextDueAt,
+      overdue: active
+        ? supplierRequestLate(r, slaMinutes, input.now)
+        : isLate(nextDueAt),
       blocked: false,
       link: `/app/supplier-requests/${r.id}`,
       kind: "supplier_request",
@@ -583,6 +619,7 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
         (r) =>
           r.status !== "done" &&
           !isRetiredArtReview(r) &&
+          !isRetiredPreProductionApproval(r) &&
           blockedBy(r.key, mine).length === 0,
       );
       const has = (pred: (base: string, lane: string) => boolean) =>
@@ -607,7 +644,11 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
       const etd = brazilDay(track.etd);
       if (last?.status === "delayed" || (!!etd && etd < today))
         addOrder("parProductionLate", o);
-      if (followupsDue(track, input.now).length) addOrder("parFollowupDue", o);
+      if (
+        !o.sampleOrder &&
+        followupsDue(track, input.now, input.followDays).length
+      )
+        addOrder("parFollowupDue", o);
     }
     const skus = [...latestByItem(skusBy.get(o.id) ?? []).values()];
     if (skus.some((s) => s.result === "rejected"))
@@ -702,6 +743,7 @@ export function buildTowerBoard(input: BoardInput): TowerBoard {
       number: c.kind,
       customer: c.entity === "party" ? partyName(c.entityId) : "—",
       product: product?.name ?? "—",
+      productId: product?.id ?? null,
       stageKey: null,
       requestStatus: null,
       responsible: null,
@@ -881,7 +923,9 @@ export async function loadTowerBoard(options: {
         )
       : Promise.resolve([]),
     options.finance
-      ? import("./finance").then((m) => m.loadFinance({ estimate: false }))
+      ? import("./finance").then((m) =>
+          m.loadFinance({ estimate: false, realOnly: true }),
+        )
       : Promise.resolve(null),
     ids.length
       ? safe(store.list("order_milestones", { filter: { orderId: ids } }))
@@ -921,6 +965,9 @@ export async function loadTowerBoard(options: {
     lots,
     supplierRequests,
     supplierRequestSlaMinutes: settings.supplierRequestSlaMinutes,
+    followDays: followupDaysOf(activityDaysOf(settings)),
+    activityDays: activityDaysOf(settings),
+    registrationDays: settings.purchaseRegistrationSlaDays,
     milestoneRows: rowsByOrder,
     steps,
     tracks,
@@ -1064,6 +1111,9 @@ export async function boardFromSummaries(
     lots,
     supplierRequests,
     supplierRequestSlaMinutes: settings.supplierRequestSlaMinutes,
+    followDays: followupDaysOf(activityDaysOf(settings)),
+    activityDays: activityDaysOf(settings),
+    registrationDays: settings.purchaseRegistrationSlaDays,
     steps: liveFacts.flatMap((f) => f.steps),
     tracks: liveFacts.flatMap((f) => f.tracks),
     skus: liveFacts.flatMap((f) => f.skus),

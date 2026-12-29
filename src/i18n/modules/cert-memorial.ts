@@ -22,7 +22,6 @@ export const pt = {
   "certMemorial.origin.registration": "Cadastrar produto",
   "certMemorial.origin.derived": "Pelo processo",
   "certMemorial.origin.answer": "Informado no passo",
-  "certMemorial.required": "Obrigatório",
   "certMemorial.yes": "Sim",
   "certMemorial.no": "Não",
   "certMemorial.choose": "Escolha…",
@@ -33,8 +32,6 @@ export const pt = {
   "certMemorial.certHint":
     "Com o número do registro, a certificação vai para o cadastro do produto e o próximo pedido dele não pede o certificado de novo. Sem a validade, vale um ano a partir de hoje.",
   "certMemorial.openProduct": "Abrir o produto",
-  "certMemorial.pickProduct":
-    "Abra um produto para ver e completar o memorial dele.",
   "certMemorial.readOnly":
     "Só consulta: quem envia o memorial é o responsável pelo pedido (Compras).",
   "certMemorial.waiting":
@@ -43,7 +40,7 @@ export const pt = {
   "certMemorial.done.sent": "Memorial enviado à certificadora.",
   "certMemorial.done.certSaved": "Certificação salva.",
   "certMemorial.error.cert_memorial_incomplete":
-    "Faltam dados obrigatórios do memorial (em vermelho). O que foi digitado ficou salvo.",
+    "Faltam dados obrigatórios do memorial (em amarelo). O que foi digitado ficou salvo.",
   "certMemorial.error.cert_memorial_number":
     "Com registro, informe o número do registro.",
   "certMemorial.error.cert_memorial_item":
@@ -121,7 +118,6 @@ export const en: Record<keyof typeof pt, string> = {
   "certMemorial.origin.registration": "Product registration",
   "certMemorial.origin.derived": "From the process",
   "certMemorial.origin.answer": "Entered in this step",
-  "certMemorial.required": "Required",
   "certMemorial.yes": "Yes",
   "certMemorial.no": "No",
   "certMemorial.choose": "Choose…",
@@ -132,8 +128,6 @@ export const en: Record<keyof typeof pt, string> = {
   "certMemorial.certHint":
     "With the registration number, the certification goes to the product record and the product's next order does not ask for the certificate again. Without a validity date, it is valid for one year from today.",
   "certMemorial.openProduct": "Open the product",
-  "certMemorial.pickProduct":
-    "Open a product to see and complete its memorial.",
   "certMemorial.readOnly":
     "Read only: the person in charge of the order (Purchasing) sends the memorial.",
   "certMemorial.waiting": "Wellmix has not sent this product's memorial yet.",
@@ -141,7 +135,7 @@ export const en: Record<keyof typeof pt, string> = {
   "certMemorial.done.sent": "Memorial sent to the certifier.",
   "certMemorial.done.certSaved": "Certification saved.",
   "certMemorial.error.cert_memorial_incomplete":
-    "Required memorial data is missing (in red). What you typed was saved.",
+    "Required memorial data is missing (in yellow). What you typed was saved.",
   "certMemorial.error.cert_memorial_number":
     "With registration, enter the registration number.",
   "certMemorial.error.cert_memorial_item":
@@ -219,7 +213,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.origin.registration": "产品登记",
   "certMemorial.origin.derived": "由流程得出",
   "certMemorial.origin.answer": "在此步骤填写",
-  "certMemorial.required": "必填",
   "certMemorial.yes": "是",
   "certMemorial.no": "否",
   "certMemorial.choose": "请选择…",
@@ -230,14 +223,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.certHint":
     "填写注册号后，认证会写入产品档案，该产品的下一个订单不再要求证书。未填写有效期时，自今天起有效一年。",
   "certMemorial.openProduct": "打开产品",
-  "certMemorial.pickProduct": "打开一个产品以查看并完成其说明表。",
   "certMemorial.readOnly": "仅查看：说明表由订单负责人（采购）发送。",
   "certMemorial.waiting": "Wellmix 尚未发送此产品的说明表。",
   "certMemorial.done.saved": "说明表已保存。",
   "certMemorial.done.sent": "说明表已发送给认证机构。",
   "certMemorial.done.certSaved": "认证已保存。",
   "certMemorial.error.cert_memorial_incomplete":
-    "说明表缺少必填数据（红色）。已输入的内容已保存。",
+    "说明表缺少必填数据（黄色）。已输入的内容已保存。",
   "certMemorial.error.cert_memorial_number": "需要注册时，请填写注册号。",
   "certMemorial.error.cert_memorial_item": "此产品在本订单中没有认证说明表。",
   "certMemorial.error.cert_memorial_closed":

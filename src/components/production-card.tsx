@@ -28,6 +28,8 @@ import {
 import { SubmitButton } from "./submit-button";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import type { getT } from "@/i18n/server";
 
@@ -55,7 +57,10 @@ export function ProductionCard({
   names,
   sections = ["plan", "followup", "inspection"],
   returnTo,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   /**
    * Partes do cartão (tela do passo do menu, docs/FLOW_MENU.md): dados e
    * ETD, follow 5/15/25, inspeção (agenda e SKUs). Padrão: todas.
@@ -81,7 +86,7 @@ export function ProductionCard({
     </>
   );
   const show = (part: "plan" | "followup" | "inspection") =>
-    sections.includes(part);
+    sections.includes(part) && !(part === "followup" && view.noFollowups);
   const name = (id: string | null | undefined) =>
     id ? (names.get(id) ?? "—") : "—";
   const day = (iso: string | null | undefined) =>
@@ -125,7 +130,18 @@ export function ProductionCard({
   const skuCell = (entry: ProductionView["items"][number]) => (
     <Td className="min-w-40 font-medium text-zinc-900">
       {productNameText(t, entry.item.name)}
+      <ItemCode code={codes.get(entry.item.id)} />
     </Td>
+  );
+  // P7: a conversa de cada produto na linha (o item do pedido), na última
+  // coluna, presa à direita (P15).
+  const chatCell = (entry: ProductionView["items"][number]) => (
+    <ActionsTd>
+      <ChatOpenButton
+        target={{ orderId: order.id, orderItemId: entry.item.id }}
+        label={`${t("chat.openItem")}: ${productNameText(t, entry.item.name)}`}
+      />
+    </ActionsTd>
   );
   const resultBadge = (result: string | null | undefined) => (
     <Badge
@@ -148,7 +164,7 @@ export function ProductionCard({
   );
 
   /* 1. Dados da produção e ETD (Mapa R1 e R11: o fornecedor informa; a
-     Wellmix também pode). Fica aberto: o ETD muda com motivo. */
+     Wellmix também pode). A mudança do ETD é no cartão ETD do pedido. */
   if (show("plan")) {
     const planFacts = view.startAuto
       ? t(
@@ -205,8 +221,9 @@ export function ProductionCard({
               >
                 <Input
                   type="date"
-                  name="etd"
+                  name={track?.etd ? undefined : "etd"}
                   defaultValue={dateValue(track?.etd)}
+                  disabled={!!track?.etd}
                   data-production-etd
                 />
               </Field>
@@ -233,11 +250,6 @@ export function ProductionCard({
                   defaultValue={track?.factoryAddress ?? own?.address ?? ""}
                 />
               </Field>
-              {track?.etd ? (
-                <Field label={t("production.etdReason")}>
-                  <Input name="etdReason" maxLength={1000} />
-                </Field>
-              ) : null}
             </div>
             <SubmitButton variant="secondary" data-production-save>
               {t("production.save")}
@@ -298,59 +310,17 @@ export function ProductionCard({
         </div>,
       );
     }
-
-    if (track?.etdHistory?.length) {
-      done.push(
-        <details key="etd-history">
-          <summary className="cursor-pointer text-sm font-medium text-zinc-700">
-            {t("production.etdHistory")} ({track.etdHistory.length})
-          </summary>
-          <div className="mt-2">
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("production.col.from")}</Th>
-                  <Th>{t("production.col.to")}</Th>
-                  <Th>{t("production.col.who")}</Th>
-                  <Th>{t("production.col.when")}</Th>
-                  <Th>{t("production.col.reason")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {track.etdHistory.map((h, i) => (
-                  <tr key={i} className={rowClass}>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.from)}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.to)}
-                    </Td>
-                    <Td className="whitespace-nowrap">{name(h.byUserId)}</Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {day(h.at)}
-                    </Td>
-                    <Td>{h.reason ?? "—"}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </div>
-        </details>,
-      );
-    }
   }
 
-  /* 2. Follow 5, 15 e 25 dias (a Wellmix registra): um de cada vez, o do
-     dia 15 só depois do 5, e só quando o dia chegou. */
+  /* 2. Follow 5, 15 e 25 dias, dias das Configurações (a Wellmix registra):
+     um de cada vez, na ordem, e só quando o dia chegou. */
   let followupNext: ReactNode = null;
   let followupNoStart: ReactNode = null;
   if (show("followup")) {
     const recorded = track?.followups ?? [];
-    const pending = FOLLOWUP_DAYS.filter(
-      (d) => !recorded.some((f) => f.day === d),
-    );
+    const pending = view.followups;
     if (!track?.productionStartAt) {
-      later += pending.length;
+      later += FOLLOWUP_DAYS.length - recorded.length;
       followupNoStart = (
         <p className="text-sm text-zinc-500" data-followup-no-start>
           {t(
@@ -362,17 +332,15 @@ export function ProductionCard({
       );
     } else if (pending.length) {
       const [next, ...rest] = pending;
-      const dueAt = new Date(
-        Date.parse(track.productionStartAt) + next * 86_400_000,
-      ).toISOString();
-      const due = view.due.some((x) => x.day === next);
+      const { dueAt } = next;
+      const due = view.due.some((x) => x.day === next.day);
       later += rest.length;
       if (!due) {
         later += 1;
         followupNext = (
-          <p className="text-xs text-zinc-500" data-followup-next={next}>
+          <p className="text-xs text-zinc-500" data-followup-next={next.day}>
             {t("production.followups.next", {
-              day: String(next),
+              day: String(next.days),
               date: formatDate(dueAt, t),
             })}
           </p>
@@ -380,14 +348,14 @@ export function ProductionCard({
       } else {
         open.push(
           <StepActionBlock
-            key={`followup-${next}`}
+            key={`followup-${next.day}`}
             t={t}
-            title={t("production.act.followup", { day: String(next) })}
+            title={t("production.act.followup", { day: String(next.days) })}
             by={whoAnalyst}
             facts={t("production.followups.dueAt", {
               date: formatDate(dueAt, t),
             })}
-            data={{ "data-followup-day": next }}
+            data={{ "data-followup-day": next.day }}
           >
             {wellmix ? (
               <form
@@ -395,7 +363,7 @@ export function ProductionCard({
                 className="flex flex-wrap items-end gap-2"
               >
                 {hidden}
-                <input type="hidden" name="day" value={next} />
+                <input type="hidden" name="day" value={next.day} />
                 <Field label={t("production.col.status")}>
                   <Select name="status" defaultValue="on_track">
                     <option value="on_track">
@@ -445,7 +413,9 @@ export function ProductionCard({
                     data-followup-status={f.status}
                   >
                     <Td className="whitespace-nowrap font-medium">
-                      {t("production.followups.day", { day: String(f.day) })}
+                      {t("production.followups.day", {
+                        day: String(f.days ?? f.day),
+                      })}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <Badge
@@ -609,6 +579,7 @@ export function ProductionCard({
                     <Th>{t("production.col.sku")}</Th>
                     <Th>{t("production.col.result")}</Th>
                     <Th>{t("production.col.action")}</Th>
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -659,6 +630,7 @@ export function ProductionCard({
                           </SubmitButton>
                         </form>
                       </Td>
+                      {chatCell(entry)}
                     </tr>
                   ))}
                 </tbody>
@@ -684,6 +656,7 @@ export function ProductionCard({
                     <Th>{t("production.col.sku")}</Th>
                     <Th>{t("production.col.rejectReason")}</Th>
                     <Th>{t("production.col.action")}</Th>
+                    <ActionsTh label={t("tableParts.actions")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -725,6 +698,7 @@ export function ProductionCard({
                           </SubmitButton>
                         </form>
                       </Td>
+                      {chatCell(entry)}
                     </tr>
                   ))}
                 </tbody>
@@ -756,6 +730,7 @@ export function ProductionCard({
                 <Th>{t("production.col.inspectedAt")}</Th>
                 <Th>{t("production.col.fix")}</Th>
                 <Th>{t("production.col.fixedAt")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -792,6 +767,7 @@ export function ProductionCard({
                     <Td className="whitespace-nowrap tabular-nums">
                       {day(latest?.supplierRespondedAt)}
                     </Td>
+                    {chatCell(entry)}
                   </tr>
                 );
               })}

@@ -3,11 +3,9 @@ import { withTempStore } from "./setup";
 import { sheetFor } from "./quote-sheet-fixture";
 
 /*
- * Grupo de produto (família) do parceiro (dono, 18/11/2026;
- * docs/PARTNER_FAMILIES.md): o cadastro de famílias vem da árvore de grupos
- * do Sankhya (o 1º nível, a mesma família da Nova solicitação), cada linha
- * ganha a família dela, os vínculos antigos "Linhas atendidas" viram
- * famílias (sem apagar), e Fornecedor, Trading, Supplier e Factory marcam
+ * Famílias do parceiro (dono, 18/11 e 23/12/2026; docs/PARTNER_FAMILIES.md):
+ * as Categorias do grupo vêm da árvore do Sankhya (o 1º nível), cada linha
+ * ganha a dela, a Família agrega as categorias, e Fornecedor, Trading, Supplier e Factory marcam
  * as famílias que atendem e entram na cotação de compra das linhas delas,
  * uma vez só, com o fornecedor principal preservado.
  */
@@ -24,6 +22,7 @@ vi.mock("@/lib/services/sankhya-product-families", () => ({
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
@@ -104,7 +103,7 @@ beforeAll(async () => {
 });
 
 describe("regras puras", () => {
-  it("família = o topo da árvore; o grupo do topo é a própria família", () => {
+  it("categoria = o topo da árvore; o grupo do topo é a própria categoria", () => {
     setTree();
     expect(pure.familyCodeOf("20101001", tree.groups)).toBe("20000000");
     expect(pure.familyCodeOf("110101001", tree.groups)).toBe("110000000");
@@ -118,7 +117,7 @@ describe("regras puras", () => {
     expect(["1", "2"]).toContain(pure.familyCodeOf("1", cycle));
   });
 
-  it("famílias da árvore por nome e código; nome repetido; busca por nome (sem acento) e código", () => {
+  it("categorias da árvore por nome e código; busca da família pelo nome ou pela categoria", () => {
     setTree();
     const list = pure.familiesOfTree(tree.groups);
     expect(list.map((f) => f.code)).toEqual([
@@ -127,14 +126,11 @@ describe("regras puras", () => {
       "30000000",
       "20000000",
     ]);
-    expect(pure.repeatedNames(list)).toEqual(new Set(["brinquedos"]));
-    const utils = list.find((f) => f.code === "20000000")!;
-    expect(pure.familyMatches(utils, "domesticas")).toBe(true);
-    expect(pure.familyMatches(utils, "2000")).toBe(true);
-    expect(pure.familyMatches(utils, "brinq")).toBe(false);
-    expect(
-      pure.uniqueByCode([...list, { code: "10000000", name: "X" }]),
-    ).toHaveLength(4);
+    const toys = "Brinquedos BRINQUEDO, FUNS JOY";
+    expect(pure.textMatches(toys, "brinq")).toBe(true);
+    expect(pure.textMatches(toys, "funs")).toBe(true);
+    expect(pure.textMatches(toys, "")).toBe(true);
+    expect(pure.textMatches(toys, "vidro")).toBe(false);
   });
 
   it("os quatro tipos com família e na cotação", () => {
@@ -145,13 +141,13 @@ describe("regras puras", () => {
   });
 });
 
-describe("cadastro de famílias pelo Sankhya", () => {
+describe("Categorias do grupo pelo Sankhya", () => {
   it("cria e atualiza pelo código, inativa a que sumiu, dá a família às linhas e converte as Linhas atendidas", async () => {
     setTree();
     const store = getStore();
     const result = await fam.syncProductFamilies(admin);
-    expect(result).toMatchObject({ families: 4, created: 1, inactivated: 1 });
-    const all = await fam.listProductFamilies({ includeInactive: true });
+    expect(result).toMatchObject({ families: 4, created: 1, inactivated: 3 });
+    const all = await fam.listGroupCategories({ includeInactive: true });
     const byCode = new Map(all.map((f) => [f.code, f]));
     // Nome com acento do Sankhya; a chave pelo nome é a da Nova solicitação.
     expect(byCode.get("20000000")).toMatchObject({
@@ -162,7 +158,7 @@ describe("cadastro de famílias pelo Sankhya", () => {
     expect(byCode.get("30000000")?.active).toBe(true);
     // A da demonstração que não está na árvore fica inativa (não some).
     expect(byCode.get("40000000")?.active).toBe(false);
-    expect((await fam.listProductFamilies()).map((f) => f.code)).not.toContain(
+    expect((await fam.listGroupCategories()).map((f) => f.code)).not.toContain(
       "40000000",
     );
     expect(
@@ -174,8 +170,8 @@ describe("cadastro de famílias pelo Sankhya", () => {
     const again = await fam.syncProductFamilies(admin);
     expect(again).toMatchObject({ created: 0 });
     expect(
-      (await fam.listProductFamilies({ includeInactive: true })).length,
-    ).toBe(5);
+      (await fam.listGroupCategories({ includeInactive: true })).length,
+    ).toBe(7);
     const audits = await store.list("audit_log", {
       filter: { action: "product_families.sync" },
     });
@@ -198,13 +194,13 @@ describe("cadastro de famílias pelo Sankhya", () => {
 
 describe("famílias do parceiro", () => {
   it("cada parceiro dos quatro tipos grava as suas, independentes", async () => {
-    await fam.setPartyFamilies(admin, party.trading, ["10000000", "110000000"]);
+    await fam.setPartyFamilies(admin, party.trading, ["10000000", "160000000"]);
     await fam.setPartyFamilies(admin, party.factory, ["20000000"]);
     await fam.setPartyFamilies(admin, party.supplier_partner, ["10000000"]);
     await fam.setPartyFamilies(admin, "fornecedor-c", ["10000000", "20000000"]);
     expect(await fam.partyFamilyCodes(party.trading)).toEqual([
       "10000000",
-      "110000000",
+      "160000000",
     ]);
     expect(await fam.partyFamilyCodes(party.factory)).toEqual(["20000000"]);
     expect(await fam.partyFamilyCodes(party.supplier_partner)).toEqual([
@@ -216,16 +212,16 @@ describe("famílias do parceiro", () => {
     ]);
     // Trocar a lista: tira o que saiu, com a Auditoria antes e depois.
     expect(
-      await fam.setPartyFamilies(admin, party.trading, ["110000000"]),
+      await fam.setPartyFamilies(admin, party.trading, ["160000000"]),
     ).toEqual({ added: 0, removed: 1 });
-    expect(await fam.partyFamilyCodes(party.trading)).toEqual(["110000000"]);
+    expect(await fam.partyFamilyCodes(party.trading)).toEqual(["160000000"]);
     const [audit] = await getStore().list("audit_log", {
       filter: { action: "party.families", entityId: party.trading },
       orderBy: "createdAt",
       direction: "desc",
     });
-    expect(audit.before).toEqual({ families: ["10000000", "110000000"] });
-    expect(audit.after).toEqual({ families: ["110000000"] });
+    expect(audit.before).toEqual({ families: ["10000000", "160000000"] });
+    expect(audit.after).toEqual({ families: ["160000000"] });
   });
 
   it("regras de hoje: equipe com Cadastros; tipo sem família e código desconhecido recusam", async () => {
@@ -246,12 +242,73 @@ describe("famílias do parceiro", () => {
   });
 });
 
+describe("Suppliers da Família, pelo lado dela (dono, 23/12/2026)", () => {
+  const save = async (user: User, ids: string[]) => {
+    const family = { code: "70000000", name: "Wellmix Glass" };
+    return fam.applyFamilySuppliers(
+      user,
+      family,
+      await fam.planFamilySuppliers(user, family, ids),
+    );
+  };
+  const ofFamily = async () =>
+    (await fam.familySuppliers()).ofFamily("70000000").map((s) => s.id);
+
+  it("grava o mesmo vínculo do parceiro, sem tocar na Factory nem nas outras famílias", async () => {
+    const before = await fam.partyFamilyCodes(party.trading);
+    const factoryBefore = await fam.partyFamilyCodes(party.factory);
+    await fam.setPartyFamilies(admin, party.factory, [
+      ...factoryBefore,
+      "70000000",
+    ]);
+    expect(await save(admin, [party.trading])).toBe(true);
+    // O código do Sankhya é o que a lista mostra.
+    await getStore().update("parties", party.trading, { sankhyaCode: "4455" });
+    expect((await fam.familySuppliers()).ofFamily("70000000")[0].code).toBe(
+      "4455",
+    );
+    await getStore().update("parties", party.trading, { sankhyaCode: null });
+    expect(await save(admin, [party.trading])).toBe(false);
+    expect(await ofFamily()).toEqual([party.trading]);
+    expect(await fam.partyFamilyCodes(party.trading)).toEqual(
+      [...before, "70000000"].sort(),
+    );
+    // Inativo depois de vinculado: continua à vista e pode ficar.
+    await getStore().update("parties", party.trading, { active: false });
+    expect(await ofFamily()).toEqual([party.trading]);
+    expect(await save(admin, [party.trading])).toBe(false);
+    expect(await save(admin, [])).toBe(true);
+    // Inativo não entra de novo.
+    await expect(save(admin, [party.trading])).rejects.toThrow(
+      "family_supplier_unknown",
+    );
+    await getStore().update("parties", party.trading, { active: true });
+    expect(await fam.partyFamilyCodes(party.trading)).toEqual(before);
+    expect(await fam.partyFamilyCodes(party.factory)).toContain("70000000");
+    await fam.setPartyFamilies(admin, party.factory, factoryBefore);
+    const log = await getStore().list("audit_log", {
+      filter: { action: "family.suppliers", entityId: "70000000" },
+    });
+    expect(log).toHaveLength(2);
+  });
+
+  it("recusa Factory, cliente e quem é de fora", async () => {
+    for (const id of [party.factory, "cliente-joao", "nao-existe"])
+      await expect(save(admin, [id])).rejects.toThrow(
+        "family_supplier_unknown",
+      );
+    await expect(save(supplierUser, [party.trading])).rejects.toThrow(
+      "forbidden",
+    );
+  });
+});
+
 describe("cotação de compra pelas famílias", () => {
   it("quem marcou a família da linha entra, dos quatro tipos, uma vez só; o principal continua", async () => {
     const store = getStore();
     // Brinquedos (família 10000000): Supplier e o fornecedor C marcaram; o
-    // fornecedor principal da boneca também entra; a Trading é do outro
-    // "BRINQUEDOS"; a Factory é de utilidades.
+    // fornecedor principal da boneca também entra; a Trading é de Cerâmica;
+    // a Factory é de utilidades.
     const boneca = (await store.get("products", "prod-boneca"))!;
     const ids = await quotes.supplierIdsForLines(["linha-brinquedos"]);
     expect(ids).toContain(party.supplier_partner);
@@ -266,10 +323,10 @@ describe("cotação de compra pelas famílias", () => {
       const again = await quotes.supplierIdsForLines(["linha-brinquedos"]);
       expect(again.filter((id) => id === boneca.supplierId)).toHaveLength(1);
     }
-    // Infláveis (o outro "BRINQUEDOS"): só a Trading pela família.
-    expect(await quotes.supplierIdsForLines(["linha-inflaveis"])).toContain(
-      party.trading,
-    );
+    // Infláveis (outra categoria da mesma Família): os mesmos marcados.
+    const inflatables = await quotes.supplierIdsForLines(["linha-inflaveis"]);
+    expect(inflatables).toContain(party.supplier_partner);
+    expect(inflatables).not.toContain(party.trading);
     // Inativo não entra; cliente (mesmo com o vínculo) não entra.
     await store.update("parties", party.supplier_partner, { active: false });
     expect(
@@ -349,8 +406,6 @@ describe("cotação de compra pelas famílias", () => {
       quantity: 1000,
       unit: "un",
     });
-    // Encomendas → "Enviar para cotação" (Estratégia de Compra, 18/11/2026).
-    await strategy.sendToStrategy(buyer, [d.id]);
     const decision = await strategy.chooseStrategy(buyer, {
       demandIds: [d.id],
       choice: "quote",
@@ -400,11 +455,7 @@ describe("cotação de compra pelas famílias", () => {
     const mine = responses.find((r) => r.supplierId === party.factory)!;
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quoteId, mine.id);
-    await quotes.chooseWinner(buyer, quoteId, mine.id, null, plus(25));
-    const approved = await quotes.decideWinner(director, quoteId, {
-      approve: true,
-      note: null,
-    });
+    const approved = await closeQuoteWith(buyer, quoteId, mine.id, plus(25));
     const [sr] = await store.list("supplier_requests", {
       filter: { id: approved.supplierRequestIds! },
     });

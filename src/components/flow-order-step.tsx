@@ -1,5 +1,11 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
 import { contractDocumentReady, isRoundsParent } from "@/lib/purchase-rounds";
-import { childKey, childKindLabel, childSortKey } from "@/lib/order-kind";
+import {
+  childKey,
+  childKindLabel,
+  childSortKey,
+  orderKindLabel,
+} from "@/lib/order-kind";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
@@ -12,6 +18,7 @@ import {
 } from "./step-samples-work";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
+import { StepMaterialCard } from "./step-material-card";
 import { galleryProps } from "./photo-gallery-props";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import { StepDoneActions } from "./step-done-actions";
@@ -26,8 +33,19 @@ import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
 import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
 import { StepProductsTable } from "./step-products-table";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
+import {
+  InspectionRemainderCard,
+  OrderShippingCard,
+  sampleStages,
+} from "./order-shipping-card";
+import { ShippingSummaryCard } from "./shipping-summary-card";
+import { ProductWorkMaterial } from "./product-work-material";
+import { productWorkMedia } from "@/lib/services/product-work-material";
+import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
-import { orderPartnersHref } from "@/lib/assign-href";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
 import { STEP_BULK_FILL } from "@/lib/step-bulk-fill";
@@ -63,6 +81,8 @@ import {
   itemIdOf,
   laneInputKeys,
   LANE_KEYS,
+  isSampleMediaKey,
+  sampleReviewSources,
   laneKey,
   baseKeyOf,
   isAutoGateKey,
@@ -81,12 +101,16 @@ import { stepWaiting } from "@/lib/requirement-waiting";
 import { RequirementForm } from "./requirement-form";
 import { ImportFlowCard } from "./import-flow-card";
 import { ProductionCard } from "./production-card";
+import { EtdChangeCard } from "./etd-change-card";
+import { PreProductionSummary } from "./pre-production-summary";
+import { autoPreProduction } from "@/lib/pre-production";
 import { ReceivingCard } from "./receiving-card";
 import { ArtworkCard } from "./artwork-card";
 import { FreightOrderCard } from "./freight-order-card";
 import { FreightTariffBox, FreightTariffUploadBox } from "./freight-tariff-box";
 import { InspectionResultCard } from "./inspection-result-card";
 import { InspectionSheetCard } from "./inspection-sheet-card";
+import { InspectionProductCard } from "./inspection-product-card";
 import { ownScreenOf } from "./flow-step-forms";
 import {
   Alert,
@@ -101,6 +125,7 @@ import {
   formatDate,
   rowClass,
 } from "./ui";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * O pedido na tela do passo (dono, 14/11/2026; docs/FLOW_MENU.md): a visão é
@@ -132,6 +157,13 @@ const IMPORT_GROUPS = [
   "divergence",
 ] as const;
 
+/** Os passos da Produção que já mostram a viagem do container. */
+const TRIP_STEPS = new Set([
+  "production/booking",
+  "production/loading",
+  "production/cargo-docs",
+  "production/shipment",
+]);
 export async function FlowOrderInStep({
   user,
   step,
@@ -159,8 +191,10 @@ export async function FlowOrderInStep({
     /** Relatório de inspeção: o erro e o aviso da última ação na tabela. */
     sheetError?: string | null;
     sheetDone?: string | null;
-    /** Briefing da arte gravado agora (?artBrief=saved). */
-    artBriefSaved?: boolean;
+    /** Dados do pedido para o booking (dono, 21/12/2026). */
+    shippingDone?: string | null;
+    /** Pedido de amostras: o bloco da ação ("data" ou "boxes"). */
+    shippingAt?: string | null;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
     certAgendaSaved?: boolean;
     /** Memorial de certificação: o aviso e o erro da última ação. */
@@ -186,10 +220,71 @@ export async function FlowOrderInStep({
   const inspection = step.block === "production" && step.key === "inspection";
   const sheet =
     inspection && order.status !== "CANCELLED"
-      ? await (await import("@/lib/services/inspection-sheet"))
+      ? await (
+          await import("@/lib/services/inspection-sheet")
+        )
           .inspectionSheetView(user, order.id)
           .catch(() => null)
       : null;
+  // O produto aberto no relatório (dono, 19/12/2026; docs/INSPECTION_SHEET.md,
+  // seção 9): a Inspeção não tem itens por produto, então o produto do
+  // endereço (`?item=`) é a linha do relatório.
+  const sheetIndex =
+    sheet && focus ? sheet.lines.findIndex((l) => l.item.id === focus) : -1;
+  const sheetLine = sheet && sheetIndex >= 0 ? sheet.lines[sheetIndex] : null;
+  // Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+  // seção 11): na Inspeção do pedido de compra e no passo Amostra do pedido
+  // de amostras; no Booking, o resumo para o agente de carga.
+  const shippingStep =
+    (inspection && !order.sampleOrder) ||
+    (step.key === "sample" && !!order.sampleOrder);
+  const shipping =
+    shippingStep && order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .orderShippingView(user, order.id)
+          .catch(() => null)
+      : null;
+  // O que faltou de uma inspeção parcial fica na Pré-produção (dono,
+  // 23/12/2026), de onde o Supplier abre a nova inspeção.
+  const remainder =
+    step.block === "production" &&
+    step.key === "pre-production" &&
+    order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .orderShippingView(user, order.id)
+          .then((v) => (v?.awaitingOpen ? v : null))
+          .catch(() => null)
+      : shipping?.awaitingOpen
+        ? shipping
+        : null;
+  const shippingSummary =
+    step.block === "production" && step.key === "booking"
+      ? await (
+          await import("@/lib/services/order-shipping")
+        )
+          .shippingSummaryOf(order)
+          .catch(() => null)
+      : null;
+  // Antes da solicitação enviada, o pedido está na Solicitação de Container.
+  const bookingSelection =
+    wellmix && id === "production/booking" && isOrderOpen(order.status)
+      ? await (async () => {
+          const { bookingHeldIds, bookingSelectionHref } =
+            await import("@/lib/services/freight-booking");
+          if (!(await bookingHeldIds([order])).has(order.id)) return null;
+          const answered = await store.list("import_steps", {
+            filter: { orderId: order.id, key: "booking" },
+          });
+          return answered.length
+            ? null
+            : await bookingSelectionHref(user, order);
+        })()
+      : null;
+  const sheetItemId = sheetLine?.item.id ?? null;
   const [requirements, supplier, customer] = await Promise.all([
     store.list("requirements", { filter: { orderId: order.id } }),
     order.supplierId
@@ -200,12 +295,16 @@ export async function FlowOrderInStep({
       : Promise.resolve(null),
   ]);
   const approvesOwn = (r: Requirement) => {
+    // A amostra: a aprovação confere as fotos e o vídeo do fornecedor. Ele a
+    // vê, para o produto só aparecer concluído depois de aprovado (dono,
+    // 22/12/2026).
     const source = approvalSourceOf(r.key);
+    const sources = source ? [source] : sampleReviewSources(r.key);
     return (
-      !!source &&
+      sources.length > 0 &&
       requirements.some(
         (x) =>
-          x.key === source &&
+          sources.includes(x.key) &&
           (x.role === user.role || canSubmitRequirement(user, order, x)),
       )
     );
@@ -224,7 +323,7 @@ export async function FlowOrderInStep({
         r.role === user.role ||
         canSubmitRequirement(user, order, r) ||
         // A aprovação da Wellmix do que é dele (o BL e o embarque da
-        // marítima, a arte da agência): fica à vista como "Aguardando
+        // agente de carga, a arte da agência): fica à vista como "Aguardando
         // Analista", para ele saber que o pedido espera a Wellmix (regras
         // de consistência, docs/FLOW_MENU.md, rodada 3).
         approvesOwn(r) ||
@@ -397,7 +496,11 @@ export async function FlowOrderInStep({
               : r.type === "number" && Number.isFinite(Number(r.value))
                 ? Number(r.value).toLocaleString(t.intl)
                 : r.value;
-          return { text, images: [], file: null };
+          return {
+            text,
+            images: [],
+            file: null,
+          };
         },
         redo: mayRedo,
       }).catch(() => [])
@@ -406,6 +509,21 @@ export async function FlowOrderInStep({
   const focusRow = focusOn
     ? (productRows.find((p) => p.itemId === focus) ?? null)
     : null;
+  // Pedido de amostras: os dados do pedido e as caixas são do pedido inteiro,
+  // fora da tela de um produto só.
+  const sample = shipping?.kind === "sample" && !focusRow ? shipping : null;
+  const shippingNotice = (part: "data" | "boxes") =>
+    notices.shippingAt === part
+      ? {
+          error: notices.sheetError ?? null,
+          done: notices.shippingDone ?? null,
+        }
+      : {};
+  // Foto comercial da agência no produto aberto do Artwork (dono, 20/12/2026).
+  const commercialItem =
+    focusRow && id === "order/art"
+      ? await store.get("order_items", focusRow.itemId).catch(() => null)
+      : null;
 
   // Na Arte, o produto aberto mostra o die cut e a foto em alta do
   // fornecedor ao lado da arte (o material da agência).
@@ -447,23 +565,48 @@ export async function FlowOrderInStep({
             const s = flowStepOfImportKey(v.template.key);
             return s && stepId(s) === id;
           })
+          // Retirada das amostras: a data vai nos dados do pedido para o
+          // booking; o passo do pedido fecha sozinho.
+          .filter(
+            (v) => !(v.template.key === "samples_picked" && productRows.length),
+          )
           // Do pedido inteiro: fora da visão de um produto (têm linha própria).
           .filter(() => !focusOn);
+  // Recebimento das amostras (dono, 22/12/2026): no pedido de amostras, o
+  // quadro só aparece com a retirada fechada; antes, nada nele se resolve.
+  const samplePickup = !!order.sampleOrder && id === "production/sample";
+  const awaitingPickup =
+    samplePickup &&
+    !!productRows.length &&
+    !(
+      await store.list("import_steps", {
+        filter: { orderId: order.id, key: "samples_picked" },
+        limit: 1,
+      })
+    )[0]?.value;
 
   // Cartão do passo para este pedido.
   // Produção: a Wellmix e o fornecedor do pedido (a regra do pedido).
+  // A produção (fábrica, início, ETD, acompanhamento) é do pedido: a inspeção
+  // no passo Produção mostra a dele.
+  const productionOrder =
+    (id === "production/production" && order.splitOfOrderId
+      ? await store.get("orders", order.splitOfOrderId)
+      : null) ?? order;
   const production =
     (wellmix ||
       (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
-      ? await (await import("@/lib/services/production"))
-          .productionView(order)
+      ? await (
+          await import("@/lib/services/production")
+        )
+          .productionView(productionOrder)
           .catch(() => null)
       : null;
   // Frete pelo tarifário (saiu dos marcos do pedido, dono, 06/12/2026): no
   // passo Booking, e no Embarque com o Booking já feito, até o embarque
-  // concluir. A Wellmix compara as companhias; a marítima do pedido manda a
+  // concluir. A Wellmix compara as tabelas; o agente de carga do pedido manda a
   // planilha dela.
   const tariffStep =
     id === "production/booking" || id === "production/shipment";
@@ -495,9 +638,9 @@ export async function FlowOrderInStep({
           }),
       };
     if (
-      user.role === "shipping_line" &&
+      user.role === "logistics" &&
       !!user.partyId &&
-      ownsParty(user, order.shippingLineId)
+      ownsParty(user, order.logisticsId)
     )
       return {
         kind: "upload" as const,
@@ -509,7 +652,9 @@ export async function FlowOrderInStep({
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
     wellmix && inspection
-      ? await (await import("@/lib/services/inspection-report"))
+      ? await (
+          await import("@/lib/services/inspection-report")
+        )
           .inspectionReport(order.id)
           .catch(() => null)
       : null;
@@ -546,7 +691,9 @@ export async function FlowOrderInStep({
   // Wellmix e para quem faz a arte do pedido.
   const artBrief =
     step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
-      ? await (await import("@/lib/services/art-brief"))
+      ? await (
+          await import("@/lib/services/art-brief")
+        )
           .artBriefView(user, order)
           .catch(() => null)
       : null;
@@ -554,7 +701,9 @@ export async function FlowOrderInStep({
   // para a Wellmix, a certificadora e o despachante do pedido.
   const certAgenda =
     step.block === "order" && step.key === "certification"
-      ? await (await import("@/lib/services/cert-agenda"))
+      ? await (
+          await import("@/lib/services/cert-agenda")
+        )
           .certAgendaOf(user, order)
           .catch(() => null)
       : null;
@@ -562,7 +711,9 @@ export async function FlowOrderInStep({
   // Certificação, para a Wellmix e a certificadora do pedido.
   const certMemorial =
     step.block === "order" && step.key === "certification"
-      ? await (await import("@/lib/services/cert-memorial"))
+      ? await (
+          await import("@/lib/services/cert-memorial")
+        )
           .certMemorialView(user, order)
           .catch((error) => {
             console.error("certMemorialView", order.id, error);
@@ -581,7 +732,6 @@ export async function FlowOrderInStep({
     if (v.step?.submittedByUserId) userIds.add(v.step.submittedByUserId);
     if (v.step?.validatedByUserId) userIds.add(v.step.validatedByUserId);
   }
-  for (const h of production?.track?.etdHistory ?? []) userIds.add(h.byUserId);
   for (const f of production?.track?.followups ?? []) userIds.add(f.byUserId);
   for (const r of mine)
     if (r.submittedByUserId) userIds.add(r.submittedByUserId);
@@ -605,6 +755,8 @@ export async function FlowOrderInStep({
   const items = creation
     ? await store.list("order_items", { filter: { orderId: order.id } })
     : [];
+  // O código em cinza embaixo do nome dos produtos (P17).
+  const codes = await orderItemCodes([order.id]);
   // Foto na primeira coluna da tabela dos produtos (regra 4 do padrão,
   // docs/FLOW_MENU.md): a primeira do catálogo, como a tabela dos produtos
   // do passo.
@@ -662,6 +814,30 @@ export async function FlowOrderInStep({
     !freight &&
     !creation;
 
+  // Passo do pedido inteiro, sem tabela de produtos: os produtos, a carga e
+  // os arquivos do embarque, para quem trabalha (dono, 23/12/2026).
+  const material =
+    ["order", "production", "delivery"].includes(step.block) &&
+    order.status !== "CANCELLED" &&
+    !productRows.length &&
+    !focusOn &&
+    !sheet &&
+    !creation &&
+    !receiving
+      ? await (
+          await import("@/lib/services/step-material")
+        )
+          .stepMaterial(
+            user,
+            order,
+            step.block === "delivery" || TRIP_STEPS.has(id),
+          )
+          .catch((error: unknown) => {
+            console.error("stepMaterial", order.id, error);
+            return null;
+          })
+      : null;
+
   // O designer pode ser da agência ou da Wellmix (dono, 05/12/2026): o da
   // Wellmix não está na conversa do portal, que é com quem é de fora.
   const wellmixDesigner =
@@ -685,6 +861,14 @@ export async function FlowOrderInStep({
     focusRow && artBrief
       ? (artBrief.products.find((p) => p.itemId === focusRow.itemId) ?? null)
       : null;
+
+  const focusProduct =
+    focusFacts && commercialItem?.productId
+      ? await store.get("products", commercialItem.productId).catch(() => null)
+      : null;
+  const focusMedia = focusProduct
+    ? await productWorkMedia(focusProduct, { kind: "order", id: order.id })
+    : [];
 
   /**
    * As ações do passo no pedido inteiro (dono, 05/12/2026: "o nível de todas
@@ -721,7 +905,9 @@ export async function FlowOrderInStep({
   const negotiated =
     order.flow === "supplier_request" &&
     mine.some((r) => r.status !== "done" && isTerms(r))
-      ? await (await import("@/lib/services/die-cut-step"))
+      ? await (
+          await import("@/lib/services/die-cut-step")
+        )
           .negotiatedTerms(order)
           .catch(() => null)
       : null;
@@ -787,12 +973,7 @@ export async function FlowOrderInStep({
             !!pre &&
             requirements.some((x) => x.key === pre.key && x.status !== "done")
           );
-        })()) ||
-      // A aprovação da pré-produção pelo Planner só depois dos dados e do
-      // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
-      (r.key === "approval_pre_production" &&
-        !!production &&
-        !production.track?.etd);
+        })());
     const done = ordered.filter((r) => r.status === "done");
     const open = ordered.filter((r) => r.status !== "done" && !held(r));
     const later = ordered.filter((r) => r.status !== "done" && held(r));
@@ -935,23 +1116,17 @@ export async function FlowOrderInStep({
 
   // Coluna da direita (dono, 05/12/2026: "as ações de gravar o briefing e
   // vincular o designer deveriam ficar numa coluna à direita, como é de
-  // costume"): no pedido da Arte, o briefing (só o texto) e o designer, sem
-  // repetir os produtos; no produto aberto, a conversa dele.
+  // costume"): no pedido da Arte, o briefing da Seleção (só o texto) e o
+  // designer, sem repetir os produtos; no produto aberto, a conversa dele.
   const orderSide =
     !focusRow && productRows.length && (artBrief || artwork) ? (
       <>
         {artBrief ? (
-          <ArtBriefCard
-            t={t}
-            orderId={order.id}
-            view={artBrief}
-            returnTo={returnTo}
-            saved={!!notices.artBriefSaved}
-            part="order"
-          />
+          <ArtBriefCard t={t} orderId={order.id} view={artBrief} part="order" />
         ) : null}
         {artwork ? (
           <ArtworkCard
+            codes={codes}
             t={t}
             order={order}
             view={artwork}
@@ -972,7 +1147,13 @@ export async function FlowOrderInStep({
     stepId: id,
     stepLabel: t(stepLabelKey(step)),
     orderItemId: focusRow?.itemId ?? null,
-    returnTo: focusRow ? formReturnTo : returnTo,
+    // No produto do relatório, a conversa é a do pedido no passo (uma só,
+    // à vista também na tabela); o envio volta ao produto aberto.
+    returnTo: focusRow
+      ? formReturnTo
+      : sheetItemId
+        ? orderInStepHref(step, order.id, sheetItemId)
+        : returnTo,
     notes:
       id === "order/art" && wellmixDesigner
         ? {
@@ -985,7 +1166,9 @@ export async function FlowOrderInStep({
   // Histórico do passo (dono, 17/12/2026): acima das conversas, o que
   // aconteceu com as ações do passo (ou do produto aberto) que quem vê
   // enxerga, pela auditoria.
-  const history = await (await import("@/lib/services/step-history"))
+  const history = await (
+    await import("@/lib/services/step-history")
+  )
     .stepHistory(focusOn ? focused : mine)
     .catch((error: unknown) => {
       console.error("stepHistory", order.id, error);
@@ -1001,10 +1184,23 @@ export async function FlowOrderInStep({
       stepId: id,
       subject: "order",
       subjectIds: [order.id],
-      itemId: focusRow ? focusRow.itemId : null,
+      itemId: focusRow ? focusRow.itemId : sheetItemId,
     })
     .catch((error: unknown) => {
       console.error("stepTouchHistory", order.id, error);
+      return [];
+    });
+  // As fotos que entraram e saíram, os envios e as rodadas de validação
+  // (dono, 28/12/2026).
+  const events = await (
+    await import("@/lib/services/step-events")
+  )
+    .stepEvents(order.id, {
+      step: id,
+      itemId: focusRow ? focusRow.itemId : sheetItemId,
+    })
+    .catch((error: unknown) => {
+      console.error("stepEvents", order.id, error);
       return [];
     });
   // Na tabela dos produtos, a 1ª vez de cada produto (a tela só dele e os
@@ -1037,7 +1233,9 @@ export async function FlowOrderInStep({
       : null;
   const firstFills =
     productRows.length && !focusRow && id === "order/art-material"
-      ? await (await import("@/lib/services/step-products"))
+      ? await (
+          await import("@/lib/services/step-products")
+        )
           .firstSupplierFills(order, id, requirements)
           .catch((error: unknown) => {
             console.error("firstSupplierFills", order.id, error);
@@ -1046,13 +1244,27 @@ export async function FlowOrderInStep({
       : null;
   const historyCard =
     history &&
-    (history.length || touches.length || focusRow || orderSide || chatCards) ? (
+    (history.length ||
+      touches.length ||
+      events.length ||
+      focusRow ||
+      orderSide ||
+      chatCards) ? (
       <StepHistoryCard
         t={t}
         entries={history}
         touches={touches}
-        itemNames={new Map(productRows.map((p) => [p.itemId, p.name]))}
-        product={!!focusRow}
+        events={events}
+        itemNames={
+          new Map([
+            ...productRows.map((p) => [p.itemId, p.name] as const),
+            // Inspeção: o produto aberto pelo relatório.
+            ...(sheet?.lines ?? []).map(
+              (l) => [l.item.id, productNameText(t, l.item.name)] as const,
+            ),
+          ])
+        }
+        product={!!focusRow || !!sheetItemId}
       />
     ) : null;
   // Baixar o contrato (dono, 17/12/2026): no passo Embalagem, para quem
@@ -1100,8 +1312,6 @@ export async function FlowOrderInStep({
             t={t}
             orderId={order.id}
             view={artBrief}
-            returnTo={formReturnTo}
-            saved={!!notices.artBriefSaved}
             part="product"
             itemId={focusRow.itemId}
           />
@@ -1110,6 +1320,38 @@ export async function FlowOrderInStep({
       </aside>
     ) : null;
 
+  // O produto do relatório de inspeção: a tela só dele (as fotos e os dados
+  // um embaixo do outro, para o celular). O quadro do produto traz o nome, a
+  // situação e a volta para a tabela; o histórico e a conversa vêm depois.
+  if (sheet && sheetLine)
+    return (
+      <div
+        className={
+          aside
+            ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+            : undefined
+        }
+        data-flow-order={order.id}
+        data-flow-order-layout={aside ? "side" : "single"}
+        data-step-product-focus={sheetLine.item.id}
+      >
+        <div className="min-w-0 space-y-4">
+          <InspectionProductCard
+            t={t}
+            view={sheet}
+            line={sheetLine}
+            hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+            allHref={`${returnTo}#inspection-sheet`}
+            returnTo={orderInStepHref(step, order.id, sheetLine.item.id)}
+            error={notices.sheetError ?? null}
+            done={notices.sheetDone ?? null}
+          />
+        </div>
+        {aside}
+      </div>
+    );
+
+  const kindLabel = orderKindLabel(t, order);
   return (
     <div className="space-y-4" data-flow-order={order.id}>
       <Card
@@ -1139,16 +1381,9 @@ export async function FlowOrderInStep({
               ) : null}
               {focusRow ? (
                 <TextLink href={returnTo} data-flow-order-all>
-                  {t("stepProducts.back", { n: order.number })}
+                  {t("stepProducts.allOfOrder", { n: order.number })}
                 </TextLink>
-              ) : (
-                <TextLink
-                  href={`/app/flow/${step.block}/${step.key}`}
-                  data-flow-back-step
-                >
-                  {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-                </TextLink>
-              )}
+              ) : null}
             </span>
             {/* Baixar o contrato do pedido no passo Embalagem (dono,
               17/12/2026): o PDF e o Excel do passo Contrato, para a Wellmix
@@ -1198,6 +1433,18 @@ export async function FlowOrderInStep({
         }
       >
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {/* O tipo do pedido (dono, 21/12/2026): "Amostra emergencial 1",
+              "Entrega 2", "Master control"; também na tela do produto. */}
+          {kindLabel ? (
+            <div>
+              <dt className="text-xs text-zinc-500">{t("flow.order.kind")}</dt>
+              <dd data-flow-order-kind>
+                <Badge tone={order.sampleUrgent ? "warning" : "info"}>
+                  {kindLabel}
+                </Badge>
+              </dd>
+            </div>
+          ) : null}
           {/* Fornecedor e cliente: só a Wellmix (o parceiro vê o pedido dele). */}
           {wellmix ? (
             <>
@@ -1263,6 +1510,7 @@ export async function FlowOrderInStep({
                       <Th>{t("stepProducts.col.photo")}</Th>
                       <Th>{t("flow.order.product")}</Th>
                       <Th className="text-right">{t("flow.order.quantity")}</Th>
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -1285,10 +1533,20 @@ export async function FlowOrderInStep({
                             )}
                           />
                         </Td>
-                        <Td>{productNameText(t, i.name)}</Td>
+                        <Td>
+                          {productNameText(t, i.name)}
+                          <ItemCode code={codes.get(i.id)} />
+                        </Td>
                         <Td className="text-right tabular-nums">
                           {i.quantity.toLocaleString(t.intl)} {i.unit}
                         </Td>
+                        {/* P7: a conversa de cada produto na linha. */}
+                        <ActionsTd>
+                          <ChatOpenButton
+                            target={{ orderId: order.id, orderItemId: i.id }}
+                            label={`${t("chat.openItem")}: ${productNameText(t, i.name)}`}
+                          />
+                        </ActionsTd>
                       </tr>
                     ))}
                   </tbody>
@@ -1376,8 +1634,40 @@ export async function FlowOrderInStep({
                 returnTo={returnTo}
                 error={notices.sheetError ?? null}
                 done={notices.sheetDone ?? null}
+                // O ícone padrão no fim da linha abre o produto no passo; no
+                // celular, a lista dos produtos no lugar da tabela larga.
+                hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+                phoneList
               />
             </>
+          ) : null}
+          {/* Dados do pedido para o booking (dono, 21/12/2026). */}
+          {remainder ? (
+            <InspectionRemainderCard
+              t={t}
+              view={remainder}
+              returnTo={returnTo}
+              error={notices.sheetError ?? null}
+            />
+          ) : shipping && shipping.kind === "purchase" ? (
+            <OrderShippingCard
+              t={t}
+              view={shipping}
+              returnTo={returnTo}
+              error={notices.sheetError ?? null}
+              done={notices.shippingDone ?? null}
+            />
+          ) : null}
+          {bookingSelection ? (
+            <Alert tone="info">
+              <span data-booking-held="">{t("freightBooking.held")}</span>{" "}
+              <TextLink href={bookingSelection}>
+                {t("freightBooking.held.open")}
+              </TextLink>
+            </Alert>
+          ) : null}
+          {shippingSummary ? (
+            <ShippingSummaryCard t={t} summary={shippingSummary} />
           ) : null}
           {productRows.length && !focusRow ? (
             <StepFlowBar
@@ -1387,20 +1677,66 @@ export async function FlowOrderInStep({
               trading={supplier?.type === "trading"}
               // O briefing foi para a Seleção (dono, 17/12/2026).
               briefWritten={null}
+              {...(sample ? sampleStages(t, sample) : {})}
               agencyMissingHref={
-                id === "order/art" && wellmix && !order.agencyId
-                  ? orderPartnersHref(order.id)
+                // No bolsão: sem agência nem o Designer da Wellmix (D6b).
+                id === "order/art" &&
+                wellmix &&
+                !order.agencyId &&
+                !order.designerUserId
+                  ? AGENCY_POOL_HREF
                   : null
               }
             />
           ) : null}
+          {/* Passo Amostra em três blocos (dono, 22/12/2026;
+              docs/SAMPLE_FLOW.md): 1. dados do pedido, 2. produtos e
+              3. Montagem de caixas. */}
+          {sample ? (
+            <OrderShippingCard
+              t={t}
+              view={sample}
+              returnTo={returnTo}
+              part="data"
+              title={`1. ${t("orderShipping.title")}`}
+              {...shippingNotice("data")}
+            />
+          ) : null}
+          {/* Fotos da amostra e aprovação (dono, 20/12/2026): o que o
+              fornecedor carrega de cada produto, dito no alto. */}
+          {id === "production/sample" &&
+          order.sampleOrder &&
+          productRows.length &&
+          requirements.some((r) => isSampleMediaKey(r.key)) ? (
+            <div data-sample-photos-hint>
+              <Alert tone="info">
+                {t(
+                  order.sampleUrgent
+                    ? "samplePhotos.hint.urgent"
+                    : "samplePhotos.hint",
+                )}
+              </Alert>
+            </div>
+          ) : null}
           {productRows.length && !focusRow ? (
             <StepProductsTable
               t={t}
+              orderId={order.id}
               rows={productRows}
               touches={productTouches}
               chat={productChat}
               firstFills={firstFills}
+              title={sample ? `2. ${t("stepProducts.title")}` : null}
+              boxes={
+                sample
+                  ? new Map(
+                      productRows.map((r) => [
+                        r.itemId,
+                        sample.units.filter((u) => u.orderItemId === r.itemId),
+                      ]),
+                    )
+                  : null
+              }
               lanes={productLanes ?? []}
               current={focusOn ? focus : null}
               // Preenchimento em massa (dono, 17/12/2026, passo Embalagem).
@@ -1409,6 +1745,27 @@ export async function FlowOrderInStep({
                   ? { stepId: id, orderId: order.id, returnTo }
                   : null
               }
+            />
+          ) : null}
+          {sample ? (
+            <OrderShippingCard
+              t={t}
+              view={sample}
+              returnTo={returnTo}
+              part="boxes"
+              title={`3. ${t("orderShipping.boxes.title")}`}
+              {...shippingNotice("boxes")}
+            />
+          ) : null}
+          {/* Foto comercial da agência, além do artwork (dono, 20/12/2026):
+              vira a foto 7 da inspeção. */}
+          {commercialItem && commercialItem.orderId === order.id ? (
+            <CommercialPhotoCard
+              t={t}
+              user={user}
+              order={order}
+              item={commercialItem}
+              returnTo={formReturnTo}
             />
           ) : null}
           {focusRow && id === "order/art" ? (
@@ -1424,6 +1781,12 @@ export async function FlowOrderInStep({
                   const doc = r?.documentId
                     ? materialDocs.get(r.documentId)
                     : null;
+                  // Os outros arquivos do mesmo item (o "+" da Embalagem).
+                  const more = (
+                    base === LANE_KEYS.dieCut
+                      ? focusFacts?.dieCut
+                      : focusFacts?.hdPhotos
+                  )?.filter((f) => f.id !== doc?.id);
                   return (
                     <div key={base} data-step-product-material-item={base}>
                       <div className="mb-1 text-xs font-medium text-zinc-600">
@@ -1454,65 +1817,52 @@ export async function FlowOrderInStep({
                           {t("stepProducts.material.empty")}
                         </span>
                       )}
+                      {more?.length ? (
+                        <ul className="mt-2 flex flex-wrap gap-2">
+                          {more.map((f) => (
+                            <li key={f.id} data-step-product-material-more>
+                              <a
+                                href={`/api/files/${f.id}`}
+                                target="_blank"
+                                rel="noopener"
+                                title={f.name}
+                              >
+                                {f.mime?.startsWith("image/") ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={`/api/files/${f.id}`}
+                                    alt={f.name}
+                                    className="h-20 w-20 rounded-lg border border-zinc-200 object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-sm text-brand-700 underline">
+                                    {f.name}
+                                  </span>
+                                )}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                   );
                 })}
               </div>
-              {focusFacts ? (
-                <dl
-                  className="mt-4 grid gap-x-6 gap-y-1 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-2"
-                  data-step-product-facts
-                >
-                  {(
-                    [
-                      [
-                        "artBrief.col.sizes",
-                        [
-                          `${t("artBrief.piece")}: ${sizeText(focusFacts.pieceCm)}`,
-                          `${t("artBrief.box")}: ${sizeText(focusFacts.boxCm)}`,
-                        ].join(" · "),
-                      ],
-                      [
-                        "artBrief.col.colors",
-                        [focusFacts.color, ...focusFacts.pantones]
-                          .filter(Boolean)
-                          .join(" · ") || "—",
-                      ],
-                      [
-                        "artBrief.col.product",
-                        [
-                          focusFacts.code,
-                          focusFacts.ean
-                            ? t("artBrief.ean", { ean: focusFacts.ean })
-                            : null,
-                          focusFacts.material,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—",
-                      ],
-                      [
-                        "artBrief.col.seal",
-                        t(
-                          focusFacts.seal
-                            ? "artBrief.seal.yes"
-                            : "artBrief.seal.no",
-                        ),
-                      ],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-xs text-zinc-500">{t(label)}</dt>
-                      <dd className="text-zinc-900">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
             </Card>
+          ) : null}
+          {focusProduct && focusFacts ? (
+            <ProductWorkMaterial
+              t={t}
+              product={focusProduct}
+              media={focusMedia}
+              seal={focusFacts.seal}
+            />
           ) : null}
           {certMemorial &&
           (!focusRow ||
             certMemorial.lines.some((l) => l.item.id === focusRow.itemId)) ? (
             <CertMemorialCard
+              codes={codes}
               t={t}
               view={certMemorial}
               focusItemId={focusRow?.itemId ?? null}
@@ -1534,7 +1884,7 @@ export async function FlowOrderInStep({
                 orderId={order.id}
                 anchor="freight-tariff"
                 pagePath={returnTo}
-                shippingLineId={order.shippingLineId}
+                companyId={order.logisticsId ?? null}
                 view={freightTariff.view}
               />
             </div>
@@ -1567,6 +1917,7 @@ export async function FlowOrderInStep({
           registrada, não aparece: quem devolve a arte é o Reprovar. */}
           {artwork && focusRow && (artApproved || focusIssues) ? (
             <ArtworkCard
+              codes={codes}
               t={t}
               order={order}
               view={artwork}
@@ -1579,13 +1930,15 @@ export async function FlowOrderInStep({
             />
           ) : null}
 
-          {importViews.length ? (
+          {importViews.length && !awaitingPickup ? (
             <ImportFlowCard
               t={t}
               order={order}
               steps={importViews}
               names={names}
-              title={t(stepLabelKey(step))}
+              title={t(
+                samplePickup ? "sampleReceipt.title" : stepLabelKey(step),
+              )}
               anchor={
                 step.key === "certification" ? "certification" : "import-flow"
               }
@@ -1607,11 +1960,22 @@ export async function FlowOrderInStep({
               <InspectionResultCard t={t} report={report} userName={name} />
             </details>
           ) : null}
-          {production ? (
-            <ProductionCard
+          {production &&
+          step.key === "pre-production" &&
+          autoPreProduction(order) ? (
+            // Pedido de compra (dono, 18/12/2026): nada a preencher aqui.
+            <PreProductionSummary
               t={t}
               user={user}
               order={order}
+              returnTo={returnTo}
+            />
+          ) : production ? (
+            <ProductionCard
+              codes={codes}
+              t={t}
+              user={user}
+              order={productionOrder}
               view={production}
               wellmix={wellmix}
               names={names}
@@ -1626,8 +1990,17 @@ export async function FlowOrderInStep({
               returnTo={returnTo}
             />
           ) : null}
+          {production && step.key === "production" ? (
+            <EtdChangeCard
+              t={t}
+              user={user}
+              order={order}
+              returnTo={returnTo}
+            />
+          ) : null}
           {receiving ? (
             <ReceivingCard
+              codes={codes}
               t={t}
               order={order}
               view={receiving}
@@ -1645,23 +2018,18 @@ export async function FlowOrderInStep({
               orderId={order.id}
               rows={certAgenda}
               returnTo={returnTo}
-              today={new Date().toISOString().slice(0, 10)}
+              today={brasiliaDay()}
               saved={!!notices.certAgendaSaved}
             />
           ) : null}
           {(artBrief || artwork) && !focusRow && !productRows.length ? (
             <>
               {artBrief ? (
-                <ArtBriefCard
-                  t={t}
-                  orderId={order.id}
-                  view={artBrief}
-                  returnTo={returnTo}
-                  saved={!!notices.artBriefSaved}
-                />
+                <ArtBriefCard t={t} orderId={order.id} view={artBrief} />
               ) : null}
               {artwork ? (
                 <ArtworkCard
+                  codes={codes}
                   t={t}
                   order={order}
                   view={artwork}
@@ -1686,15 +2054,22 @@ export async function FlowOrderInStep({
 
           {samplesWork}
 
-          {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+          {/* Nos documentos de carga, o trabalho é na tela deles. */}
+          {nothing &&
+          !(id === "production/cargo-docs" && material?.shippingDocsHref) ? (
+            <Empty>{t("flow.order.empty")}</Empty>
+          ) : null}
+          {material ? (
+            <StepMaterialCard
+              t={t}
+              orderId={order.id}
+              material={material}
+              work={id === "production/cargo-docs"}
+            />
+          ) : null}
         </div>
         {aside}
       </div>
     </div>
   );
-}
-
-/** "10 × 20 × 5" (cm), com "—" no que falta. */
-function sizeText(v: [number | null, number | null, number | null]): string {
-  return v.every((n) => n === null) ? "—" : v.map((n) => n ?? "—").join(" × ");
 }

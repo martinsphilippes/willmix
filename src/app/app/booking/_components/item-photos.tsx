@@ -62,7 +62,6 @@ export function BookingItemPhotosCell({
           autoSubmit
           direct
           multiple
-          capture={false}
           label={t("bookingLots.photos.add")}
           pendingLabel={t("bookingLots.photos.pending")}
           uploadingLabel={t("bookingLots.photos.uploading")}

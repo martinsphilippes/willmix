@@ -3,8 +3,9 @@
  * seção 7): ao abrir os detalhes de uma linha (o número ou o ícone), a lista
  * guarda nesta aba o endereço dela (busca, filtros, ordem e página do
  * servidor), a busca, a ordem e a página da tabela e a posição da rolagem.
- * "Voltar às solicitações" leva a esse endereço e a lista, ao voltar, abre na
- * mesma página da tabela e na mesma rolagem. Sem nada guardado (link aberto
+ * O Voltar do portal (`BackButton`, desde 21/12/2026 o único Voltar da tela,
+ * padrão P4) volta a esse endereço e a lista abre na mesma página da tabela e
+ * na mesma rolagem. Sem nada guardado (link aberto
  * direto, outra aba), a lista abre do início.
  *
  * Fica só nesta aba (sessionStorage) e vale por 30 minutos; é só a vista da
@@ -112,10 +113,10 @@ export const listReturnKey = (list: ReturnList) =>
 /** Lê o que a lista guardou (nulo sem armazenamento ou sem nada guardado). */
 export function readListReturn(list: ReturnList): ListReturn | null {
   try {
-    return parseListReturn(
-      window.sessionStorage.getItem(listReturnKey(list)),
-      [LIST_RETURN_PATHS[list], ...LIST_RETURN_ALSO[list]],
-    );
+    return parseListReturn(window.sessionStorage.getItem(listReturnKey(list)), [
+      LIST_RETURN_PATHS[list],
+      ...LIST_RETURN_ALSO[list],
+    ]);
   } catch {
     return null;
   }

@@ -12,6 +12,10 @@ import {
   OrderStandardHeads,
   orderHeadText,
 } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
+import { completion } from "@/lib/completion";
 import {
   Badge,
   Card,
@@ -29,6 +33,7 @@ import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { openSalesOrderAction } from "../actions/sales-orders";
 
 /*
@@ -44,6 +49,7 @@ export default async function SalesOrdersPage({
   requireScreen(user, "products");
   const { error } = await searchParams;
   const t = await getT();
+  const days = await activityDays();
   const orders = await listSalesOrders(user);
   const agenda = salesAgenda(orders);
   /* Tabela padrão de pedidos (dono, 22 e 23/11/2026; docs/ORDER_TABLES.md):
@@ -68,11 +74,10 @@ export default async function SalesOrdersPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("salesOrder.list.title")}
         subtitle={t("salesOrder.list.subtitle")}
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       <Card title={t("salesOrder.new.title")} dense>
         <form
           action={openSalesOrderAction}
@@ -105,7 +110,7 @@ export default async function SalesOrdersPage({
               {agenda.map((o) => (
                 <tr key={o.id} className={rowClass} data-sales-agenda={o.id}>
                   <Td className="whitespace-nowrap">
-                    {formatDate(`${o.deliveryDate}T12:00:00Z`, t)}
+                    {formatDate(o.deliveryDate, t)}
                   </Td>
                   <Td>{o.deliveryWindow ?? "—"}</Td>
                   <Td>
@@ -134,9 +139,7 @@ export default async function SalesOrdersPage({
                 <OrderStandardHeads t={t} seeValue={seeValue} />
                 <Th>{t("salesOrder.erp")}</Th>
                 <Th>{t("salesOrder.deliveryDate")}</Th>
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -178,9 +181,11 @@ export default async function SalesOrdersPage({
                     <Td className={num}>{party?.sankhyaCode ?? "—"}</Td>
                     <Td>{o.customerName}</Td>
                     {/* Status: de quem é a vez (rascunho: a Wellmix confirma). */}
-                    <Td className="whitespace-nowrap">
-                      {o.status === "draft" ? t("turn.waiting.wellmix") : "—"}
-                    </Td>
+                    <TurnTd
+                      t={t}
+                      party={o.status === "draft" ? "wellmix" : null}
+                      href={`/app/sales-orders/${o.id}`}
+                    />
                     {/* Situação: o momento da ordem. */}
                     <Td>
                       <Badge
@@ -195,7 +200,28 @@ export default async function SalesOrdersPage({
                         {t(`salesOrder.status.${o.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td>—</Td>
+                    <SlaTd
+                      t={t}
+                      dueAt={
+                        o.status === "draft"
+                          ? activityDueAt("sales_sale", o.createdAt, days)
+                          : null
+                      }
+                      pending={o.status === "draft"}
+                    />
+                    {/* Completude: o que a confirmação pede (produtos com
+                        preço e data de entrega) e a confirmação. */}
+                    <CompletionTd
+                      t={t}
+                      c={
+                        o.status === "draft"
+                          ? completion(
+                              priced.length + (o.deliveryDate ? 1 : 0),
+                              o.lines.length + 2,
+                            )
+                          : completion(1, 1)
+                      }
+                    />
                     <Td className={num} data-sales-order-products={o.id}>
                       {new Set(o.lines.map((l) => l.productId)).size}
                     </Td>
@@ -219,16 +245,14 @@ export default async function SalesOrdersPage({
                         : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {o.deliveryDate
-                        ? formatDate(`${o.deliveryDate}T12:00:00Z`, t)
-                        : "—"}
+                      {o.deliveryDate ? formatDate(o.deliveryDate, t) : "—"}
                     </Td>
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/sales-orders/${o.id}`}
                         label={t("tasks.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}

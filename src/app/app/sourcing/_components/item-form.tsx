@@ -1,3 +1,4 @@
+import { SaveBar } from "@/components/save-bar";
 import type { Translate } from "@/i18n";
 import {
   SOURCING_STATUSES,
@@ -5,14 +6,7 @@ import {
   type ProductLine,
   type SourcingItem,
 } from "@/lib/db";
-import {
-  Badge,
-  Field,
-  Input,
-  LinkButton,
-  Select,
-  Textarea,
-} from "@/components/ui";
+import { Badge, Field, Input, Select, Textarea } from "@/components/ui";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { CURRENCIES } from "@/lib/currencies";
 import { PhotoInput } from "@/components/photo-input";
@@ -21,7 +15,6 @@ import { partyPickerLabels } from "@/components/party-picker-labels";
 import { SubmitButton } from "@/components/submit-button";
 import { saveSourcingItemAction } from "../../actions/sourcing";
 import {
-  SaveBar,
   Section,
   bigField,
   dateValue,
@@ -529,23 +522,7 @@ export function ItemForm({
       </div>
 
       <SaveBar hint={isNew ? t("sourcing.item.saveHint") : undefined}>
-        <SubmitButton
-          pendingText="…"
-          className="flex-1 py-2.5 text-base sm:flex-none sm:py-1.5 sm:text-sm"
-        >
-          {t("common.save")}
-        </SubmitButton>
-        <LinkButton
-          href={
-            preset?.visitId && isNew
-              ? `/app/sourcing/visits/${preset.visitId}`
-              : "/app/sourcing"
-          }
-          variant="ghost"
-          className="shrink-0 py-2.5 sm:py-1.5"
-        >
-          {t("common.back")}
-        </LinkButton>
+        <SubmitButton pendingText="…">{t("common.save")}</SubmitButton>
       </SaveBar>
     </form>
   );

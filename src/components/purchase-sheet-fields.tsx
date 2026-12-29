@@ -79,6 +79,7 @@ export function PurchaseSheetFields({
   ncmRates = null,
   ncmHelpLink = null,
   omitRegistration = false,
+  omitCapacity = false,
   showPrice = true,
   registrationSupplierName = null,
 }: {
@@ -112,12 +113,12 @@ export function PurchaseSheetFields({
   supplierOptions?: SupplierOption[] | null;
   /** Fornecedor principal do produto (seleção inicial do seletor). */
   supplierId?: string | null;
-  /** Campos obrigatórios ainda vazios: ficam em vermelho e o aviso leva até eles. */
+  /** Campos obrigatórios ainda vazios: ficam em amarelo e o aviso leva até eles. */
   missing?: readonly string[];
   /**
    * O que falta na tabela de blocos (uma linha por bloco, no alto da ficha).
    * Por padrão é `missing`; quem só lê a ficha vê o estado real dos blocos
-   * sem os campos em vermelho.
+   * sem os campos em amarelo.
    */
   sectionsMissing?: readonly string[];
   /** Fotos fora da ficha (cadastro do produto): a linha "Fotos" leva até lá. */
@@ -139,6 +140,8 @@ export function PurchaseSheetFields({
    * servidor trata campo ausente como "não mexe".
    */
   omitRegistration?: boolean;
+  /** A capacidade fica em Características, que grava no Sankhya. */
+  omitCapacity?: boolean;
   /**
    * Preço de compra (moeda e preço por peça): só para quem vê
    * (`canSeeOrderPurchasePrice`; dono, 15/11/2026, docs/LINHA_DE_VISAO.md).
@@ -409,13 +412,15 @@ export function PurchaseSheetFields({
                 disabled={sup}
               />
             </F>
-            <F t={t} m={missing} k="capacityMl" size="xs">
-              <Num
-                name="capacityMl"
-                value={numValue(sheet.capacityMl)}
-                disabled={sup}
-              />
-            </F>
+            {omitCapacity ? null : (
+              <F t={t} m={missing} k="capacityMl" size="xs">
+                <Num
+                  name="capacityMl"
+                  value={numValue(sheet.capacityMl)}
+                  disabled={sup}
+                />
+              </F>
+            )}
             {own("colorAssortment") ? (
               <>
                 <FieldRow
@@ -1134,7 +1139,7 @@ function SheetField({
   children,
 }: {
   t: Translate;
-  /** Campos que faltam (o deste fica em vermelho). */
+  /** Campos que faltam (o deste fica em amarelo). */
   m?: readonly string[];
   k: string;
   size?: keyof typeof fieldRowWidth;

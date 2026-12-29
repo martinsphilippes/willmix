@@ -1,5 +1,10 @@
+import Link from "next/link";
 import type { Translate } from "@/i18n";
-import { childKindLabel, childSortKey } from "@/lib/order-kind";
+import {
+  childKindLabel,
+  childrenCountLabel,
+  childSortKey,
+} from "@/lib/order-kind";
 import type { User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
@@ -10,13 +15,8 @@ import { loadOrderCells } from "@/lib/services/order-cells";
 import { MILESTONES, milestoneTitle } from "@/lib/milestones";
 import { blockLabelKey } from "@/lib/flow";
 import { ordersPhaseFilter } from "@/lib/orders-filter";
-import {
-  turnCounts,
-  turnNameKey,
-  turnTone,
-  turnWaitingKey,
-  type TurnParty,
-} from "@/lib/turn";
+import { stepSituations } from "@/lib/services/step-situation";
+import { partyOfRole, turnCounts, turnNameKey } from "@/lib/turn";
 import {
   Badge,
   Button,
@@ -28,18 +28,22 @@ import {
   TextLink,
   Th,
   OpenLink,
-  formatDate,
   rowClass,
 } from "./ui";
 import { ChildrenToggle } from "./children-toggle";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
+  OrderRequestHeads,
   OrderStandardHeads,
+  REQUEST_COLUMNS,
   OrderTermsTds,
   OrderTotalsTds,
+  SituationHeads,
   orderHeadText,
 } from "./order-standard-cells";
-import { StatusLink } from "./status-link";
+import { CompletionTd, SlaTd, TurnTd } from "./situation-cells";
 import { ServerPager } from "./server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { ClampText } from "./clamp-text";
 import { LiveSearch } from "./live-search";
 
@@ -54,7 +58,6 @@ import { LiveSearch } from "./live-search";
  * O pedido abre na página dele.
  */
 
-export const ALL_ORDERS_PAGE = 50;
 const STATES = ["blocked", "active", "done", "cancelled"] as const;
 
 type Node = {
@@ -65,6 +68,8 @@ type Node = {
   sample: boolean;
   sampleIndex: number | null;
   sampleUrgent: boolean;
+  inspectionPart: number | null;
+  inspectionLabel: string | null;
   status: string;
 };
 
@@ -117,6 +122,8 @@ export async function AllOrders({
           "sampleOrder",
           "sampleIndex",
           "sampleUrgent",
+          "inspectionPart",
+          "inspectionLabel",
         ],
         { filter: { id: ids } },
       )
@@ -132,6 +139,8 @@ export async function AllOrders({
       sample: !!f?.sampleOrder,
       sampleIndex: f?.sampleIndex ?? null,
       sampleUrgent: !!f?.sampleUrgent,
+      inspectionPart: f?.inspectionPart ?? null,
+      inspectionLabel: f?.inspectionLabel ?? null,
       status: f?.status ?? "",
     };
   });
@@ -151,6 +160,8 @@ export async function AllOrders({
       roundIndex: n.roundIndex,
       sampleOrder: n.sample,
       sampleIndex: n.sampleIndex,
+      inspectionPart: n.inspectionPart,
+      inspectionLabel: n.inspectionLabel,
     });
   for (const list of childrenOf.values())
     list.sort(
@@ -179,12 +190,10 @@ export async function AllOrders({
   const groups = parents
     .map((p) => ({ parent: p, children: childrenOf.get(p.id) ?? [] }))
     .filter((g) => matches(g.parent) || g.children.some(matches));
-  const pages = Math.max(1, Math.ceil(groups.length / ALL_ORDERS_PAGE));
+  const pageSize = await currentPageSize();
+  const pages = Math.max(1, Math.ceil(groups.length / pageSize));
   const page = Math.min(Math.max(1, pageNumber), pages);
-  const shown = groups.slice(
-    (page - 1) * ALL_ORDERS_PAGE,
-    page * ALL_ORDERS_PAGE,
-  );
+  const shown = groups.slice((page - 1) * pageSize, page * pageSize);
   const shownNodes = shown.flatMap((g) => [g.parent, ...g.children]);
   const cells = wellmix
     ? await loadOrderCells(
@@ -195,12 +204,28 @@ export async function AllOrders({
       ).catch(() => null)
     : null;
 
-  const turnText = (turn: TurnParty | null) =>
-    turn
-      ? user.role === "supplier" && (turn === "supplier" || turn === "trading")
-        ? t("turn.waiting.you")
-        : t(turnWaitingKey(turn))
-      : null;
+  // Completude e prazo do marco atual (dono, 24/12/2026).
+  const situations = await stepSituations(
+    "order/orders",
+    shownNodes.map((n) => n.id),
+    partyOfRole(user.role),
+  );
+  // O fornecedor trading vê a vez dele também como "Aguardando você".
+  const viewerOf = (n: Node) =>
+    user.role === "supplier" && n.row.turn === "trading"
+      ? "trading"
+      : wellmix
+        ? null
+        : partyOfRole(user.role);
+  const situationTds = (n: Node) => {
+    const now = situations.get(n.id);
+    return (
+      <>
+        <SlaTd t={t} dueAt={n.row.dueAt ?? now?.dueAt} pending={!!n.row.turn} />
+        <CompletionTd t={t} c={now?.completion} />
+      </>
+    );
+  };
   const milestoneText = (n: Node) =>
     n.row.milestone ? milestoneTitle(t, n.row.milestone) : "—";
   const stateText = (n: Node) => t(`orders.panel.state.${n.row.state}`);
@@ -217,14 +242,23 @@ export async function AllOrders({
           ↳{" "}
         </span>
       ) : null}
-      <span data-all-orders-number>#{n.row.number ?? "—"}</span>
-      {child && (n.roundIndex || n.sample) ? (
+      {/* O nº abre o pedido no passo, como o ícone da linha (P16). */}
+      <Link
+        href={n.row.href}
+        className="hover:text-brand-700 hover:underline"
+        data-all-orders-number
+      >
+        #{n.row.number ?? "—"}
+      </Link>
+      {child && (n.roundIndex || n.sample || n.inspectionPart) ? (
         <span className="ml-1 text-xs font-normal text-zinc-500">
           {childKindLabel(t, {
             roundIndex: n.roundIndex,
             sampleOrder: n.sample,
             sampleIndex: n.sampleIndex,
             sampleUrgent: n.sampleUrgent,
+            inspectionPart: n.inspectionPart,
+            inspectionLabel: n.inspectionLabel,
           })}
         </span>
       ) : null}
@@ -238,7 +272,11 @@ export async function AllOrders({
       {!child && (childrenOf.get(n.id)?.length ?? 0) > 0 ? (
         <ChildrenToggle
           id={n.id}
-          label={t("flow.list.children", { n: childrenOf.get(n.id)!.length })}
+          label={childrenCountLabel(
+            t,
+            childrenOf.get(n.id)!,
+            "flow.list.children",
+          )}
           open={
             filtered && (childrenOf.get(n.id) ?? []).some((c) => matches(c))
           }
@@ -246,28 +284,22 @@ export async function AllOrders({
       ) : null}
     </Td>
   );
-  const statusCell = (n: Node) => {
-    const label = turnText(n.row.turn);
-    return (
-      <Td className="whitespace-nowrap" data-all-orders-turn={n.row.turn ?? ""}>
-        {label && n.row.turn ? (
-          <StatusLink tone={turnTone(n.row.turn)} href={n.row.href}>
-            {label}
-          </StatusLink>
-        ) : (
-          stateText(n)
-        )}
+  const statusCell = (n: Node) =>
+    n.row.turn ? (
+      <TurnTd t={t} party={n.row.turn} viewer={viewerOf(n)} href={n.row.href} />
+    ) : (
+      <Td className="whitespace-nowrap" data-row-turn="none">
+        {stateText(n)}
       </Td>
     );
-  };
-  const viewCell = (n: Node) => (
-    <Td className="whitespace-nowrap text-right">
+  const viewCell = (n: Node, child: boolean) => (
+    <ActionsTd className={child ? "bg-zinc-50" : undefined}>
       <OpenLink
         href={n.row.href}
         label={t("flow.all.view")}
         data-all-orders-view=""
       />
-    </Td>
+    </ActionsTd>
   );
   const renderRow = (n: Node, child: boolean) => {
     const attrs = {
@@ -281,12 +313,10 @@ export async function AllOrders({
       return (
         <tr {...attrs}>
           {numberCell(n, child)}
-          <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
           {statusCell(n)}
-          <Td className="whitespace-nowrap tabular-nums">
-            {formatDate(n.row.dueAt, t)}
-          </Td>
-          {viewCell(n)}
+          <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
+          {situationTds(n)}
+          {viewCell(n, child)}
         </tr>
       );
     const cell = cells?.byKey.get(n.id);
@@ -297,13 +327,11 @@ export async function AllOrders({
           t={t}
           cells={cell}
           createdAt={n.row.createdAt ?? null}
-          compact
+          part="own"
         />
         {statusCell(n)}
         <Td className="whitespace-nowrap">{milestoneText(n)}</Td>
-        <Td className="whitespace-nowrap tabular-nums">
-          {formatDate(n.row.dueAt, t)}
-        </Td>
+        {situationTds(n)}
         <Td className={num}>{cell?.items ?? (n.row.itemCount || "—")}</Td>
         <Td className={num}>{cell?.deliveries ?? "—"}</Td>
         <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
@@ -320,7 +348,13 @@ export async function AllOrders({
             "—"
           )}
         </Td>
-        {viewCell(n)}
+        <OrderTermsTds
+          t={t}
+          cells={cell}
+          createdAt={n.row.createdAt ?? null}
+          part="request"
+        />
+        {viewCell(n, child)}
       </tr>
     );
   };
@@ -426,20 +460,19 @@ export async function AllOrders({
             {wellmix ? (
               <tr data-order-table="all-orders">
                 <Th>{orderHeadText(t, "number")}</Th>
-                <OrderStandardHeads t={t} seeValue={seeValue} />
-                <Th>
-                  <span className="sr-only">{t("common.actions")}</span>
-                </Th>
+                <OrderStandardHeads
+                  t={t}
+                  seeValue={seeValue}
+                  omit={REQUEST_COLUMNS}
+                />
+                <OrderRequestHeads t={t} />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             ) : (
               <tr>
                 <Th>{t("flow.all.order")}</Th>
-                <Th>{t("milestone.current")}</Th>
-                <Th>{t("common.status")}</Th>
-                <Th>{t("common.due")}</Th>
-                <Th>
-                  <span className="sr-only">{t("common.actions")}</span>
-                </Th>
+                <SituationHeads t={t} />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             )}
           </thead>
@@ -452,19 +485,18 @@ export async function AllOrders({
           ))}
         </Table>
       )}
-      {pages > 1 ? (
-        <ServerPager
-          page={{
-            page: page - 1,
-            pages,
-            from: (page - 1) * ALL_ORDERS_PAGE + 1,
-            to: Math.min(groups.length, page * ALL_ORDERS_PAGE),
-            matched: groups.length,
-          }}
-          href={pageHref}
-          t={t}
-        />
-      ) : null}
+      <ServerPager
+        page={{
+          page: page - 1,
+          pages,
+          from: (page - 1) * pageSize + 1,
+          to: Math.min(groups.length, page * pageSize),
+          matched: groups.length,
+          size: pageSize,
+        }}
+        href={pageHref}
+        t={t}
+      />
     </>
   );
 }

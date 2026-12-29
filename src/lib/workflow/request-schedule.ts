@@ -3,6 +3,7 @@ import type {
   RequestSchedule,
   RequestScheduleItem,
 } from "@/lib/db/schema";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Programação de entregas pedida pelo cliente na solicitação: a quantidade
@@ -34,16 +35,6 @@ export function addDaysIso(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Dia de hoje (AAAA-MM-DD) em Brasília. */
-export function todayIso(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
-
 /**
  * Prazo da 1ª programação na Nova solicitação (dono, 15/11/2026): a data de
  * lançamento da solicitação + 120 dias corridos, o 120º dia incluso
@@ -61,7 +52,7 @@ export const minFirstDate = (launchIso: string) =>
  */
 export function launchDateOf(createdAt: string | null | undefined): string {
   const ms = createdAt ? Date.parse(createdAt) : NaN;
-  return todayIso(Number.isFinite(ms) ? new Date(ms) : new Date());
+  return brasiliaDay(Number.isFinite(ms) ? new Date(ms) : new Date());
 }
 
 /**

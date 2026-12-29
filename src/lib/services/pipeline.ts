@@ -6,7 +6,6 @@ import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 import {
   getStore,
   type OrderItem,
-  type Role,
   type StageKey,
   type User,
   type VariantSnapshot,
@@ -24,7 +23,7 @@ import {
   type JourneyStep,
 } from "./journey";
 import type { OrderFacts } from "./order-summary";
-import { partyOfRole, type TurnParty } from "@/lib/turn";
+import { partyOfRole, type TurnParty, type TurnRole } from "@/lib/turn";
 import {
   milestoneBlockedOf,
   milestoneDueOf,
@@ -33,6 +32,7 @@ import {
   type CompactMilestone,
   type MilestoneKey,
 } from "@/lib/milestones";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Painel de Pedidos: cada pedido com a etapa em que está (cancelado mostra a
@@ -459,7 +459,7 @@ export async function pipelineFor(
   const liveOrders = visibleOrders.filter(
     (o) => o.status !== "CLOSED" && o.status !== "CANCELLED",
   );
-  const respOf = new Map<string, Role | null>();
+  const respOf = new Map<string, TurnRole | null>();
   if (facts)
     for (const o of liveOrders) respOf.set(o.id, facts.get(o.id)?.resp ?? null);
   else if (liveOrders.length) {
@@ -481,23 +481,18 @@ export async function pipelineFor(
   if (wellmix) {
     const { activeRequests } = await import("./request-list-data");
     const { requestTurnContext } = await import("./request-turns");
-    const { awaitingStrategySend, inStrategyQueue } =
-      await import("./purchase-strategy");
-    const { requestNextStep, todayBrazil } = await import("./request-list");
+    const { inStrategyQueue } = await import("./purchase-strategy");
+    const { requestNextStep } = await import("./request-list");
     const active = await activeRequests();
     const ctx = await requestTurnContext(active);
-    const today = todayBrazil();
+    const today = brasiliaDay();
     for (const r of active)
       requestTurn.set(
         r.id,
         requestNextStep({
           status: r.status,
           display: r.status,
-          strategy: awaitingStrategySend(r)
-            ? "send"
-            : inStrategyQueue(r)
-              ? "queue"
-              : null,
+          strategy: inStrategyQueue(r) ? "queue" : null,
           purchase: ctx.purchaseOf(r),
           customerLogin: ctx.customerLoginOf(r),
           order: null,

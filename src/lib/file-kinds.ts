@@ -88,7 +88,7 @@ export function fileIcon(name: string): string {
 
 /**
  * Nome do arquivo no armazenamento com a extensão em minúsculas ("IMG_1.MOV"
- * → "IMG_1.mov"): a lista de extensões do Appwrite é em minúsculas. O nome
+ * → "IMG_1.mov"): a lista de extensões do armazenamento é em minúsculas. O nome
  * que aparece no portal continua o original.
  */
 export function storageFileName(name: string): string {

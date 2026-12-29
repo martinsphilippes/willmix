@@ -11,12 +11,9 @@ import {
   DOWN_PAYMENT_KEY,
   INSPECTION_SHEET_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
-  PRODUCTION_VIDEO_KEY,
-  SUPPLIER_CONFORMITY_KEY,
   SAMPLE_ORDER_KEY,
   SAMPLE_ORDER_SUPPLIER_KEY,
   DOWN_PAYMENT_APPROVAL,
-  PRE_PRODUCTION_APPROVAL,
   artLaneRequirements,
   laneRequirements,
   preparationApprovals,
@@ -29,8 +26,6 @@ export const SHIPPED_KEY = "shipped";
 export const BL_APPROVAL_KEY = "bl_approval";
 export const SHIPPED_APPROVAL_KEY = "shipped_approval";
 export const SHIPPED_LABEL = "Embarque confirmado";
-/** Dados do embarque que eram obrigatórios antes do "Embarque confirmado". */
-export const SHIPPING_OPTIONAL_KEYS = ["ship_date", "eta", "bl"] as const;
 /** Dados do embarque que ainda dá para completar depois de confirmado. */
 export const SHIPPING_LATE_KEYS = ["ship_date", "eta", "vessel", "bl"] as const;
 
@@ -73,10 +68,7 @@ export interface StageTemplate {
 export interface StageContext {
   order: Order;
   line: ProductLine | null;
-  agencyValidationEnabled: boolean;
   deliveryConfirmationMode: "CUSTOMER" | "WELLMIX" | "BOTH";
-  /** Inspeção cega ampliada: medidas, peso bruto, caixa, material e cor (comparados com o snapshot da compra). */
-  inspectionExtendedChecks?: boolean;
   /** Produtos do pedido (pedido de compra: as raias são item a item). */
   items?: LaneItem[];
   /**
@@ -103,92 +95,17 @@ export const purchaseWithoutArt = (
 /** Pedido de compra das solicitações ao fornecedor (docs/PURCHASE_ORDER.md). */
 export const isPurchaseFlow = (order: Pick<Order, "flow">) =>
   order.flow === "supplier_request";
-
 /**
- * Medidas extras da inspeção. Opcionais: só entram na comparação quando o
- * snapshot da compra tem o valor esperado. O inspetor nunca vê o esperado.
+ * Checklist padrão da Preparação (quando a família não define o seu): vazio.
+ * Até 21/12/2026 era só a ficha de compra (planilha COMPRAS); ela deixou de
+ * nascer nos pedidos (dono, D7b de docs/LIMPEZA_GO_LIVE.md): os dados
+ * técnicos da caixa, dos pesos e das medidas ficam no Relatório de inspeção.
+ * Dieline, foto profissional, peso e etiqueta já tinham saído do checklist.
  */
-export const EXTENDED_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
-  {
-    key: "gross_weight_measured",
-    label: "Peso bruto medido (kg)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "length_measured",
-    label: "Comprimento medido (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "width_measured",
-    label: "Largura medida (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "height_measured",
-    label: "Altura medida (cm)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "master_box_cbm_measured",
-    label: "CBM da caixa master medido (m³)",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "master_box_measured",
-    label: "Unidades por caixa master encontradas",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "inner_box_measured",
-    label: "Unidades por inner box encontradas",
-    type: "number",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "material_found",
-    label: "Material encontrado",
-    type: "text",
-    required: false,
-    role: "supplier",
-  },
-  {
-    key: "color_found",
-    label: "Cor encontrada",
-    type: "text",
-    required: false,
-    role: "supplier",
-  },
-];
+export const DEFAULT_PREPARATION_REQUIREMENTS: RequirementTemplate[] = [];
 
-/**
- * Checklist padrão da Preparação (quando a linha não define o seu): só a ficha de compra (planilha COMPRAS). Ela reúne
- * fornecedor, preço, caixa, pesos, medidas, programação e fotos (a foto na
- * balança é obrigatória nela); o peso líquido por peça é o peso comparado na
- * inspeção. Dieline, foto profissional, peso e etiqueta saíram do checklist.
- */
-export const DEFAULT_PREPARATION_REQUIREMENTS: RequirementTemplate[] = [
-  {
-    key: "purchase_sheet",
-    label: "Ficha de compra",
-    type: "text",
-    required: true,
-    role: "supplier",
-  },
-];
+/** A ficha de compra antiga: não nasce mais, nem pelo checklist da família. */
+export const RETIRED_PREPARATION_KEYS: readonly string[] = ["purchase_sheet"];
 
 /**
  * Validações da Wellmix na Preparação (Fase B, fluxo de compras): o comprador
@@ -239,15 +156,21 @@ export const isOrderSignatureKey = (key: string) =>
 export const isOrderDocumentKey = (key: string) =>
   key === ORDER_SIGN_SEND || isOrderSignatureKey(key);
 
-/** Quem envia a arte da embalagem: a agência do pedido ou, sem ela, a Wellmix. */
+/**
+ * Papel gravado na arte da embalagem (a etiqueta; quem recebe a tarefa sai de
+ * `artMakerRoute`, src/lib/services/cert-art-routing.ts). Só quem travou o
+ * pedido no bolsão faz a arte (dono, 21/12/2026, D6b): a agência do pedido
+ * (`agency`) ou o Designer da Wellmix que travou (`operator`). Ainda no
+ * bolsão, a arte espera uma agência (`agency`, sem ninguém com a tarefa). A
+ * chave "Arte feita pela agência" das Configurações saiu: a agência que trava
+ * sempre faz a arte.
+ */
 export function artRole(
-  order: Pick<Order, "agencyId">,
-  agencyValidationEnabled: boolean,
+  order: Pick<Order, "agencyId" | "designerUserId">,
 ): Role {
-  return agencyValidationEnabled && order.agencyId ? "agency" : "operator";
+  if (order.agencyId) return "agency";
+  return order.designerUserId ? "operator" : "agency";
 }
-
-export const ART_APPROVAL_LABEL = "Aprovação da arte pelo fornecedor";
 
 /**
  * Pedido de compra: a etapa "Arte e embalagem" vira "Contrato e assinaturas".
@@ -324,25 +247,13 @@ export const INSPECTION_SHEET_REQUIREMENTS: RequirementTemplate[] = [
 ];
 
 /**
- * Inspeção do pedido de compra: o relatório por produto, o vídeo, a
- * declaração de conformidade e a validação da Wellmix (que aprova os SKUs).
+ * Inspeção do pedido de compra: o relatório por produto e a validação da
+ * Wellmix (que aprova os SKUs). O vídeo da produção e a declaração de
+ * conformidade saíram (dono, 20/12/2026; docs/INSPECTION_SHEET.md, seção
+ * 10): o vídeo do produto, com e sem embalagem, está no relatório.
  */
 export const PURCHASE_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
   INSPECTION_SHEET_SENT,
-  {
-    key: PRODUCTION_VIDEO_KEY,
-    label: "Vídeo da produção",
-    type: "file",
-    required: true,
-    role: "supplier",
-  },
-  {
-    key: SUPPLIER_CONFORMITY_KEY,
-    label: "Produto conforme o pedido (declaração do fornecedor)",
-    type: "confirm",
-    required: true,
-    role: "supplier",
-  },
   INSPECTION_SHEET_APPROVED,
 ];
 
@@ -389,19 +300,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     partyField: "supplierId",
     // Pedido de compra: as três raias em paralelo, produto a produto
     // (fornecedor, agência de arte e certificadora; src/lib/purchase-lanes.ts).
-    requirements: ({
-      order,
-      line,
-      items,
-      agencyValidationEnabled,
-      withoutArt,
-    }) =>
+    requirements: ({ order, line, items, withoutArt }) =>
       isPurchaseFlow(order)
         ? withPreparationApprovals(
             laneRequirements(
               items ?? [],
               {
-                art: artRole(order, agencyValidationEnabled),
+                art: artRole(order),
                 // Certificado: da certificadora (OCP) do pedido (dono,
                 // 14/11/2026). Quem recebe cada tarefa sai de laneRoute
                 // (src/lib/services/cert-art-routing.ts); o papel é a etiqueta.
@@ -413,7 +318,8 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
         : [
             ...(line?.requirements?.length
               ? line.requirements
-              : DEFAULT_PREPARATION_REQUIREMENTS),
+              : DEFAULT_PREPARATION_REQUIREMENTS
+            ).filter((r) => !RETIRED_PREPARATION_KEYS.includes(r.key)),
             ...PREPARATION_VALIDATIONS,
           ],
   },
@@ -421,13 +327,13 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     /*
      * Arte e embalagem: a agência de marketing faz a arte e envia; o
      * fornecedor confere e aprova para produzir (ou reprova com observação, e
-     * a arte volta para quem a fez). Sem agência no pedido (ou com "Arte feita
-     * pela agência" desligado nas configurações), quem envia a arte é a Wellmix.
+     * a arte volta para quem a fez). Quem faz a arte é quem travou o pedido no
+     * bolsão das agências: a agência ou o Designer da Wellmix (D6b, `artRole`).
      */
     key: "PACKAGING",
     responsibleRole: "agency",
     partyField: "agencyId",
-    requirements: ({ order, agencyValidationEnabled, items }) =>
+    requirements: ({ order, items }) =>
       isPurchaseFlow(order)
         ? [
             // A amostra é do pedido: vem só no primeiro filho da programação
@@ -450,17 +356,14 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
             // ainda sem produtos: a arte do pedido, até ganhar os produtos
             // (`adoptArtLanes`).
             ...(items?.length
-              ? artLaneRequirements(
-                  items,
-                  artRole(order, agencyValidationEnabled),
-                )
+              ? artLaneRequirements(items, artRole(order))
               : [
                   {
                     key: "art",
                     label: "Arte da embalagem",
                     type: "file" as const,
                     required: true,
-                    role: artRole(order, agencyValidationEnabled),
+                    role: artRole(order),
                   },
                 ]),
             // Arte enviada e selo aplicado: quem fez a arte manda o documento do
@@ -470,7 +373,7 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
               label: "Documento do pedido enviado para assinatura",
               type: "confirm",
               required: true,
-              role: artRole(order, agencyValidationEnabled),
+              role: artRole(order),
             },
             {
               key: ORDER_SIGNED_WELLMIX,
@@ -497,23 +400,26 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     // pedido saíram (o relatório os pede por produto), e a aprovação dos
     // SKUs é a validação das linhas dele. Pedido de compra (mapa R3/R4?,
     // docs/PRODUCTION.md): também o vídeo da produção e a declaração de
-    // conformidade do fornecedor (ou da trading).
+    // conformidade do fornecedor (ou da trading). A aprovação da
+    // Pré-produção pelo Planner não nasce mais (dono, 18/12/2026; saiu do
+    // modelo em 21/12/2026): o início é automático e o passo fecha com a
+    // ciência do Supplier (`isRetiredPreProductionApproval` lê as antigas).
     requirements: ({ order }) =>
       isPurchaseFlow(order)
-        ? [PRE_PRODUCTION_APPROVAL, ...PURCHASE_INSPECTION_REQUIREMENTS]
+        ? PURCHASE_INSPECTION_REQUIREMENTS
         : INSPECTION_SHEET_REQUIREMENTS,
   },
   {
     key: "SHIPPING",
-    responsibleRole: "shipping_line",
-    partyField: "shippingLineId",
+    responsibleRole: "logistics",
+    partyField: "logisticsId",
     // Data, chegada, navio e BL são opcionais (dá para avançar sem eles); o
     // "Embarque confirmado" é o que conclui a etapa. Quem informa é a
-    // marítima, com o analista aprovando o BL e o embarque (mapa R23 e R27;
-    // dono, 05/12/2026). Sem marítima no pedido, a Wellmix registra no lugar
-    // dela (a tela diz isso); o papel continua o da marítima.
+    // agente de carga (dono, 28/12/2026: a companhia marítima não entra no portal), com o analista aprovando o BL e o embarque (mapa R23 e R27;
+    // dono, 05/12/2026). Sem agente no pedido, a Wellmix registra no lugar
+    // dele (a tela diz isso); o papel continua o do agente.
     requirements: () => {
-      const role: Role = "shipping_line";
+      const role: Role = "logistics";
       return [
         {
           key: "ship_date",
@@ -672,7 +578,6 @@ export type PartyField =
   | "supplierId"
   | "agencyId"
   | "brokerId"
-  | "shippingLineId"
   | "carrierId"
   | "comexId"
   | "logisticsId"
@@ -687,7 +592,6 @@ export const ROLE_PARTY_FIELD: Record<Role, PartyField | null> = {
   supplier: "supplierId",
   agency: "agencyId",
   broker: "brokerId",
-  shipping_line: "shippingLineId",
   carrier: "carrierId",
   comex: "comexId",
   logistics: "logisticsId",

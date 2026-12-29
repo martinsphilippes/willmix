@@ -336,6 +336,77 @@ describe("sugestões e estimar de novo", () => {
     ).toEqual([]);
   });
 
+  it("com mais de um despachante, o book trava para quem inicia (dono, 23/12/2026)", async () => {
+    const store = getStore();
+    // Um despachante só: sem trava.
+    expect(await ncm.ncmLotRows(broker)).toBeNull();
+    const second = await store.create("users", {
+      ...broker,
+      id: undefined,
+      email: "despachante2@comex.com",
+      name: "Segundo despachante",
+    } as never);
+    const lot = await lots.createBookingLotFromSheet(
+      admin,
+      file([row("LK-1", "Wobbly lantern"), row("LK-2", "Wobbly lantern big")]),
+    );
+    const items = await store.list("booking_items", {
+      filter: { lotId: lot.id },
+    });
+    const ids = items.map((i) => i.id);
+    const rowOf = async (user: User) =>
+      (await ncm.ncmLotRows(user))!.find((r) => r.lotId === lot.id);
+    const deskOf = async (user: User) =>
+      (await ncm.ncmDeskRows(user)).find((r) => r.id === ids[0]);
+    const pendingOf = async (user: User) =>
+      (await ncm.pendingNcmGroups(user))
+        .flatMap((g) => g.items)
+        .filter((i) => ids.includes(i.id)).length;
+
+    expect(await rowOf(broker)).toMatchObject({ pending: 2, canStart: true });
+    expect(await rowOf(admin)).toMatchObject({ canStart: false });
+    expect((await deskOf(broker))!.workable).toBe(false);
+    await expect(
+      ncm.setBookingItemsNcm(broker, ids, "94017900"),
+    ).rejects.toThrow("booking_ncm_start_first");
+    await expect(ncm.startNcmLot(admin, lot.id)).rejects.toThrow("forbidden");
+
+    await ncm.startNcmLot(broker, lot.id);
+    await expect(ncm.startNcmLot(second, lot.id)).rejects.toThrow(
+      "booking_ncm_lot_taken",
+    );
+    await expect(
+      ncm.setBookingItemsNcm(second, ids, "94017900"),
+    ).rejects.toThrow("booking_ncm_lot_taken");
+    await expect(ncm.releaseNcmLot(second, lot.id)).rejects.toThrow(
+      "forbidden",
+    );
+    expect(await deskOf(second)).toMatchObject({
+      workable: false,
+      holder: broker.name,
+    });
+    expect((await deskOf(broker))!.workable).toBe(true);
+    expect([await pendingOf(broker), await pendingOf(second)]).toEqual([2, 0]);
+
+    // A Wellmix devolve à fila e o outro pega.
+    await ncm.releaseNcmLot(admin, lot.id);
+    await ncm.startNcmLot(second, lot.id);
+    await ncm.setBookingItemsNcm(second, [ids[0]], "94017900");
+    expect((await rowOf(second))!.pending).toBe(1);
+    // A Wellmix preenche mesmo com o book travado; o último item solta.
+    await ncm.setBookingItemsNcm(admin, [ids[1]], "94017900");
+    expect((await store.get("booking_lots", lot.id))!.ncmLock).toBeNull();
+    expect(await rowOf(broker)).toBeUndefined();
+    // Livre e classificado: qualquer um corrige.
+    await ncm.setBookingItemsNcm(broker, [ids[0]], "94017900");
+
+    // Login desativado não segura o book.
+    await store.update("booking_items", ids[0], { ncm: null });
+    await ncm.startNcmLot(second, lot.id);
+    await store.update("users", second.id, { active: false });
+    expect((await deskOf(broker))!.workable).toBe(true);
+  });
+
   it("estimar de novo preenche o que o cadastro passou a ter", async () => {
     const store = getStore();
     const lot = await lots.createBookingLotFromSheet(

@@ -29,7 +29,7 @@ import type { SheetInput } from "./purchase-sheet";
  * (menor preço): `syncProductFromVariants` roda depois de criar, editar ou
  * desativar uma variação (e, mais à frente, quando um pedido adota a ficha).
  *
- * Antes de o esquema ser publicado no Appwrite a tabela não existe: as
+ * Antes de o esquema ser publicado no banco a tabela não existe: as
  * leituras devolvem "sem variações" e nada quebra; criar variação exige a
  * tabela (a importação no modo "um produto com variações" avisa).
  */
@@ -75,7 +75,7 @@ type VariantValues = Omit<
   | "importBatchId"
 >;
 
-/** Tamanho das colunas de texto (Appwrite recusa o que passa). */
+/** Tamanho das colunas de texto (o que passa é cortado ou recusado). */
 const TEXT_MAX: Record<
   | "name"
   | "factoryItemCode"

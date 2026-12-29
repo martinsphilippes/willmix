@@ -23,7 +23,7 @@ import { audit } from "./audit";
  * passa os dois à pessoa (src/lib/auth/login-id.ts).
  */
 
-/** Senha mínima: a mesma do login (o Appwrite recusa menos de 8). */
+/** Senha mínima: a mesma do login (8 ou mais caracteres). */
 export const PORTAL_MIN_PASSWORD = 8;
 
 const WELLMIX_ROLES: readonly Role[] = ["admin", "operator"];
@@ -99,36 +99,13 @@ export async function createPortalLogin(
   const taken = await store.list("users", { filter: { email }, limit: 1 });
   if (taken.length) throw new Error("user_email_taken");
 
-  // Conta de login no Appwrite primeiro; se a linha do portal não gravar, a
-  // conta é desfeita (nada de conta sem cadastro).
-  let accountId: string | null = null;
+  // Conta de login primeiro; se a linha do portal não gravar, a conta é
+  // desfeita (nada de conta sem cadastro).
   let supabaseId: string | null = null;
   if (store.mode === "supabase") {
     // Conta no Supabase Auth (a senha fica lá); desfeita se o cadastro falhar.
     const { supabaseCreateUser } = await import("@/lib/auth/supabase-auth");
     supabaseId = await supabaseCreateUser(email, input.password, input.name);
-  }
-  if (store.mode === "appwrite") {
-    const { createAdminClient } = await import("@/lib/appwrite/server");
-    const { ID } = await import("node-appwrite");
-    const { users } = createAdminClient();
-    try {
-      const account = await users.create({
-        userId: ID.unique(),
-        email,
-        password: input.password,
-        name: input.name,
-      });
-      accountId = account.$id;
-    } catch (error) {
-      const failure = error as { code?: unknown; type?: unknown };
-      if (
-        failure.code === 409 ||
-        String(failure.type ?? "").includes("already_exists")
-      )
-        throw new Error("user_email_taken");
-      throw error;
-    }
   }
   let created: User;
   try {
@@ -151,14 +128,6 @@ export async function createPortalLogin(
       await supabaseDeleteUser(supabaseId).catch((undo) =>
         console.error("[portal-access] conta sem cadastro", email, undo),
       );
-    }
-    if (accountId) {
-      const { createAdminClient } = await import("@/lib/appwrite/server");
-      await createAdminClient()
-        .users.delete({ userId: accountId })
-        .catch((undo) =>
-          console.error("[portal-access] conta sem cadastro", email, undo),
-        );
     }
     throw error;
   }

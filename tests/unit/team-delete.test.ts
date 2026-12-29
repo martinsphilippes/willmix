@@ -24,7 +24,8 @@ vi.mock("next/headers", () => ({
 const redirects: string[] = [];
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
-    redirects.push(to);
+    // O `at` do erro (P5) muda a cada envio.
+    redirects.push(to.replace(/&at=[^&#]*/, ""));
     throw new Error(`REDIRECT ${to}`);
   },
 }));

@@ -39,10 +39,6 @@ export const JOURNEY_STEPS = [
   "ordClosed",
 ] as const;
 export type JourneyStep = (typeof JOURNEY_STEPS)[number];
-
-export const isJourneyStep = (v: string | undefined): v is JourneyStep =>
-  !!v && (JOURNEY_STEPS as readonly string[]).includes(v);
-
 /**
  * Quadrado da solicitação aberta (bloco 1). A RFQ, a cotação e o sinal do
  * cliente saíram em 11/11/2026: a solicitação aberta é só "nova".

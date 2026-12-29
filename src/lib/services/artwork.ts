@@ -1,9 +1,8 @@
-import { ownsParty, ownsUser, partyFilter } from "@/lib/auth/profile-view";
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
-import { can, holdersOf } from "@/lib/auth/function-access";
-import { loadFunctionDefs } from "./team-functions";
+import { can } from "@/lib/auth/function-access";
 
 import {
   getStore,
@@ -38,8 +37,10 @@ import {
 
 /*
  * Marketing das artes do pedido (Fase F, docs/ARTWORK.md):
- * - designer do pedido: alguém da Wellmix com a função "designer" ou um
- *   login da agência do pedido;
+ * - quem faz a arte: só quem travou o pedido no bolsão das agências (dono,
+ *   21/12/2026, D6b), a agência ou o Designer da Wellmix; a Wellmix não
+ *   escolhe mais o designer do pedido (o "Designer do pedido" saiu do
+ *   cartão);
  * - não conformidade da arte por SKU: a Wellmix aponta (com motivo e,
  *   se quiser, arquivo), o designer corrige, a Wellmix aceita ou reabre
  *   (quem pode validar arte). Cada lado ganha a pendência (quem faz a arte
@@ -64,29 +65,12 @@ export const ART_DOC_TYPES = [
   "packaging_sample",
 ] as const;
 
-/** Quem pode ser designer do pedido. */
-export async function designerCandidates(order: Order): Promise<User[]> {
-  const store = getStore();
-  const [team, agency] = await Promise.all([
-    store.list("users", {
-      filter: { role: ["admin", "operator"], active: true },
-    }),
-    order.agencyId
-      ? store.list("users", {
-          filter: { role: "agency", partyId: order.agencyId, active: true },
-        })
-      : Promise.resolve([] as User[]),
-  ]);
-  return [
-    ...holdersOf(team, "art.design", await loadFunctionDefs()),
-    ...agency,
-  ];
-}
-
-/** Designer (ou a agência do pedido, ou a Wellmix) corrige a arte. */
+/**
+ * Corrige a arte: a Wellmix (que confere e pode corrigir) e, de fora, a
+ * agência que travou o pedido (D6b).
+ */
 export function canFixArt(user: User, order: Order): boolean {
   if (isWellmix(user)) return true;
-  if (order.designerUserId && ownsUser(user, order.designerUserId)) return true;
   return (
     user.role === "agency" && !!user.partyId && ownsParty(user, order.agencyId)
   );
@@ -99,58 +83,10 @@ async function loadOrder(orderId: string) {
   return order;
 }
 
-/** Wellmix escolhe o designer do pedido (ou tira). */
-export async function assignDesigner(
-  user: User,
-  orderId: string,
-  designerUserId: string | null,
-) {
-  if (!isWellmix(user)) throw new ForbiddenError();
-  const order = await loadOrder(orderId);
-  if (designerUserId) {
-    const ok = (await designerCandidates(order)).some(
-      (u) => u.id === designerUserId,
-    );
-    if (!ok) throw new ArtworkError("invalid_designer");
-  }
-  const updated = await getStore().update("orders", orderId, {
-    designerUserId,
-  });
-  // Pedido de compra: a arte e a arte final abertas passam para o designer
-  // novo (o papel gravado acompanha; a pendência só troca de dono).
-  const { syncLaneRoles } = await import("./purchase-order");
-  await syncLaneRoles(user, updated);
-  const designer = designerUserId
-    ? await getStore().get("users", designerUserId)
-    : null;
-  await audit(
-    user,
-    "artwork.designer",
-    "order",
-    orderId,
-    designer ? `Designer: ${designer.name}` : "Designer removido",
-  );
-  if (designer)
-    await notify(
-      { userIds: [designer.id] },
-      {
-        link: `/app/orders/${orderId}#artwork`,
-        kind: "action",
-        text: (t) => ({
-          subject: t("artwork.notify.assigned.subject", {
-            n: String(order.number),
-          }),
-          body: t("artwork.notify.assigned.body"),
-        }),
-      },
-    );
-  return updated;
-}
-
 /**
- * Para quem vão os avisos ao designer: quem faz a arte do pedido (o designer
- * do pedido; sem ele, a agência quando é ela quem faz a arte; senão a
- * Wellmix), o mesmo destino da pendência de corrigir.
+ * Para quem vão os avisos ao designer: quem faz a arte do pedido (quem
+ * travou o pedido no bolsão: a agência ou o Designer da Wellmix; no bolsão,
+ * ninguém), o mesmo destino da pendência de corrigir.
  */
 async function designerTarget(order: Order) {
   return notifyTargetOf(artMakerRoute(order, await loadRoutingContext()));
@@ -312,8 +248,8 @@ export async function reviewArtFix(
 }
 
 export interface ArtworkView {
+  /** O Designer da Wellmix que travou o pedido no bolsão (D6b). */
   designer: User | null;
-  candidates: User[];
   items: { item: OrderItem; issues: ArtIssue[] }[];
   open: number;
   canFix: boolean;
@@ -335,20 +271,18 @@ export async function artworkView(
   order: Order,
 ): Promise<ArtworkView> {
   const store = getStore();
-  const [items, issues, designer, candidates] = await Promise.all([
+  const [items, issues, designer] = await Promise.all([
     store.list("order_items", { filter: { orderId: order.id } }),
     issuesOf(order.id),
-    order.designerUserId
+    order.designerUserId && !order.agencyId
       ? store.get("users", order.designerUserId)
       : Promise.resolve(null),
-    isWellmix(user) ? designerCandidates(order) : Promise.resolve([]),
   ]);
   const wellmix = isWellmix(user);
   const ctx = wellmix ? await loadRoutingContext() : null;
   const route = ctx ? artMakerRoute(order, ctx) : null;
   return {
-    designer: designer ?? null,
-    candidates,
+    designer: designer && isWellmix(designer) ? designer : null,
     items: items.map((item) => ({
       item,
       issues: issues
@@ -384,8 +318,8 @@ export interface ArtTaskDraft {
 
 /**
  * Pendências do cartão Artes: a não conformidade aberta vai para quem faz a
- * arte (o designer do pedido; sem ele, a agência quando é ela quem faz a
- * arte; senão a Wellmix) e a corrigida, para quem confere (quem apontou, se
+ * arte (quem travou o pedido no bolsão: a agência ou o Designer da Wellmix;
+ * no bolsão, ninguém) e a corrigida, para quem confere (quem apontou, se
  * pode validar arte; senão quem valida). `team`: painel de SLA, as de
  * qualquer login da Wellmix.
  */

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { ownsUser } from "@/lib/auth/profile-view";
 import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
@@ -48,6 +49,7 @@ import {
   cx,
   linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   answerSupplierRequestStateAction,
@@ -81,6 +83,8 @@ import { agreedConditions } from "@/lib/services/supplier-request-product";
 import { forecastNegotiatedItem } from "@/lib/services/booking-price-forecast";
 import { STATUS_TONE } from "../_components/status";
 import { canOpen } from "@/lib/auth/screens";
+import { PhaseLink } from "@/components/phase-link";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
 import { getStore } from "@/lib/db";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { FactoryAuthorizationCard } from "@/components/factory-authorization";
@@ -167,6 +171,9 @@ import { StepTouchHistoryCard } from "@/components/step-touch-history";
  * alternativas e decide (a resposta é só do fornecedor).
  */
 
+// A confirmação da Pre-order de compra cria os pedidos depois da resposta.
+export const maxDuration = 300;
+
 export default async function SupplierRequestPage({
   params,
   searchParams,
@@ -207,7 +214,9 @@ export default async function SupplierRequestPage({
     const quote = await getStore()
       .get("purchase_quotes", id)
       .catch(() => null);
-    if (!quote) notFound();
+    // Com a área da cotação de compra fechada na fase, ela não abre aqui
+    // (dono, 21/12/2026, D13b; a lista também não a mostra).
+    if (!quote || !purchaseQuotesInPhase(user)) notFound();
     // O fornecedor responde a cotação de compra na tela dele (dono,
     // 27/11/2026: Consultas junta a lista; a cotação segue onde ele responde).
     if (!isWellmix(user)) redirect(`/app/purchase-quotes/${quote.id}`);
@@ -403,7 +412,7 @@ export default async function SupplierRequestPage({
         back={`/app/supplier-requests/${r.id}`}
         t={t}
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {notices.map((n) => (
         <Alert key={n} tone="success">
           {n}
@@ -573,7 +582,6 @@ export default async function SupplierRequestPage({
     return (
       <>
         <PageHeader
-          t={t}
           title={pageTitle}
           subtitle={[
             wellmix ? supplier?.name : null,
@@ -587,64 +595,55 @@ export default async function SupplierRequestPage({
             .filter(Boolean)
             .join(" · ")}
           actions={
-            <>
-              {containersView ? (
-                <QuickDialog
-                  label={t("consultaContainers.button")}
-                  title={t("consultaContainers.title")}
-                  closeLabel={t("consultaContainers.close")}
-                  size="xl"
-                  data-consulta-containers-open="1"
-                >
-                  <ConsultaContainers
-                    tools={
-                      containersView.schedule &&
-                      can(user, "supplierRequest.decide") ? (
-                        <ConsultaScheduleTools
-                          anchorId={r.id}
-                          firstDate={containersView.schedule.firstDate}
-                          intervalDays={containersView.schedule.intervalDays}
-                          labels={consultaScheduleLabels(t)}
-                        />
-                      ) : null
-                    }
-                    anchorId={r.id}
-                    rows={containersView.lines}
-                    dates={containersView.dates}
-                    container={containersView.container}
-                    canEdit={can(user, "supplierRequest.decide")}
-                    composition={compositionLabels(t)}
-                    labels={{
-                      product: t("consultaContainers.product"),
-                      roundN: t("consultaContainers.roundN"),
-                      single: t("consultaContainers.single"),
-                      cartons: t("consultaContainers.cartons"),
-                      pieces: t("consultaContainers.pieces"),
-                      total: t("consultaContainers.total"),
-                      cbm: t("consultaContainers.cbm"),
-                      containers: t("consultaContainers.containers"),
-                      locked: t("consultaContainers.locked"),
-                      hint: t("consultaContainers.hint"),
-                      hintEdit: t("consultaContainers.hintEdit"),
-                      save: t("consultaTerms.save"),
-                      saving: t("consultaTerms.saving"),
-                      unchanged: t("consultaContainers.unchanged"),
-                      share: t("consultaContainers.share"),
-                      shareOf: t("consultaContainers.shareOf"),
-                      varies: t("consultaContainers.shareVaries"),
-                      intl,
-                    }}
-                  />
-                </QuickDialog>
-              ) : null}
-              <LinkButton href="/app/supplier-requests">
-                {t(
-                  wellmix
-                    ? "quotation.detail.back"
-                    : "supplierRequests.detail.back",
-                )}
-              </LinkButton>
-            </>
+            containersView ? (
+              <QuickDialog
+                label={t("consultaContainers.button")}
+                title={t("consultaContainers.title")}
+                closeLabel={t("consultaContainers.close")}
+                size="xl"
+                data-consulta-containers-open="1"
+              >
+                <ConsultaContainers
+                  tools={
+                    containersView.schedule &&
+                    can(user, "supplierRequest.decide") ? (
+                      <ConsultaScheduleTools
+                        anchorId={r.id}
+                        firstDate={containersView.schedule.firstDate}
+                        intervalDays={containersView.schedule.intervalDays}
+                        labels={consultaScheduleLabels(t)}
+                      />
+                    ) : null
+                  }
+                  anchorId={r.id}
+                  rows={containersView.lines}
+                  dates={containersView.dates}
+                  container={containersView.container}
+                  canEdit={can(user, "supplierRequest.decide")}
+                  composition={compositionLabels(t)}
+                  labels={{
+                    product: t("consultaContainers.product"),
+                    roundN: t("consultaContainers.roundN"),
+                    single: t("consultaContainers.single"),
+                    cartons: t("consultaContainers.cartons"),
+                    pieces: t("consultaContainers.pieces"),
+                    total: t("consultaContainers.total"),
+                    cbm: t("consultaContainers.cbm"),
+                    containers: t("consultaContainers.containers"),
+                    locked: t("consultaContainers.locked"),
+                    hint: t("consultaContainers.hint"),
+                    hintEdit: t("consultaContainers.hintEdit"),
+                    save: t("consultaTerms.save"),
+                    saving: t("consultaTerms.saving"),
+                    unchanged: t("consultaContainers.unchanged"),
+                    share: t("consultaContainers.share"),
+                    shareOf: t("consultaContainers.shareOf"),
+                    varies: t("consultaContainers.shareVaries"),
+                    intl,
+                  }}
+                />
+              </QuickDialog>
+            ) : null
           }
         />
         {timelineCard(
@@ -657,37 +656,26 @@ export default async function SupplierRequestPage({
         )}
         {noticeBlock}
         {closedRows.length ? (
-          <nav
-            aria-label={t("consultaCancelled.tabs")}
-            className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm"
+          <LinkTabs
+            label={t("consultaCancelled.tabs")}
             data-consulta-tabs={tab}
-          >
-            {(
+            tabs={(
               [
                 ["items", liveRows.length],
                 ["cancelled", closedRows.length],
               ] as const
-            ).map(([id, n]) => (
-              <Link
-                key={id}
-                href={
-                  id === "items"
-                    ? `/app/supplier-requests/${r.id}`
-                    : `/app/supplier-requests/${r.id}?tab=cancelled`
-                }
-                aria-current={tab === id ? "page" : undefined}
-                data-consulta-tab={id}
-                className={cx(
-                  "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                  tab === id
-                    ? "border-brand-600 font-semibold text-brand-700"
-                    : "border-transparent text-zinc-600 hover:text-zinc-900",
-                )}
-              >
-                {t(`consultaCancelled.tab.${id}` as DictionaryKey)} ({n})
-              </Link>
-            ))}
-          </nav>
+            ).map(([id, count]) => ({
+              id,
+              href:
+                id === "items"
+                  ? `/app/supplier-requests/${r.id}`
+                  : `/app/supplier-requests/${r.id}?tab=cancelled`,
+              count,
+              active: tab === id,
+              label: t(`consultaCancelled.tab.${id}` as DictionaryKey),
+              data: { "data-consulta-tab": id },
+            }))}
+          />
         ) : null}
         <div data-supplier-table>
           <SupplierRequestTable
@@ -773,13 +761,14 @@ export default async function SupplierRequestPage({
                     : "srProduct.done.created",
                 )}
               </Badge>
-              <Link
+              <PhaseLink
+                user={user}
                 href={`/app/products/${registrationProduct.id}`}
                 className={linkClass}
                 data-request-product-open
               >
                 {productNameText(t, registrationProduct.name)}
-              </Link>
+              </PhaseLink>
               <span className="text-zinc-600" data-request-product-erp-code>
                 {registrationProduct.sankhyaCode
                   ? `CODPROD ${registrationProduct.sankhyaCode}`
@@ -1985,7 +1974,6 @@ export default async function SupplierRequestPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={pageTitle}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -2232,9 +2220,13 @@ export default async function SupplierRequestPage({
       {wellmix && r.orderId ? (
         <div className="mt-4" data-supplier-request-order>
           <Alert tone="info">
-            <Link href={`/app/orders/${r.orderId}`} className={linkClass}>
+            <PhaseLink
+              user={user}
+              href={`/app/orders/${r.orderId}`}
+              className={linkClass}
+            >
               {t("purchaseOrder.detail.inOrder")}
-            </Link>
+            </PhaseLink>
           </Alert>
         </div>
       ) : wellmix && r.status === "approved" && r.productId ? (

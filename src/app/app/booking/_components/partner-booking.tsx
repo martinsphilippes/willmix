@@ -1,5 +1,13 @@
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import {
+  GpArtCard,
+  GpIndicationCard,
+  GpLaunchFields,
+  GpOffersCard,
+} from "./gp-book";
+import { gpIndicationOf, isGpUser } from "@/lib/services/gp-book";
 import {
   SHEET_CURRENCIES,
   SHEET_INCOTERMS,
@@ -10,6 +18,7 @@ import type { Translate } from "@/i18n";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import { getSettings } from "@/lib/settings";
+import { bookDue } from "./book-due";
 import {
   bookingCapacityShown,
   bookingItemFieldKind,
@@ -30,14 +39,17 @@ import {
   Alert,
   Badge,
   Card,
+  cx,
   Empty,
   Field,
+  FilterTh,
+  formatDate,
   LinkButton,
   PageHeader,
   Select,
   Table,
-  cx,
-  formatDate,
+  Td,
+  Th,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SheetFileInput } from "@/components/sheet-file-input";
@@ -71,12 +83,15 @@ import {
 import { BookMetaFields } from "./book-meta-fields";
 import { ManufacturerAlert, ManufacturerCell } from "./manufacturer";
 import { BookingLotsTable } from "./booking-lots-table";
+import { partyOfRole, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { bookingLotsTableLabels } from "./booking-lots-labels";
 import { CellText } from "@/components/cell-text";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { stepTouchPlain } from "@/components/step-touch-cells";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ItemLayout } from "@/components/item-layout";
+import { partyChatCard } from "@/components/item-side";
 
 /*
  * Tela Booking para o login externo (Trading, Factory, Supplier, GP; dono,
@@ -121,8 +136,17 @@ function partnerLotRow(
   t: Translate,
   lot: PartnerBookingLot,
   touch: StepTouchPlain,
+  viewer: TurnParty | null,
 ): BookingLotRow {
   const worked = lot.worked ?? { worked: 0, total: 0, pct: 0 };
+  // Preencher e enviar é dele; conferir e trabalhar os itens, da Wellmix.
+  const mine = bookingLotPreparing(lot.status);
+  const party =
+    lot.status === "done" || lot.status === "cancelled"
+      ? null
+      : mine
+        ? viewer
+        : "wellmix";
   return {
     id: lot.id,
     number: lot.number,
@@ -146,7 +170,16 @@ function partnerLotRow(
     createdText: formatDate(lot.createdAt, t),
     itemType: lot.itemType ?? "",
     incoterm: lot.incoterm ?? "",
-    workedPct: worked.pct,
+    completion: lot.status === "cancelled" ? null : (lot.completion ?? null),
+    due: bookDue(t, lot.dueAt),
+    turn: party
+      ? {
+          party,
+          you: mine,
+          text: t(mine ? "turn.waiting.you" : turnWaitingKey(party)),
+        }
+      : null,
+    workedPct: lot.completion?.percent ?? worked.pct,
     workedText: "",
     workedCount: worked.worked,
     holder: "",
@@ -294,7 +327,6 @@ export async function PartnerBookingList({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("partnerBooks.title")}
         subtitle={t("bookingLots.partner.subtitle")}
         actions={
@@ -321,6 +353,8 @@ export async function PartnerBookingList({
           <Alert tone="success">{t("bookingLots.partner.discarded")}</Alert>
         </div>
       ) : null}
+      {/* Books de GP que esperam o aceite deste Supplier (docs/GP_BOOK.md). */}
+      <GpOffersCard user={user} t={t} />
       {lots?.some((lot) => bookingLotPreparing(lot.status)) ? (
         <div className="mb-3" data-partner-booking-unsent>
           <Alert tone="warning">{t("bookingLots.partner.unsentHint")}</Alert>
@@ -335,7 +369,12 @@ export async function PartnerBookingList({
           <BookingLotsTable
             variant="partner"
             rows={lots.map((lot) =>
-              partnerLotRow(t, lot, stepTouchPlain(t, touches?.get(lot.id))),
+              partnerLotRow(
+                t,
+                lot,
+                stepTouchPlain(t, touches?.get(lot.id)),
+                partyOfRole(user.role),
+              ),
             )}
             showSignals={false}
             statusTone={PARTNER_TONE}
@@ -371,6 +410,8 @@ export async function PartnerBookingLaunch({
   error: string;
 }) {
   if (!(await canLaunchBooking(user))) return null;
+  // Book do GP (docs/GP_BOOK.md): só a planilha e a família.
+  const gp = await isGpUser(user);
   // Sugestões do tipo de item: só os dos books da empresa dele.
   const types = [
     ...new Set(
@@ -391,29 +432,23 @@ export async function PartnerBookingLaunch({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.partner.launch")}
         subtitle={t("bookingLots.partner.launch.subtitle")}
         actions={
-          // Modelo da planilha de book, ao lado do voltar (dono, 24/11/2026).
-          <>
-            <LinkButton
-              href="/modelos/modelo-book-wellmix-2026.xls"
-              download="Modelo_Book_Wellmix_2026.xls"
-              prefetch={false}
-              data-book-template
-            >
-              {t("bookWork.template")}
-            </LinkButton>
-            <LinkButton href="/app/booking" variant="secondary">
-              {t("bookingLots.partner.back")}
-            </LinkButton>
-          </>
+          // Modelo da planilha de book (dono, 24/11/2026).
+          <LinkButton
+            href="/modelos/modelo-book-wellmix-2026.xls"
+            download="Modelo_Book_Wellmix_2026.xls"
+            prefetch={false}
+            data-book-template
+          >
+            {t("bookWork.template")}
+          </LinkButton>
         }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
@@ -438,25 +473,31 @@ export async function PartnerBookingLaunch({
                 countLabel={t("bookWork.import.files")}
               />
             </Field>
-            <BookMetaFields t={t} types={types} withSupplier={false} />
-            {/* A moeda depois do FOB/EXW (dono, 07/12/2026). */}
-            <Field
-              label={t("bookingLots.import.currency")}
-              hint={t("bookingLots.import.currencyHint")}
-            >
-              <Select name="currency" defaultValue="USD">
-                {SHEET_CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            {gp ? (
+              <GpLaunchFields t={t} />
+            ) : (
+              <>
+                <BookMetaFields t={t} types={types} withSupplier={false} />
+                {/* A moeda depois do FOB/EXW (dono, 07/12/2026). */}
+                <Field
+                  label={t("bookingLots.import.currency")}
+                  hint={t("bookingLots.import.currencyHint")}
+                >
+                  <Select name="currency" defaultValue="USD">
+                    {SHEET_CURRENCIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </>
+            )}
             <SubmitButton
               pendingText={t("bookingLots.import.submitting")}
               data-partner-booking-launch-submit
             >
-              {t("bookingLots.partner.launch.submit")}
+              {t("bookingLots.import.submit")}
             </SubmitButton>
           </form>
         </Card>
@@ -482,11 +523,14 @@ export async function PartnerBookingLotView({
   t,
   created = false,
   sent = false,
+  indicationSaved = false,
   error = "",
 }: {
   user: User;
   lotId: string;
   t: Translate;
+  /** O GP acabou de gravar a indicação (?indication=saved). */
+  indicationSaved?: boolean;
   /** Acabou de subir a planilha (?created=1). */
   created?: boolean;
   /** Acabou de enviar para a Wellmix (?sent=1). */
@@ -500,6 +544,8 @@ export async function PartnerBookingLotView({
   const { lot, items, partnerName, factoryName, manufacturer, videoRequired } =
     detail;
   const preparing = bookingLotPreparing(lot.status);
+  // Book do GP já enviado: o GP acompanha na tela dele (docs/GP_BOOK.md).
+  if (lot.gp === "owner" && !preparing) redirect(`/app/booking/gp/${lot.id}`);
   // Histórico do passo Book (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª
   // vez de cada login da empresa dele e da Wellmix na tela e nos arquivos.
   const touchHistory = await stepTouchHistory({
@@ -515,7 +561,6 @@ export async function PartnerBookingLotView({
   return (
     <>
       <PageHeader
-        t={t}
         title={lotTitle(t, lot)}
         // Como na tela da Wellmix (dono, 14/11/2026): o status e, em duas
         // linhas, o Fornecedor e a Fábrica do registro; o nome do arquivo
@@ -533,53 +578,78 @@ export async function PartnerBookingLotView({
                 <span>{formatDate(lot.bookingDate, t)}</span>
               ) : null}
             </span>
-            <span>
-              {partnerName
-                ? t("bookingLots.detail.headingSupplier", {
-                    name: partnerName,
-                  })
-                : t("bookingLots.detail.headingSupplierNone")}
-            </span>
-            <span>
-              {factoryName
-                ? t("bookingLots.detail.headingFactory", { name: factoryName })
-                : t("bookingLots.detail.headingFactoryNone")}
-            </span>
+            {lot.gp === "owner" ? (
+              // O GP não vê o Supplier nem a fábrica (docs/GP_BOOK.md).
+              <span>{t("gpBook.heading.owner")}</span>
+            ) : (
+              <>
+                {lot.gp === "supplier" ? (
+                  <span>{t("gpBook.heading.supplier")}</span>
+                ) : null}
+                <span>
+                  {partnerName
+                    ? t("bookingLots.detail.headingSupplier", {
+                        name: partnerName,
+                      })
+                    : t("bookingLots.detail.headingSupplierNone")}
+                </span>
+                <span>
+                  {factoryName
+                    ? t("bookingLots.detail.headingFactory", {
+                        name: factoryName,
+                      })
+                    : t("bookingLots.detail.headingFactoryNone")}
+                </span>
+              </>
+            )}
           </span>
         }
-        actions={
-          <LinkButton href="/app/booking" variant="secondary">
-            {t("bookingLots.partner.back")}
-          </LinkButton>
-        }
       />
-      {errorText ? (
-        <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
-        </div>
-      ) : null}
-      {sent ? (
-        <div className="mb-3" data-partner-booking-sent>
-          <Alert tone="success">
-            {t("bookingLots.partner.sent", { n: lot.number })}
-          </Alert>
-        </div>
-      ) : null}
-      {preparing ? (
-        <PreparingItems
-          t={t}
-          lot={lot}
-          items={items}
-          created={created}
-          manufacturer={manufacturer}
-          videoRequired={videoRequired}
-        />
-      ) : (
-        <SentItems t={t} items={items} worked={lot.worked} />
-      )}
-      <div className="mt-4">
-        <StepTouchHistoryCard t={t} entries={touchHistory} />
-      </div>
+      <ItemLayout
+        name="partnerBook"
+        side={
+          <>
+            <StepTouchHistoryCard t={t} entries={touchHistory} />
+            {await partyChatCard({ t, user, partyId: null })}
+          </>
+        }
+      >
+        {errorText ? (
+          <div className="mb-3">
+            <ActionError t={t}>{errorText}</ActionError>
+          </div>
+        ) : null}
+        {sent ? (
+          <div className="mb-3" data-partner-booking-sent>
+            <Alert tone="success">
+              {t("bookingLots.partner.sent", { n: lot.number })}
+            </Alert>
+          </div>
+        ) : null}
+        {preparing && lot.gp === "owner" ? (
+          <>
+            <GpIndicationCard
+              t={t}
+              lotId={lot.id}
+              indication={await gpIndicationOf(user, lot.id)}
+              saved={indicationSaved}
+            />
+            <GpArtCard t={t} lotId={lot.id} items={items} />
+          </>
+        ) : null}
+        {preparing ? (
+          <PreparingItems
+            t={t}
+            lot={lot}
+            items={items}
+            created={created}
+            manufacturer={manufacturer}
+            videoRequired={videoRequired}
+          />
+        ) : (
+          <SentItems t={t} items={items} worked={lot.worked} />
+        )}
+      </ItemLayout>
     </>
   );
 }
@@ -668,10 +738,6 @@ function PreparingItems({
       ).length,
     0,
   );
-  const th =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-2 align-bottom text-[11px] font-semibold uppercase tracking-wide break-words text-zinc-500";
-  const bulkTh =
-    "border-b border-zinc-200 bg-white px-2 py-1.5 align-top text-left font-normal normal-case tracking-normal";
   /** Como o campo em massa é digitado: o da coluna (a capacidade aceita letras). */
   const bulkKind = (field: BookingItemField) => {
     const kind = field === "capacityMl" ? "text" : bookingItemFieldKind(field);
@@ -681,8 +747,6 @@ function PreparingItems({
         ? ("number" as const)
         : ("text" as const);
   };
-  const td =
-    "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
   const cell = (
     item: PartnerBookingItem,
     field: BookingItemField,
@@ -817,6 +881,7 @@ function PreparingItems({
             labels={bulkFillLabels(t)}
           >
             <TableTools
+              dense
               stickyHead
               stickyBar={<BulkStatus />}
               sortable={false}
@@ -836,27 +901,27 @@ function PreparingItems({
               </colgroup>
               <thead>
                 <tr data-table-sort-row="">
-                  <th className={cx(th, STICKY_FIRST_PLAIN, "bg-zinc-50")}>
+                  <Th wrap className={STICKY_FIRST_PLAIN}>
                     <span className="flex items-center gap-2">
                       <BulkSelectAll />#
                     </span>
-                  </th>
-                  <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
+                  </Th>
+                  <Th wrap className={STICKY_PHOTO}>
                     <CellText max="">
                       {t("bookingLots.item.col.photo")}
                     </CellText>
-                  </th>
-                  <th className={th}>
+                  </Th>
+                  <Th wrap>
                     {t("bookingLots.item.col.video")}
                     {videoRequired ? (
                       <span className="text-brand-700"> *</span>
                     ) : null}
-                  </th>
-                  <th className={th}>
+                  </Th>
+                  <Th wrap>
                     <CellText max="">{t("bookWork.manufacturer")}</CellText>
-                  </th>
+                  </Th>
                   {EDIT_COLUMNS.map(({ field }) => (
-                    <th key={field} className={th}>
+                    <Th wrap key={field}>
                       {colLabel(field)}
                       {isRequiredItemField(field) ? (
                         <span className="text-brand-700"> *</span>
@@ -870,18 +935,18 @@ function PreparingItems({
                           =*1,07
                         </span>
                       ) : null}
-                    </th>
+                    </Th>
                   ))}
                 </tr>
                 <tr data-bulk-fill-row="">
-                  <th className={cx(bulkTh, STICKY_FIRST_PLAIN, "bg-white")}>
+                  <FilterTh className={cx(STICKY_FIRST_PLAIN, "bg-white")}>
                     <BulkLoadButton />
-                  </th>
-                  <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
-                  <th className={bulkTh} />
-                  <th className={bulkTh} />
+                  </FilterTh>
+                  <FilterTh className={cx(STICKY_PHOTO, "bg-white")} />
+                  <FilterTh />
+                  <FilterTh />
                   {EDIT_COLUMNS.map(({ field }) => (
-                    <th key={field} className={bulkTh}>
+                    <FilterTh key={field}>
                       <BulkFieldInput
                         field={field}
                         kind={bulkKind(field)}
@@ -903,7 +968,7 @@ function PreparingItems({
                               : undefined
                         }
                       />
-                    </th>
+                    </FilterTh>
                   ))}
                 </tr>
               </thead>
@@ -915,9 +980,8 @@ function PreparingItems({
                     data-partner-booking-item={item.id}
                     data-bulk-row={item.id}
                   >
-                    <td
+                    <Td
                       className={cx(
-                        td,
                         "tabular-nums text-zinc-500",
                         STICKY_FIRST_PLAIN,
                         "bg-white",
@@ -927,16 +991,16 @@ function PreparingItems({
                         <BulkRowCheck itemId={item.id} n={String(index + 1)} />
                         <span>{index + 1}</span>
                       </label>
-                    </td>
-                    <td
-                      className={cx(td, STICKY_PHOTO, "bg-white")}
+                    </Td>
+                    <Td
+                      className={cx(STICKY_PHOTO, "bg-white")}
                       data-partner-booking-photo={item.id}
                     >
                       {itemPhotos(t, item) ?? (
                         <span className="text-zinc-400">—</span>
                       )}
-                    </td>
-                    <td className={td}>
+                    </Td>
+                    <Td>
                       <BookingItemVideoCell
                         lotId={lot.id}
                         itemId={item.id}
@@ -946,12 +1010,9 @@ function PreparingItems({
                         required={videoRequired}
                         labels={videoLabels}
                       />
-                    </td>
-                    <td
-                      className={cx(
-                        td,
-                        item.manufacturerMismatch && "bg-red-50",
-                      )}
+                    </Td>
+                    <Td
+                      className={cx(item.manufacturerMismatch && "bg-red-50")}
                     >
                       <ManufacturerCell
                         t={t}
@@ -962,11 +1023,11 @@ function PreparingItems({
                         mismatch={!!item.manufacturerMismatch}
                         canEdit
                       />
-                    </td>
+                    </Td>
                     {EDIT_COLUMNS.map(({ field, width }) => (
-                      <td key={field} className={td}>
+                      <Td key={field}>
                         <CellText>{cell(item, field, width)}</CellText>
-                      </td>
+                      </Td>
                     ))}
                   </tr>
                 ))}
@@ -1280,10 +1341,6 @@ function SentItems({
     key === "line" ? STICKY_FIRST_PLAIN : key === "photo" ? STICKY_PHOTO : "";
   const divider = (index: number) =>
     index < columns.length - 1 ? "border-r border-zinc-200/70" : "";
-  const headClass =
-    "border-b border-zinc-200 bg-zinc-50 px-2.5 py-2 align-bottom text-[11px] font-semibold uppercase leading-tight tracking-wide break-words text-zinc-500";
-  const cellClass =
-    "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800 break-words";
   return (
     <Card
       title={
@@ -1304,7 +1361,11 @@ function SentItems({
            desenha a borda é a tabela e o fundo da célula presa (Nº e Foto)
            a cobre; separadas, cada célula desenha a sua e as divisórias
            continuam nas colunas congeladas. */
-        <Table stickyHead tableClassName="border-separate border-spacing-0">
+        <Table
+          dense
+          stickyHead
+          tableClassName="border-separate border-spacing-0"
+        >
           <colgroup>
             {columns.map((c) => (
               <col key={c.key} style={{ width: `${c.width}rem` }} />
@@ -1313,10 +1374,10 @@ function SentItems({
           <thead>
             <tr>
               {columns.map((c, index) => (
-                <th
+                <Th
+                  wrap
                   key={c.key}
                   className={cx(
-                    headClass,
                     alignClass[c.align],
                     divider(index),
                     frozenClass(c.key),
@@ -1324,7 +1385,7 @@ function SentItems({
                   data-book-head={c.key}
                 >
                   <CellText max="">{c.label}</CellText>
-                </th>
+                </Th>
               ))}
             </tr>
           </thead>
@@ -1338,10 +1399,9 @@ function SentItems({
                 }
               >
                 {columns.map((c, index) => (
-                  <td
+                  <Td
                     key={c.key}
                     className={cx(
-                      cellClass,
                       // Linha do item trabalhado: fundo verde claro.
                       item.refused
                         ? "bg-red-50"
@@ -1355,7 +1415,7 @@ function SentItems({
                     data-book-cell={c.key}
                   >
                     <CellText>{c.value(item, rowIndex)}</CellText>
-                  </td>
+                  </Td>
                 ))}
               </tr>
             ))}

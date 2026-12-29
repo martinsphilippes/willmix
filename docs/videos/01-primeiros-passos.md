@@ -33,7 +33,7 @@ A série GER vale para todos os papéis, então **cada episódio traz as legenda
 
 ## Documentos lidos
 
-`docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/ARQUITETURA.md` (seção 5, login por nome de usuário; seção 6, a abertura animada), `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RFQ_STANDBY.md`, `docs/QUOTE_FLOW.md`, `docs/ORDER_SIGNATURE.md`, `docs/RECEIVING.md`, `docs/CUSTOMERS.md`. Código: `src/lib/nav.ts`, `src/lib/auth/screens.ts`, `src/lib/intro.ts`, `src/app/app/layout.tsx`, `src/components/{app-nav,user-menu,back-button,task-list}.tsx`, `src/app/app/{tasks,notifications,messages}/page.tsx`, `src/lib/services/{tasks,messages}.ts`, `src/app/manifest.ts`. Dicionários: `src/i18n/dictionaries.ts` e `src/i18n/modules/*.ts`. Testes: `tests/e2e/happy-path.spec.ts`, `tests/e2e/intro.spec.ts`.
+`docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/ARQUITETURA.md` (seção 5, login por nome de usuário; seção 6, a abertura animada), `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/historico/QUOTE_FLOW.md`, `docs/historico/QUOTE_FLOW.md`, `docs/ORDER_SIGNATURE.md`, `docs/RECEIVING.md`, `docs/CUSTOMERS.md`. Código: `src/lib/nav.ts`, `src/lib/auth/screens.ts`, `src/lib/intro.ts`, `src/app/app/layout.tsx`, `src/components/{app-nav,user-menu,back-button,task-list}.tsx`, `src/app/app/{tasks,notifications,messages}/page.tsx`, `src/lib/services/{tasks,messages}.ts`, `src/app/manifest.ts`. Dicionários: `src/i18n/dictionaries.ts` e `src/i18n/modules/*.ts`. Testes: `tests/e2e/happy-path.spec.ts`, `tests/e2e/intro.spec.ts`.
 
 ## Episódios
 
@@ -161,7 +161,7 @@ Este é o vídeo mais cuidado da série: o **mapa animado** conduz tudo. A Jarra
 Este episódio é uma apresentação: não há clique a corrigir. Os três mal-entendidos mais frequentes de quem o assiste, para o texto de apoio:
 
 - **Engano:** achar que as 9 etapas do mapa são as "9 etapas" da tela de login. **Esclarecimento:** o mapa deste vídeo agrupa a jornada inteira (do Booking ao pós-venda); a tela de login lista os passos do pedido em outra divisão (ver "Pontos a confirmar").
-- **Engano:** achar que a RFQ (o pedido de cotação) escolhe entre vários fornecedores. **Esclarecimento:** hoje a solicitação vai a **um fornecedor por produto**; a disputa entre vários está em espera (docs/RFQ_STANDBY.md).
+- **Engano:** achar que a RFQ (o pedido de cotação) escolhe entre vários fornecedores. **Esclarecimento:** hoje a solicitação vai a **um fornecedor por produto**; a disputa entre vários está em espera (docs/historico/QUOTE_FLOW.md).
 - **Engano:** achar que e-mail e WhatsApp avisam. **Esclarecimento:** só o sino e a lista de Notificações do portal avisam de verdade; e-mail e WhatsApp ainda são simulados (guia, seção 7.5).
 
 ### Passo a passo em texto

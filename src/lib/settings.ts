@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+  DEFAULT_DESTINATION_PORTS,
+  DEFAULT_ORIGIN_PORTS,
+} from "@/lib/port-lists";
 import { getStore } from "@/lib/db";
 import {
   AI_CREDENTIALS_KEY,
@@ -15,9 +19,20 @@ import {
 /**
  * Decisões em aberto parametrizadas (docs/OPEN_DECISIONS.md).
  * Valores padrão aqui; sobrescritos pela tabela `settings` (tela de configurações).
+ * Saíram em 21/12/2026, por não terem efeito (decisão D10 do dono,
+ * docs/LIMPEZA_GO_LIVE.md): `complianceGateEnabled`, `radarGateEnabled`,
+ * `reviewOnZeroPrice`, `inspectionExtendedChecks`, `sankhyaMode` e
+ * `wellmixCanCreateRequest`. A linha antiga delas na tabela é ignorada
+ * (`getSettings` só lê as chaves daqui).
  */
 export const DEFAULT_SETTINGS = {
   customerCanCreateRequest: true,
+  /**
+   * Venda TS sem parcelas (dono, 22/12/2026): ligada, a condição de pagamento
+   * pode ser marcada "Venda TS" e oferecida sem as parcelas (sem a previsão e
+   * sem os boletos por parcela). Desligada, exige as parcelas somando 100%.
+   */
+  paymentTermsOptional: true,
   /**
    * Sourcing (visitas, itens encontrados, sourcing sob demanda). Em espera
    * por decisão do dono (10/11/2026): os produtos chegam pela
@@ -26,7 +41,6 @@ export const DEFAULT_SETTINGS = {
    * telas e os dados ficam; volta ao ligar na tela Pedidos → Sourcing.
    */
   sourcingEnabled: false,
-  wellmixCanCreateRequest: true,
   /**
    * Reposição automática pelo estoque (mapa B10; dono, 15/11/2026): desligada
    * e sem efeito. O estoque ainda não é controlado no portal; a reposição é
@@ -35,13 +49,19 @@ export const DEFAULT_SETTINGS = {
   autoReplenishmentByStock: false,
   /** CUSTOMER | WELLMIX | BOTH: quem confirma o recebimento da entrega. */
   deliveryConfirmationMode: "BOTH" as "CUSTOMER" | "WELLMIX" | "BOTH",
-  agencyValidationEnabled: true,
   /** Tolerância de divergência de peso entre preparação e inspeção (%). */
   weightTolerancePercent: 3,
   paymentMode: "MANUAL" as const,
-  sankhyaMode: "MOCK" as "MOCK" | "MANUAL",
-  whatsappMode: "MOCK" as const,
-  emailMode: "MOCK" as const,
+  /**
+   * Enviar avisos por e-mail (dono, 21/12/2026; D11 de docs/LIMPEZA_GO_LIVE.md,
+   * docs/SETTINGS.md, "E-mail dos avisos"): nasce desligada. Ligada (só com o
+   * provedor completo), cada aviso do sino também vai ao e-mail do login de
+   * quem recebe, no modelo do tipo do aviso. O provedor (com a senha cifrada)
+   * e os modelos ficam nas linhas `email.provider` e `email.templates`, fora
+   * daqui. Saíram os modos fixos `whatsappMode` e `emailMode` ("MOCK"), que só
+   * apareciam na tela.
+   */
+  emailEnabled: false,
   /** SLA de resposta da encomenda: dias úteis para a Wellmix responder uma solicitação (a chave ficou com o nome antigo). */
   quoteSlaBusinessDays: 5,
   /**
@@ -53,7 +73,7 @@ export const DEFAULT_SETTINGS = {
   supplierRequestSlaMinutes: 30,
   /**
    * SLA do convite para booking concorrente, em dias corridos: do convite ao
-   * prazo para o parceiro subir o booking (docs/BOOKING_INVITES.md).
+   * prazo para o parceiro subir o booking (docs/historico/BOOKING_INVITES.md).
    */
   bookingInviteSlaDays: 1,
   /**
@@ -68,6 +88,12 @@ export const DEFAULT_SETTINGS = {
    * pronto para cadastro, o que vier depois.
    */
   registrationLockSlaHours: 4,
+  /**
+   * Prazo da agência com um pedido travado, em dias corridos, contado de
+   * quando o login dela iniciou o trabalho (dono, 18/12/2026;
+   * docs/AGENCY_POOL.md). No fim do prazo o pedido volta ao bolsão.
+   */
+  agencyLockSlaDays: 5,
   /**
    * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
    * "Itens por importação"): o total das planilhas de uma importação. Era
@@ -201,6 +227,12 @@ export const DEFAULT_SETTINGS = {
    */
   milestoneDueDays: null as Record<string, number> | null,
   /**
+   * Prazo de cada atividade e pendência sem prazo próprio, em dias (dono,
+   * 24/12/2026; docs/SLA_PANEL.md): por chave de `ACTIVITY_DUES`
+   * (src/lib/activity-due.ts), na aba do assunto; vazio volta ao padrão.
+   */
+  activityDueDays: null as Record<string, number> | null,
+  /**
    * Início da produção: dias depois do contrato assinado (documento do pedido
    * com as duas assinaturas). A data entra sozinha na programação de compra
    * e no acompanhamento da produção; ninguém digita.
@@ -273,6 +305,45 @@ export const DEFAULT_SETTINGS = {
    */
   urgentSampleEtdDays: 3,
   /**
+   * Fechamento automático da Solicitação de Container (dono, 22/12/2026;
+   * docs/FREIGHT_BOOKING.md): tempo de trânsito (ETD → ETA) e a folga X;
+   * com 1 container, o valor (USD) que já libera, até quantos dias depois do
+   * ETD vale pedir o adiantamento, o quanto o novo ETD anda e os dias para o
+   * Supplier responder. Agente em branco: o único agente de carga ativo.
+   */
+  freightTransitDays: 45,
+  /** Data estimada de prontidão = ETD + estes dias (dono, 28/12/2026). */
+  freightReadyDays: 2,
+  /**
+   * Portos de destino, um por linha (dono, 28/12/2026): a lista de busca da
+   * validação da Inspeção. Vazia: o porto segue digitado.
+   */
+  destinationPorts: DEFAULT_DESTINATION_PORTS,
+  /**
+   * Portos de embarque, um por linha com o país ("NINGBO, China"; dono,
+   * 29/12/2026). O país fora da lista usa os portos do Sankhya.
+   */
+  originPorts: DEFAULT_ORIGIN_PORTS,
+  /**
+   * Prazo de entrega sem programação: a Pre-order + estes dias; e a margem
+   * somada ao trânsito no ETA (dono, 22/12/2026; docs/PRODUCTION.md).
+   */
+  deliveryDeadlineDays: 120,
+  etaMarginDays: 3,
+  /**
+   * Folga para contrato e sinal no início de cada entrega programada (dono,
+   * 22/12/2026; docs/PURCHASE_SCHEDULE.md).
+   */
+  roundStartSlackDays: 10,
+  freightSlackDays: 7,
+  freightSingleValueUsd: 50000,
+  freightAdvanceWindowDays: 15,
+  freightAdvanceEtdDays: 7,
+  freightAdvanceAnswerDays: 2,
+  freightDefaultAgentId: "",
+  /** Dias para o agente de carga responder a Solicitação de Container. */
+  freightBookingAnswerDays: 2,
+  /**
    * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
    * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
    * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,
@@ -295,17 +366,13 @@ export const DEFAULT_SETTINGS = {
    * vendedor é avisado uma vez. 0 = sem lembretes.
    */
   customerConfirmReminderMax: 3,
-  /* ---- Evolução incremental (docs/EVOLUTION_PLAN.md) ---- */
+  /* ---- Evolução incremental (docs/historico/EVOLUTION_PLAN.md) ---- */
   /** Tolerância de dimensões (cm) entre snapshot da compra e inspeção (%). */
   dimensionTolerancePercent: 5,
   /** Tolerância de CBM e de peso bruto entre snapshot e inspeção (%). */
   cbmTolerancePercent: 5,
   /** Tolerância de quantidade por caixa (master/inner) entre snapshot e inspeção (%). 0 = exato. */
   quantityTolerancePercent: 0,
-  /** Inspeção pede também dimensões, peso bruto, caixa, material e cor (opcionais) para comparar com a compra. */
-  inspectionExtendedChecks: true,
-  /** Gate: pedido com FOB zerado/ausente entra na fila de revisão. */
-  reviewOnZeroPrice: true,
   /** Tipos de container e capacidade útil. Nada é fixo em código; ajuste aqui. */
   containerTypes: [
     { code: "20GP", capacityCbm: 28, maxWeightKg: 21700 },
@@ -323,8 +390,6 @@ export const DEFAULT_SETTINGS = {
   /* ---- Segunda Onda ---- */
   /** Abre o pós-venda automaticamente quando o pedido é entregue. */
   afterSalesEnabled: true,
-  /** Linha com certificação obrigatória sem certificação válida: pedido entra em revisão e exige conferência. */
-  complianceGateEnabled: true,
   /** Aviso de certificação a vencer (dias). */
   certificationExpiryWarningDays: 30,
   /**
@@ -360,6 +425,13 @@ export const DEFAULT_SETTINGS = {
    */
   trainingReleased: false,
   /*
+   * Telas liberadas pelo treinamento (dono, 20/12/2026; docs/TRAINING.md,
+   * seção 8): ligado (e com o treinamento liberado), quem não é
+   * administrador só abre as telas do menu com o curso delas concluído.
+   * Nasce desligado: nada muda até o dono ligar.
+   */
+  trainingGate: false,
+  /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)
    * e os modelos da OpenAI. Precisa de OPENAI_API_KEY; aiMode MOCK gera
@@ -380,13 +452,6 @@ export const DEFAULT_SETTINGS = {
   /** Preço padrão do kit de marketing por produto (editável por kit; nunca fixo em código). */
   marketingKitDefaultPrice: 200,
   marketingKitCurrency: "BRL",
-  /** Cliente em importação própria sem RADAR informado: pedido entra na fila de revisão. */
-  radarGateEnabled: true,
-  /**
-   * Busca de produto por foto/link pausada (nova solicitação): a IA externa
-   * aguarda o cartão de crédito no AI Gateway. Desmarcar em Configurações reativa.
-   */
-  lookupPaused: true,
   /* ---- Pagamento ao fornecedor ---- */
   /** E-mail do financeiro: destino do "pedir ao financeiro por e-mail". Vazio: escolhe na hora. */
   financeEmail: "",

@@ -10,7 +10,7 @@ import { LANE_KEYS } from "./purchase-lanes";
  */
 
 /** Como a coluna é preenchida: um número ou um arquivo (foto ou faca). */
-export type BulkFillKind = "number" | "photo" | "file";
+export type BulkFillKind = "number" | "photo" | "file" | "video";
 
 /** As colunas com preenchimento em massa, por passo, e o que cada uma pede. */
 export const STEP_BULK_FILL: Readonly<
@@ -21,7 +21,24 @@ export const STEP_BULK_FILL: Readonly<
     [LANE_KEYS.hdPhoto]: "photo",
     [LANE_KEYS.leadTime]: "number",
   },
+  // Passo Amostra: as fotos e o vídeo (dono, 21/12/2026: "a mesma
+  // capacidade de preenchimento massivo" da Embalagem): a mesma foto ou o
+  // mesmo vídeo para os produtos marcados.
+  "production/sample": {
+    [LANE_KEYS.samplePhotoBox]: "photo",
+    [LANE_KEYS.samplePhotoOut]: "photo",
+    [LANE_KEYS.samplePhotoScale]: "photo",
+    [LANE_KEYS.samplePhotoWater]: "photo",
+    [LANE_KEYS.samplePhotoPackage]: "photo",
+    [LANE_KEYS.sampleVideo]: "video",
+  },
 };
+
+/** Os passos com preenchimento em massa (a ação só aceita estes). */
+export const BULK_FILL_STEPS = Object.keys(STEP_BULK_FILL) as [
+  string,
+  ...string[],
+];
 
 /** O que a coluna pede no preenchimento em massa; nulo sem ele. */
 export const bulkFillKind = (

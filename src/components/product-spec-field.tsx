@@ -2,12 +2,41 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Textarea } from "./ui";
+import { featureCapacity, featureLook } from "@/lib/product-features";
 import {
   buildProductSpec,
   specNumber,
   type ProductSpecData,
   type ProductSpecLabels,
 } from "@/lib/product-spec";
+
+/** Material, cor e capacidade do quadro Características, se ele está no formulário. */
+function lookFromFeatures(
+  form: HTMLFormElement,
+  capacity: number | null | undefined,
+): Partial<
+  Pick<ProductSpecData, "material" | "color" | "colorPantones" | "capacityMl">
+> {
+  const data = new FormData(form);
+  let base: Record<string, string>;
+  try {
+    base = JSON.parse(String(data.get("features.base") ?? "{}"));
+  } catch {
+    return {};
+  }
+  const next: Record<string, string> = {};
+  for (const [key, value] of data.entries())
+    if (key.startsWith("f.") && typeof value === "string")
+      next[key.slice(2)] = value;
+  const { material, color, pantone } = featureLook(base, next);
+  const capacityMl = featureCapacity(base, next, capacity);
+  return {
+    ...(material !== undefined ? { material } : {}),
+    ...(color !== undefined ? { color } : {}),
+    ...(pantone !== undefined ? { colorPantones: null } : {}),
+    ...(capacityMl !== undefined ? { capacityMl } : {}),
+  };
+}
 
 /*
  * Especificação do produto que se monta sozinha com os dados do cadastro
@@ -33,7 +62,13 @@ export function ProductSpecField({
   /** Dados que não estão neste formulário (ficha mestre). */
   extras: Pick<
     ProductSpecData,
-    "capacityMl" | "packageType" | "powerSource" | "powerDetail"
+    | "capacityMl"
+    | "packageType"
+    | "powerSource"
+    | "powerDetail"
+    | "material"
+    | "color"
+    | "colorPantones"
   >;
   labels: ProductSpecLabels;
   texts: { auto: string; manual: string; rebuild: string; empty: string };
@@ -68,12 +103,20 @@ export function ProductSpecField({
     } catch {
       // Campo de cores ilegível: segue sem elas.
     }
+    // Na ficha, material e cor ficam em Características (campos "f.…"): vale
+    // o que está no quadro e, sem ele, o gravado no produto (`extras`).
+    const look: Pick<ProductSpecData, "material" | "color" | "colorPantones"> =
+      form.elements.namedItem("material")
+        ? {
+            material: v("material"),
+            color: v("color"),
+            colorPantones: pantones,
+          }
+        : lookFromFeatures(form, extras.capacityMl);
     return buildProductSpec(
       {
         ...extras,
-        material: v("material"),
-        color: v("color"),
-        colorPantones: pantones,
+        ...look,
         lengthCm: specNumber(v("lengthCm")),
         widthCm: specNumber(v("widthCm")),
         heightCm: specNumber(v("heightCm")),

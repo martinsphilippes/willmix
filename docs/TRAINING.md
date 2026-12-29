@@ -1,5 +1,11 @@
 # Treinamento do Portal
 
+## A regra que vale hoje
+
+- Treinamento do Portal (capelo na barra vermelha entre o seletor de idiomas e as mensagens, mesmo estilo dos ícones; página `/app/training` só com o título, aberta a todo login, da equipe e de fora, sem controle de telas; PT, EN e ZH). Vídeos, quizzes e provas por login ficam para depois. Treinamento do Fornecedor em prévia (dono, 07/12/2026, seção 5): os 12 módulos em vídeo, com prática e quiz, em português e em chinês, num iframe da página, só para os administradores e os logins do Well (`canSeeTrainingPreview`) até o dono liberar; arquivos no bucket privado `training` do Supabase Storage, servidos pela rota `/app/training/<curso>/<língua>/<arquivo>` e subidos por `scripts/training-upload.mjs`. Curso de cada login e acompanhamento (dono, 15/12/2026, seção 7): o curso pelo papel e pelas telas (Equipe com Book ou Consulta, Cadastrar produto, Fornecedor, Despachante; administrador todos), cursos a mais por pessoa ou perfil liberados pelos administradores e pelo Well no painel (`settings` `training.grants`), a chave `trainingReleased` (padrão Não: só administradores e Well até liberar), o andamento gravado pelo player na rota `/api/training/progress` (tabela `training_progress`, limites de tempo e das 2 tentativas da prova final no servidor, nada na visão por perfil) e o painel `/app/training/panel` com números, pessoas, detalhes por módulo e CSV (`src/lib/training.ts`, `src/lib/training-progress.ts`, `src/lib/training-panel.ts`, `src/lib/services/training.ts`). Portal de treinamento (dono, 10/12/2026, seção 6): o quadro abre a entrada `inicio` com o mapa das trilhas e os cursos (Equipe do Book à Consulta, Cadastrar produto, Fornecedor pt/zh, Despachante), gerada por `treinamentos/_pipeline/portal_treinamento.py` e subida inteira por `training-upload.mjs --tree`. Quiz do módulo só para praticar e prova final com nota, 3 tentativas e aviso ao Well na reprovação (dono, 15/12/2026, seção 7.7). Boas-vindas ao portal (dono, 15/12/2026, seção 7.6): o curso `boas-vindas` (pt/zh, um módulo e o quiz final) é de todo login, também do cliente, e vem primeiro. Usuários da empresa (dono, 19/12/2026, seção 7.13): o curso `usuarios-empresa` (pt/zh, um módulo) ensina a criar e cuidar dos acessos do time e é só do usuário master de cada empresa parceira (`TRAINING_MASTER_COURSE`, `master` nas regras de curso), fora da liberação a mais. Telas liberadas pelo treinamento (dono, 20/12/2026, seção 8): com a chave `trainingGate` (e o `trainingReleased`), quem não é administrador nem do Well só abre a tela do menu com o curso dela concluído (boas-vindas em toda tela, mais o curso próprio pelo `TRAINING_GATE_PATHS`, `src/lib/training-gate.ts`); o item travado fica com o cadeado e leva ao curso, e o endereço direto cai no Treinamento (`requireScreen`).
+
+<!-- fim da regra -->
+
 Pedido do dono (16/11/2026): uma tela "Treinamento do Portal", aberta pelo ícone de capelo na barra vermelha do alto. A finalidade é oferecer, mais adiante, vídeos, quizzes e provas, para cada pessoa fazer o treinamento com o próprio login. Nesta etapa entram só a página vazia e o acesso pela barra.
 
 ## 1. O que tem hoje
@@ -78,15 +84,16 @@ Pedido do dono: "cada tipo de usuário e de permissão tenha acesso ao seu curso
 
 ### 7.1 Quem vê qual curso (`src/lib/training.ts`)
 
-| Login | Curso pelo papel |
-| --- | --- |
-| Todo login (equipe, fornecedores, parceiros e clientes) | Boas-vindas ao Portal Wellmix (português e chinês), primeiro da lista |
-| Administrador | Todos |
-| Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`) | Equipe: do Book à Consulta |
-| Equipe Wellmix que abre o Cadastrar produto (`productRegistration`) | Cadastrar produto |
-| Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`) | Fornecedor (português e chinês) |
-| Despachante (`broker`) | Despachante: Mesa do NCM |
-| Os outros (cliente, agências, armador…) | Só as boas-vindas, até ganharem um curso a mais |
+| Login                                                                         | Curso pelo papel                                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Todo login (equipe, fornecedores, parceiros e clientes)                       | Boas-vindas ao Portal Wellmix (português e chinês), primeiro da lista |
+| Administrador                                                                 | Todos                                                                 |
+| Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`)            | Equipe: do Book à Consulta                                            |
+| Equipe Wellmix que abre o Cadastrar produto (`productRegistration`)           | Cadastrar produto                                                     |
+| Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`)         | Fornecedor (português e chinês)                                       |
+| Despachante (`broker`)                                                        | Despachante: Mesa do NCM                                              |
+| Usuário master da empresa parceira (o primeiro login do cadastro; seção 7.13) | Usuários da empresa (português e chinês), logo depois das boas-vindas |
+| Os outros (cliente, agências, armador…)                                       | Só as boas-vindas, até ganharem um curso a mais                       |
 
 - As telas são as do menu (`screensFor`), então mudar as funções da pessoa muda o curso dela.
 - **Cursos a mais** (seção 7.3) somam aos do papel: por pessoa ou por perfil inteiro (papel, como `role:customer`, ou função, como `fn:planner`).
@@ -180,3 +187,40 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 - O login de fornecedor (Supplier, Trading, Factory, Fornecedor) com a empresa no cadastro (`partyId`) ganha, depois da liberação (`trainingReleased`), o mesmo painel do Well em `/app/training/panel`, com o título "Treinamento do meu time" e só as pessoas da empresa dele: os logins com o mesmo `partyId` (`trainingAccessFor` devolve `panel` e `panelParty`; `trainingPanelScope` filtra as linhas na página e no CSV).
 - Sem a liberação de cursos a mais (isso segue dos administradores e do Well), sem o aviso de liberação e sem os botões Equipe/Parceiros; os cards de curso só com os cursos que o time tem. Na página do Treinamento, o botão vira "Treinamento do meu time".
 - A visão por perfil continua sem painel e sem gravar. Testes: `tests/unit/training-tracking.test.ts` (regra) e `tests/e2e/training.spec.ts` (o fornecedor vê a linha dele e não a de outra empresa).
+
+### 7.13 Usuários da empresa: curso só do usuário master (dono, 19/12/2026)
+
+Pedido do dono: "atualizar os vídeos de treinamento das equipes externas, para saberem como criar os acessos do time"; e, em seguida, "este módulo só quem precisa ter acesso é o usuário master da empresa".
+
+- Curso `usuarios-empresa`, de um módulo (cerca de 3 minutos), com o quiz do módulo e 5 perguntas no quiz final: o que é o usuário master, criar um usuário (menu da conta → Usuários da empresa → Novo usuário, login e senha provisória para passar à pessoa) e cuidar dos acessos (Desativar, Reativar, Trocar login e Nova senha), como está em docs/EQUIPE_ACESSOS.md, seção 15.
+- **Quem vê:** só o usuário master de cada empresa parceira, logo depois das boas-vindas (`TRAINING_MASTER_COURSE`; `trainingRoleCourses`, `trainingCoursesFor` e `trainingAccessFor` recebem `master`, que vem do `isCompanyMaster` na página e do `companyMasterIds` no painel). Os outros logins da empresa, o cliente e a equipe da Wellmix não o veem, e os arquivos respondem "não encontrado". Os administradores e o Well veem, como todos os cursos. Vale a chave `trainingReleased`, como nos outros.
+- **Fora da liberação a mais:** o curso não aparece nas caixas do painel (`TRAINING_GRANT_COURSES`) e o que vier gravado com ele é ignorado (`parseTrainingGrants`).
+- **Línguas:** português (gravado com o master de uma empresa do Brasil, `despachante@comex.com`) e chinês com legenda em chinês ou em português (o master de uma empresa da China, `supplier.a@china.com`), por causa do idioma pelo país (docs/ARQUITETURA.md).
+- **No ramo dos treinamentos:** pastas `treinamentos/usuarios-empresa` e `usuarios-empresa-zh`, ponto de dados `ue-base` (`_demo/preparar-usuarios-empresa.mjs`), o curso no grupo "Parceiros" de `_config/portal.json` e na expressão do `player.js`; no Storage, `training/usuarios-empresa/<pt|zh>/`.
+- **Testes:** `tests/unit/training-tracking.test.ts` ("Usuários da empresa: só o master…").
+
+## 8. Telas liberadas pelo treinamento (dono, 20/12/2026)
+
+Pedido do dono: "qualquer usuário do portal (exceto admin) só ganhe acesso às telas e menu lateral daquilo que foi concluído e aprovado no quiz de treinamento. Antes de concluir todo o treinamento, mostramos que para abrir as telas (travadas, imagem de cadeado) do menu, é necessário a conclusão do treinamento".
+
+- **Chave:** Configurações → Acesso e manutenção → Treinamento do Portal → "Telas liberadas pelo treinamento" (`trainingGate`, padrão Não). Só vale com "Treinamento liberado para os usuários" também em Sim (sem o curso à vista, ninguém conseguiria destravar). Desligar devolve tudo como estava: nada gravado muda.
+- **Quem é travado:** todo login que não é administrador. Ficam de fora o administrador, os logins do Well (que conduzem o treinamento e veem tudo em prévia) e a visão por perfil.
+- **Concluído:** a situação "Concluído" do curso (seção 7.4): aprovado na prova final; no curso sem prova (boas-vindas), todos os módulos feitos. Reprovado nas 3 tentativas continua travado.
+- **Qual curso abre qual tela** (`TRAINING_GATE_PATHS`, `src/lib/training-gate.ts`):
+
+  | Curso                             | Telas                                                                |
+  | --------------------------------- | -------------------------------------------------------------------- |
+  | Boas-vindas (base, todo login)    | Todas as telas do portal: é pedido primeiro em qualquer tela travada |
+  | Equipe: do Book à Consulta        | Book (com a Seleção de itens), Consulta e o Overview do Backlog      |
+  | Cadastrar produto                 | Cadastrar produto                                                    |
+  | Fornecedor                        | Todas as telas do fornecedor                                         |
+  | Despachante                       | Mesa do NCM                                                          |
+  | Usuários da empresa (só o master) | Usuários da empresa                                                  |
+
+  A tela pede as boas-vindas e, se tiver curso próprio entre os cursos do papel do login, também o dele. O curso liberado a mais (seção 7.3) não trava nada: é para aprender. Tela sem curso próprio (ex.: Pedidos para a equipe) abre com as boas-vindas.
+
+- **Sempre abertas:** o início, o Treinamento, a troca de senha, as Pendências, as mensagens, os avisos, a Gestão do projeto e o Guia (`TRAINING_GATE_ALWAYS`).
+- **No menu:** o item travado aparece apagado, com o cadeado, e a dica "Conclua o treinamento X para abrir esta tela"; o clique leva ao Treinamento (`?locked=<curso>`), que explica e tem "Abrir o curso". Com algum curso por concluir, o Treinamento mostra o aviso dos cadeados.
+- **Endereço direto:** a guarda das páginas (`requireScreen`) leva ao Treinamento com o aviso, como faz a fase do go-live.
+- **Código:** regra em `src/lib/training-gate.ts`; lente por requisição em `getCurrentUser` (`attachTraining`, `trainingGateLensOf` em `src/lib/services/training.ts`, `trainingGateOf` em `src/lib/auth/access-cache.ts`); menu pelo `trainingLockOfLink` (`src/lib/auth/phase.ts`) e o `locked` do `NavItemView` (`src/components/app-nav.tsx`). Teste: `tests/unit/training-gate.test.ts`.
+- **Ainda não:** as Pendências, os avisos e as Server Actions não olham o treinamento (a tela travada não abre, mas a pendência aparece e leva ao Treinamento).

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { login, createdRequestId } from "./helpers";
+import { login, createdRequestId, wantedByPhoto } from "./helpers";
 
 /*
  * "Conversar com a empresa" na solicitação (dono, 14/11/2026): o chat abre
@@ -15,9 +15,7 @@ test("solicitação: Conversar com a empresa abre o chat na caixa flutuante", as
   // O cliente pede um produto novo (busca por fornecedor).
   await login(page, "joao@lojista.com");
   await page.goto("/app/requests/new");
-  await page.check('[data-request-item="0"] input[name="p0.sourcingDemand"]');
-  await page.fill('input[name="p0.productName"]', `Pote ${tag}`);
-  await page.fill('textarea[name="p0.description"]', `Pote de vidro ${tag}`);
+  await wantedByPhoto(page, 0, `Pote ${tag}`);
   // A quantidade se digita no bloco "Programação de compra" (pedido único).
   await page
     .locator('[data-request-item="0"] [data-selection-quantity]')

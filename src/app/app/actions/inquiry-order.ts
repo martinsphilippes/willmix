@@ -146,7 +146,11 @@ export async function confirmInquiryOrderAction(form: FormData) {
       termsOf(form),
       // A chave "Pedido de amostras" (dono, 17/12/2026); a tela a manda
       // sempre, marcada ou não.
-      { samples: form.get("samples") === "on" },
+      {
+        samples: form.get("samples") === "on",
+        // Reposição com container incompleto: o aviso confirmado na tela.
+        shortConfirmed: form.get("shortConfirmed") === "on",
+      },
     );
     return `${back}?created=${order.id}&sankhya=${sankhya.status}`;
   });

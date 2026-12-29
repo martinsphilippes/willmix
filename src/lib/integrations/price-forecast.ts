@@ -7,27 +7,22 @@ import {
 
 /*
  * Previsão de preço ao cliente final (Nova solicitação, dono, 15/11/2026),
- * pelas funções de preço do Sankhya (anexo 2, Amplio, 14/11/2026). É a API
- * de preço do portal inteiro: Nova solicitação (encomenda e reposição),
- * itens do Book e a contraproposta da negociação (dono, 24/11/2026; a conta
- * própria do portal saiu):
+ * pela cotação de encomenda V2 do Sankhya (`FN_AD_ENC_COTACAO_V2_WELL`,
+ * dono, 16/11/2026). É a API de preço do portal inteiro: Nova solicitação
+ * (encomenda e reposição), itens do Book e a contraproposta da negociação
+ * (dono, 24/11/2026): custo e venda por peça (VENDA_IPI, PRECO_PRODUTO_META,
+ * PRECO_COM_FRETE_REFERENCIA, as referências WD, LUCRO_LIQUIDO_PERC,
+ * MENSAGEM…). A volta (o preço máximo de compra para um preço de venda
+ * desejado) saiu da tela até o técnico do Sankhya entregar a volta da V2
+ * (dono, 21/12/2026, D14 de docs/LIMPEZA_GO_LIVE.md).
  *
- * - Ida: `sankhya.FN_AD_SUPERPLAN_WELL(69 parâmetros)` → custo e venda por
- *   peça (VENDA_IPI = custo × MKP, PRECO_TABELA_COM_IPI, SUGESTAO_ATACADO,
- *   SUGESTAO_LOJA, PRECO_VENDA_META, LUCRO_LIQUIDO_PERC, MENSAGEM…).
- * - Volta: `sankhya.FN_AD_SUPERPLAN_INVERSA_WELL(mesmos 69)` com o preço de
- *   venda desejado no 48º (PRECO_VENDA_ALVO) → preço máximo de compra
- *   (PRECO_MAX_COMPRA_ORIGEM, MOEDA_COMPRA, PRECO_MAX_COMPRA_USD,
- *   MENSAGEM_INVERSA).
- *
- * Mesma chamada do DbExplorer (`DbExplorerSP.executeQuery`). Parâmetro sem
- * valor vai como DEFAULT (o padrão do Sankhya). Texto só com
- * [A-Za-z0-9.]{1,10}; número só finito (a validação do anexo). O documento
- * diz que as funções de venda estavam "aguardando publicação": enquanto não
- * existirem no banco, a resposta é o erro do Sankhya (a tela mostra).
+ * Mesma chamada do DbExplorer (`DbExplorerSP.executeQuery`). Argumento sem
+ * valor vai como CAST(NULL AS tipo) (o Sankhya resolve pelos cadastros);
+ * texto só com [A-Za-z0-9._]{1,20}; número só finito. Sem o Sankhya
+ * configurado, a resposta é `{ mode: "manual" }` (nenhum preço inventado).
  */
 
-/** Ordem dos 45 parâmetros de custo (anexo 2, "ORDEM"). */
+/** As 45 primeiras posições da V2: os parâmetros de custo (anexo 2, "ORDEM"). */
 export const PRICE_COST_PARAMS = [
   "NCM",
   "PESO_LIQ_PECA",
@@ -76,7 +71,7 @@ export const PRICE_COST_PARAMS = [
   "FATOR_PESO_BRUTO",
 ] as const;
 
-/** Os 24 de venda, depois dos de custo (anexo 2, "ORDEM_V"). */
+/** As 24 de venda, depois das de custo (anexo 2, "ORDEM_V"). */
 export const PRICE_SALE_PARAMS = [
   "BASE_PRECO",
   "MKP",
@@ -108,26 +103,11 @@ export const PRICE_PARAMS = [
   ...PRICE_COST_PARAMS,
   ...PRICE_SALE_PARAMS,
 ] as const;
-export type PriceParam = (typeof PRICE_PARAMS)[number];
 
-/** Parâmetros de texto (vão entre aspas). */
-const TEXT_PARAMS = new Set<PriceParam>([
-  "NCM",
-  "INCOTERM",
-  "MOEDA_ORIGEM",
-  "TIPO_RATEIO",
-  "EXIGE_INMETRO",
-  "DATA_REF",
-  "BASE_PRECO",
-]);
-
-export type PriceInput = Partial<Record<PriceParam, string | number | null>>;
-
-export const PRICE_FN = "FN_AD_SUPERPLAN_WELL";
 /**
  * Cotação de encomenda V2 (dono, 16/11/2026; "Chamada da API de encomenda ·
- * V2", 71 argumentos; o 72º, @DESP_EXTRA_USD, desde 19/11/2026): substitui a ida antiga na previsão de preço. Os
- * 69 de antes, na mesma ordem, mais @CODVEND (70) e @ROTA_ENTREGA (71); todo
+ * V2", 71 argumentos; o 72º, @DESP_EXTRA_USD, desde 19/11/2026): os 69 do
+ * anexo, na mesma ordem, mais @CODVEND (70) e @ROTA_ENTREGA (71); todo
  * argumento vai como CAST(valor AS tipo) e o sem valor como CAST(NULL AS tipo).
  */
 export const COTACAO_V2_FN = "FN_AD_ENC_COTACAO_V2_WELL";
@@ -196,30 +176,6 @@ export function cotacaoV2Sql(input: CotacaoV2Input): string {
   const args = COTACAO_V2_PARAMS.map((k) => v2Arg(k, input[k]));
   return `SELECT * FROM sankhya.${COTACAO_V2_FN}(${args.join(", ")})`;
 }
-export const PRICE_INVERSE_FN = "FN_AD_SUPERPLAN_INVERSA_WELL";
-
-/** Um argumento do SQL (a validação do anexo); erro = Error("invalid_input"). */
-function sqlArg(name: PriceParam, value: unknown): string {
-  if (value === undefined || value === null || value === "") return "DEFAULT";
-  if (TEXT_PARAMS.has(name)) {
-    const text = String(value);
-    if (!/^[A-Za-z0-9.]{1,10}$/.test(text)) throw new Error("invalid_input");
-    return `'${text}'`;
-  }
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n)) throw new Error("invalid_input");
-  return String(n);
-}
-
-/** SELECT da função (ida ou volta), com os 69 parâmetros na ordem. */
-export function priceSql(
-  fn: typeof PRICE_FN | typeof PRICE_INVERSE_FN,
-  input: PriceInput,
-): string {
-  const args = PRICE_PARAMS.map((k) => sqlArg(k, input[k]));
-  return `SELECT * FROM sankhya.${fn}(${args.join(", ")})`;
-}
-
 export interface PriceForecastQuery {
   /** Produto do catálogo do portal e o código dele no Sankhya (CODPROD). */
   productId: string;
@@ -312,14 +268,6 @@ type Audited = { audit?: PriceForecastAudit };
 
 export type PriceForecastAnswer =
   | ({ mode: "api"; kind: "forecast" } & PriceForecastSale & Audited)
-  | ({
-      mode: "api";
-      kind: "solve";
-      /** Preço máximo de compra (moeda de origem) e em US$. */
-      maxPurchasePrice: number | null;
-      maxPurchaseCurrency: string | null;
-      maxPurchaseUsd: number | null;
-    } & Audited)
   | ({ mode: "api"; kind: "error"; message: string } & Audited)
   | { mode: "manual" };
 
@@ -327,19 +275,12 @@ export interface PriceForecastAdapter {
   readonly mode: "api" | "manual";
   /** O preço previsto ao cliente final. */
   forecast(query: PriceForecastQuery): Promise<PriceForecastAnswer>;
-  /** O preço máximo de compra que leva ao preço de venda desejado. */
-  solve(
-    query: PriceForecastQuery & { targetFinalPriceBrl: number },
-  ): Promise<PriceForecastAnswer>;
 }
 
 /** Sem a API: nada é calculado (nunca um preço estimado apresentado como real). */
 export class ManualPriceForecastAdapter implements PriceForecastAdapter {
   readonly mode = "manual" as const;
   async forecast(): Promise<PriceForecastAnswer> {
-    return { mode: "manual" };
-  }
-  async solve(): Promise<PriceForecastAnswer> {
     return { mode: "manual" };
   }
 }
@@ -365,17 +306,17 @@ function originCurrency(code: string | null | undefined): string | null {
 export function productInput(
   q: PriceForecastQuery,
   withPrice = false,
-): PriceInput {
+): CotacaoV2Input {
   const code = /^\d{1,10}$/.test(String(q.sankhyaCode ?? "").trim())
     ? Number(q.sankhyaCode)
     : null;
   const pieces = positive(q.quantity);
   const containers = positive(q.containers);
-  const containerInput: PriceInput =
+  const containerInput: CotacaoV2Input =
     containers !== null && Number.isInteger(containers)
       ? { QTD_CONTAINERS: containers }
       : {};
-  const price: PriceInput = {
+  const price: CotacaoV2Input = {
     PRECO_ORIGEM: positive(q.price),
     MOEDA_ORIGEM: originCurrency(q.currency),
   };
@@ -409,7 +350,7 @@ const text = (v: unknown): string | null => {
   return s ? s : null;
 };
 
-/** Linha da ida → preços (`money` = vê custo e margem). */
+/** Linha da cotação → preços (`money` = vê custo e margem). */
 export function saleOf(row: SankhyaRow, money: boolean): PriceForecastSale {
   return {
     salePrice: num(row.VENDA_IPI),
@@ -441,10 +382,10 @@ function flag(v: unknown): boolean | null {
   return null;
 }
 
-/** Mensagem de erro da linha (OK = N, MENSAGEM_VENDA ou MENSAGEM_INVERSA ≠ ok). */
+/** Mensagem de erro da linha (OK = N, ou MENSAGEM_VENDA ≠ ok). */
 export function rowProblem(
   row: SankhyaRow | undefined,
-  key: "MENSAGEM_VENDA" | "MENSAGEM_INVERSA" | null,
+  key: "MENSAGEM_VENDA" | null,
 ): string | null {
   if (!row) return "sem resposta da função";
   if (text(row.OK)?.toUpperCase() === "N")
@@ -454,7 +395,7 @@ export function rowProblem(
   return m && m.toLowerCase() !== "ok" ? m : null;
 }
 
-/** As funções de preço do Sankhya (anexo 2). */
+/** A cotação de encomenda V2 do Sankhya. */
 export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
   readonly mode = "api" as const;
   constructor(
@@ -463,9 +404,8 @@ export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
     private readonly options: SankhyaClientOptions = {},
   ) {}
 
-  /** Roda a função; sem preço no Sankhya, tenta de novo com o do portal. */
+  /** Roda a cotação; sem preço no Sankhya, tenta de novo com o do portal. */
   private async run(
-    fn: typeof PRICE_FN | typeof PRICE_INVERSE_FN | typeof COTACAO_V2_FN,
     q: PriceForecastQuery,
     extra: CotacaoV2Input,
   ): Promise<
@@ -474,12 +414,8 @@ export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
     | { error: string }
   > {
     try {
-      const sql = (input: CotacaoV2Input) =>
-        fn === COTACAO_V2_FN
-          ? cotacaoV2Sql(input)
-          : priceSql(fn, input as PriceInput);
       let input: CotacaoV2Input = { ...productInput(q), ...extra };
-      let row = (await executeQuery(sql(input), this.options)).rows[0];
+      let row = (await executeQuery(cotacaoV2Sql(input), this.options)).rows[0];
       const needsPrice =
         text(row?.OK)?.toUpperCase() === "N" &&
         /PRECO_ORIGEM/i.test(String(row?.MENSAGEM ?? "")) &&
@@ -487,9 +423,12 @@ export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
         !!q.sankhyaCode;
       if (needsPrice) {
         input = { ...productInput(q, true), ...extra };
-        row = (await executeQuery(sql(input), this.options)).rows[0];
+        row = (await executeQuery(cotacaoV2Sql(input), this.options)).rows[0];
       }
-      return { row, audit: this.money ? auditOf(fn, input, row) : undefined };
+      return {
+        row,
+        audit: this.money ? auditOf(COTACAO_V2_FN, input, row) : undefined,
+      };
     } catch (e) {
       if (e instanceof SankhyaError && e.code === "sankhya_not_configured")
         return "manual";
@@ -502,8 +441,7 @@ export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
   }
 
   async forecast(q: PriceForecastQuery): Promise<PriceForecastAnswer> {
-    // Cotação de encomenda V2 (dono, 16/11/2026) no lugar da ida antiga.
-    const ran = await this.run(COTACAO_V2_FN, q, commercialInput(q, true));
+    const ran = await this.run(q, commercialInput(q));
     if (ran === "manual") return { mode: "manual" };
     if ("error" in ran)
       return { mode: "api", kind: "error", message: String(ran.error) };
@@ -522,41 +460,13 @@ export class SankhyaPriceForecastAdapter implements PriceForecastAdapter {
       audit,
     };
   }
-
-  async solve(
-    q: PriceForecastQuery & { targetFinalPriceBrl: number },
-  ): Promise<PriceForecastAnswer> {
-    // A volta continua na função inversa (69): leva o VIP e o frete de
-    // entrega, que ela também tem; a rota e o vendedor são só da V2.
-    const ran = await this.run(PRICE_INVERSE_FN, q, {
-      ...commercialInput(q, false),
-      PRECO_VENDA_ALVO: q.targetFinalPriceBrl,
-    });
-    if (ran === "manual") return { mode: "manual" };
-    if ("error" in ran)
-      return { mode: "api", kind: "error", message: String(ran.error) };
-    const { row, audit } = ran;
-    const problem = rowProblem(row, "MENSAGEM_INVERSA");
-    if (problem) return { mode: "api", kind: "error", message: problem, audit };
-    return {
-      mode: "api",
-      kind: "solve",
-      maxPurchasePrice: num(row!.PRECO_MAX_COMPRA_ORIGEM),
-      maxPurchaseCurrency: text(row!.MOEDA_COMPRA),
-      maxPurchaseUsd: num(row!.PRECO_MAX_COMPRA_USD),
-      audit,
-    };
-  }
 }
 
 /**
- * Condições comerciais da cotação (dono, 16/11/2026): VIP, frete de entrega
- * e a data; na V2, também a rota e o vendedor.
+ * Condições comerciais da cotação (dono, 16/11/2026): VIP, frete de entrega,
+ * a data, a rota e o vendedor.
  */
-export function commercialInput(
-  q: PriceForecastQuery,
-  v2: boolean,
-): CotacaoV2Input {
+export function commercialInput(q: PriceForecastQuery): CotacaoV2Input {
   const vip = q.vip !== null && q.vip !== undefined && q.vip > 0 ? q.vip : null;
   const freight =
     q.deliveryFreightBrl !== null &&
@@ -569,15 +479,11 @@ export function commercialInput(
     VIP: vip,
     FRETE_ENTREGA_BRL: freight,
     DATA_REF: q.dataRef && /^\d{8}$/.test(q.dataRef) ? q.dataRef : null,
-    ...(v2
-      ? {
-          ROTA_ENTREGA: q.route ?? null,
-          CODVEND:
-            q.sellerCode && Number.isInteger(q.sellerCode) && q.sellerCode > 0
-              ? q.sellerCode
-              : null,
-        }
-      : {}),
+    ROTA_ENTREGA: q.route ?? null,
+    CODVEND:
+      q.sellerCode && Number.isInteger(q.sellerCode) && q.sellerCode > 0
+        ? q.sellerCode
+        : null,
   };
 }
 
@@ -598,7 +504,7 @@ export function auditOf(
 }
 
 /**
- * As funções de preço do Sankhya; sem o Sankhya configurado, cada chamada responde
+ * A cotação V2 do Sankhya; sem o Sankhya configurado, cada chamada responde
  * `{ mode: "manual" }` (nenhum preço inventado).
  */
 export function getPriceForecastAdapter(

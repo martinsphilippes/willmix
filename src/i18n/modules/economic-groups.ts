@@ -32,8 +32,6 @@ export const pt = {
   "econGroup.row.bulk": "Preencher as quantidades de todas as empresas",
   "econGroup.row.cartonsOf": "Caixas desta empresa",
   "econGroup.row.piecesOf": "Peças desta empresa",
-  "econGroup.row.split": "Por entrega: {list}",
-  "econGroup.row.noQty": "Sem quantidade ainda.",
   "econGroup.row.sum": "Soma das empresas: {cartons} caixas ({pieces} peças).",
   "econGroup.row.sumPieces": "Soma das empresas: {pieces} peças.",
   "econGroup.bulk.title": "Quantidades por empresa — {product}",
@@ -54,8 +52,6 @@ export const pt = {
   "econGroup.bulk.apply": "Aplicar",
   "econGroup.bulk.manualHint":
     "Digite as caixas de cada empresa em cada entrega e salve. O total de cada empresa e o de cada entrega aparecem na tabela.",
-  "econGroup.mismatch":
-    "A soma das empresas não bate com as entregas deste produto. Preencha pelas empresas do grupo.",
   "reqBatch.error.allocations":
     "As quantidades das empresas do grupo econômico não batem com as entregas de um produto. Preencha de novo pelas empresas do grupo.",
   "econGroup.request.title": "Empresas do grupo econômico",
@@ -113,8 +109,6 @@ export const en: Record<keyof typeof pt, string> = {
   "econGroup.row.bulk": "Fill the quantities of all companies",
   "econGroup.row.cartonsOf": "Cartons for this company",
   "econGroup.row.piecesOf": "Pieces for this company",
-  "econGroup.row.split": "Per delivery: {list}",
-  "econGroup.row.noQty": "No quantity yet.",
   "econGroup.row.sum":
     "Sum of the companies: {cartons} cartons ({pieces} pieces).",
   "econGroup.row.sumPieces": "Sum of the companies: {pieces} pieces.",
@@ -135,8 +129,6 @@ export const en: Record<keyof typeof pt, string> = {
   "econGroup.bulk.apply": "Apply",
   "econGroup.bulk.manualHint":
     "Type each company's cartons in each delivery and save. Each company's and each delivery's totals show in the table.",
-  "econGroup.mismatch":
-    "The companies' sum does not match this product's deliveries. Fill it through the group companies.",
   "reqBatch.error.allocations":
     "The economic group companies' quantities do not match a product's deliveries. Fill them again through the group companies.",
   "econGroup.request.title": "Economic group companies",
@@ -193,8 +185,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "econGroup.row.bulk": "填写所有公司的数量",
   "econGroup.row.cartonsOf": "该公司箱数",
   "econGroup.row.piecesOf": "该公司件数",
-  "econGroup.row.split": "每次交货：{list}",
-  "econGroup.row.noQty": "尚未填写数量。",
   "econGroup.row.sum": "各公司合计：{cartons} 箱（{pieces} 件）。",
   "econGroup.row.sumPieces": "各公司合计：{pieces} 件。",
   "econGroup.bulk.title": "各公司数量 — {product}",
@@ -213,7 +203,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "econGroup.bulk.apply": "应用",
   "econGroup.bulk.manualHint":
     "填写每家公司每次交货的箱数并保存。表中显示每家公司和每次交货的合计。",
-  "econGroup.mismatch": "各公司合计与该产品的交货不一致。请按集团公司填写。",
   "reqBatch.error.allocations":
     "经济集团公司的数量与某个产品的交货不一致。请按集团公司重新填写。",
   "econGroup.request.title": "经济集团公司",

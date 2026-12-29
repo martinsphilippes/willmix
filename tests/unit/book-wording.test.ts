@@ -13,16 +13,62 @@ import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 const SHIP_BOOKING: string[] = [
   "containers.codeHint",
   "importFlow.step.booking",
+  "stepMaterial.fact.booking",
   "importFlow.ph.booking",
   "board.card.ordBooking",
   // Passo Booking do bloco Produção do menu (R8, reserva com a marítima).
+  "flow.step.production.booking-selection",
+  "flow.help.production.booking-selection",
+  "flow.bookingSelection.title",
+  "flow.bookingSelection.detail",
   "flow.step.production.booking",
   "flow.help.production.booking",
   // Marco 11 "Booking e logística" (R8, reserva com a marítima; docs/MILESTONES.md).
   "milestone.booking",
   // Visão geral da Control Tower dos marcos 11 a 13 (fase 4d): a mesma reserva.
   "milestone.bucket.shipping",
+  // Solicitação de Container ao agente de carga (dono, 21/12/2026;
+  // docs/FREIGHT_BOOKING.md): a mesma reserva no navio.
+  "importFlow.error.freight_booking_required",
+  "importFlow.error.freight_booking_document_required",
+  // Dados do pedido para o booking (dono, 21/12/2026): a reserva no navio
+  // que o agente de carga faz com eles.
+  "orderShipping.title",
+  "orderShipping.hint.sample",
+  "orderShipping.stage.data",
+  "orderShipping.next.data",
+  "orderShipping.notify.sent.subject",
+  "orderShipping.notify.returned.subject",
+  "importFlow.shippingSummary",
+  "stepEvent.subject.shipping",
+  // Ações da Solicitação de Container e da validação dos dados para o booking
+  // (dono, 23/12/2026; docs/EQUIPE_ACESSOS.md, seção 18).
+  "action.freightBooking.manage",
+  "action.desc.freightBooking.manage",
+  "action.desc.inspection.validate",
+  // As Famílias separam a Solicitação de Container (dono, 23/12/2026).
+  "registry.page.family.subtitle",
+  "familyRules.nameEnHint",
+  "familyRules.map.hint",
 ];
+
+/** Módulos inteiros da reserva no navio. */
+const SHIP_BOOKING_PREFIXES = [
+  "freightBooking.",
+  "inspectionSplit.",
+  // A inspeção começa na reserva no navio (dono, 23/12/2026).
+  "masterStep.inspections.",
+  "masterStep.order.",
+  "tasks.group.freight_booking",
+  // Adiantar a produção para completar o container do booking.
+  "freightAdvance.",
+  // O agente de carga responde a Solicitação de Container.
+  "freightAnswer.",
+  "tasks.group.freight_answer",
+];
+const isShipBooking = (key: string) =>
+  SHIP_BOOKING.includes(key) ||
+  SHIP_BOOKING_PREFIXES.some((p) => key.startsWith(p));
 
 const LOCALES = ["pt", "en", "zh"] as const;
 
@@ -34,7 +80,7 @@ describe("etapa Book: o nome na tela", () => {
   it("nenhum texto chama a etapa de Booking (só a reserva no navio)", () => {
     for (const locale of LOCALES) {
       const wrong = Object.entries(dictionaries[locale])
-        .filter(([key]) => !SHIP_BOOKING.includes(key))
+        .filter(([key]) => !isShipBooking(key))
         .filter(([, text]) => BOOKING.test(text))
         .map(([key]) => key);
       expect(
@@ -63,7 +109,7 @@ describe("etapa Book: o nome na tela", () => {
   it("o chinês não chama esta etapa de reserva de navio (订舱) nem de 预订", () => {
     const keys = Object.keys(dictionaries.pt) as DictionaryKey[];
     const wrong = keys
-      .filter((key) => !SHIP_BOOKING.includes(key))
+      .filter((key) => !isShipBooking(key))
       .filter((key) => BOOK.test(dictionaries.zh[key]))
       .filter((key) => /订舱|预订/.test(dictionaries.zh[key]));
     expect(wrong).toEqual([]);
@@ -84,8 +130,6 @@ describe("etapa Book: o nome na tela", () => {
     expect(zh["bookingLots.partner.launch"]).toBe("提交 Book");
     expect(pt["nav.group.myBookings"]).toBe("Meus books");
     expect(zh["nav.group.myBookings"]).toBe("我的 Book");
-    expect(pt["nav.bookingInvites"]).toBe("Convites de book");
-    expect(en["nav.bookingInvites"]).toBe("Book invitations");
     expect(pt["nav.ncmItems"]).toBe("NCM dos books");
     expect(pt["supplierRequests.table.col.bookingPrice"]).toBe("Preço do book");
   });

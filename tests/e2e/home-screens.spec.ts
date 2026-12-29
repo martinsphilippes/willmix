@@ -72,15 +72,19 @@ test("Início por função: menu e endereço seguem o que foi salvo", async ({
   const beta = await createFunction(page, `Beta ${tag}`);
 
   // Telas do Início vêm marcadas e editáveis; Alfa perde Control Tower e SLA.
-  await saveScreens(page, alfa, { orders: true, home: false, sla: false });
-  await saveScreens(page, beta, { orders: true });
+  await saveScreens(page, alfa, {
+    "orders/orders": true,
+    home: false,
+    sla: false,
+  });
+  await saveScreens(page, beta, { "orders/orders": true });
   await page.goto(`/app/team?tab=functions&fn=${alfa}&view=screens`);
   const saved = page.locator(`[data-fn-detail="${alfa}"]`);
   await expandAll(saved.locator(`[data-fn-screens="${alfa}"]`));
   await expect(saved.locator('[data-fn-screen="sla"]')).not.toBeChecked();
   await expect(saved.locator('[data-fn-screen="home"]')).not.toBeChecked();
   await expect(saved.locator('[data-fn-screen="tasks"]')).toBeChecked();
-  await expect(saved).toContainText("configuráveis por função");
+  await expect(saved).toContainText("links do menu que esta função abre");
 
   const emailA = `alfa-${tag}@wellmix.com`;
   const emailB = `beta-${tag}@wellmix.com`;

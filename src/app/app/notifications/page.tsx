@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { userFilter } from "@/lib/auth/profile-view";
 import { linkInPhase } from "@/lib/auth/phase";
 import { requireScreen } from "@/lib/auth/guard";
@@ -37,6 +38,7 @@ import {
   deleteNotificationAction,
   openNotificationAction,
 } from "../actions/notifications";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Caixa de avisos em três blocos: "Precisa de você" (sua vez de agir),
@@ -107,8 +109,6 @@ export default async function NotificationsPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.notifications.body" }}
-        t={t}
         title={t("notifications.title")}
         subtitle={
           items.length === 0
@@ -147,7 +147,7 @@ export default async function NotificationsPage({
       />
       {typeof error === "string" && error ? (
         <div className="mb-3">
-          <Alert tone="danger">{fallbackError(t, error)}</Alert>
+          <ActionError t={t}>{fallbackError(t, error)}</ActionError>
         </div>
       ) : null}
       {typeof deleted === "string" && /^\d+$/.test(deleted) ? (
@@ -308,12 +308,7 @@ function NotificationRow({ n, t }: { n: Notification; t: Translate }) {
         {actorText ?? "—"}
       </Td>
       <Td className="whitespace-nowrap text-xs tabular-nums text-zinc-500">
-        <time dateTime={n.createdAt}>
-          {new Date(n.createdAt).toLocaleString(t.intl, {
-            dateStyle: "short",
-            timeStyle: "short",
-          })}
-        </time>
+        <time dateTime={n.createdAt}>{formatDateTime(n.createdAt, t)}</time>
       </Td>
       <Td className="whitespace-nowrap text-right">
         <div className="inline-flex items-center justify-end gap-1">

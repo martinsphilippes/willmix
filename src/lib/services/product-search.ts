@@ -123,6 +123,12 @@ export async function searchProducts(input: {
       ? ((await originModule.originFamily(input.origin.family))?.lineIds ?? [])
       : null;
   if (familyLines && !familyLines.length) return [];
+  // Categoria do grupo com "-" no mapeamento (dono, 23/12/2026;
+  // docs/PARTNER_FAMILIES.md): como se o produto estivesse inativo.
+  const unused =
+    input.scope === "all" || familyLines
+      ? new Set<string>()
+      : await (await import("./families")).unusedLineIds();
   const store = getStore();
   // Nome e código em duas consultas (o banco devolve só id, nome e código).
   const [byName, bySku] = await Promise.all(
@@ -130,7 +136,7 @@ export async function searchProducts(input: {
       listColumns(
         store,
         "products",
-        ["name", "sku", "primaryPhotoDocumentId"],
+        ["name", "sku", "primaryPhotoDocumentId", "lineId"],
         {
           filter: {
             ...(input.scope === "all" ? {} : { active: true }),
@@ -138,8 +144,11 @@ export async function searchProducts(input: {
           },
           search: { column, text },
           orderBy: "name",
-          // Com o país, parte do grupo fica de fora: lê mais para sobrar 20.
-          limit: PRODUCT_SEARCH_LIMIT + hidden.size + (allowed ? 200 : 0),
+          // Com o país ou o "-", parte fica de fora: lê mais para sobrar 20.
+          limit:
+            PRODUCT_SEARCH_LIMIT +
+            hidden.size +
+            (allowed || unused.size ? 200 : 0),
         },
       ),
     ),
@@ -152,6 +161,7 @@ export async function searchProducts(input: {
     .filter((p) => {
       if (hidden.has(p.id) || seen.has(p.id)) return false;
       if (allowed && !allowed.has(p.id)) return false;
+      if (unused.has(p.lineId)) return false;
       seen.add(p.id);
       return true;
     })

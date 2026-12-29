@@ -11,8 +11,8 @@ export const pt = {
     "O pedido de compra fica liberado depois que a Wellmix aprovar a amostra; o cadastro do produto não espera por ela.",
   "sampling.settings.sla": "Prazo da amostragem (dias)",
   "sampling.settings.slaHint":
-    "Da aprovação da solicitação (ou da amostra reprovada) até o responsável enviar as fotos e vídeos. Padrão: 1 dia.",
-  "sampling.notify.late.subject": "Solicitação nº {n}: amostragem atrasada",
+    "Da aprovação da Pre-order (ou da amostra reprovada) até o responsável enviar as fotos e vídeos. Padrão: 1 dia.",
+  "sampling.notify.late.subject": "Pre-order nº {n}: amostragem atrasada",
   "sampling.notify.late.body":
     "O prazo de {days} dia(s) para enviar as fotos e vídeos da amostra de {product} passou.",
   "settings.error.sampling_sla_invalid": "Prazo da amostragem: de 1 a 30 dias.",
@@ -66,7 +66,7 @@ export const pt = {
   "sampling.timeline.approve": "Amostragem aprovada",
   "sampling.timeline.reject": "Amostragem reprovada: enviar de novo",
   "sampling.history.title": "Histórico da amostragem",
-  "sampling.history.open": "Amostragem aberta (solicitação aprovada)",
+  "sampling.history.open": "Amostragem aberta (Pre-order aprovada)",
   "sampling.history.submit": "Amostra enviada ({n} arquivos)",
   "sampling.history.approve": "Amostra aprovada",
   "sampling.history.reject": "Amostra reprovada",
@@ -80,30 +80,30 @@ export const pt = {
   "sampling.table.col": "Amostragem",
   "sampling.table.open": "Amostragem",
   "sampling.notify.opened.subject":
-    "Solicitação nº {n} aprovada: carregue a amostragem",
+    "Pre-order nº {n} aprovada: carregue a amostragem",
   "sampling.notify.opened.body":
     "A Wellmix aprovou {product}. Envie fotos e vídeos de uma amostra do item pelo portal para a validação.",
   "sampling.notify.submitted.subject":
-    "Solicitação nº {n}: amostragem para validar",
+    "Pre-order nº {n}: amostragem para validar",
   "sampling.notify.submitted.body":
     "O responsável enviou {files} fotos/vídeos da amostra de {product}. Confira e aprove ou reprove.",
-  "sampling.notify.approved.subject": "Solicitação nº {n}: amostra aprovada",
+  "sampling.notify.approved.subject": "Pre-order nº {n}: amostra aprovada",
   "sampling.notify.approved.body": "A Wellmix aprovou a amostra de {product}.",
   "sampling.notify.rejected.subject":
-    "Solicitação nº {n}: amostra reprovada, envie de novo",
+    "Pre-order nº {n}: amostra reprovada, envie de novo",
   "sampling.notify.rejected.body":
     "A Wellmix reprovou a amostra de {product}: {reason}. Envie novas fotos e vídeos pelo portal.",
   "tasks.group.supplier.sampling": "Carregar a amostragem",
   "supplierTasks.help.sampling":
     "Depois que a Wellmix aprova o produto, envie fotos e vídeos de uma amostra do item; se ela reprovar, envie de novo.",
-  "supplierTasks.sampling.title": "Amostragem da solicitação nº {n}: {product}",
+  "supplierTasks.sampling.title": "Amostragem da Pre-order nº {n}: {product}",
   "supplierTasks.sampling.detail":
     "Envie fotos e vídeos de uma amostra do item",
   "supplierTasks.sampling.rejected":
     "A Wellmix reprovou a amostra: envie de novo",
   "tasks.group.sampling_validate": "Validar amostragem",
   "supplierRequests.error.sampling_not_open":
-    "A amostragem abre depois que a solicitação é aprovada.",
+    "A amostragem abre depois que a Pre-order é aprovada.",
   "supplierRequests.error.sampling_supplier_only":
     "Só o responsável pelo book envia a amostragem.",
   "supplierRequests.error.sampling_closed":
@@ -127,8 +127,8 @@ export const en: typeof pt = {
     "The purchase order is unlocked after Wellmix approves the sample; the product registration does not wait for it.",
   "sampling.settings.sla": "Sampling deadline (days)",
   "sampling.settings.slaHint":
-    "From the request approval (or the rejected sample) until the owner sends the photos and videos. Default: 1 day.",
-  "sampling.notify.late.subject": "Request no. {n}: sampling late",
+    "From the Pre-order approval (or the rejected sample) until the owner sends the photos and videos. Default: 1 day.",
+  "sampling.notify.late.subject": "Pre-order no. {n}: sampling late",
   "sampling.notify.late.body":
     "The {days}-day deadline to send the photos and videos of the sample of {product} has passed.",
   "settings.error.sampling_sla_invalid": "Sampling deadline: 1 to 30 days.",
@@ -179,7 +179,7 @@ export const en: typeof pt = {
   "sampling.timeline.approve": "Sampling approved",
   "sampling.timeline.reject": "Sampling rejected: send again",
   "sampling.history.title": "Sampling history",
-  "sampling.history.open": "Sampling opened (request approved)",
+  "sampling.history.open": "Sampling opened (Pre-order approved)",
   "sampling.history.submit": "Sample submitted ({n} files)",
   "sampling.history.approve": "Sample approved",
   "sampling.history.reject": "Sample rejected",
@@ -192,28 +192,29 @@ export const en: typeof pt = {
   "sampling.table.col": "Sampling",
   "sampling.table.open": "Sampling",
   "sampling.notify.opened.subject":
-    "Request no. {n} approved: upload the sampling",
+    "Pre-order no. {n} approved: upload the sampling",
   "sampling.notify.opened.body":
     "Wellmix approved {product}. Send photos and videos of a sample of the item through the portal for validation.",
-  "sampling.notify.submitted.subject": "Request no. {n}: sampling to validate",
+  "sampling.notify.submitted.subject":
+    "Pre-order no. {n}: sampling to validate",
   "sampling.notify.submitted.body":
     "The owner sent {files} photos/videos of the sample of {product}. Check and approve or reject.",
-  "sampling.notify.approved.subject": "Request no. {n}: sample approved",
+  "sampling.notify.approved.subject": "Pre-order no. {n}: sample approved",
   "sampling.notify.approved.body": "Wellmix approved the sample of {product}.",
   "sampling.notify.rejected.subject":
-    "Request no. {n}: sample rejected, send again",
+    "Pre-order no. {n}: sample rejected, send again",
   "sampling.notify.rejected.body":
     "Wellmix rejected the sample of {product}: {reason}. Send new photos and videos through the portal.",
   "tasks.group.supplier.sampling": "Upload the sampling",
   "supplierTasks.help.sampling":
     "After Wellmix approves the product, send photos and videos of a sample of the item; if it is rejected, send again.",
-  "supplierTasks.sampling.title": "Sampling of request no. {n}: {product}",
+  "supplierTasks.sampling.title": "Sampling of Pre-order no. {n}: {product}",
   "supplierTasks.sampling.detail":
     "Send photos and videos of a sample of the item",
   "supplierTasks.sampling.rejected": "Wellmix rejected the sample: send again",
   "tasks.group.sampling_validate": "Validate sampling",
   "supplierRequests.error.sampling_not_open":
-    "Sampling opens after the request is approved.",
+    "Sampling opens after the Pre-order is approved.",
   "supplierRequests.error.sampling_supplier_only":
     "Only the book owner sends the sampling.",
   "supplierRequests.error.sampling_closed":

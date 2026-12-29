@@ -11,7 +11,7 @@ import * as sheetMissing from "./sheet-missing";
 import * as messageControl from "./message-control";
 import * as customers from "./customers";
 import * as passwordChange from "./password-change";
-import * as suppliers from "./suppliers";
+import * as companyUsers from "./company-users";
 import * as requestsList from "./requests-list";
 import * as productsList from "./products-list";
 import * as inventory from "./inventory";
@@ -30,7 +30,6 @@ import * as tableTools from "./table-tools";
 import * as partyPicker from "./party-picker";
 import * as sheetSafety from "./sheet-safety";
 import * as productSpec from "./product-spec";
-import * as importing from "./import";
 import * as logistics from "./logistics";
 import * as orders from "./orders";
 import * as reviews from "./reviews";
@@ -52,10 +51,8 @@ import * as carton from "./carton";
 import * as dateOrder from "./date-order";
 import * as financeFx from "./finance-fx";
 import * as pageHelp from "./page-help";
-import * as dataReset from "./data-reset";
 import * as newRequestUi from "./new-request-ui";
 import * as passwordReset from "./password-reset";
-import * as supabaseCopy from "./supabase-copy";
 import * as sheetReading from "./sheet-reading";
 import * as manufacturerCards from "./manufacturer-cards";
 import * as supplierRanking from "./supplier-ranking";
@@ -101,6 +98,7 @@ import * as sankhyaRegistry from "./sankhya-registry";
 import * as familyRules from "./family-rules";
 import * as purchaseCalendar from "./purchase-calendar";
 import * as partyRecord from "./party-record";
+import * as emailNotices from "./email-notices";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
 import * as requirementFiles from "./requirement-files";
@@ -115,9 +113,10 @@ import * as sheetRecords from "./sheet-records";
 import * as navGroups from "./nav-groups";
 import * as flow from "./flow";
 import * as orderSummary from "./order-summary";
-import * as goLive from "./go-live";
 import * as replenishmentSankhya from "./replenishment-sankhya";
 import * as rollout from "./rollout";
+import * as testSeed from "./test-seed";
+import * as suggestions from "./suggestions";
 import * as autoTranslate from "./auto-translate";
 import * as milestones from "./milestones";
 import * as milestoneMigration from "./milestone-migration";
@@ -135,7 +134,8 @@ import * as orderSignature from "./order-signature";
 import * as booking from "./booking";
 import * as bookingScreen from "./booking-screen";
 import * as bookingLots from "./booking-lots";
-import * as bookingInvites from "./booking-invites";
+import * as gpBook from "./gp-book";
+import * as wantedProduct from "./wanted-product";
 import * as customerRequests from "./customer-requests";
 import * as supplierRequests from "./supplier-requests";
 import * as supplierRequestProduct from "./supplier-request-product";
@@ -148,6 +148,7 @@ import * as strategySend from "./strategy-send";
 import * as strategyPacking from "./strategy-packing";
 import * as requestFix from "./request-fix";
 import * as strategyCard from "./strategy-card";
+import * as strategyBlock from "./strategy-block";
 import * as supplierRequestNegotiation from "./supplier-request-negotiation";
 import * as purchaseOrder from "./purchase-order";
 import * as purchaseSequence from "./purchase-sequence";
@@ -157,11 +158,16 @@ import * as artBrief from "./art-brief";
 import * as certAgenda from "./cert-agenda";
 import * as certMemorial from "./cert-memorial";
 import * as stepProducts from "./step-products";
+import * as tableParts from "./table-parts";
+import * as itemSide from "./item-side";
 import * as stepItems from "./step-items";
 import * as stepTouch from "./step-touch";
+import * as stepEvent from "./step-event";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
+import * as inspectionV2 from "./inspection-v2";
+import * as orderShipping from "./order-shipping";
 import * as supplierInvoice from "./supplier-invoice";
 import * as sampleFlow from "./sample-flow";
 import * as exwOrigin from "./exw-origin";
@@ -185,6 +191,7 @@ import * as notifications from "./notifications";
 import * as productSheetImport from "./product-sheet-import";
 import * as productVariants from "./product-variants";
 import * as messages from "./messages";
+import { uploadFieldEn, uploadFieldPt, uploadFieldZh } from "./upload-field";
 import * as purchaseHistory from "./purchase-history";
 import * as customerRca from "./customer-rca";
 import * as listPicker from "./list-picker";
@@ -217,16 +224,25 @@ import * as productRegistration from "./product-registration";
 import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
 import * as registrationLock from "./registration-lock";
+import * as agencyPool from "./agency-pool";
+import * as photoRequest from "./photo-request";
+import * as productMedia from "./product-media";
+import * as freightBooking from "./freight-booking";
+import * as deliveryDates from "./delivery-dates";
+import * as etdChange from "./etd-change";
+import * as freightClosing from "./freight-closing";
+import * as freightAnswer from "./freight-answer";
 import * as settingsTabs from "./settings-tabs";
+import * as activityDue from "./activity-due";
 
 export const modulesPt = {
   ...messages.pt,
+  ...uploadFieldPt,
   ...productVariants.pt,
   ...productSheetImport.pt,
   ...notifications.pt,
   ...sourcing.pt,
   ...catalog.pt,
-  ...importing.pt,
   ...logistics.pt,
   ...reviews.pt,
   ...orders.pt,
@@ -247,10 +263,8 @@ export const modulesPt = {
   ...dateOrder.pt,
   ...financeFx.pt,
   ...pageHelp.pt,
-  ...dataReset.pt,
   ...newRequestUi.pt,
   ...passwordReset.pt,
-  ...supabaseCopy.pt,
   ...sheetReading.pt,
   ...manufacturerCards.pt,
   ...supplierRanking.pt,
@@ -301,9 +315,10 @@ export const modulesPt = {
   ...navGroups.pt,
   ...flow.pt,
   ...orderSummary.pt,
-  ...goLive.pt,
   ...replenishmentSankhya.pt,
   ...rollout.pt,
+  ...testSeed.pt,
+  ...suggestions.pt,
   ...autoTranslate.pt,
   ...milestones.pt,
   ...milestoneMigration.pt,
@@ -318,7 +333,7 @@ export const modulesPt = {
   ...messageControl.pt,
   ...customers.pt,
   ...passwordChange.pt,
-  ...suppliers.pt,
+  ...companyUsers.pt,
   ...requestsList.pt,
   ...productsList.pt,
   ...inventory.pt,
@@ -346,7 +361,8 @@ export const modulesPt = {
   ...booking.pt,
   ...bookingScreen.pt,
   ...bookingLots.pt,
-  ...bookingInvites.pt,
+  ...gpBook.pt,
+  ...wantedProduct.pt,
   ...customerRequests.pt,
   ...supplierRequests.pt,
   ...supplierRequestProduct.pt,
@@ -359,6 +375,7 @@ export const modulesPt = {
   ...strategyPacking.pt,
   ...requestFix.pt,
   ...strategyCard.pt,
+  ...strategyBlock.pt,
   ...supplierRequestNegotiation.pt,
   ...purchaseOrder.pt,
   ...purchaseSequence.pt,
@@ -368,11 +385,16 @@ export const modulesPt = {
   ...certAgenda.pt,
   ...certMemorial.pt,
   ...stepProducts.pt,
+  ...tableParts.pt,
+  ...itemSide.pt,
   ...stepItems.pt,
   ...stepTouch.pt,
+  ...stepEvent.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
+  ...inspectionV2.pt,
+  ...orderShipping.pt,
   ...supplierInvoice.pt,
   ...sampleFlow.pt,
   ...exwOrigin.pt,
@@ -431,19 +453,29 @@ export const modulesPt = {
   ...inquiries.pt,
   ...inquiryOrder.pt,
   ...registrationLock.pt,
+  ...agencyPool.pt,
+  ...photoRequest.pt,
+  ...productMedia.pt,
+  ...freightBooking.pt,
+  ...deliveryDates.pt,
+  ...etdChange.pt,
+  ...freightClosing.pt,
+  ...freightAnswer.pt,
   ...settingsTabs.pt,
+  ...activityDue.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
   ...partyRecord.pt,
+  ...emailNotices.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
+  ...uploadFieldEn,
   ...productVariants.en,
   ...productSheetImport.en,
   ...notifications.en,
   ...sourcing.en,
   ...catalog.en,
-  ...importing.en,
   ...logistics.en,
   ...reviews.en,
   ...orders.en,
@@ -464,10 +496,8 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...dateOrder.en,
   ...financeFx.en,
   ...pageHelp.en,
-  ...dataReset.en,
   ...newRequestUi.en,
   ...passwordReset.en,
-  ...supabaseCopy.en,
   ...sheetReading.en,
   ...manufacturerCards.en,
   ...supplierRanking.en,
@@ -518,9 +548,10 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...navGroups.en,
   ...flow.en,
   ...orderSummary.en,
-  ...goLive.en,
   ...replenishmentSankhya.en,
   ...rollout.en,
+  ...testSeed.en,
+  ...suggestions.en,
   ...autoTranslate.en,
   ...milestones.en,
   ...milestoneMigration.en,
@@ -535,7 +566,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messageControl.en,
   ...customers.en,
   ...passwordChange.en,
-  ...suppliers.en,
+  ...companyUsers.en,
   ...requestsList.en,
   ...productsList.en,
   ...inventory.en,
@@ -563,7 +594,8 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...booking.en,
   ...bookingScreen.en,
   ...bookingLots.en,
-  ...bookingInvites.en,
+  ...gpBook.en,
+  ...wantedProduct.en,
   ...customerRequests.en,
   ...supplierRequests.en,
   ...supplierRequestProduct.en,
@@ -576,6 +608,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.en,
   ...requestFix.en,
   ...strategyCard.en,
+  ...strategyBlock.en,
   ...supplierRequestNegotiation.en,
   ...purchaseOrder.en,
   ...purchaseSequence.en,
@@ -585,11 +618,16 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...certAgenda.en,
   ...certMemorial.en,
   ...stepProducts.en,
+  ...tableParts.en,
+  ...itemSide.en,
   ...stepItems.en,
   ...stepTouch.en,
+  ...stepEvent.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
+  ...inspectionV2.en,
+  ...orderShipping.en,
   ...supplierInvoice.en,
   ...sampleFlow.en,
   ...exwOrigin.en,
@@ -648,19 +686,29 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...inquiries.en,
   ...inquiryOrder.en,
   ...registrationLock.en,
+  ...agencyPool.en,
+  ...photoRequest.en,
+  ...productMedia.en,
+  ...freightBooking.en,
+  ...deliveryDates.en,
+  ...etdChange.en,
+  ...freightClosing.en,
+  ...freightAnswer.en,
   ...settingsTabs.en,
+  ...activityDue.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
   ...partyRecord.en,
+  ...emailNotices.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
+  ...uploadFieldZh,
   ...productVariants.zh,
   ...productSheetImport.zh,
   ...notifications.zh,
   ...sourcing.zh,
   ...catalog.zh,
-  ...importing.zh,
   ...logistics.zh,
   ...reviews.zh,
   ...orders.zh,
@@ -681,10 +729,8 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...dateOrder.zh,
   ...financeFx.zh,
   ...pageHelp.zh,
-  ...dataReset.zh,
   ...newRequestUi.zh,
   ...passwordReset.zh,
-  ...supabaseCopy.zh,
   ...sheetReading.zh,
   ...manufacturerCards.zh,
   ...supplierRanking.zh,
@@ -735,9 +781,10 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...navGroups.zh,
   ...flow.zh,
   ...orderSummary.zh,
-  ...goLive.zh,
   ...replenishmentSankhya.zh,
   ...rollout.zh,
+  ...testSeed.zh,
+  ...suggestions.zh,
   ...autoTranslate.zh,
   ...milestones.zh,
   ...milestoneMigration.zh,
@@ -752,7 +799,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messageControl.zh,
   ...customers.zh,
   ...passwordChange.zh,
-  ...suppliers.zh,
+  ...companyUsers.zh,
   ...requestsList.zh,
   ...productsList.zh,
   ...inventory.zh,
@@ -780,7 +827,8 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...booking.zh,
   ...bookingScreen.zh,
   ...bookingLots.zh,
-  ...bookingInvites.zh,
+  ...gpBook.zh,
+  ...wantedProduct.zh,
   ...customerRequests.zh,
   ...supplierRequests.zh,
   ...supplierRequestProduct.zh,
@@ -793,6 +841,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...strategyPacking.zh,
   ...requestFix.zh,
   ...strategyCard.zh,
+  ...strategyBlock.zh,
   ...supplierRequestNegotiation.zh,
   ...purchaseOrder.zh,
   ...purchaseSequence.zh,
@@ -802,11 +851,16 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...certAgenda.zh,
   ...certMemorial.zh,
   ...stepProducts.zh,
+  ...tableParts.zh,
+  ...itemSide.zh,
   ...stepItems.zh,
   ...stepTouch.zh,
+  ...stepEvent.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,
+  ...inspectionV2.zh,
+  ...orderShipping.zh,
   ...supplierInvoice.zh,
   ...sampleFlow.zh,
   ...exwOrigin.zh,
@@ -865,8 +919,18 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...inquiries.zh,
   ...inquiryOrder.zh,
   ...registrationLock.zh,
+  ...agencyPool.zh,
+  ...photoRequest.zh,
+  ...productMedia.zh,
+  ...freightBooking.zh,
+  ...deliveryDates.zh,
+  ...etdChange.zh,
+  ...freightClosing.zh,
+  ...freightAnswer.zh,
   ...settingsTabs.zh,
+  ...activityDue.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,
   ...partyRecord.zh,
+  ...emailNotices.zh,
 };

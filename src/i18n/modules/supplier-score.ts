@@ -25,7 +25,6 @@ export const pt = {
   "score.legend":
     "A: 90 ou mais · B: 75 a 89 · C: 60 a 74 · D: abaixo de 60. Clique no fornecedor para abrir a ficha.",
   "score.empty": "Nenhum fornecedor cadastrado.",
-  "score.inSupplier": "Avaliação: {grade} ({score})",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -51,7 +50,6 @@ export const en: Record<keyof typeof pt, string> = {
   "score.legend":
     "A: 90 or more · B: 75 to 89 · C: 60 to 74 · D: below 60. Click a supplier to open their record.",
   "score.empty": "No suppliers registered.",
-  "score.inSupplier": "Scorecard: {grade} ({score})",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -77,5 +75,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "score.legend":
     "A：90 及以上 · B：75 至 89 · C：60 至 74 · D：低于 60。点击供应商打开档案。",
   "score.empty": "尚未登记供应商。",
-  "score.inSupplier": "评分：{grade}（{score}）",
 };

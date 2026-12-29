@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { errorCode, invalidFieldNames, requireUser, run, str } from "./helpers";
+import {
+  errorCode,
+  invalidFieldNames,
+  requireUser,
+  run,
+  str,
+  field,
+} from "./helpers";
 
 /*
  * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): gravar
@@ -98,6 +105,13 @@ export async function registrationAction(form: FormData) {
       const sent = await svc.sendRegistration(user, id, values);
       target = withParams(back, { erp: sent });
     }
+    // Cadastrado o último aprovado: a Pre-order vira pedido (dono,
+    // 28/12/2026; docs/INQUIRY_ORDER.md, seção 20).
+    if (intent === "register" || intent === "send") {
+      const { autoOrderAfterResponse } =
+        await import("@/lib/services/inquiry-auto-order");
+      await autoOrderAfterResponse(id);
+    }
   } catch (error) {
     const { ProductRegistrationError } =
       await import("@/lib/services/product-registration");
@@ -147,7 +161,7 @@ export async function registrationChatAction(form: FormData) {
   let target = back;
   try {
     const id = ID.parse(raw);
-    const body = z.string().trim().min(1).max(2000).parse(str(form, "body"));
+    const body = field(form, "body", z.string().trim().min(1).max(2000));
     const svc = await import("@/lib/services/product-registration");
     await svc.postRegistrationChat(user, id, body);
   } catch (error) {
@@ -216,27 +230,6 @@ export async function saveRegistrationFieldMapAction(form: FormData) {
     await svc.saveFieldOverrides(user, map);
     return withParams(back, { map: "saved" }) + "#campos-sankhya";
   });
-}
-
-/**
- * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
- * "Cópia de teste só no portal"): só o administrador. Abre o pedido criado.
- */
-export async function portalTestCopyAction(form: FormData) {
-  const user = await requireUser();
-  const raw = str(form, "id");
-  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
-  let target = back;
-  try {
-    const id = ID.parse(raw);
-    const svc = await import("@/lib/services/product-registration");
-    const copy = await svc.createPortalTestCopy(user, id);
-    target = `/app/orders/${copy.orderId}?testCopy=1`;
-  } catch (error) {
-    target = withParams(back, { error: errorCode(back, error) });
-  }
-  revalidatePath("/app", "layout");
-  redirect(target);
 }
 
 /**

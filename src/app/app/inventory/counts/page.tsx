@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -5,7 +6,6 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { safeList } from "@/lib/services/stock";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   Empty,
@@ -21,10 +21,16 @@ import {
   formatDate,
   rowClass,
 } from "@/components/ui";
+import { SituationHeads } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
+import { completion } from "@/lib/completion";
 import { SubmitButton } from "@/components/submit-button";
 import { startStockCountAction } from "../../actions/stock";
 import { stockErrorText } from "../_errors";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { stepTouchCells } from "@/lib/services/step-touch";
 
 /**
@@ -39,6 +45,7 @@ export default async function StockCountsPage({
   requireScreen(user, "products");
   if (!isWellmix(user)) redirect("/app");
   const t = await getT();
+  const days = await activityDays();
   const sp = await searchParams;
   const admin = isAdmin(user);
   const counts = (await safeList("stock_counts")).sort(
@@ -62,7 +69,6 @@ export default async function StockCountsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("stockCount.title")}
         subtitle={t("stockCount.subtitle")}
         actions={
@@ -74,7 +80,9 @@ export default async function StockCountsPage({
           </>
         }
       />
-      {error ? <Alert tone="danger">{stockErrorText(t, error)}</Alert> : null}
+      {error ? (
+        <ActionError t={t}>{stockErrorText(t, error)}</ActionError>
+      ) : null}
       {admin && !open ? (
         <Card title={t("stockCount.start")} className="mb-4">
           <form
@@ -101,14 +109,14 @@ export default async function StockCountsPage({
               <Th>{t("stockCount.col.n")}</Th>
               <Th>{t("stockCount.col.status")}</Th>
               <Th>{t("stockCount.col.started")}</Th>
-              <Th className="text-right">{t("stockCount.col.progress")}</Th>
+              <SituationHeads t={t} omit={["step"]} />
               <Th className="text-right">{t("stockCount.col.review")}</Th>
               {admin ? (
                 <Th className="text-right">{t("stockCount.col.losses")}</Th>
               ) : null}
               <Th>{t("stockCount.col.closed")}</Th>
               <StepTouchHeads t={t} />
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -137,9 +145,21 @@ export default async function StockCountsPage({
                   <Td className="whitespace-nowrap">
                     {formatDate(c.createdAt, t)}
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    {done}/{mine.length}
-                  </Td>
+                  <TurnTd
+                    t={t}
+                    party={c.status === "open" ? "wellmix" : null}
+                    href={`/app/inventory/counts/${c.id}`}
+                  />
+                  <SlaTd
+                    t={t}
+                    dueAt={
+                      c.status === "open"
+                        ? activityDueAt("stock_count", c.createdAt, days)
+                        : null
+                    }
+                    pending={c.status === "open"}
+                  />
+                  <CompletionTd t={t} c={completion(done, mine.length)} />
                   <Td className="text-right tabular-nums">
                     {review > 0 ? (
                       <span className="font-semibold text-amber-700">
@@ -158,12 +178,12 @@ export default async function StockCountsPage({
                     {c.closedAt ? formatDate(c.closedAt, t) : "—"}
                   </Td>
                   <StepTouchTds t={t} cells={touches?.get(c.id)} />
-                  <Td className="text-right">
+                  <ActionsTd>
                     <OpenLink
                       href={`/app/inventory/counts/${c.id}`}
                       label={t("stockCount.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

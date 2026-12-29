@@ -26,6 +26,8 @@ import {
   str,
   uploadedPhotoKeys,
   withQuery,
+  field,
+  oneFile,
 } from "./helpers";
 
 /*
@@ -159,7 +161,22 @@ export async function launchBookingAction(form: FormData) {
     const parsed = z
       .object({ currency: z.enum(SHEET_CURRENCIES).nullable() })
       .parse({ currency: str(form, "currency") || null });
-    const meta = bookMeta(form);
+    // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): nada é obrigatório
+    // além da planilha; sem loja, sem Supplier e sem FOB/EXW. A família
+    // (linha de produtos) é o que liga o book aos Suppliers convidados.
+    const { isGpUser } = await import("@/lib/services/gp-book");
+    const gp = await isGpUser(user);
+    const meta = gp
+      ? {
+          storeNumber: null,
+          supplierName: null,
+          itemType: str(form, "itemType").slice(0, 80) || null,
+          incoterm: null,
+          exwValue: null,
+          familyCode:
+            field(form, "familyCode", z.string().trim().max(40)) || null,
+        }
+      : bookMeta(form);
     const { SheetImportError } =
       await import("@/lib/services/product-sheet-import");
     const sources = sheetSources(form);
@@ -343,7 +360,7 @@ export async function setBookingItemVideoAction(
           itemId: str(form, "itemId"),
           fileKey: str(form, "fileKey") || undefined,
         });
-      const [file] = files(form, "video");
+      const file = await oneFile(form, "video");
       const source =
         str(form, "remove") === "1"
           ? null
@@ -492,6 +509,47 @@ export async function bulkSetBookingItemsAction(
     },
     true,
   );
+}
+
+/**
+ * Vassoura do NCM no título da coluna (dono, 18/12/2026): tira o NCM das
+ * linhas marcadas, ou de todas à vista, do book em rascunho. Só a Wellmix
+ * com a tela Book; o resultado sai no mesmo aviso do "Carregar".
+ */
+export async function clearBookingItemsNcmAction(
+  lotId: string,
+  itemIds: string[],
+): Promise<BulkFillResult> {
+  const message = await bulkMessages();
+  let result: {
+    updated: string[];
+    failed: Array<{ itemId: string; field: string | null; error: unknown }>;
+  };
+  let lot: string;
+  try {
+    const user = await screenUser();
+    const input = BULK_INPUT.pick({ lotId: true, itemIds: true }).parse({
+      lotId,
+      itemIds,
+    });
+    lot = input.lotId;
+    const { clearBookingItemsNcm } =
+      await import("@/lib/services/booking-lots");
+    result = await clearBookingItemsNcm(user, input.lotId, input.itemIds);
+  } catch (error) {
+    return { ok: false, message: message(error) };
+  }
+  revalidatePath(detail(lot));
+  revalidatePath(LIST);
+  return {
+    ok: true,
+    updated: result.updated.length,
+    failed: result.failed.map((f) => ({
+      itemId: f.itemId,
+      field: f.field,
+      message: message(f.error),
+    })),
+  };
 }
 
 /** O parceiro: os valores acima das colunas nos itens marcados do booking dele. */
@@ -737,33 +795,6 @@ export async function unlockBookingAction(form: FormData) {
 /* Fabricante: remover a linha ou confirmar a tela (dono, 24/11/2026)        */
 /* ------------------------------------------------------------------------ */
 
-/**
- * "A planilha estava errada": vale o Fabricante da tela nas linhas
- * divergentes (uma, com `itemId`, ou todas). Wellmix no rascunho; o parceiro
- * no book que ainda preenche.
- */
-export async function confirmBookingManufacturerAction(form: FormData) {
-  const raw = str(form, "lotId");
-  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
-  await run(back, async () => {
-    const user = await requireUser();
-    assertScreen(user, "booking");
-    const input = z
-      .object({ lotId: ID, itemId: ID.nullable() })
-      .parse({ lotId: raw, itemId: str(form, "itemId") || null });
-    if (isWellmix(user)) {
-      const { confirmBookingManufacturer } =
-        await import("@/lib/services/booking-lots");
-      await confirmBookingManufacturer(user, input.lotId, input.itemId);
-    } else {
-      const { confirmPartnerManufacturer } =
-        await import("@/lib/services/booking-partner");
-      await confirmPartnerManufacturer(user, input.lotId, input.itemId);
-    }
-    return withQuery(back, "manufacturer", "ok");
-  });
-}
-
 /** Remove um item do book (a linha de outro fabricante). */
 export async function removeBookingItemAction(form: FormData) {
   const raw = str(form, "lotId");
@@ -832,7 +863,7 @@ export async function refuseSelectionItemsAction(
 }
 
 /**
- * "Voltar para a seleção" (dono, 08/12/2026): o item recusado deixa de ser
+ * "Devolver à seleção" (dono, 08/12/2026): o item recusado deixa de ser
  * trabalhado e volta para a aba Itens da Seleção. Da tela do book (com o
  * book) ou da Seleção, aba "Com solicitação aberta" (sem o book).
  */
@@ -871,7 +902,7 @@ export async function addBookingItemPhotosAction(form: FormData) {
     const { addBookingItemPhotos } =
       await import("@/lib/services/booking-lots");
     await addBookingItemPhotos(user, input.lotId, input.itemId, {
-      files: files(form, "photo").slice(0, 12),
+      files: (await files(form, "photo")).slice(0, 12),
       uploadedIds: uploadedPhotoKeys(form),
     });
     revalidatePath(back);

@@ -3,9 +3,7 @@ import { TABLES } from "@/lib/db/schema";
 
 /*
  * Coluna acrescentada a uma tabela que já existia em produção tem de ser
- * opcional: obrigatória, o Appwrite recusa toda linha nova sem ela ("Missing
- * required attribute") e toda gravação nas linhas antigas, que ficaram vazias.
- * Foi o que impediu os logins novos de demonstração (users.jobLevel).
+ * opcional: as linhas antigas não têm o valor dela.
  */
 describe("colunas acrescentadas depois são opcionais", () => {
   it.each([

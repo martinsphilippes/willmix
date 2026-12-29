@@ -2,11 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, signIn, signOut } from "@/lib/auth/session";
 import { isAccessBlock } from "@/lib/access-state";
-import {
-  classifyLoginError,
-  isProjectPaused,
-  serviceErrorCode,
-} from "@/lib/auth/login-errors";
 
 // `email` leva o que a pessoa digitou: o e-mail ou o nome de usuário (login
 // sem e-mail, src/lib/auth/login-id.ts). O formato é conferido no signIn.
@@ -36,24 +31,20 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
-    if (error instanceof AuthError || classifyLoginError(error) === "invalid") {
+    if (error instanceof AuthError) {
       return NextResponse.json(
         { error: "Credenciais inválidas" },
         { status: 401 },
       );
     }
-    // Banco fora (ex.: projeto Appwrite pausado): não é a senha da pessoa.
+    // Banco ou Supabase Auth fora: não é a senha da pessoa.
     console.error(
       "login: serviço indisponível",
-      serviceErrorCode(error),
+      error instanceof Error ? error.name : "error",
       error instanceof Error ? error.message.slice(0, 200) : "",
     );
-    // "paused": a tela explica como reativar (não volta sozinho).
     return NextResponse.json(
-      {
-        error: "Serviço indisponível",
-        code: isProjectPaused(error) ? "paused" : "unavailable",
-      },
+      { error: "Serviço indisponível", code: "unavailable" },
       { status: 503 },
     );
   }

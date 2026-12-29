@@ -13,11 +13,11 @@ export const pt = {
   "autoQuote.notify.sent.body":
     "{customer}, {products} produto(s). Convites enviados a {sent} parceiro(s): o fornecedor da última compra e os parceiros da família.",
   "autoQuote.notify.sent.bodyOut":
-    '{customer}, {products} produto(s). Convites enviados a {sent} parceiro(s); {out} ficaram de fora (sem login ativo, inativos ou sem a tela de cotações). Regularize e use "Tentar de novo".',
+    '{customer}, {products} produto(s). Convites enviados a {sent} parceiro(s); {out} ficaram de fora (sem login ativo, inativos ou sem a tela Pre-order). Regularize e use "Tentar de novo".',
   "autoQuote.notify.empty.subject":
     "Pre-order nº {quote} aberta sem convite: encomenda nº {n} · {customer}",
   "autoQuote.notify.empty.body":
-    '{products} produto(s). Nenhum fornecedor da família pôde receber: {out} sem login ativo, inativos ou sem a tela de cotações. Gere os logins e use "Tentar de novo", ou convide outros na cotação.',
+    '{products} produto(s). Nenhum fornecedor da família pôde receber: {out} sem login ativo, inativos ou sem a tela Pre-order. Gere os logins e use "Tentar de novo", ou convide outros na Pre-order.',
   "autoQuote.notify.empty.bodyNone":
     "{products} produto(s). Não há fornecedor da última compra nem parceiro da família, do grupo ou do produto: convide os fornecedores na Pre-order.",
   "autoQuote.notify.queued.subject": "Encomenda nº {n}: escolha a estratégia",
@@ -61,11 +61,11 @@ export const en: Record<keyof typeof pt, string> = {
   "autoQuote.notify.sent.body":
     "{customer}, {products} product(s). Invitations sent to {sent} partner(s): the supplier of the last purchase and the partners of the family.",
   "autoQuote.notify.sent.bodyOut":
-    '{customer}, {products} product(s). Invitations sent to {sent} partner(s); {out} were left out (no active login, inactive or without the quotations screen). Fix them and use "Try again".',
+    '{customer}, {products} product(s). Invitations sent to {sent} partner(s); {out} were left out (no active login, inactive or without the Pre-order screen). Fix them and use "Try again".',
   "autoQuote.notify.empty.subject":
     "Pre-order no. {quote} opened without invitations: order no. {n} · {customer}",
   "autoQuote.notify.empty.body":
-    '{products} product(s). No supplier of the family could receive it: {out} without an active login, inactive or without the quotations screen. Create the logins and use "Try again", or invite others on the quotation.',
+    '{products} product(s). No supplier of the family could receive it: {out} without an active login, inactive or without the Pre-order screen. Create the logins and use "Try again", or invite others on the Pre-order.',
   "autoQuote.notify.empty.bodyNone":
     "{products} product(s). There is no supplier of the last purchase nor any partner of the family, line or product: invite the suppliers on the Pre-order.",
   "autoQuote.notify.queued.subject": "Order no. {n}: choose the strategy",
@@ -113,7 +113,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "autoQuote.notify.empty.subject":
     "Pre-order 单 {quote} 已打开但无人受邀：第 {n} 号订购 · {customer}",
   "autoQuote.notify.empty.body":
-    "{products} 个产品。该品类的供应商都无法接收：{out} 个没有有效账号、已停用或没有 Pre-order 页面。请创建账号后使用“重试”，或在 Pre-order 单中邀请其他供应商。",
+    "{products} 个产品。该品类的供应商都无法接收：{out} 个没有有效账号、已停用或没有 Pre-order 页面。请创建账号后使用“重试”，或在 Pre-order中邀请其他供应商。",
   "autoQuote.notify.empty.bodyNone":
     "{products} 个产品。没有上次采购的供应商，也没有该品类、分组或产品的合作伙伴：请在 Pre-order 单中邀请供应商。",
   "autoQuote.notify.queued.subject": "第 {n} 号订购：请选择采购策略",

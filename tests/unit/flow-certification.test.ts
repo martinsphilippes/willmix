@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -514,6 +514,9 @@ describe("pedido com dois produtos na Arte", () => {
 
   beforeAll(async () => {
     order = await certifiedOrder(["FA-1", "FA-2"]);
+    // A agência travou o pedido no bolsão: a arte é dela (no bolsão, a arte
+    // não é de ninguém, nem do administrador; dono, 21/12/2026, D6b).
+    order = await agencyTakesOrder(order.id);
     itemIds = (
       await getStore().list("order_items", { filter: { orderId: order.id } })
     )
@@ -591,6 +594,9 @@ describe("pedido com dois produtos na Arte", () => {
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
+    // Foto comercial da agência, além do artwork (dono, 20/12/2026).
+    expect(page).toContain(`data-commercial-photo="${item}"`);
+    expect(page).toContain("data-commercial-photo-add");
     // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; a arte
     // final e o download do Supplier esperam (quadro guiado), sem enviar.
     expect(reqs.some((r) => r.key === `art_review__${item}`)).toBe(false);

@@ -62,7 +62,7 @@ test("desativar e reativar login; regra cadastro e login ativos ligada pelo admi
     await login(partner, email);
 
     // 1. Desativar o login pelo painel (com a confirmação).
-    await page.goto(`/app/parties?name=${tag}`);
+    await page.goto(`/app/parties?q=${tag}`);
     await page
       .locator(`[data-party-row="${partyId}"] [data-party-logins]`)
       .click();
@@ -108,7 +108,7 @@ test("desativar e reativar login; regra cadastro e login ativos ligada pelo admi
 
     // 5. Cadastro inativo com a regra desligada: entra, e a lista avisa.
     await setPartyActive(page, partyId, false);
-    await page.goto(`/app/parties?name=${tag}`);
+    await page.goto(`/app/parties?q=${tag}`);
     await expect(
       page.locator(
         `[data-party-row="${partyId}"] [data-party-access-warning="login-active"]`,

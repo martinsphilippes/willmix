@@ -177,7 +177,7 @@ describe("a conta das parcelas", () => {
 });
 
 describe("formas e escolha no pedido", () => {
-  it('condições do Sankhya: só as ativas marcadas "Usada para cliente" com as parcelas certas (dono, 03/12/2026)', async () => {
+  it('condições do Sankhya: só as ativas marcadas "Venda TS" com as parcelas certas (dono, 03/12/2026)', async () => {
     // A demonstração traz duas marcadas (as parcelas das antigas formas).
     const plans = await svc.listCustomerConditions();
     expect(plans.map((p) => p.name)).toEqual([
@@ -216,6 +216,22 @@ describe("formas e escolha no pedido", () => {
       active: true,
       customerUse: true,
     });
+    // "Venda TS sem parcelas" nasce ligada (dono, 22/12/2026): a marcada sem
+    // parcelas entra; desligada, sai.
+    const { setSetting } = await import("@/lib/settings");
+    const codes = async () =>
+      (await svc.listCustomerConditions()).map((p) => p.code);
+    expect(await codes()).toEqual([113, 9001, 9002]);
+    const unmarked = (await svc.listPaymentConditions()).find(
+      (p) => p.code === 111,
+    )!;
+    await svc.togglePaymentCondition(admin, unmarked.id, "customerUse", true);
+    expect(await codes()).toEqual([111, 113, 9001, 9002]);
+    await svc.togglePaymentCondition(admin, unmarked.id, "customerUse", false);
+    await setSetting("paymentTermsOptional", false);
+    await expect(
+      svc.togglePaymentCondition(admin, unmarked.id, "customerUse", true),
+    ).rejects.toThrow("plan_installments");
     expect((await svc.listCustomerConditions()).map((p) => p.code)).toEqual([
       9001, 9002,
     ]);

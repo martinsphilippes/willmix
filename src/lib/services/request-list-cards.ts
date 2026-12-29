@@ -66,14 +66,12 @@ const STAGE_RANK: Record<PurchaseStage, number> = {
 export function stepPurchaseStage(key: NextStep["key"]): PurchaseStage | null {
   switch (key) {
     case "new":
-    case "send":
     case "strategy":
     case "strategy_approve":
     case "strategy_order":
     case "quote_answer":
     case "quote_choose":
     case "quote_empty":
-    case "quote_approve":
       return "quotation";
     case "supplier_answer":
     case "supplier_decide":

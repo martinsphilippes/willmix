@@ -93,7 +93,7 @@ export { MESSAGE_MAX_LENGTH };
 export const sideOf = (user: Pick<User, "role">): MessageSide =>
   isWellmix(user) ? "wellmix" : "external";
 
-/** Instante de uma data gravada (o Appwrite devolve "+00:00", a memória "Z"). */
+/** Instante de uma data gravada (o banco devolve "+00:00", a memória "Z"). */
 const time = (value: string | null | undefined) => {
   const n = value ? Date.parse(value) : NaN;
   return Number.isNaN(n) ? 0 : n;
@@ -191,7 +191,6 @@ function orderParties(order: Order): string[] {
     order.supplierId,
     order.agencyId,
     order.brokerId,
-    order.shippingLineId,
     order.carrierId,
     order.comexId,
     order.logisticsId,
@@ -1230,16 +1229,6 @@ async function translationReader(
 }
 
 /**
- * Conversa padrão de quem é de fora (a da empresa), para abrir a tela sem
- * escolher. Wellmix: null (escolhe na lista).
- */
-export async function ownConversationId(user: User): Promise<string | null> {
-  if (isWellmix(user)) return null;
-  const [own] = await listConversationsFor(user);
-  return own?.id ?? null;
-}
-
-/**
  * Total de mensagens não lidas do login (selo do menu "Mensagens"). Não
  * cria nada: quem ainda não tem conversa tem zero.
  */
@@ -1341,23 +1330,6 @@ export async function unreadDigest(
   }, empty);
 }
 
-/** Empresas e logins sem empresa com quem a Wellmix pode abrir conversa. */
-export async function chatDirectory(user: User): Promise<{
-  parties: Party[];
-  users: User[];
-}> {
-  if (!isWellmix(user)) throw new ForbiddenError();
-  const store = getStore();
-  const [parties, users] = await Promise.all([
-    store.list("parties", { filter: { active: true }, orderBy: "name" }),
-    store.list("users", { filter: { active: true }, orderBy: "name" }),
-  ]);
-  return {
-    parties,
-    users: users.filter((u) => !u.partyId && !isWellmix(u)),
-  };
-}
-
 /** Tipos de empresa que a Wellmix chama numa conversa nova (ordem dos grupos). */
 export const CHAT_PARTY_TYPES: PartyType[] = [
   "customer",
@@ -1365,7 +1337,6 @@ export const CHAT_PARTY_TYPES: PartyType[] = [
   // Supplier/Trading: o fornecedor de verdade desde 03/12/2026. A Factory
   // fica de fora (só age com autorização, docs/SUPPLIER_PRIMACY.md).
   ...BOOK_SUPPLIER_TYPES,
-  "shipping_line",
   "carrier",
   "agency",
   "broker",
@@ -2202,7 +2173,7 @@ export async function postMessage(
   } catch (error) {
     // Esquema ainda sem a coluna: a mensagem vai sem a citação (nada se perde).
     if (!replyTo || !isSchemaMissing(error)) throw error;
-    console.error("messages.replyToMessageId: publique o esquema do Appwrite");
+    console.error("messages.replyToMessageId: publique o esquema no Supabase");
     message = await store.create("messages", row);
   }
   await Promise.all([

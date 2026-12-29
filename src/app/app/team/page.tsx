@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -21,7 +22,7 @@ import {
   type FunctionDef,
 } from "@/lib/auth/function-access";
 import {
-  type ProductFamilyRow,
+  type Family,
   type TeamArea,
   type TeamPending,
   type TeamPosition,
@@ -54,7 +55,7 @@ import { listTeamPositions } from "@/lib/services/team-positions";
 import { listTeamPending } from "@/lib/services/team-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { wellmixTeam } from "@/lib/services/team";
-import { listProductFamilies } from "@/lib/services/product-families";
+import { listFamilies } from "@/lib/services/families";
 import { loadFunctionDefs } from "@/lib/services/team-functions";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import {
@@ -68,6 +69,7 @@ import {
   setTeamAreaActiveAction,
   setTeamPositionActiveAction,
   setTeamPositionAreaAction,
+  setTeamPositionFunctionsAction,
 } from "../actions/team";
 import { TeamBulkForm } from "./_components/team-bulk-form";
 import { FunctionList } from "./_components/function-list";
@@ -91,16 +93,19 @@ import {
   type ScreensState,
 } from "./_components/screens-panel";
 import { LegacyTeamHash } from "./_components/legacy-hash";
-import { suggestFromPosition } from "@/lib/team-import";
+import { suggestForPosition } from "@/lib/team-import";
 import {
   editorFunctions,
   editorMember,
   editorOptions,
   editorTexts,
   inviteTexts,
+  passwordTexts,
   functionScreenMarks,
+  sameAccessAs,
   permissionGroups,
 } from "./_components/access-payload";
+import { SidePanel } from "@/components/side-panel";
 
 /*
  * Equipe (só o administrador), em três abas (docs/ACCESS.md):
@@ -108,7 +113,7 @@ import {
  * - Equipe: a equipe interna da Wellmix em linhas (cargo, divisão, chefe,
  *   funções e quantas telas cada login abre), "Editar acessos" de cada pessoa
  *   (/app/team/[id]) e o botão "Novo usuário", que abre o formulário num
- *   modal (?new=1).
+ *   painel lateral (?new=1).
  * - Funções e acessos: as funções à esquerda (2/12) e, no resto, a função
  *   escolhida (?fn=) com duas abas: as telas e links que ela abre e as ações
  *   que ela pode fazer dentro das telas. O que não é liberado nem aparece; a
@@ -148,9 +153,7 @@ export default async function TeamPage({
     await Promise.all([
       wellmixTeam(),
       // Divisão pela família (Regras pela Família, dono, 03/12/2026).
-      tab === "lines"
-        ? listProductFamilies()
-        : Promise.resolve([] as ProductFamilyRow[]),
+      tab === "lines" ? listFamilies() : Promise.resolve([] as Family[]),
       loadFunctionDefs(),
       listTeamAreas(),
       listTeamPositions(),
@@ -178,6 +181,7 @@ export default async function TeamPage({
           position_created: "position.saved.position_created",
           position_renamed: "position.saved.position_renamed",
           position_area: "position.saved.position_area",
+          position_functions: "position.saved.position_functions",
           position_deactivated: "position.saved.position_deactivated",
           position_activated: "position.saved.position_activated",
         } as Record<string, DictionaryKey>
@@ -225,7 +229,7 @@ export default async function TeamPage({
       />
       {errorText && !(tab === "team" && one("new")) ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {savedText ? (
@@ -279,6 +283,7 @@ export default async function TeamPage({
           positions={positions}
           label={label}
           admin={isAdmin(user)}
+          selfId={user.id}
           sp={sp}
           former={former}
           pending={pending}
@@ -306,6 +311,8 @@ export default async function TeamPage({
           team={team}
           areas={areas}
           positions={positions}
+          defs={defs}
+          label={label}
           areaFilter={one("area")}
         />
       ) : null}
@@ -377,6 +384,7 @@ function TeamTab({
   positions,
   label,
   admin,
+  selfId,
   sp,
   former,
   pending,
@@ -390,6 +398,8 @@ function TeamTab({
   positions: TeamPosition[];
   label: (key: string) => string;
   admin: boolean;
+  /** O login de quem vê (a senha dele fica em "Trocar senha"). */
+  selfId: string;
   sp: Record<string, string | string[] | undefined>;
   /** Quem saiu da equipe (o painel para reativar). */
   former: User[];
@@ -443,7 +453,7 @@ function TeamTab({
       mode: next.mode,
       scope: next.mode === "scope" ? next.scope : null,
       id: next.mode === "scope" ? (next.id ?? null) : null,
-      screen: next.mode === "screen" ? next.screen : null,
+      screen: next.mode === "screen" ? next.screen.key : null,
     });
   };
   // Os parâmetros da lista nos formulários do painel (voltam iguais).
@@ -456,9 +466,9 @@ function TeamTab({
   const functionDef =
     panel === "function" ? defs.find((d) => d.key === id) : null;
   // O que o cargo sugere (D13; as regras da importação), só as funções ativas.
-  const positionSuggestion = (name: string | null) => {
-    if (!name) return null;
-    const s = suggestFromPosition(name);
+  const positionSuggestion = (position: TeamPosition | null | undefined) => {
+    if (!position) return null;
+    const s = suggestForPosition(position);
     return {
       functions: s.functions.filter((f) => activeKeys.has(f)).map(label),
       level: t(`level.${s.level}` as DictionaryKey),
@@ -492,6 +502,15 @@ function TeamTab({
                 }
               : undefined
           }
+          password={
+            admin
+              ? {
+                  texts: passwordTexts(t),
+                  minLength: PORTAL_MIN_PASSWORD,
+                  selfId,
+                }
+              : undefined
+          }
         />
       </Suspense>
       <LegacyTeamHash />
@@ -512,7 +531,7 @@ function TeamTab({
         pendingCount={pending.length}
       />
       {admin && modalOpen ? (
-        <NewUserModal
+        <NewUserPanel
           t={t}
           team={team}
           defs={defs}
@@ -520,6 +539,7 @@ function TeamTab({
           positions={positions}
           label={label}
           error={modalError}
+          closeHref={base()}
         />
       ) : null}
       {panel === "position" ? (
@@ -530,9 +550,7 @@ function TeamTab({
           team={team}
           links={links}
           admin={admin}
-          suggestion={positionSuggestion(
-            positions.find((p) => p.id === id)?.name ?? null,
-          )}
+          suggestion={positionSuggestion(positions.find((p) => p.id === id))}
         />
       ) : null}
       {panel === "area" ? (
@@ -633,8 +651,8 @@ function TeamTab({
   );
 }
 
-/** Novo usuário num modal (sem JavaScript: ?new=1 abre, "Fechar" volta à lista). */
-function NewUserModal({
+/** Novo usuário no painel lateral (?new=1 abre; fechar volta à lista). */
+function NewUserPanel({
   t,
   team,
   defs,
@@ -642,6 +660,7 @@ function NewUserModal({
   positions,
   label,
   error,
+  closeHref,
 }: {
   t: Translate;
   team: User[];
@@ -650,165 +669,150 @@ function NewUserModal({
   positions: TeamPosition[];
   label: (key: string) => string;
   error: string | null;
+  closeHref: string;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-900/50 p-4 sm:p-8"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="new-user-title"
-      data-team-modal
+    <SidePanel
+      title={t("team.new.title")}
+      subtitle={t("team.new.hint")}
+      closeHref={closeHref}
+      closeLabel={t("team.modal.close")}
+      wide
+      data-team-modal=""
     >
-      <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id="new-user-title" className="text-lg font-bold text-zinc-900">
-            {t("team.new.title")}
-          </h2>
-          <TextLink href="/app/team?tab=team" data-team-modal-close>
-            {t("team.modal.close")}
-          </TextLink>
+      {error ? (
+        <div className="mb-3">
+          <ActionError t={t}>{error}</ActionError>
         </div>
-        {error ? (
-          <div className="mb-3">
-            <Alert tone="danger">{error}</Alert>
-          </div>
-        ) : null}
-        <p className="mb-3 text-sm text-zinc-600">{t("team.new.hint")}</p>
-        <form
-          action={createTeamLoginAction}
-          className="space-y-4"
-          data-team-new-login
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("team.new.name")}>
-              <Input name="name" required minLength={2} maxLength={120} />
-            </Field>
-            <Field label={t("team.new.login")} hint={t("team.new.login.hint")}>
-              <Input
-                name="login"
-                required
-                minLength={3}
-                maxLength={254}
-                autoComplete="off"
-                autoCapitalize="none"
-              />
-            </Field>
-            <Field
-              label={t("team.new.password")}
-              hint={t("team.new.password.hint", { n: PORTAL_MIN_PASSWORD })}
-            >
-              <Input
-                name="password"
-                required
-                minLength={PORTAL_MIN_PASSWORD}
-                maxLength={128}
-                autoComplete="off"
-                defaultValue={suggestPassword()}
-              />
-            </Field>
-            <Field label={t("team.new.role")}>
-              <Select name="role" defaultValue="operator">
-                <option value="operator">{t("team.new.role.operator")}</option>
-                <option value="admin">{t("team.new.role.admin")}</option>
-              </Select>
-            </Field>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={t("team.col.level")}>
-              <Select name="jobLevel" defaultValue="">
-                <option value="">{t("team.none")}</option>
-                {JOB_LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {t(`level.${l}` as DictionaryKey)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label={t("team.col.position")}
-              hint={t("position.pick.hint")}
-            >
-              <Select
-                search
-                name="positionId"
-                defaultValue=""
-                data-team-new-position
-              >
-                <PositionOptions t={t} areas={areas} positions={positions} />
-              </Select>
-            </Field>
-            <Field label={t("team.col.area")}>
-              <Select search name="areaId" defaultValue="" data-team-new-area>
-                <option value="">{t("team.none")}</option>
-                {areas
-                  .filter((a) => a.active)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-              </Select>
-            </Field>
-            <Field label={t("team.col.division")}>
-              <Select name="division" defaultValue="">
-                <DivisionOptions t={t} />
-              </Select>
-            </Field>
-            <Field label={t("team.col.manager")}>
-              <Select search name="managerUserId" defaultValue="">
-                <option value="">{t("team.none")}</option>
-                {team.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-zinc-800">
-              {t("team.col.functions")}
-            </legend>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {defs
-                .filter((d) => !d.archived)
-                .map((d) => (
-                  <label
-                    key={d.key}
-                    className="inline-flex items-start gap-2 text-sm text-zinc-800"
-                  >
-                    <input
-                      type="checkbox"
-                      name="functions"
-                      value={d.key}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
-                    />
-                    <span>{label(d.key)}</span>
-                  </label>
-                ))}
-            </div>
-            <p className="mt-1.5 text-xs text-zinc-500">
-              {t("team.new.functions.hint")}
-            </p>
-          </fieldset>
-          <label className="inline-flex items-start gap-2 text-sm text-zinc-800">
-            <input
-              type="checkbox"
-              name="mustChange"
-              defaultChecked
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+      ) : null}
+      <form
+        action={createTeamLoginAction}
+        className="space-y-4"
+        data-team-new-login
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("team.new.name")}>
+            <Input name="name" required minLength={2} maxLength={120} />
+          </Field>
+          <Field label={t("team.new.login")} hint={t("team.new.login.hint")}>
+            <Input
+              name="login"
+              required
+              minLength={3}
+              maxLength={254}
+              autoComplete="off"
+              autoCapitalize="none"
             />
-            <span>{t("team.new.mustChange")}</span>
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <SubmitButton>{t("team.new.submit")}</SubmitButton>
-            <TextLink href="/app/team?tab=team">
-              {t("team.modal.close")}
-            </TextLink>
+          </Field>
+          <Field
+            label={t("team.new.password")}
+            hint={t("team.new.password.hint", { n: PORTAL_MIN_PASSWORD })}
+          >
+            <Input
+              name="password"
+              required
+              minLength={PORTAL_MIN_PASSWORD}
+              maxLength={128}
+              autoComplete="off"
+              defaultValue={suggestPassword()}
+            />
+          </Field>
+          <Field label={t("team.new.role")}>
+            <Select name="role" defaultValue="operator">
+              <option value="operator">{t("team.new.role.operator")}</option>
+              <option value="admin">{t("team.new.role.admin")}</option>
+            </Select>
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t("team.col.level")}>
+            <Select name="jobLevel" defaultValue="">
+              <option value="">{t("team.none")}</option>
+              {JOB_LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {t(`level.${l}` as DictionaryKey)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("team.col.position")} hint={t("position.pick.hint")}>
+            <Select
+              search
+              name="positionId"
+              defaultValue=""
+              data-team-new-position
+            >
+              <PositionOptions t={t} areas={areas} positions={positions} />
+            </Select>
+          </Field>
+          <Field label={t("team.col.area")}>
+            <Select search name="areaId" defaultValue="" data-team-new-area>
+              <option value="">{t("team.none")}</option>
+              {areas
+                .filter((a) => a.active)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label={t("team.col.division")}>
+            <Select name="division" defaultValue="">
+              <DivisionOptions t={t} />
+            </Select>
+          </Field>
+          <Field label={t("team.col.manager")}>
+            <Select search name="managerUserId" defaultValue="">
+              <option value="">{t("team.none")}</option>
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium text-zinc-800">
+            {t("team.col.functions")}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {defs
+              .filter((d) => !d.archived)
+              .map((d) => (
+                <label
+                  key={d.key}
+                  className="inline-flex items-start gap-2 text-sm text-zinc-800"
+                >
+                  <input
+                    type="checkbox"
+                    name="functions"
+                    value={d.key}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+                  />
+                  <span>{label(d.key)}</span>
+                </label>
+              ))}
           </div>
-        </form>
-      </div>
-    </div>
+          <p className="mt-1.5 text-xs text-zinc-500">
+            {t("team.new.functions.hint")}
+          </p>
+        </fieldset>
+        <label className="inline-flex items-start gap-2 text-sm text-zinc-800">
+          <input
+            type="checkbox"
+            name="mustChange"
+            defaultChecked
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+          />
+          <span>{t("team.new.mustChange")}</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <SubmitButton>{t("team.new.submit")}</SubmitButton>
+        </div>
+      </form>
+    </SidePanel>
   );
 }
 
@@ -845,6 +849,7 @@ function FunctionsTab({
         ? t("fn.builtin")
         : t("fn.custom");
   const groups = permissionGroups(t);
+  const same = current ? sameAccessAs(current, defs) : [];
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="lg:col-span-3">
@@ -885,6 +890,11 @@ function FunctionsTab({
               description: current.builtin
                 ? functionDescription(current.key, (k) => t(k as DictionaryKey))
                 : null,
+              sameNote: current.follows
+                ? t("fn.same.follows", { name: label(current.follows) })
+                : same.length
+                  ? t("fn.same.equal", { list: same.map(label).join(", ") })
+                  : null,
               members:
                 members(current.key) === 1
                   ? t("fn.membersIn.one")
@@ -934,6 +944,7 @@ function FunctionsTab({
               impactConfirm: t("fn.impact.confirm"),
               impactCancel: t("fn.impact.cancel"),
               impactError: t("fn.impact.error"),
+              impactPending: t("fn.impact.pending"),
               saveAnyway: t("fn.impact.saveAnyway"),
             }}
           />
@@ -943,7 +954,7 @@ function FunctionsTab({
   );
 }
 
-/* ---------------- Família (Categoria) e divisão ---------------- */
+/* ---------------- Família e divisão ---------------- */
 
 function DivisionOptions({ t }: { t: Translate }) {
   return (
@@ -958,13 +969,7 @@ function DivisionOptions({ t }: { t: Translate }) {
   );
 }
 
-function LinesTab({
-  t,
-  families,
-}: {
-  t: Translate;
-  families: ProductFamilyRow[];
-}) {
+function LinesTab({ t, families }: { t: Translate; families: Family[] }) {
   return (
     <Card title={t("team.lines")}>
       <div id="lines" className="scroll-mt-4" />
@@ -987,9 +992,7 @@ function LinesTab({
                 className={rowClass}
                 data-team-family={family.code}
               >
-                <Td className="font-medium text-zinc-900">
-                  {family.code} - {family.name}
-                </Td>
+                <Td className="font-medium text-zinc-900">{family.name}</Td>
                 <Td>
                   <div className="w-32">
                     <Select
@@ -1303,19 +1306,114 @@ function AreaOptions({
   );
 }
 
+/**
+ * Funções padrão de um cargo na tabela de Cargos (dono, 21/12/2026): o que
+ * ele sugere hoje e o "Editar" com as funções ativas e a volta à regra pelo
+ * nome. Só sugere: a pessoa recebe pelo "Aplicar sugestão" ou pela importação.
+ */
+function PositionFunctionsCell({
+  t,
+  position,
+  defs,
+  activeKeys,
+  label,
+}: {
+  t: Translate;
+  position: TeamPosition;
+  defs: FunctionDef[];
+  activeKeys: Set<string>;
+  label: (key: string) => string;
+}) {
+  const s = suggestForPosition(position);
+  const fns = s.functions.filter((f) => activeKeys.has(f));
+  const chosen = new Set(fns);
+  return (
+    <div className="min-w-0 text-sm" data-position-functions={position.id}>
+      <p className="text-zinc-800" data-position-functions-list>
+        {fns.length ? fns.map(label).join(", ") : "—"}
+      </p>
+      <p className="text-xs text-zinc-500" data-position-functions-origin>
+        {s.custom
+          ? t("position.functions.custom")
+          : t("position.functions.byName")}
+      </p>
+      <details className="mt-1" data-position-functions-edit={position.id}>
+        <summary className="cursor-pointer list-none text-xs font-semibold text-brand-700 hover:underline">
+          {t("position.functions.edit")}
+        </summary>
+        <form
+          action={setTeamPositionFunctionsAction}
+          className="mt-2 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2"
+        >
+          <input type="hidden" name="positionId" value={position.id} />
+          <input type="hidden" name="mode" value="custom" />
+          <div className="grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2">
+            {defs.map((d) => (
+              <label
+                key={d.key}
+                className="flex items-center gap-1.5 text-xs text-zinc-700"
+              >
+                <input
+                  type="checkbox"
+                  name="functions"
+                  value={d.key}
+                  defaultChecked={chosen.has(d.key)}
+                  data-position-function={d.key}
+                />
+                {label(d.key)}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-zinc-500">
+            {t("position.functions.hint")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton
+              variant="secondary"
+              className="px-2.5 py-1 text-xs"
+              data-position-functions-save={position.id}
+            >
+              {t("team.save")}
+            </SubmitButton>
+            {s.custom ? (
+              <SubmitButton
+                variant="secondary"
+                className="px-2.5 py-1 text-xs"
+                name="mode"
+                value="name"
+                data-position-functions-reset={position.id}
+              >
+                {t("position.functions.reset")}
+              </SubmitButton>
+            ) : null}
+          </div>
+        </form>
+      </details>
+    </div>
+  );
+}
+
 function PositionsTab({
   t,
   team,
   areas,
   positions,
+  defs,
+  label,
   areaFilter,
 }: {
   t: Translate;
   team: User[];
   areas: TeamArea[];
   positions: TeamPosition[];
+  defs: FunctionDef[];
+  label: (key: string) => string;
   areaFilter: string | null;
 }) {
+  // Funções padrão do cargo (dono, 21/12/2026): as escolhidas ou, sem elas,
+  // as da regra pelo nome. Só sugerem; só as funções ativas.
+  const activeDefs = defs.filter((d) => !d.archived);
+  const activeKeys = new Set(activeDefs.map((d) => d.key));
   const filter = areas.find((a) => a.id === areaFilter) ?? null;
   const shown = filter
     ? positions.filter((p) => p.areaId === filter.id)
@@ -1385,6 +1483,7 @@ function PositionsTab({
                   <tr>
                     <Th>{t("position.col.name")}</Th>
                     <Th>{t("position.col.area")}</Th>
+                    <Th>{t("position.col.functions")}</Th>
                     <Th>{t("area.col.people")}</Th>
                     <Th>{t("area.col.status")}</Th>
                     <Th className="text-right">
@@ -1447,6 +1546,15 @@ function PositionsTab({
                               </SubmitButton>
                             </form>
                           </div>
+                        </Td>
+                        <Td>
+                          <PositionFunctionsCell
+                            t={t}
+                            position={position}
+                            defs={activeDefs}
+                            activeKeys={activeKeys}
+                            label={label}
+                          />
                         </Td>
                         <Td className="whitespace-nowrap">
                           {peopleText(people(position.id))}

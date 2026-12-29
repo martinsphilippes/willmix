@@ -33,7 +33,7 @@ export async function submitLotStepAction(form: FormData) {
     if (!view || !view.can[step].submit) throw new Error("forbidden");
     const { uploadDocument } = await import("@/lib/services/documents");
     const documentIds: string[] = [];
-    for (const file of files(form, "files"))
+    for (const file of await files(form, "files"))
       documentIds.push(
         (
           await uploadDocument(user, file, {

@@ -65,6 +65,7 @@ const OWNED_TABLES = [
   "tax_classifications",
   "marketing_kits",
   "cart_items",
+  "commercial_photo_requests",
 ] as const;
 
 async function safeList<

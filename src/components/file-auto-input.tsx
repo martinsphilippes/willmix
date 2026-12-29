@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createUploadTokenAction } from "@/app/app/actions/uploads";
+import { CameraButton, addPhotoTo } from "@/components/camera-button";
 import { uploadOne } from "@/components/direct-upload";
+import { acceptsOnlyVideo, acceptsPhoto } from "@/components/file-field";
+import { useUiTexts } from "@/components/ui-texts";
+import { isVideoFile } from "@/components/video-shrink";
 
 /** Teto do envio pela Server Action na Vercel (~4,5 MB); acima disso o arquivo sobe direto ao armazenamento. */
 const SERVER_MAX_BYTES = 4 * 1024 * 1024;
@@ -39,6 +43,7 @@ export function FileAutoInput({
   /** Largura do botão (ex.: "w-full sm:w-auto" ao lado do botão de foto). */
   className?: string;
 }) {
+  const texts = useUiTexts();
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const { pending } = useFormStatus();
@@ -60,6 +65,13 @@ export function FileAutoInput({
     const file = input.files?.[0];
     if (!file || !form) return;
     setError(null);
+    // Campo de vídeo: o seletor do aparelho deixa trocar para "todos os
+    // arquivos"; o que não é vídeo nem sobe (dono, 23/12/2026).
+    if (acceptsOnlyVideo(accept) && !isVideoFile(file)) {
+      setError(texts.notVideo);
+      input.value = "";
+      return;
+    }
     if (file.size <= SERVER_MAX_BYTES) {
       form.requestSubmit();
       return;
@@ -77,8 +89,8 @@ export function FileAutoInput({
         input.value = "";
         return;
       }
-      // Appwrite ou Supabase (link assinado), conforme o token.
-      const key = await uploadOne(token, file, (fraction) =>
+      // Direto ao armazenamento, pelo link assinado.
+      const key = await uploadOne(file, (fraction) =>
         setProgress(Math.min(99, Math.round(fraction * 100))),
       );
       // O arquivo não vai no corpo da requisição: só o id do que já subiu.
@@ -92,7 +104,7 @@ export function FileAutoInput({
     } catch (err) {
       console.error("upload direto falhou", err);
       // O motivo real ajuda a diagnosticar (ex.: 401 sem permissão no bucket,
-      // "Failed to fetch" quando o domínio não está cadastrado no Appwrite).
+      // "Failed to fetch" quando o envio direto é bloqueado).
       const detail =
         err instanceof Error && err.message
           ? ` (${err.message.slice(0, 160)})`
@@ -146,6 +158,14 @@ export function FileAutoInput({
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait"
         />
       </span>
+      {acceptsPhoto(accept) ? (
+        <CameraButton
+          disabled={busy}
+          onPhoto={(photo) => {
+            if (inputRef.current) addPhotoTo(inputRef.current, photo);
+          }}
+        />
+      ) : null}
       {error ? (
         <span role="alert" className="text-xs font-medium text-red-700">
           {error}

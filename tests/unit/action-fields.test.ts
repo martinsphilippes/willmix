@@ -10,7 +10,7 @@ withTempStore();
 
 const { field, invalidFieldNames, errorCode } =
   await import("@/app/app/actions/helpers");
-const { fieldNamesParam } = await import("@/components/action-error");
+const { fieldNamesParam } = await import("@/components/field-errors");
 
 const formOf = (fields: Record<string, string>) => {
   const form = new FormData();

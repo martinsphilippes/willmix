@@ -137,6 +137,14 @@ describe("início do cliente (Solicitações)", () => {
     expect(row.milestone).toBe(
       (await getStore().get("orders", order.id))?.milestoneKey ?? null,
     );
+    // A completude é do pedido inteiro, não só do marco atual.
+    const { ordersRelease } = await import("@/lib/services/order-milestones");
+    const { orderProgress } = await import("@/lib/flow-progress");
+    const { compactMilestones } = await import("@/lib/milestones");
+    const views = (await ordersRelease([order.id])).get(order.id)!.views;
+    expect(row.percent).toBe(
+      orderProgress(compactMilestones(views), []).overall,
+    );
     expect(row.productName).toBeTruthy();
     expect(row.eta).toBeNull();
     expect(Object.keys(row)).not.toContain("supplierId");

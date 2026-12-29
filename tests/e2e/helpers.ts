@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -202,7 +204,7 @@ export async function grantTeamScreen(
   // A lista busca no servidor (Equipe Interna, 50 por página): pela pessoa.
   await page.goto(`/app/team?q=${encodeURIComponent(name)}`);
   await page.locator(`[data-team-edit="${id}"]`).click();
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   await drawer.locator('[data-team-screens-mode="custom"]').check();
   const panel = drawer.locator("[data-team-screens-panel]");
@@ -274,10 +276,41 @@ export async function openPartyTab(page: Page, tab: PartyTab) {
   }).toPass();
 }
 
+/**
+ * Abre a caixa de um botão (`QuickDialog`) e devolve a caixa aberta. O clique
+ * antes da hidratação não abre nada: tenta de novo até ela aparecer.
+ */
+export async function openQuickDialog(page: Page, button: Locator) {
+  const dialog = page.locator("dialog[open]");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click({ timeout: 2_000 });
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  return dialog;
+}
+
 /** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
 export async function savePartyRecord(page: Page) {
   await page.locator("[data-party-save-bar] button").click();
   await page.waitForURL(/[?&]saved=record/);
+}
+
+/**
+ * O parceiro passa a atender a família (docs/PARTNER_FAMILIES.md):
+ * na aba Famílias da ficha de Parceiros, gravado pelo Salvar da
+ * ficha. (A ficha do Fornecedor em /app/suppliers saiu em 21/12/2026, D7a.)
+ */
+export async function servePartyFamily(
+  page: Page,
+  partyId: string,
+  code: string,
+) {
+  await page.goto(`/app/parties/${partyId}`);
+  await openPartyTab(page, "familias");
+  const box = page.locator(`[data-party-family="${code}"]`);
+  if (await box.isChecked()) return;
+  await box.check();
+  await savePartyRecord(page);
 }
 
 /**
@@ -427,6 +460,16 @@ export function bookingSheet(
  * `checkSupplierPicker`, confere também a busca do fornecedor (filtra,
  * troca e volta, gravando a cada escolha).
  */
+/**
+ * Mostra uma linha de tabela paginada (docs/ARQUITETURA.md, tabelas): com os
+ * dados dos outros testes da rodada, a linha pode estar noutra página ou
+ * escondida por uma busca; a tabela vai à página dela (`TABLE_REVEAL_EVENT`).
+ */
+export async function revealRow(row: Locator) {
+  await row.first().waitFor({ state: "attached" });
+  await row.first().dispatchEvent("wellmix:table-reveal", { bubbles: true });
+}
+
 /*
  * Família só do teste (E2E_FAMILIES, playwright.config.ts; códigos 901000000,
  * 902000000…): a consulta é do Supplier e da família do book (dono,
@@ -434,14 +477,49 @@ export function bookingSheet(
  * teste entraria na consulta aberta de outro, com o mesmo Supplier de
  * demonstração. Mesma família durante o teste inteiro, outra no próximo.
  */
+/*
+ * A conta de quais famílias já saíram fica num arquivo ao lado dos dados do
+ * servidor do E2E (`.data-e2e`, apagado a cada rodada), e não na memória do
+ * processo dos testes: o Playwright reinicia esse processo depois de
+ * qualquer falha, a conta voltava para a primeira família e os testes
+ * seguintes caíam na consulta aberta de um teste anterior (18/12/2026: uma
+ * falha no caminho principal derrubava outros três testes adiante). Sem a
+ * pasta (servidor de fora, E2E_REUSE), vale a memória, como antes.
+ */
+// E2E_DATA_DIR: a pasta do servidor desta rodada, quando a suíte roda em
+// partes ao mesmo tempo (um servidor e uma pasta por parte).
+const FAMILY_FILE = join(
+  process.cwd(),
+  process.env.E2E_DATA_DIR ?? ".data-e2e",
+  "e2e-families.json",
+);
+const FAMILY_COUNT = 99;
 const testFamilies = new Map<string, string>();
+function loadFamilies() {
+  try {
+    const saved = JSON.parse(readFileSync(FAMILY_FILE, "utf8")) as Record<
+      string,
+      string
+    >;
+    for (const [id, code] of Object.entries(saved))
+      if (!testFamilies.has(id)) testFamilies.set(id, code);
+  } catch {
+    // Primeira família da rodada (ou sem a pasta): nada gravado ainda.
+  }
+}
 export function testFamily(): string {
   const id = test.info().testId;
+  loadFamilies();
   let code = testFamilies.get(id);
   if (!code) {
-    const n = (testFamilies.size % 40) + 1;
+    const n = (testFamilies.size % FAMILY_COUNT) + 1;
     code = `9${String(n).padStart(2, "0")}000000`;
     testFamilies.set(id, code);
+    if (existsSync(dirname(FAMILY_FILE)))
+      writeFileSync(
+        FAMILY_FILE,
+        JSON.stringify(Object.fromEntries(testFamilies)),
+      );
   }
   return code;
 }
@@ -813,13 +891,13 @@ export async function approveMilestoneRows(
 }
 
 /**
- * País de origem e grupo de produto da Nova solicitação (Wellmix vendendo ao
+ * País de origem e Família da Nova solicitação (Wellmix vendendo ao
  * cliente; docs/ORDER_TERMS.md): a busca de produto só abre depois deles.
  */
 export async function chooseOrderOrigin(
   page: Page,
   country = "CHINA",
-  family = "fm:BRINQUEDOS",
+  family = "10000000",
 ) {
   const terms = page.locator("[data-order-terms]");
   const countrySelect = terms.locator("[data-order-terms-country]");
@@ -1033,6 +1111,70 @@ export async function openReplenishment(
 }
 
 /**
+ * O bloco da Estratégia de compra (fornecedor e família; dono, 23/12/2026)
+ * com a reposição do produto: abre a tela dele e deixa na cotação só o
+ * produto, numa programação só, com `cartons` caixas ou um container cheio (as reposições de outros
+ * testes no mesmo bloco ficam com zero ou desmarcadas).
+ */
+export async function openStrategyBlock(
+  page: Page,
+  product: string,
+  cartons?: string,
+) {
+  await page.goto("/app/purchase-strategy");
+  const links = page.locator("[data-strategy-block-link] a[data-item-name]");
+  await expect(links.first()).toBeVisible();
+  const hrefs = await links.evaluateAll((list) =>
+    list.map((a) => a.getAttribute("href")!),
+  );
+  const row = page.locator("[data-strategy-block-row]", { hasText: product });
+  for (const href of hrefs) {
+    await page.goto(href);
+    await expect(page.locator("[data-strategy-block]")).toBeVisible();
+    if (await row.count()) break;
+  }
+  await expect(row).toHaveCount(1);
+  // A última programação em que o produto tem quantidade.
+  const cells = row.locator("[data-strategy-block-cell]");
+  let column = -1;
+  for (let i = 0; i < (await cells.count()); i++)
+    if ((await cells.nth(i).inputValue()) !== "0")
+      column = Number(
+        (await cells.nth(i).getAttribute("data-strategy-block-cell"))!.split(
+          ":",
+        )[1],
+      );
+  expect(column).toBeGreaterThanOrEqual(0);
+  const heads = page.locator("[data-strategy-block-column]");
+  for (let i = 0; i < (await heads.count()); i++)
+    if (i !== column)
+      await heads.nth(i).locator('input[type="checkbox"]').uncheck();
+  const own = await row.locator("[data-strategy-block-cell]").inputValue();
+  const others = page.locator(`[data-strategy-block-cell$=":${column}"]`);
+  for (let i = 0; i < (await others.count()); i++)
+    await others.nth(i).fill("0");
+  // Sem o número de caixas: 99% de um container (com caixa e CBM), ou o que
+  // já está (sem eles, o produto fica fora da conta).
+  const share = row.locator("[data-strategy-block-share]");
+  if (cartons) await row.locator("[data-strategy-block-cell]").fill(cartons);
+  else if (await share.count()) await share.fill("99");
+  else await row.locator("[data-strategy-block-cell]").fill(own);
+  return row;
+}
+
+/** Abre a cotação do bloco e devolve o id dela. */
+export async function sendStrategyBlock(page: Page): Promise<string> {
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-strategy-block-send]"),
+  );
+  await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
+  return (await page
+    .locator("[data-strategy-send-quote]")
+    .getAttribute("data-strategy-send-quote"))!;
+}
+
+/**
  * "Enviar" da Nova solicitação (TS e Venda) com a trava da ocupação dos
  * containers (dono, 07/12/2026): com todos os containers de 98% a 100%, o
  * aviso abre e o teste segue pelo "Enviar assim mesmo". Abaixo de 98% o
@@ -1188,79 +1330,366 @@ const inspectionStepOf = (orderUrl: string) =>
     .split("/")
     .pop()}`;
 
+/** Um vídeo curto de mentira (o portal só confere o tipo). */
+export const mp4 = {
+  name: "produto.mp4",
+  mimeType: "video/mp4",
+  buffer: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]),
+};
+
 /**
- * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o fornecedor
- * logado envia uma foto em cada grupo de cada produto, informa o que o portal
- * não tem e envia para a Wellmix validar.
+ * Os dados de um produto na tela dele: os do mapa iguais ao portal (sem o
+ * alerta dos 5%), o resto padrão, com o bruto acima do líquido.
+ */
+async function fillProductData(page: Page) {
+  const inputs = page.locator(
+    "[data-inspection-data] input[data-tolerance], [data-inspection-measures] input",
+  );
+  const list = await inputs.evaluateAll((els) =>
+    els.map((el) => ({
+      name: (el as HTMLInputElement).name,
+      system: (el as HTMLInputElement).dataset.system ?? "",
+    })),
+  );
+  const defaults: Record<string, string> = {
+    ean13: "7891234567895",
+    dun14Master: "17891234567892",
+    dun14Inner: "27891234567899",
+    masterQty: "12",
+    innerQty: "6",
+    grossUnitKg: "1.2",
+    netUnitKg: "1",
+    // Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): a
+    // caixa medida na inspeção faz a entrega do caminho principal (2.227
+    // caixas) fechar 2 containers 40HC cheios (98% ou mais cada).
+    cbmPerCarton: "0.061",
+  };
+  const values = new Map<string, string>();
+  for (const { name, system } of list) {
+    const key = name.split("_")[0];
+    values.set(name, system || defaults[key] || "10");
+  }
+  const named = (key: string) => list.find((f) => f.name.startsWith(`${key}_`));
+  const gross = named("grossUnitKg");
+  const net = named("netUnitKg");
+  if (gross && net) {
+    const g = Number(values.get(gross.name));
+    const n = Number(values.get(net.name));
+    if (!(g > n)) {
+      if (!gross.system) values.set(gross.name, String(n + 1));
+      else values.set(net.name, String(g / 2));
+    }
+  }
+  for (const [name, value] of values)
+    await page.locator(`input[name="${name}"]`).fill(value);
+}
+
+/**
+ * Inspeção pelo mapa (docs/INSPECTION_SHEET.md, seção 10): o fornecedor
+ * logado abre cada produto, envia as fotos 1 a 6 que valem e o vídeo,
+ * informa os dados e envia para a Wellmix validar.
  */
 export async function sendInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(inspectionStepOf(orderUrl));
+  const step = inspectionStepOf(orderUrl);
+  await page.goto(step);
   const rows = page.locator("[data-inspection-sheet-row]");
   await expect(rows.first()).toBeVisible();
   const ids = await rows.evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
   );
   for (const id of ids) {
-    const row = page.locator(`[data-inspection-sheet-row="${id}"]`);
-    const slots = await row
+    await page.goto(`${step}?item=${id}`);
+    const product = page.locator(`[data-inspection-product="${id}"]`);
+    await expect(product).toBeVisible();
+    const slots = await product
       .locator("[data-inspection-add]")
       .evaluateAll((els) =>
         els.map((el) => el.getAttribute("data-inspection-add")!),
       );
     for (const slot of slots) {
-      await row
+      const sent = product.locator(
+        `[data-inspection-slot="${slot}"] [data-inspection-photo]`,
+      );
+      if (await sent.count()) continue;
+      await product
         .locator(`[data-inspection-add="${slot}"] input[type=file]`)
-        .setInputFiles(png);
-      await expect(
-        row.locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`),
-      ).toHaveCount(1, { timeout: 30_000 });
+        .setInputFiles(slot === "video" ? mp4 : png);
+      await expect(sent).toHaveCount(1, { timeout: 30_000 });
     }
-    // Dados que o portal não tem: bruto maior que o líquido, códigos com os
-    // dígitos certos.
-    const values: Record<string, string> = {
-      ean13: "7891234567895",
-      innerQty: "",
-      masterQty: "12",
-      grossUnitKg: "1,2",
-      netUnitKg: "1",
-      grossMasterKg: "15",
-      netMasterKg: "12",
-      cbmPerCarton: "0,05",
-      factoryCode: "F-E2E",
-      price: "2,5",
-    };
-    const fields = row.locator(
-      "[data-inspection-field] input, [data-inspection-field] select",
+    await fillProductData(page);
+    await product.locator("[data-inspection-product-submit]").click();
+    // Conferência cega (dono, 20/12/2026): o fornecedor não vê o portal; o
+    // que não bate vai com "Enviar assim mesmo" (o alerta à Wellmix).
+    const outOfRange = page.locator(
+      '[data-action-form-error="inspection_sheet_out_of_range"]',
     );
-    for (let i = 0; i < (await fields.count()); i++) {
-      const field = fields.nth(i);
-      const name = (await field.getAttribute("name")) ?? "";
-      // "Medido" (o portal já tem o dado): fica em branco.
-      if (name.startsWith("m_")) continue;
-      const key = name.split("_")[0];
-      if ((await field.evaluate((el) => el.tagName)) === "SELECT")
-        await field.selectOption("USD");
-      else await field.fill(key in values ? values[key] : "10");
+    await Promise.race([
+      page.waitForURL(/sheetDone=submitted/),
+      outOfRange.waitFor({ state: "visible" }),
+    ]);
+    if (!/sheetDone=submitted/.test(page.url())) {
+      await page.locator("[data-inspection-anyway]").first().click();
+      await page.waitForURL(/sheetDone=submitted/);
     }
   }
-  await page.locator("[data-inspection-sheet-submit]").click();
-  await page.waitForURL(/sheetDone=submitted/);
+  await page.goto(step);
   for (const id of ids)
     await expect(
       page.locator(`[data-inspection-sheet-row="${id}"]`),
     ).toHaveAttribute("data-inspection-sheet-status", "submitted");
+  await sendOrderShippingE2E(page, step);
 }
 
-/** A Wellmix (logada) valida todas as linhas enviadas do relatório. */
-export async function approveInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(inspectionStepOf(orderUrl));
-  for (let guard = 0; guard < 50; guard++) {
-    const approve = page.locator("[data-inspection-sheet-approve]");
-    if (!(await approve.count())) break;
-    await approve.first().click();
-    await page.waitForURL(/sheetDone=approved/);
-    await page.goto(inspectionStepOf(orderUrl));
+/**
+ * Dados do pedido para o booking (dono, 21/12/2026; docs/INSPECTION_SHEET.md,
+ * seção 11): o fornecedor logado informa o local, o porto de origem e as
+ * caixas de cada produto (já sugeridas) e envia para a Wellmix.
+ */
+/**
+ * Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): menos caixas
+ * do que falta acendem o aviso da parcial, mostram quanto as caixas cobrem e
+ * pedem a nova data de inspeção; com as caixas de volta, a parcial some. A
+ * divisão do pedido em si é conferida no teste de unidade (purchase-order).
+ */
+async function checkPartialInspection(page: Page, step: string) {
+  const card = page.locator("[data-order-shipping-form]");
+  const first = card.locator("[data-shipping-cartons]").first();
+  if (!(await first.count())) return;
+  const full = Number((await first.inputValue()) || "0");
+  if (!(full >= 2)) return;
+  const key = (await first.getAttribute("data-shipping-cartons"))!;
+  // O saldo em caixas acompanha o que se digita (dono, 23/12/2026).
+  const balance = card.locator(`[data-shipping-balance="${key}"]`);
+  const balancePieces = card.locator(`[data-shipping-balance-pieces="${key}"]`);
+  await expect(balance).toHaveText("0");
+  await expect(balancePieces).toHaveText("0");
+  await expect(
+    card.locator(`[data-shipping-order-cartons="${key}"]`),
+  ).toHaveText(/\d/);
+  // Antes da quantidade da inspeção: as peças do pedido e o que resta.
+  for (const col of ["order-pieces", "cartons-left", "pieces-left"])
+    await expect(card.locator(`[data-shipping-${col}="${key}"]`)).toHaveText(
+      /[1-9]/,
+    );
+  await first.fill(String(full - 1));
+  await expect(balance).toHaveText("1");
+  await expect(balancePieces).toHaveText(/[1-9]/);
+  await card.locator("[data-shipping-save]").click();
+  await page.waitForURL(/shippingDone=/);
+  await expect(page.locator("[data-shipping-partial-alert]")).toBeVisible();
+  await expect(page.locator(`[data-shipping-pieces="${key}"]`)).toBeVisible();
+  // Volta às caixas de todo o pedido: a parcial some.
+  await page
+    .locator("[data-order-shipping-form] [data-shipping-cartons]")
+    .first()
+    .fill(String(full));
+  await page.locator("[data-order-shipping-form] [data-shipping-save]").click();
+  await page.waitForURL(/shippingDone=/);
+  await page.goto(`${step}#order-shipping`);
+  await expect(page.locator(`[data-shipping-pieces="${key}"]`)).toHaveCount(0);
+  await expect(page.locator("[data-shipping-partial-alert]")).toHaveCount(0);
+}
+
+export async function sendOrderShippingE2E(
+  page: Page,
+  step: string,
+  options: { keepPage?: boolean } = {},
+) {
+  // `keepPage`: a tela já está aberta, com um campo preenchido.
+  if (!options.keepPage) await page.goto(`${step}#order-shipping`);
+  const card = page.locator("[data-order-shipping-form]");
+  await expect(card).toBeVisible();
+  await checkPartialInspection(page, step);
+  const address = card.locator("[data-shipping-address]").first();
+  if (!(await address.inputValue())) await address.fill("Fábrica E2E, Ningbo");
+  const origin = card.locator("[data-shipping-origin]").first();
+  if ((await origin.evaluate((el) => el.tagName)) === "SELECT") {
+    const options = await origin
+      .locator("option")
+      .evaluateAll((els) =>
+        els.map((el) => (el as HTMLOptionElement).value).filter(Boolean),
+      );
+    if (!(await origin.inputValue())) await origin.selectOption(options[0]);
+  } else if (!(await origin.inputValue())) await origin.fill("NINGBO");
+  // O contato para o agente de carga (dono, 22/12/2026).
+  for (const [key, value] of [
+    ["name", "Li Wei"],
+    ["email", "li.wei@example.com"],
+    ["phone", "+86 574 0000"],
+  ]) {
+    const field = card.locator(`[data-shipping-contact="${key}"]`);
+    if ((await field.count()) && !(await field.inputValue()))
+      await field.fill(value);
   }
+  const cartons = card.locator("[data-shipping-cartons]");
+  for (let i = 0; i < (await cartons.count()); i++)
+    if (!(await cartons.nth(i).inputValue())) await cartons.nth(i).fill("1");
+  // Na amostra, o envio fica no bloco das caixas.
+  await page.locator("[data-shipping-submit]").first().click();
+  await page.waitForURL(/shippingDone=submitted/);
+}
+
+/**
+ * O produto no passo Inspeção: o ícone padrão no fim da linha abre a tela
+ * só daquele produto; no celular, as evidências ficam uma embaixo da outra,
+ * a foto grava na hora sem sair do produto, "Salvar" volta para ele e o
+ * valor fora dos 5% acende o alerta na hora. O fornecedor está logado.
+ */
+export async function checkInspectionProductScreen(
+  page: Page,
+  orderUrl: string,
+) {
+  const step = inspectionStepOf(orderUrl);
+  const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.goto(step);
+  const rows = page.locator("[data-inspection-sheet-row]");
+  await expect(rows.first()).toBeVisible();
+  const opens = page.locator("[data-inspection-sheet-open]");
+  await expect(opens).toHaveCount(await rows.count());
+  await expect(page.locator("[data-inspection-sheet-name]")).toHaveCount(
+    await rows.count(),
+  );
+  const itemId = (await rows
+    .first()
+    .getAttribute("data-inspection-sheet-row"))!;
+  await opens.first().click();
+  await page.waitForURL(new RegExp(`[?&]item=${itemId}`));
+  const product = page.locator(`[data-inspection-product="${itemId}"]`);
+  await expect(product).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(product.locator("[data-flow-order-all]")).toHaveAttribute(
+    "href",
+    new RegExp(`${step}(#|$)`),
+  );
+  // A foto do book fica no cabeçalho do produto (sem o quadro à parte).
+  await expect(product.locator("[data-inspection-book-photo]")).toBeVisible();
+  await expect(product.locator("[data-inspection-system]")).toHaveCount(0);
+
+  // Celular em pé: uma evidência embaixo da outra, na largura toda.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const boxes = await product
+    .locator("[data-inspection-product-photos] > [data-inspection-evidence]")
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: Math.round(r.left), top: r.top, width: r.width };
+      }),
+    );
+  expect(boxes.length).toBeGreaterThanOrEqual(5);
+  expect(new Set(boxes.map((b) => b.left)).size).toBe(1);
+  for (let i = 1; i < boxes.length; i++)
+    expect(boxes[i].top).toBeGreaterThan(boxes[i - 1].top);
+  expect(boxes[0].width).toBeGreaterThan(280);
+  const fields = await product
+    .locator("[data-inspection-data] > [data-inspection-evidence]")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().left)),
+    );
+  expect(fields.length).toBeGreaterThan(5);
+  expect(new Set(fields).size).toBe(1);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
+  // A foto 1 grava na hora e a tela continua no produto.
+  await product
+    .locator('[data-inspection-add="scale_unpacked"] input[type=file]')
+    .setInputFiles(png);
+  await expect(
+    product.locator(
+      '[data-inspection-slot="scale_unpacked"] [data-inspection-photo]',
+    ),
+  ).toHaveCount(1, { timeout: 30_000 });
+  expect(page.url()).toContain(`item=${itemId}`);
+
+  // A regra dos 5% na hora: o código diferente do portal fica vermelho.
+  const ean = page.locator(`input[name="ean13_${itemId}"]`);
+  const system = (await ean.getAttribute("data-system")) ?? "";
+  if (system) {
+    await ean.fill("0000000000000");
+    await expect(
+      page.locator(`[data-tolerance-alert="ean13_${itemId}"]`),
+    ).toBeVisible();
+    await expect(page.locator("[data-inspection-anyway]")).toBeVisible();
+  }
+  // Salvar grava e volta para o mesmo produto.
+  await ean.fill(system || "7891234567895");
+  await page.locator("[data-inspection-product-save]").click();
+  await page.waitForURL(/sheetDone=saved/);
+  expect(page.url()).toContain(`item=${itemId}`);
+  await expect(page.locator(`input[name="ean13_${itemId}"]`)).toHaveValue(
+    system || "7891234567895",
+  );
+  // Incompleto não vai: o aviso aparece e o digitado continua no campo.
+  const qty = page.locator(`input[name="masterQty_${itemId}"]`);
+  const qtySystem = (await qty.getAttribute("data-system")) || "12";
+  await qty.fill(qtySystem);
+  await page.locator("[data-inspection-product-submit]").click();
+  await expect(
+    page.locator(
+      '[data-action-form-error="inspection_sheet_product_incomplete"]',
+    ),
+  ).toBeVisible();
+  await expect(qty).toHaveValue(qtySystem);
+
+  // No celular, a lista dos produtos no lugar da tabela; o toque abre.
+  await page.goto(step);
+  await expect(page.locator("[data-inspection-phone-list]")).toBeVisible();
+  await expect(rows.first()).toBeHidden();
+  await page.locator(`[data-inspection-phone-row="${itemId}"]`).click();
+  await page.waitForURL(new RegExp(`[?&]item=${itemId}`));
+  await expect(product).toBeVisible();
+  await page.setViewportSize(desktop);
+}
+
+/**
+ * A Wellmix (logada) valida cada produto enviado: Sim em cada foto, no
+ * vídeo e em cada dado, e "Gravar a validação".
+ */
+export async function approveInspectionSheet(page: Page, orderUrl: string) {
+  const step = inspectionStepOf(orderUrl);
+  await page.goto(step);
+  const ids = await page
+    .locator(
+      '[data-inspection-sheet-row][data-inspection-sheet-status="submitted"]',
+    )
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
+    );
+  for (const id of ids) {
+    await page.goto(`${step}?item=${id}`);
+    const yes = page.locator("[data-evidence-yes]");
+    await expect(yes.first()).toBeVisible();
+    for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+    await page.locator("[data-inspection-review-save]").click();
+    await page.waitForURL(/sheetDone=approved/);
+  }
+  // Os dados do pedido para o booking: Sim nas caixas de cada produto; o
+  // porto de destino é da Wellmix (dono, 23/12/2026).
+  await page.goto(`${step}#order-shipping`);
+  const yes = page.locator("[data-shipping-yes]");
+  if (await yes.count()) {
+    // O motivo só aparece com o Não; o local do Supplier não se valida.
+    const note = page.locator("[data-shipping-note]");
+    await expect(note).toHaveCount(0);
+    await page.locator("[data-shipping-no]").first().check();
+    await expect(note).toHaveCount(1);
+    await expect(
+      page.locator("#ship-address [data-shipping-review]"),
+    ).toHaveCount(0);
+    for (let i = 0; i < (await yes.count()); i++) await yes.nth(i).check();
+    await expect(note).toHaveCount(0);
+    const destination = page.locator("[data-shipping-destination-input]");
+    if (await destination.count())
+      await destination.selectOption("Porto de Santos, Brazil");
+    await page.locator("[data-shipping-review-save]").click();
+    await page.waitForURL(/shippingDone=approved/);
+  }
+  await page.goto(step);
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
 }
 
@@ -1274,4 +1703,30 @@ export async function openChildRows(page: Page) {
     .evaluateAll((els) =>
       els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
     );
+}
+
+/**
+ * Produto novo por foto numa linha do pedido (docs/WANTED_PRODUCTS.md): o
+ * caminho do cliente para o que não está no catálogo.
+ */
+export async function wantedByPhoto(page: Page, index: number, name: string) {
+  const row = page.locator(`[data-request-item="${index}"]`);
+  await row.locator('[data-product-mode="photo"]').click();
+  await row
+    .locator(`input[type="file"][name="p${index}.wantedPhotoFile"]`)
+    .setInputFiles(png);
+  await row.locator("[data-wanted-ai]").waitFor();
+  await row.locator(`input[name="p${index}.productName"]`).fill(name);
+}
+
+/**
+ * Porto de embarque da Pre-order de compra: com fornecedor da China, a lista
+ * de busca com os portos das Configurações (dono, 29/12/2026).
+ */
+export async function pickQuotePort(form: Locator, name: string) {
+  const list = form.locator("[data-quote-ports-list]");
+  await list.locator('[data-sheet-field="port"]').fill(name);
+  await list
+    .locator(`[data-material-option="${name.toUpperCase()}, China"]`)
+    .click();
 }

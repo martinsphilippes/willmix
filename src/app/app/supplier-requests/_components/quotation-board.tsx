@@ -1,6 +1,5 @@
 import { packLabels } from "@/components/request-variant";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import type { QuoteHistoryEntry } from "@/lib/quote-negotiation";
@@ -16,7 +15,9 @@ import {
   cx,
   rowClass,
 } from "@/components/ui";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { SubmitButton } from "@/components/submit-button";
 import { QuickDialog } from "@/components/quick-dialog";
 import { boardCounterStateAction } from "../../actions/quotation";
@@ -145,11 +146,7 @@ export function QuotationBoard({
               {hasItem ? <Th>{t("quotation.board.col.item")}</Th> : null}
               <Th>{t("quotation.board.col.port")}</Th>
               <Th>{t("quotation.board.col.note")}</Th>
-              <Th>
-                <span className="sr-only">
-                  {t("quotation.board.col.actions")}
-                </span>
-              </Th>
+              <ActionsTh label={t("quotation.board.col.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -177,7 +174,7 @@ export function QuotationBoard({
                 <Td className="text-xs text-zinc-600">
                   {reference.note ?? "—"}
                 </Td>
-                <Td />
+                <ActionsTd>{null}</ActionsTd>
               </tr>
             ) : null}
             {rows.map((r) => (
@@ -206,7 +203,17 @@ export function QuotationBoard({
                 ) : null}
                 <Td className="font-medium">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    {r.supplierName}
+                    {/* O nome abre a cotação dele, como o ícone (P16). */}
+                    {r.href ? (
+                      <Link
+                        href={r.href}
+                        className="text-zinc-900 hover:text-brand-700 hover:underline"
+                      >
+                        {r.supplierName}
+                      </Link>
+                    ) : (
+                      r.supplierName
+                    )}
                     {r.winner ? (
                       <Badge tone="success">{t("quote.winner")}</Badge>
                     ) : null}
@@ -264,64 +271,62 @@ export function QuotationBoard({
                 <Td className="max-w-56 whitespace-normal text-xs text-zinc-600">
                   {r.note ?? "—"}
                 </Td>
-                <Td>
-                  <span className="flex items-center justify-end gap-0.5">
-                    {r.chat ? (
-                      <QuickDialog
-                        size="lg"
-                        label={
-                          <span className="relative inline-flex">
-                            <ChatBubbleIcon className="h-4 w-4" />
-                            {r.messages ? (
-                              <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
-                                {r.messages}
-                              </span>
-                            ) : null}
-                          </span>
-                        }
-                        hint={t("quotation.board.chat", {
-                          name: r.supplierName,
-                        })}
-                        title={t("quotation.board.chatTitle", {
-                          name: r.supplierName,
-                        })}
-                        closeLabel={t("quotation.close")}
-                        className={iconButton}
-                        openOnHash={r.chatOpen ? "conversa" : undefined}
-                        data-quotation-chat={r.key}
-                      >
-                        <div className="p-3">{r.chat}</div>
-                      </QuickDialog>
-                    ) : null}
-                    {r.history ? (
-                      <QuickDialog
-                        size="lg"
-                        label={<SwapIcon className="h-4 w-4" />}
-                        hint={t("quotation.board.history", {
-                          name: r.supplierName,
-                        })}
-                        title={t("quotation.board.historyTitle", {
-                          name: r.supplierName,
-                        })}
-                        closeLabel={t("quotation.close")}
-                        className={iconButton}
-                        data-quotation-history={r.key}
-                      >
-                        <div className="max-h-[70vh] overflow-y-auto p-3">
-                          {r.history}
-                        </div>
-                      </QuickDialog>
-                    ) : null}
-                    {r.href ? (
-                      <OpenLink
-                        href={r.href}
-                        label={t("quotation.board.open", {
-                          name: r.supplierName,
-                        })}
-                      />
-                    ) : null}
-                  </span>
-                </Td>
+                <ActionsTd>
+                  {r.chat ? (
+                    <QuickDialog
+                      size="lg"
+                      label={
+                        <span className="relative inline-flex">
+                          <ChatBubbleIcon className="h-4 w-4" />
+                          {r.messages ? (
+                            <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
+                              {r.messages}
+                            </span>
+                          ) : null}
+                        </span>
+                      }
+                      hint={t("quotation.board.chat", {
+                        name: r.supplierName,
+                      })}
+                      title={t("quotation.board.chatTitle", {
+                        name: r.supplierName,
+                      })}
+                      closeLabel={t("quotation.close")}
+                      className={iconButton}
+                      openOnHash={r.chatOpen ? "conversa" : undefined}
+                      data-quotation-chat={r.key}
+                    >
+                      <div className="p-3">{r.chat}</div>
+                    </QuickDialog>
+                  ) : null}
+                  {r.history ? (
+                    <QuickDialog
+                      size="lg"
+                      label={<SwapIcon className="h-4 w-4" />}
+                      hint={t("quotation.board.history", {
+                        name: r.supplierName,
+                      })}
+                      title={t("quotation.board.historyTitle", {
+                        name: r.supplierName,
+                      })}
+                      closeLabel={t("quotation.close")}
+                      className={iconButton}
+                      data-quotation-history={r.key}
+                    >
+                      <div className="max-h-[70vh] overflow-y-auto p-3">
+                        {r.history}
+                      </div>
+                    </QuickDialog>
+                  ) : null}
+                  {r.href ? (
+                    <OpenLink
+                      href={r.href}
+                      label={t("quotation.board.open", {
+                        name: r.supplierName,
+                      })}
+                    />
+                  ) : null}
+                </ActionsTd>
               </tr>
             ))}
           </tbody>
@@ -429,11 +434,6 @@ export function BoardCounterForm({
               simCost: t("supplierRequests.negotiation.sim.cost"),
               simMinimum: t("supplierRequests.negotiation.sim.minimum"),
               simBooking: t("supplierRequests.negotiation.sim.booking"),
-              simTarget: t("supplierRequests.negotiation.sim.target"),
-              simTargetHint: t("supplierRequests.negotiation.sim.targetHint"),
-              simNeeded: t("supplierRequests.negotiation.sim.needed"),
-              simUse: t("supplierRequests.negotiation.sim.use"),
-              simUnreachable: t("supplierRequests.negotiation.sim.unreachable"),
               simCurrency: t("supplierRequests.negotiation.sim.currency"),
               simMissing: t("supplierRequests.negotiation.sim.missing"),
               simHint: t("supplierRequests.negotiation.sim.hint"),
@@ -582,23 +582,5 @@ export function QuoteHistoryList({
         );
       })}
     </ol>
-  );
-}
-
-/** Link de volta para o nível da cotação (todos os produtos). */
-export function BoardBackLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="text-sm font-medium text-brand-700 hover:underline"
-    >
-      {children}
-    </Link>
   );
 }

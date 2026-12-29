@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds, listColumns } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { ProductPicker } from "@/components/product-picker";
@@ -38,6 +39,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { KitStatusBadge, marketingError } from "./_components/shared";
 
 /**
@@ -95,6 +97,7 @@ export default async function MarketingPage({
   const rows = status ? kits.filter((k) => k.status === status) : kits;
   const productById = new Map(products.map((p) => [p.id, p]));
   const productName = (id: string) => productById.get(id)?.name ?? "—";
+  const productSku = (id: string) => productById.get(id)?.sku ?? null;
   const filterProduct = productId ? productById.get(productId) : undefined;
   const customerName = (id: string | null) =>
     id
@@ -119,18 +122,6 @@ export default async function MarketingPage({
   return (
     <>
       <PageHeader
-        help={
-          wellmix
-            ? {
-                body: "marketing.help.list.body",
-                steps: "marketing.help.list.steps",
-              }
-            : {
-                body: "marketing.help.customer.body",
-                steps: "marketing.help.customer.steps",
-              }
-        }
-        t={t}
         title={t("marketing.title")}
         subtitle={t("marketing.subtitle")}
         actions={
@@ -148,7 +139,7 @@ export default async function MarketingPage({
           ) : undefined
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {params.ok ? <Alert tone="success">{t("marketing.ok")}</Alert> : null}
       {!settings.marketingEnabled ? (
         <div className="mb-3">
@@ -351,7 +342,7 @@ export default async function MarketingPage({
                   <Th>{t("marketing.col.created")}</Th>
                   <Th>{t("marketing.col.offered")}</Th>
                   <Th>{t("marketing.col.released")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +353,15 @@ export default async function MarketingPage({
                         {kit.name}
                       </TextLink>
                     </Td>
-                    <Td>{productName(kit.productId)}</Td>
+                    <Td>
+                      {productName(kit.productId)}
+                      {/* Código Wellmix em cinza abaixo do nome (P17). */}
+                      {productSku(kit.productId) ? (
+                        <span className="block font-mono text-xs text-zinc-500">
+                          {productSku(kit.productId)}
+                        </span>
+                      ) : null}
+                    </Td>
                     {wellmix ? <Td>{customerName(kit.customerId)}</Td> : null}
                     <Td className="whitespace-nowrap font-medium">
                       {formatMoney(kit.price, kit.currency, t)}
@@ -379,12 +378,12 @@ export default async function MarketingPage({
                     <Td className="whitespace-nowrap">
                       {formatDate(kit.releasedAt, t)}
                     </Td>
-                    <Td className="text-right">
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/marketing/${kit.id}`}
                         label={t("marketing.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

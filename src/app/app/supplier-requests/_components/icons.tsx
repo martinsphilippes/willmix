@@ -22,16 +22,6 @@ export function ChatBubbleIcon({ className = "h-4 w-4" }) {
   );
 }
 
-/** Resposta sim/não: visto e xis. */
-export function AnswerIcon({ className = "h-4 w-4" }) {
-  return (
-    <svg {...base} className={className}>
-      <path d="m3 12 3.5 3.5L13 9" />
-      <path d="m15 9 6 6M21 9l-6 6" />
-    </svg>
-  );
-}
-
 /*
  * Resposta à oferta, na segunda linha das ações da tabela (dono,
  * 14/11/2026): visto, setas opostas e xis. A forma já diz a ação, mesmo

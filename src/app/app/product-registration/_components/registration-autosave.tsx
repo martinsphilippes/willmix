@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { autosaveRegistrationAction } from "../../actions/product-registration";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Rascunho automático do Cadastrar produto (dono, 15/12/2026: "quando
@@ -118,13 +119,7 @@ export function RegistrationAutosave({
       ? labels.saving
       : status.kind === "failed"
         ? labels.failed
-        : labels.saved.replace(
-            "{time}",
-            new Date(status.at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          );
+        : labels.saved.replace("{time}", formatTime(status.at));
   return (
     <span
       role="status"

@@ -1,3 +1,5 @@
+import { SaveBar } from "@/components/save-bar";
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { productNameText } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -7,23 +9,19 @@ import { SheetBoardReader } from "@/components/sheet-board-reader";
 import { ProductManufacturerCards } from "@/components/manufacturer-cards";
 import { productCards } from "@/lib/services/manufacturer-cards";
 import { sheetReadingView } from "@/lib/services/sheet-reading";
-import {
-  getStore,
-  MEASUREMENT_KINDS,
-  PHOTO_KINDS,
-  type ProductPhoto,
-} from "@/lib/db";
+import { getStore, MEASUREMENT_KINDS } from "@/lib/db";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { loadProductSheet } from "@/lib/services/sourcing";
 import {
-  catalogPhotoKinds,
   getProductSheet,
   productSheetDraft,
   withProductColumns,
   autoProductSpec,
-  productSheetMissing,
 } from "@/lib/services/product-sheet";
-import { planSheet } from "@/lib/services/purchase-sheet-calc";
+import {
+  masterSheetMissing,
+  planSheet,
+} from "@/lib/services/purchase-sheet-calc";
 import { PurchaseSheetFields } from "@/components/purchase-sheet-fields";
 import { SheetSafety } from "@/components/sheet-safety";
 import { ClearDraft, FormDraftGuard } from "@/components/form-draft-guard";
@@ -74,11 +72,10 @@ import {
   rowClass,
 } from "@/components/ui";
 import { PhotoInput } from "@/components/photo-input";
-import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
+import { SubmitButton } from "@/components/submit-button";
 import {
   addProductMeasurementAction,
   saveProductPriceTiersAction,
-  setPrimaryPhotoAction,
   updateProductSheetAction,
 } from "../../actions/catalog";
 import { CertificationsSection } from "../_components/certifications-section";
@@ -95,9 +92,14 @@ import {
 import { productApprovalView } from "@/lib/services/product-approval";
 import { entityLinkAccess } from "@/lib/services/entity-links";
 import { SuppliersCard } from "../_components/suppliers-card";
+import {
+  ProductFeaturesCard,
+  ProductFeaturesLoading,
+} from "../_components/features-card";
 import { VariantsCard } from "../_components/variants-card";
 import { listProductVariants } from "@/lib/services/product-variants";
-import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
+import { CommercialPhotoRequestCard } from "../_components/commercial-photo-request-card";
+import { ProductMediaCard } from "../_components/product-media-card";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
 import { FoldMemory } from "@/components/fold-memory";
@@ -107,6 +109,7 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { SankhyaRegistration } from "../_components/sankhya-registration";
 import { missingFieldsView } from "@/components/missing-fields-view";
+import { hasFeatureCode } from "@/lib/services/product-features";
 import { productSuppliersView } from "@/lib/services/product-suppliers";
 import { unifiedProductNotes } from "@/lib/sheet-registration";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
@@ -116,19 +119,6 @@ const sourceTone = {
   sourcing: "brand",
   import: "info",
 } as const;
-
-/** Miniatura de foto do produto (download controlado por /api/files). */
-function Thumb({ photo, alt }: { photo: ProductPhoto; alt: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- arquivo servido pela API com controle de acesso
-    <img
-      src={`/api/files/${photo.documentId}`}
-      alt={alt}
-      loading="lazy"
-      className="aspect-square w-full rounded-lg border border-zinc-200 bg-zinc-50 object-cover"
-    />
-  );
-}
 
 export default async function ProductSheetPage({
   params,
@@ -208,6 +198,11 @@ export default async function ProductSheetPage({
     }),
     store.list("users"),
   ]);
+  // Produto com o código do Sankhya: material, cor, Pantone e capacidade só
+  // em Características (dono, 22 e 23/12/2026). Sem o código, o quadro não tem o que
+  // ler, e os campos continuam no quadro Produto.
+  const looksInFeatures =
+    isWellmix(user) && !product.portalOnly && hasFeatureCode(product);
   const userName = (uid: string | null) =>
     uid ? (users.find((u) => u.id === uid)?.name ?? "—") : "—";
   const cbmComputed = cbmFromDimensions(
@@ -216,13 +211,6 @@ export default async function ProductSheetPage({
     product.boxHeightCm,
   );
   const cbmShown = cbmComputed ?? product.cbm;
-  const photosByKind = PHOTO_KINDS.map((kind) => ({
-    kind,
-    items: photos
-      .filter((p) => p.kind === kind)
-      .sort((a, b) => (a.takenAt ?? "").localeCompare(b.takenAt ?? "")),
-  })).filter((g) => g.items.length > 0);
-
   /* Segunda Onda: NCM, certificações/compliance e oportunidade de compra. */
   const [
     taxRows,
@@ -264,7 +252,7 @@ export default async function ProductSheetPage({
   const variants = await listProductVariants(product.id, {
     includeInactive: true,
   });
-  const masterMissing = await productSheetMissing(product.id, masterView);
+  const masterMissing = masterSheetMissing(masterView);
   // Campo do cadastro que também é da ficha mestre (src/lib/sheet-registration.ts):
   // a caixa fica só aqui; o aviso "faltam" da ficha leva até ele.
   const sheetField = (...keys: string[]) => ({ anchor: keys.join(" ") });
@@ -279,7 +267,6 @@ export default async function ProductSheetPage({
   });
   // Observações: um texto só (cadastro, ficha mestre e e-commerce).
   const notesView = unifiedProductNotes(product, masterSheet);
-  const masterPhotoKinds = await catalogPhotoKinds(product.id);
   const masterContainer =
     settings.containerTypes.find(
       (c) => c.code === (masterSheet?.containerType ?? "40HC"),
@@ -353,11 +340,6 @@ export default async function ProductSheetPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.catalog.product.body",
-          steps: "help.catalog.product.steps",
-        }}
-        t={t}
         title={productNameText(t, product.name)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -399,19 +381,16 @@ export default async function ProductSheetPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/products">{t("common.back")}</LinkButton>
-            {/* Aguardando a aprovação: o produto ainda não está no catálogo
-                (docs/NEW_PRODUCT.md), então não há solicitação dele. */}
-            {approval ? null : (
-              <LinkButton
-                href={`/app/requests/new?productId=${product.id}`}
-                variant="primary"
-              >
-                + {t("requests.new")}
-              </LinkButton>
-            )}
-          </>
+          // Aguardando a aprovação: o produto ainda não está no catálogo
+          // (docs/NEW_PRODUCT.md), então não há solicitação dele.
+          approval ? null : (
+            <LinkButton
+              href={`/app/requests/new?productId=${product.id}`}
+              variant="primary"
+            >
+              + {t("requests.new")}
+            </LinkButton>
+          )
         }
       />
       {saved ? <Alert tone="success">{t("catalog.saved")}</Alert> : null}
@@ -439,13 +418,7 @@ export default async function ProductSheetPage({
           </Alert>
         </div>
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        text={errorText}
-        fields={invalidFields}
-        token={saveToken}
-      />
+      <ActionError t={t}>{errorText}</ActionError>
 
       {approval ? (
         <ApprovalCard t={t} productId={product.id} approval={approval} />
@@ -507,7 +480,11 @@ export default async function ProductSheetPage({
               packageType: masterView.packageType ?? null,
               powerSource: masterView.powerSource ?? null,
               powerDetail: masterView.powerDetail ?? null,
+              material: product.material ?? null,
+              color: product.color ?? null,
+              colorPantones: product.colorPantones ?? null,
             }}
+            showsLook={!looksInFeatures}
             pantones={product.colorPantones ?? masterSheet?.colorPantones ?? []}
             notesView={notesView}
             cbmComputed={cbmComputed}
@@ -562,21 +539,37 @@ export default async function ProductSheetPage({
               )
             }
             sourcing={sourcing}
+            features={
+              // Características do Sankhya (dono, 18/12/2026): lidas na hora,
+              // sem segurar o resto da ficha enquanto o Sankhya responde.
+              isWellmix(user) ? (
+                // Material, cor e Pantone só aqui: o "faltam" leva ao quadro.
+                <div
+                  className="scroll-mt-24"
+                  data-field-anchor={
+                    looksInFeatures
+                      ? "material colorAssortment colorPantones capacityMl"
+                      : undefined
+                  }
+                >
+                  <Suspense fallback={<ProductFeaturesLoading t={t} />}>
+                    <ProductFeaturesCard
+                      user={user}
+                      product={product}
+                      failed={typeof error === "string" && !!error}
+                      t={t}
+                    />
+                  </Suspense>
+                </div>
+              ) : null
+            }
           />
 
           {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,
             29/11/2026: ficava solto no meio da página). */}
-          <div
-            className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-            data-product-save-bar
-          >
-            <span className="hidden text-xs text-zinc-500 sm:inline">
-              {t("productTabs.saveHint")}
-            </span>
-            <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
-              {t("catalog.saveSheet")}
-            </SubmitButton>
-          </div>
+          <SaveBar hint={t("productTabs.saveHint")} data-product-save-bar="">
+            <SubmitButton>{t("catalog.saveSheet")}</SubmitButton>
+          </SaveBar>
         </form>
       </div>
 
@@ -696,15 +689,10 @@ export default async function ProductSheetPage({
               token={saveToken}
             />
             <p className="text-xs text-zinc-500" data-master-photos>
-              {t("productSheet.photos", { n: masterPhotoKinds.length })}
-              {masterPhotoKinds.length < 5 ? (
-                <>
-                  {" "}
-                  <TextLink href="#sheet-photos" className="font-medium">
-                    {t("productSheet.photosLink")}
-                  </TextLink>
-                </>
-              ) : null}
+              {t("productSheet.photosHint")}{" "}
+              <TextLink href="#sheet-photos" className="font-medium">
+                {t("productSheet.photosLink")}
+              </TextLink>
             </p>
             <form
               // Refeita quando a ficha ou o produto mudam no servidor (ex.: material
@@ -731,6 +719,7 @@ export default async function ProductSheetPage({
                 photosHref="#photos"
                 // Caixas repetidas ficam só no cadastro, acima.
                 omitRegistration
+                omitCapacity={looksInFeatures}
                 registrationSupplierName={
                   suppliers.find((s) => s.id === product.supplierId)?.name ??
                   null
@@ -741,9 +730,6 @@ export default async function ProductSheetPage({
                   await ncmSuggestionsFor(product.id),
                 )}
               />
-              <p className="text-xs text-zinc-500 lg:order-7 lg:col-span-2">
-                {t("productSheet.photosHint")}
-              </p>
               <div className="lg:order-7 lg:col-span-2">
                 <SubmitButton>{t("productSheet.save")}</SubmitButton>
               </div>
@@ -760,75 +746,32 @@ export default async function ProductSheetPage({
             {/* Erro do envio de fotos aparece aqui, onde a pessoa está. */}
             {errorFrom === "photos" && errorText ? (
               <div className="mb-3">
-                <Alert tone="danger">{errorText}</Alert>
+                <ActionError t={t}>{errorText}</ActionError>
               </div>
             ) : null}
-            {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
-            <SheetPhotoChecklist
-              t={t}
-              productId={product.id}
-              photos={photos}
-              canEdit
-            />
-            {photosByKind.length === 0 ? (
-              <Empty>{t("catalog.photos.empty")}</Empty>
-            ) : (
-              <div className="space-y-3">
-                {photosByKind.map((group) => (
-                  <div key={group.kind}>
-                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                      {t(`catalog.photoKind.${group.kind}` as DictionaryKey)}
-                    </h3>
-                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-5">
-                      {group.items.map((photo) => (
-                        <li key={photo.id} className="min-w-0 space-y-1">
-                          <a
-                            href={`/api/files/${photo.documentId}`}
-                            target="_blank"
-                            className="block"
-                          >
-                            <Thumb
-                              photo={photo}
-                              alt={
-                                photo.caption ??
-                                productNameText(t, product.name)
-                              }
-                            />
-                          </a>
-                          {photo.caption ? (
-                            <p className="truncate text-xs text-zinc-600">
-                              {photo.caption}
-                            </p>
-                          ) : null}
-                          {photo.isPrimary ? (
-                            <Badge tone="brand">
-                              {t("catalog.photos.primary")}
-                            </Badge>
-                          ) : photo.kind === "weight_scale" ? null : (
-                            // A foto na balança nunca é a capa (dono, 04/12/2026).
-                            <form action={setPrimaryPhotoAction}>
-                              <input
-                                type="hidden"
-                                name="productId"
-                                value={product.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="photoId"
-                                value={photo.id}
-                              />
-                              <SubmitTextButton className="text-xs">
-                                {t("catalog.photos.setPrimary")}
-                              </SubmitTextButton>
-                            </form>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Nova foto comercial, sem pedido (dono, 22/12/2026). */}
+            {isWellmix(user) ? (
+              <CommercialPhotoRequestCard
+                t={t}
+                user={user}
+                productId={product.id}
+                hasCode={hasFeatureCode(product)}
+              />
+            ) : null}
+            <Suspense
+              fallback={
+                <p className="text-sm text-zinc-600">
+                  {t("productMedia.loading")}
+                </p>
+              }
+            >
+              <ProductMediaCard
+                t={t}
+                product={product}
+                photos={photos}
+                process={isWellmix(user)}
+              />
+            </Suspense>
           </FoldSection>
 
           <FoldSection

@@ -1,7 +1,7 @@
+import { Table, Td, Th } from "@/components/ui";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { MemoryLine, ReplacedRule } from "@/lib/commission";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Memória de cálculo de uma comissão (docs/COMMISSIONS.md): cada linha com o
@@ -38,35 +38,21 @@ export function CommissionMemory({
   return (
     <div className="space-y-2 text-sm" data-commission-memory>
       {lines.length ? (
-        <table className="w-full text-left">
-          <thead className="text-xs text-zinc-500">
+        <Table dense>
+          <thead>
             <tr>
-              <th className="py-1 pr-3 font-medium">
-                <CellText max="">{t("commission.memory.item")}</CellText>
-              </th>
-              <th className="py-1 pr-3 font-medium">
-                <CellText max="">{t("commission.memory.rule")}</CellText>
-              </th>
-              <th className="py-1 pr-3 text-right font-medium">
-                <CellText max="">{t("commission.memory.base")}</CellText>
-              </th>
-              <th className="py-1 pr-3 text-right font-medium">
-                <CellText max="">{t("commission.memory.rate")}</CellText>
-              </th>
-              <th className="py-1 text-right font-medium">
-                <CellText max="">{t("commission.memory.value")}</CellText>
-              </th>
+              <Th>{t("commission.memory.item")}</Th>
+              <Th>{t("commission.memory.rule")}</Th>
+              <Th className="text-right">{t("commission.memory.base")}</Th>
+              <Th className="text-right">{t("commission.memory.rate")}</Th>
+              <Th className="text-right">{t("commission.memory.value")}</Th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {lines.map((l, i) => (
-              <tr key={i} className="border-t border-zinc-100">
-                <td className="py-1 pr-3">
-                  <CellText>
-                    {l.itemName ?? t("commission.memory.order")}
-                  </CellText>
-                </td>
-                <td className="py-1 pr-3">
+              <tr key={i}>
+                <Td>{l.itemName ?? t("commission.memory.order")}</Td>
+                <Td>
                   {l.componentName}
                   {l.note === "floor" || l.note === "cap"
                     ? ` · ${t(`commission.memory.note.${l.note}`)}`
@@ -74,30 +60,24 @@ export function CommissionMemory({
                   <span className="block text-xs text-zinc-500">
                     {l.agreementName} · v{l.version}
                   </span>
-                </td>
-                <td className="py-1 pr-3 text-right">
-                  <CellText>
-                    {l.base === null
-                      ? "—"
-                      : l.kind === "per_unit"
-                        ? l.base.toLocaleString(t.intl)
-                        : fmtMoney(t, l.base, currency)}
-                  </CellText>
-                </td>
-                <td className="py-1 pr-3 text-right">
-                  <CellText>
-                    {l.rate === null
-                      ? "—"
-                      : `${l.rate.toLocaleString(t.intl)}%`}
-                  </CellText>
-                </td>
-                <td className="py-1 text-right font-medium">
-                  <CellText>{fmtMoney(t, l.value, currency)}</CellText>
-                </td>
+                </Td>
+                <Td className="text-right">
+                  {l.base === null
+                    ? "—"
+                    : l.kind === "per_unit"
+                      ? l.base.toLocaleString(t.intl)
+                      : fmtMoney(t, l.base, currency)}
+                </Td>
+                <Td className="text-right">
+                  {l.rate === null ? "—" : `${l.rate.toLocaleString(t.intl)}%`}
+                </Td>
+                <Td className="text-right font-medium">
+                  {fmtMoney(t, l.value, currency)}
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       ) : null}
       {replaced.length ? (
         <div>

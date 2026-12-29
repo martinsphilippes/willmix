@@ -30,6 +30,7 @@ async function badgeOf(page: Page, href: string): Promise<number> {
 
 test("balões do menu: Consultas do Supplier e Consulta da Wellmix", async ({
   page,
+  browser,
 }) => {
   test.setTimeout(300_000);
   await login(page, "admin@wellmix.com");
@@ -45,6 +46,12 @@ test("balões do menu: Consultas do Supplier e Consulta da Wellmix", async ({
   await page.goto("/app/supplier-requests");
   const supplierBefore = await badgeOf(page, "/app/supplier-requests");
 
+  // O Supplier fica com o portal aberto em outra janela (dono, 23/12/2026).
+  const open = await browser.newContext();
+  const side = await open.newPage();
+  await login(side, SUPPLIER);
+  await side.goto("/app/supplier-requests");
+
   // 1. A Wellmix abre a consulta com o Supplier A.
   await login(page, "admin@wellmix.com");
   const requestUrl = await selectAndOpenSupplierRequest(
@@ -57,6 +64,20 @@ test("balões do menu: Consultas do Supplier e Consulta da Wellmix", async ({
   );
   await page.goto("/app/supplier-requests");
   const wellmixBefore = await badgeOf(page, "/app/supplier-requests");
+
+  // O balão chega à janela aberta só de navegar pelo menu, sem recarregar.
+  await side.evaluate(() => {
+    (window as unknown as { kept: boolean }).kept = true;
+  });
+  await side.locator('[data-nav-link="/app/booking"]:visible').first().click();
+  await side.waitForURL(/\/app\/booking/);
+  await expect
+    .poll(() => badgeOf(side, "/app/supplier-requests"), { timeout: 20_000 })
+    .toBe(supplierBefore + 1);
+  expect(
+    await side.evaluate(() => (window as unknown as { kept?: boolean }).kept),
+  ).toBe(true);
+  await open.close();
 
   // 2. O Supplier vê o balão em Consultas (a consulta espera a resposta).
   await login(page, SUPPLIER);

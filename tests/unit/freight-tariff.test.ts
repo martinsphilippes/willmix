@@ -661,11 +661,13 @@ describe("importar e usar o tarifário", () => {
     operator = users.find((u) => u.email === "operador@wellmix.com")!;
     customer = users.find((u) => u.email === "joao@lojista.com")!;
     supplier = users.find((u) => u.role === "supplier")!;
-    shippingLine = users.find((u) => u.email === "armador@maritima.com")!;
+    shippingLine = users.find((u) => u.email === "agente@cargo.com")!;
     // Segunda companhia marítima, com login próprio.
     const store = getStore();
+    // O nome do bloco dele na planilha consolidada.
+    await store.update("parties", "agente-carga", { name: "Marítima SA" });
     const beta = await store.create("parties", {
-      type: "shipping_line",
+      type: "logistics",
       name: "Beta Cargo",
       active: true,
     } as never);
@@ -673,7 +675,7 @@ describe("importar e usar o tarifário", () => {
     betaUser = await store.create("users", {
       email: "beta@cargo.com",
       name: "Beta Cargo",
-      role: "shipping_line",
+      role: "logistics",
       partyId: beta.id,
       active: true,
     } as never);
@@ -775,7 +777,7 @@ describe("importar e usar o tarifário", () => {
       betaId,
     );
     expect(own).toMatchObject({
-      shippingLineId: "armador",
+      shippingLineId: "agente-carga",
       status: "active",
       rateCount: 2,
     });
@@ -825,13 +827,13 @@ describe("importar e usar o tarifário", () => {
       ["ALFA LINES", null],
       ["BETA CARGO", null],
       ["GAMA", null],
-      ["MARÍTIMA SA", "armador"],
+      ["MARÍTIMA SA", "agente-carga"],
     ]);
     const options = calc.optionsForOrigin(cmp.data, "NINGBO");
     expect(options[0]).toMatchObject({
       forwarder: "MARÍTIMA SA",
       company: "Marítima SA",
-      shippingLineId: "armador",
+      shippingLineId: "agente-carga",
       // 2500 × 5,1 × 1,02 × 1,035 + 1000 + 1725,7362.
       totalBrl: 16185.91,
     });
@@ -857,7 +859,7 @@ describe("importar e usar o tarifário", () => {
       ["ALFA LINES", null],
       ["GAMA", null],
       ["BETA CARGO", betaId],
-      ["MARÍTIMA SA", "armador"],
+      ["MARÍTIMA SA", "agente-carga"],
     ]);
     // Nova planilha da Marítima substitui só a anterior dela.
     const again = await service.importFreightTariff(
@@ -872,7 +874,7 @@ describe("importar e usar o tarifário", () => {
       "active",
     );
     expect((await service.comparativeTariff(admin))!.sources.length).toBe(3);
-    expect(again.shippingLineId).toBe("armador");
+    expect(again.shippingLineId).toBe("agente-carga");
     // Companhia que não existe (ou parceiro de outro tipo): recusado.
     await expect(
       service.importFreightTariff(
@@ -975,9 +977,9 @@ describe("importar e usar o tarifário", () => {
 
   it("pedido: rota pelo local do fornecedor na ficha; companhia do pedido marcada", async () => {
     const store = getStore();
-    const order = (id: string, shippingLineId: string | null = null) => ({
+    const order = (id: string, logisticsId: string | null = null) => ({
       id,
-      shippingLineId,
+      logisticsId,
     });
     expect(
       await service.orderTariffView(admin, order("pedido-sem-ficha")),
@@ -1004,7 +1006,7 @@ describe("importar e usar o tarifário", () => {
     // ("ALFA LINES" é da "Alfa").
     const assignedFor = async (name: string) => {
       const party = await store.create("parties", {
-        type: "shipping_line",
+        type: "logistics",
         name,
         active: true,
       } as never);
@@ -1093,7 +1095,7 @@ describe("cartão Embarque: botão de importar e frete da rota", () => {
         }),
       );
     const none = render(null);
-    expect(none).toContain("Importar planilha da companhia marítima");
+    expect(none).toContain("Importar planilha do agente de carga");
     expect(none).toContain(
       'href="/app/freight/tariff?from=%2Fapp%2Forders%2Fo1"',
     );
@@ -1105,12 +1107,12 @@ describe("cartão Embarque: botão de importar e frete da rota", () => {
           t,
           orderId: "o1",
           anchor: "milestone-booking",
-          shippingLineId: "armador",
+          companyId: "agente-carga",
           view: null,
         }),
       ),
     ).toContain(
-      'href="/app/freight/tariff?from=%2Fapp%2Forders%2Fo1&amp;company=armador"',
+      'href="/app/freight/tariff?from=%2Fapp%2Forders%2Fo1&amp;company=agente-carga"',
     );
     expect(render("failed")).toContain("não pôde ser lido agora");
     const base = {
@@ -1143,7 +1145,7 @@ describe("cartão Embarque: botão de importar e frete da rota", () => {
     expect(html).toContain("Tabelas até 14/10/2026 · origem NINGBO");
     expect(html).toContain("ALFA LINES → NAVEGANTES");
     expect(html).toMatch(/R\$\s18\.877,95/);
-    expect(html).toContain("companhia do pedido");
+    expect(html).toContain("agente do pedido");
     expect(html).toContain("prazo 120 dias");
     // A companhia do pedido aparece mesmo fora das 4 mais baratas.
     const many = Array.from({ length: 6 }, (_, i) => ({
@@ -2411,17 +2413,17 @@ describe("a planilha vai inteira para a companhia escolhida", () => {
       filter: { email: "operador@wellmix.com" },
     });
     const [maritima] = await store.list("users", {
-      filter: { email: "armador@maritima.com" },
+      filter: { email: "agente@cargo.com" },
     });
     const delta = await store.create("parties", {
-      type: "shipping_line",
+      type: "logistics",
       name: "Delta Mar",
       active: true,
     } as never);
     const deltaUser = (await store.create("users", {
       email: "delta@mar.com",
       name: "Delta Mar",
-      role: "shipping_line",
+      role: "logistics",
       partyId: delta.id,
       active: true,
     } as never)) as User;

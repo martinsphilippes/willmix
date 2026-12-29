@@ -8,7 +8,18 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { MILESTONE_KEYS } from "@/lib/milestones";
-import { PRODUCTION_VIDEO_KEY } from "@/lib/purchase-lanes";
+import {
+  ACTIVITY_DUE_MAX,
+  ACTIVITY_DUE_MIN,
+  ACTIVITY_KEYS,
+  activityDaysOf,
+  followupDaysOf,
+} from "@/lib/activity-due";
+import {
+  LANE_KEYS,
+  PRODUCTION_VIDEO_KEY,
+  baseKeyOf,
+} from "@/lib/purchase-lanes";
 import { formatAmount, moneyValue, parseAmount } from "@/lib/workflow/money";
 import { CURRENCIES, isCurrency, parseCurrency } from "@/lib/currencies";
 import { QUOTE_SLA_MAX_DAYS, QUOTE_SLA_MIN_DAYS } from "@/lib/sla";
@@ -42,9 +53,10 @@ import {
   ROLES,
   LOCALES,
   type DocumentType,
+  type Order,
 } from "@/lib/db";
 import { isLocale } from "@/i18n";
-import { LOCALE_COOKIE, getT } from "@/i18n/server";
+import { LOCALE_COOKIE, getLocaleChoices, getT } from "@/i18n/server";
 import { realName } from "@/lib/placeholder-name";
 import {
   productTexts,
@@ -85,8 +97,6 @@ import {
   createPortalLogin,
   PORTAL_MIN_PASSWORD,
 } from "@/lib/services/portal-access";
-import { importCsv } from "@/lib/services/import";
-import { confirmSupplierPaymentReceipt } from "@/lib/services/acknowledgements";
 import { customerEditHref } from "@/lib/customer-routes";
 
 /* Helpers compartilhados com src/app/app/actions/*.ts */
@@ -98,8 +108,11 @@ import {
   run,
   str,
   withQuery,
+  oneFile,
+  resolveUploads,
 } from "./actions/helpers";
 import { rejectNoteOk } from "@/lib/workflow/reject-note";
+import { demandKeyOf } from "@/lib/demand-book";
 import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
 import { itemIdOf } from "@/lib/purchase-lanes";
 import { assertSameSchedule, parseRequestItems } from "./actions/request-items";
@@ -121,7 +134,9 @@ import {
 
 export async function setLocaleAction(form: FormData) {
   const locale = str(form, "locale");
-  if (isLocale(locale)) {
+  // Só os idiomas que a regra do país dá a este login (dono, 19/12/2026;
+  // src/lib/locale-policy.ts): o pedido de fora da lista não muda nada.
+  if (isLocale(locale) && (await getLocaleChoices()).includes(locale)) {
     const jar = await cookies();
     jar.set(LOCALE_COOKIE, locale, {
       path: "/",
@@ -238,6 +253,8 @@ async function createRequest(
           throw new ForbiddenError();
       }
       const store = getStore();
+      // Anexo grande de um produto: já subiu direto (P9).
+      await resolveUploads(form);
       const rows = parseRequestItems(form);
       if (!rows.length) throw new Error("no_products");
       assertSameSchedule(rows);
@@ -293,6 +310,23 @@ async function createRequest(
                 variantSpecificationText(t, product, variant) || null;
           }
         }
+        // Produto novo desejado na TS (dono, 22/12/2026;
+        // docs/WANTED_PRODUCTS.md): a foto e o nome, sem mais nada.
+        const wanted =
+          (screenMode === "ts" || user.role === "customer") &&
+          !addTo &&
+          !replenish &&
+          row.wanted &&
+          !row.productId;
+        if (wanted) {
+          const { assertWantedPhoto } =
+            await import("@/lib/services/wanted-product");
+          await assertWantedPhoto(row.wantedPhotoId);
+          if (productName.trim().length < 2)
+            throw new Error("wanted_name_required");
+          description = productName;
+          specification = null;
+        }
         // Os campos de texto saíram da tela do pedido (dono, 16/11/2026):
         // produto do catálogo cuja ficha não tem descrição usa o nome.
         if (product && description.trim().length < 2) description = productName;
@@ -311,7 +345,8 @@ async function createRequest(
           quantity: parsed.quantity,
           unit: parsed.unit,
           // Produto fora do catálogo: pede à Wellmix que encontre fornecedores (sourcing sob demanda).
-          sourcingDemand: row.sourcingDemand && !parsed.productId,
+          sourcingDemand: !wanted && row.sourcingDemand && !parsed.productId,
+          wantedPhotoId: wanted ? row.wantedPhotoId : null,
           // Programação de entregas: a quantidade da solicitação é a soma das entregas.
           schedule: row.schedule,
           ...(row.schedule ? { quantity: scheduleTotal(row.schedule) } : {}),
@@ -365,8 +400,14 @@ async function createRequest(
       if (replenish && forStock && items.some((i) => !i.productId))
         throw new Error("replenishment_product");
       // TS e Venda (dono, 19/11/2026): só produtos da base; o "Produto
-      // ainda não está no catálogo" saiu dessas telas.
-      if (screenDef && items.some((i) => !i.productId || i.sourcingDemand))
+      // ainda não está no catálogo" saiu dessas telas e, em 22/12/2026, da
+      // tela do cliente. O produto novo por foto (TS e cliente) é a exceção.
+      if (
+        (screenDef || user.role === "customer") &&
+        items.some(
+          (i) => (!i.productId && !i.wantedPhotoId) || i.sourcingDemand,
+        )
+      )
         throw new Error("catalog_only");
       const stockId = forStock ? (await ensureStockParty(user)).id : null;
       const base = requestBaseSchema.parse({
@@ -406,7 +447,7 @@ async function createRequest(
           screenDef ? { operationType: screenDef.operation } : {},
         );
         // Forma de pagamento (dono, 16/11/2026): desde 03/12/2026, uma das
-        // condições do Sankhya marcadas "Usada para cliente". Sem nenhuma
+        // condições do Sankhya marcadas "Venda TS". Sem nenhuma
         // marcada, a solicitação segue sem a forma (a tela avisa o
         // administrador); escolhida ou com alguma marcada, é obrigatória.
         const paymentPlanId = str(form, "paymentPlanId");
@@ -498,17 +539,35 @@ async function createRequest(
         ...(replenish && forStock ? { origin: "replenishment" as const } : {}),
         ...(typeof draftNumber === "number" ? { number: draftNumber } : {}),
       };
+      // A chave de antes: a edição pode virar lote (ou deixar de ser um).
+      const edited = editOf ? await store.get("requests", editOf) : null;
       const created =
         editOf && orderTerms
-          ? await editModule.replaceSentRequest(user, editOf, (keep) =>
-              createRequestBatch(user, batchBase, items, {
-                ...batchOptions,
-                ids: keep.ids,
-                number: keep.number,
-                groupId: keep.groupId,
-              }),
+          ? await editModule.replaceSentRequest(
+              user,
+              editOf,
+              (keep) =>
+                createRequestBatch(user, batchBase, items, {
+                  ...batchOptions,
+                  ids: keep.ids,
+                  number: keep.number,
+                  groupId: keep.groupId,
+                }),
+              items.flatMap((i) => i.wantedPhotoId ?? []),
             )
           : await createRequestBatch(user, batchBase, items, batchOptions);
+      // Produtos novos: abre (ou acerta) o book deles. Falhou, a varredura
+      // de hora em hora abre; a encomenda já está gravada.
+      if (created.some((r) => r.wantedPhotoId) || edited) {
+        const { syncDemandBook } = await import("@/lib/services/demand-book");
+        await syncDemandBook(
+          user,
+          demandKeyOf(created[0]),
+          demandKeyOf(edited ?? created[0]),
+        ).catch((error) =>
+          console.error("[action] book dos produtos novos", error),
+        );
+      }
       // O formulário como foi enviado, para "Editar a encomenda" enquanto o
       // cliente não confirma.
       if (orderTerms)
@@ -545,8 +604,8 @@ async function createRequest(
             : // Sempre a página da solicitação, também com um produto só
               // (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md).
               `/app/requests/batch/${encodeURIComponent(first.groupId ?? first.id)}?created=${created.length}`;
-      // Só a linha 0 recebe a busca por foto/link e a programação de compra; se
-      // o usuário a removeu, não há a que ligar.
+      // Só a linha 0 recebe a programação de compra; se o usuário a
+      // removeu, não há a que ligar.
       const presetPos = rows.findIndex((r) => r.index === 0);
       const preset = presetPos >= 0 ? created[presetPos] : null;
       try {
@@ -574,13 +633,6 @@ async function createRequest(
               visibility: "internal",
             });
           }
-        }
-        // Busca por foto/link: a foto enviada vira anexo da solicitação da linha 0.
-        const lookupId = str(form, "lookupId");
-        if (lookupId && preset) {
-          const { attachLookupToRequest } =
-            await import("@/lib/services/product-lookup");
-          await attachLookupToRequest(user, lookupId, preset.id);
         }
       } catch (error) {
         // As solicitações já existem: leva o usuário até elas com o aviso, em vez
@@ -670,9 +722,8 @@ export async function submitRequirementAction(form: FormData) {
         await import("@/lib/services/cert-art-routing");
       await assertLaneActor(user, order, requirement);
     }
-    // "Ficha de compra" só se conclui pela própria ficha (campos e foto na balança).
-    if (requirement.key === "purchase_sheet")
-      throw new Error("use_purchase_sheet");
+    // A "Ficha de compra" antiga (saiu em 21/12/2026, D7b) não se conclui à mão.
+    if (requirement.key === "purchase_sheet") throw new Error("invalid_input");
     let documentId: string | null = null;
     const file = form.get("file");
     const uploadedFileId = str(form, "uploadedFileId");
@@ -683,6 +734,8 @@ export async function submitRequirementAction(form: FormData) {
       requirement.type === "photo"
         ? "photo"
         : (docTypeForKey(requirement.key) ?? "other");
+    // O vídeo da amostra: só vídeo (dono, 23/12/2026).
+    const videoOnly = baseKeyOf(requirement.key) === LANE_KEYS.sampleVideo;
     if (file instanceof File && file.size > 0) {
       const doc = await uploadDocument(user, file, {
         orderId,
@@ -690,6 +743,7 @@ export async function submitRequirementAction(form: FormData) {
         type,
         // Vídeo da produção (inspeção do pedido de compra).
         video: requirement.key === PRODUCTION_VIDEO_KEY,
+        videoOnly,
       });
       documentId = doc.id;
     } else if (uploadedFileId) {
@@ -703,6 +757,7 @@ export async function submitRequirementAction(form: FormData) {
         type,
         // Vídeo da produção (inspeção do pedido de compra).
         video: requirement.key === PRODUCTION_VIDEO_KEY,
+        videoOnly,
       });
       documentId = doc.id;
     } else if (uploadedPhotoId) {
@@ -713,6 +768,7 @@ export async function submitRequirementAction(form: FormData) {
         orderId,
         requirementId,
         type,
+        videoOnly,
       });
       documentId = doc.id;
     }
@@ -896,7 +952,7 @@ export async function unblockMilestoneAction(form: FormData) {
   const orderId = str(form, "orderId");
   await run(`/app/orders/${orderId}`, async () => {
     assertScreen(user, "orders");
-    const milestone = z.enum(MILESTONE_KEYS).parse(str(form, "milestone"));
+    const milestone = field(form, "milestone", z.enum(MILESTONE_KEYS));
     await unblockMilestone(user, orderId, milestone);
   });
 }
@@ -910,10 +966,13 @@ export async function assignPartnerAction(form: FormData) {
     assertWellmix(user);
     assertScreen(user, "orders");
     const field = str(form, "field");
+    // A agência não é mais vinculada pela Wellmix (dono, 18/12/2026;
+    // docs/AGENCY_POOL.md): fica com o pedido a que inicia o trabalho no
+    // bolsão.
+    if (field === "agencyId") throw new Error("agency_pool_only");
     const allowed = [
       "agencyId",
       "brokerId",
-      "shippingLineId",
       "carrierId",
       "comexId",
       "logisticsId",
@@ -926,59 +985,33 @@ export async function assignPartnerAction(form: FormData) {
     const store = getStore();
     const order = await store.get("orders", orderId);
     if (!order) throw new Error("not_found");
-    await store.update("orders", orderId, { [field]: partyId });
-    // Os itens abertos do Desembaraço, do Embarque e do Transporte que o
-    // operador assumiu por falta de parceiro voltam ao papel do parceiro
-    // (fase 5g: pelo marco e pela chave do item, sem etapas).
-    const roleByField: Record<string, string> = {
-      brokerId: "broker",
-      shippingLineId: "shipping_line",
-      carrierId: "carrier",
-    };
-    const groupByField: Record<string, string> = {
-      brokerId: "CUSTOMS",
-      shippingLineId: "SHIPPING",
-      carrierId: "TRANSPORT",
-    };
-    if (groupByField[field]) {
-      const { legacyGroupOfItem } = await import("@/lib/milestones");
-      const reqs = await store.list("requirements", {
-        filter: { orderId, status: "pending" },
-      });
-      for (const req of reqs) {
-        if (req.key === "inspection_review") continue;
-        // A aprovação do analista (BL, embarque) é sempre da Wellmix.
-        if (req.type === "approval") continue;
-        if (legacyGroupOfItem(req, order) !== groupByField[field]) continue;
-        // Embarque: é sempre da marítima, mesmo sem ela vinculada (a Wellmix
-        // registra no lugar dela; dono, 05/12/2026).
-        const role =
-          partyId || field === "shippingLineId"
-            ? roleByField[field]
-            : "operator";
-        await store.update("requirements", req.id, { role: role as never });
-      }
-    }
-    // Pedido de compra: os itens abertos da arte e do certificado (raias da
-    // Preparação) passam para a agência ou o despachante designado (a
-    // certificação é dele; dono, 13/11/2026).
-    if (field === "agencyId" || field === "brokerId" || field === "ocpId") {
-      const updated = await store.get("orders", orderId);
-      const { syncLaneRoles } = await import("@/lib/services/purchase-order");
-      if (updated) await syncLaneRoles(user, updated);
-    }
-    if (field === "agencyId") {
-      // Arte e embalagem: a arte ainda não enviada passa a ser da agência
-      // (ou volta à Wellmix sem agência); a aprovação é sempre do fornecedor.
-      const { reassignOrderArt } = await import("@/lib/services/packaging");
-      await reassignOrderArt(orderId);
-    }
+    // Master control (dono, 17/12/2026): as entregas e as amostras nascem
+    // com o pedido, antes de a Wellmix designar os parceiros. O parceiro
+    // designado no pai vale para os filhos que ainda seguem o pai (o mesmo
+    // parceiro de antes, ou nenhum); o filho com outro parceiro fica como
+    // está. Sem isso, o filho ficava sem o parceiro e os itens dele com a
+    // Wellmix (19/12/2026: a transportadora designada no Master control não
+    // tinha o que preencher na entrega).
+    const previous =
+      (order as unknown as Record<string, string | null>)[field] ?? null;
+    const followers = (
+      await store
+        .list("orders", { filter: { parentOrderId: orderId } })
+        .catch(() => [])
+    ).filter(
+      (child) =>
+        ((child as unknown as Record<string, string | null>)[field] ?? null) ===
+        previous,
+    );
+    for (const target of [order, ...followers])
+      await assignPartnerTo(user, target, field, partyId);
     await audit(
       user,
       "order.assign",
       "order",
       orderId,
-      `${field} = ${partyId ?? "—"}`,
+      `${field} = ${partyId ?? "—"}` +
+        (followers.length ? ` (e ${followers.length} pedido(s) filho(s))` : ""),
     );
     // Selo de certificação: o OCP novo é avisado do selo a emitir; quem
     // passa a fazer a arte, do selo que já chegou. Só quando mudou de fato.
@@ -997,6 +1030,64 @@ export async function assignPartnerAction(form: FormData) {
       }
     }
   });
+}
+
+/** Designa o parceiro num pedido e repassa a ele os itens abertos do papel. */
+async function assignPartnerTo(
+  user: Awaited<ReturnType<typeof requireUser>>,
+  order: Order,
+  field: string,
+  partyId: string | null,
+) {
+  const store = getStore();
+  const orderId = order.id;
+  {
+    await store.update("orders", orderId, { [field]: partyId });
+    // Os itens abertos do Desembaraço, do Embarque e do Transporte que o
+    // operador assumiu por falta de parceiro voltam ao papel do parceiro
+    // (fase 5g: pelo marco e pela chave do item, sem etapas).
+    const roleByField: Record<string, string> = {
+      brokerId: "broker",
+      logisticsId: "logistics",
+      carrierId: "carrier",
+    };
+    const groupByField: Record<string, string> = {
+      brokerId: "CUSTOMS",
+      logisticsId: "SHIPPING",
+      carrierId: "TRANSPORT",
+    };
+    if (groupByField[field]) {
+      const { legacyGroupOfItem } = await import("@/lib/milestones");
+      const reqs = await store.list("requirements", {
+        filter: { orderId, status: "pending" },
+      });
+      for (const req of reqs) {
+        if (req.key === "inspection_review") continue;
+        // A aprovação do analista (BL, embarque) é sempre da Wellmix.
+        if (req.type === "approval") continue;
+        if (legacyGroupOfItem(req, order) !== groupByField[field]) continue;
+        // Embarque: é sempre do agente de carga, mesmo sem ele vinculado (a Wellmix
+        // registra no lugar dele; dono, 28/12/2026).
+        const role =
+          partyId || field === "logisticsId" ? roleByField[field] : "operator";
+        await store.update("requirements", req.id, { role: role as never });
+      }
+    }
+    // Pedido de compra: os itens abertos da arte e do certificado (raias da
+    // Preparação) passam para a agência ou o despachante designado (a
+    // certificação é dele; dono, 13/11/2026).
+    if (field === "agencyId" || field === "brokerId" || field === "ocpId") {
+      const updated = await store.get("orders", orderId);
+      const { syncLaneRoles } = await import("@/lib/services/purchase-order");
+      if (updated) await syncLaneRoles(user, updated);
+    }
+    if (field === "agencyId") {
+      // Arte e embalagem: a arte ainda não enviada passa a ser da agência
+      // (ou volta à Wellmix sem agência); a aprovação é sempre do fornecedor.
+      const { reassignOrderArt } = await import("@/lib/services/packaging");
+      await reassignOrderArt(orderId);
+    }
+  }
 }
 
 export async function registerCustomerPaymentAction(form: FormData) {
@@ -1026,8 +1117,8 @@ export async function registerCustomerPaymentAction(form: FormData) {
         note: str(form, "note") || null,
       });
     let proofDocumentId: string | null = null;
-    const proof = form.get("proof");
-    if (proof instanceof File && proof.size > 0) {
+    const proof = await oneFile(form, "proof");
+    if (proof) {
       const doc = await uploadDocument(user, proof, {
         orderId,
         type: "proof",
@@ -1102,8 +1193,8 @@ export async function registerSupplierPaymentAction(form: FormData) {
         installment: num(form, "installment"),
       });
     let proofDocumentId: string | null = null;
-    const proof = form.get("proof");
-    if (proof instanceof File && proof.size > 0) {
+    const proof = await oneFile(form, "proof");
+    if (proof) {
       const doc = await uploadDocument(user, proof, {
         orderId,
         type: "proof",
@@ -1153,16 +1244,6 @@ export async function quickSupplierPaymentAction(form: FormData) {
   });
 }
 
-export async function confirmSupplierPaymentAction(form: FormData) {
-  const user = await requireUser();
-  const paymentId = str(form, "paymentId");
-  const back = str(form, "back") || "/app/account";
-  await run(back, async () => {
-    // Mesma regra de sempre, agora num serviço único que também registra a confirmação ("confirmed").
-    await confirmSupplierPaymentReceipt(user, paymentId);
-  });
-}
-
 export async function createPenaltyAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
@@ -1183,8 +1264,8 @@ export async function createPenaltyAction(form: FormData) {
         responsiblePartyId: str(form, "responsiblePartyId") || null,
       });
     let evidenceDocumentId: string | null = null;
-    const evidence = form.get("evidence");
-    if (evidence instanceof File && evidence.size > 0) {
+    const evidence = await oneFile(form, "evidence");
+    if (evidence) {
       const doc = await uploadDocument(user, evidence, {
         orderId,
         type: "other",
@@ -1217,12 +1298,12 @@ export async function updatePenaltyStatusAction(form: FormData) {
   await run("/app/penalties", async () => {
     assertRole(user, ["admin", "operator", "legal"]);
     assertScreen(user, "penalties");
-    const status = str(form, "status");
-    if (!["open", "disputed", "paid", "cancelled"].includes(status))
-      throw new Error("invalid");
-    await getStore().update("penalties", str(form, "penaltyId"), {
-      status: status as never,
-    });
+    const status = field(
+      form,
+      "status",
+      z.enum(["open", "disputed", "paid", "cancelled"]),
+    );
+    await getStore().update("penalties", str(form, "penaltyId"), { status });
     await audit(
       user,
       "penalty.status",
@@ -1359,66 +1440,6 @@ export async function createUserAction(form: FormData) {
   });
 }
 
-export async function saveProductAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/products", async () => {
-    assertWellmix(user);
-    assertScreen(user, "products");
-    const parsed = z
-      .object({
-        lineId: z.string().min(1),
-        name: z.string().min(2),
-        sku: z.string().nullable(),
-        specification: z.string().nullable(),
-      })
-      .parse({
-        lineId: str(form, "lineId"),
-        name: str(form, "name"),
-        sku: str(form, "sku") || null,
-        specification: str(form, "specification") || null,
-      });
-    // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
-    const { assertRealProductName } = await import("@/lib/placeholder-name");
-    assertRealProductName(parsed.name);
-    const id = str(form, "id");
-    if (!id) {
-      // Produto novo (dono, 17/11/2026; docs/NEW_PRODUCT.md): nasce inativo
-      // e vai para a aprovação (o do administrador nasce ativo); só vai para
-      // o Sankhya depois de aprovado. Abre na própria ficha, com o aviso
-      // "Produto criado" (antes voltava à lista e sumia entre os milhares do
-      // catálogo). A tela é a de Novo produto (/app/products/new); este
-      // caminho curto não tem mais botão, mas segue a mesma regra.
-      const { createProductForApproval } =
-        await import("@/lib/services/product-approval");
-      const created = await createProductForApproval(user, parsed);
-      return `/app/products/${created.id}?created=1`;
-    }
-    const store = getStore();
-    const saved = await store.update("products", id, parsed);
-    // O nome chega aos pedidos e às tarefas que estavam sem ele.
-    const { fillProductNameCopies } =
-      await import("@/lib/services/product-name-copies");
-    await fillProductNameCopies(user, saved);
-    // Produto alterado vai para o Sankhya (fase 3).
-    const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
-    await syncSoon(user, "product", saved.id);
-  });
-}
-
-export async function importCsvAction(form: FormData) {
-  const user = await requireUser();
-  const entity = str(form, "entity");
-  await run(`/app/import?entity=${entity}`, async () => {
-    assertWellmix(user);
-    assertScreen(user, "import");
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0)
-      throw new Error("file_required");
-    const result = await importCsv(user, entity, await file.text());
-    return `/app/import?entity=${entity}&created=${result.created}&skipped=${result.skipped}`;
-  });
-}
-
 export async function saveSettingsAction(form: FormData) {
   const user = await requireUser();
   await run("/app/settings", async () => {
@@ -1440,7 +1461,9 @@ export async function saveSettingsAction(form: FormData) {
         // Gravado ao ligar o vídeo obrigatório no book (docs/BOOKING.md).
         key === "bookVideoRequiredSince" ||
         // Prazo por etapa (legado, fase 5e): o editor agora é por marco.
-        key === "stageDueDays"
+        key === "stageDueDays" ||
+        // E-mail dos avisos: gravado com o provedor (planEmailSettings).
+        key === "emailEnabled"
       )
         continue;
       if (key === "milestoneDueDays") {
@@ -1454,6 +1477,27 @@ export async function saveSettingsAction(form: FormData) {
           if (text === "") continue;
           const parsed = shape.safeParse(text);
           if (!parsed.success) throw new Error("milestone_due_invalid");
+          out[k] = parsed.data;
+        }
+        pairs.push([key, Object.keys(out).length ? out : null]);
+        continue;
+      }
+      if (key === "activityDueDays") {
+        // Prazo de cada atividade (docs/SLA_PANEL.md): um campo
+        // "activityDueDays.<atividade>" por atividade, em dias inteiros; o
+        // vazio volta ao padrão.
+        if (!form.has("activityDueDays.__form")) continue;
+        const shape = z.coerce
+          .number()
+          .int()
+          .min(ACTIVITY_DUE_MIN)
+          .max(ACTIVITY_DUE_MAX);
+        const out: Record<string, number> = {};
+        for (const k of ACTIVITY_KEYS) {
+          const text = String(form.get(`activityDueDays.${k}`) ?? "").trim();
+          if (text === "") continue;
+          const parsed = shape.safeParse(text);
+          if (!parsed.success) throw new Error("activity_due_invalid");
           out[k] = parsed.data;
         }
         pairs.push([key, Object.keys(out).length ? out : null]);
@@ -1503,6 +1547,12 @@ export async function saveSettingsAction(form: FormData) {
         const text = String(raw).trim();
         if (text.length > 4000) throw new Error("invalid_input");
         value = text;
+      } else if (key === "destinationPorts" || key === "originPorts") {
+        // Portos de destino e de embarque, um por linha, sem repetir (dono, 28/12/2026).
+        const text = String(raw);
+        if (text.length > 20_000) throw new Error("invalid_input");
+        const { parsePortList } = await import("@/lib/ports");
+        value = parsePortList(text).join("\n");
       } else if (
         key === "inquiryBrokerMatchCode" ||
         key === "inquiryBrokerDefaultCode" ||
@@ -1574,12 +1624,32 @@ export async function saveSettingsAction(form: FormData) {
         key === "purchaseInspectionMediaSlaDays" ||
         key === "purchaseInspectionReviewSlaDays" ||
         key === "purchaseInspectionMaxAttempts" ||
-        key === "urgentSampleEtdDays"
+        key === "urgentSampleEtdDays" ||
+        key === "freightTransitDays" ||
+        key === "freightReadyDays" ||
+        key === "deliveryDeadlineDays" ||
+        key === "etaMarginDays" ||
+        key === "roundStartSlackDays" ||
+        key === "freightSlackDays" ||
+        key === "freightAdvanceWindowDays" ||
+        key === "freightAdvanceEtdDays" ||
+        key === "freightAdvanceAnswerDays" ||
+        key === "freightBookingAnswerDays"
       ) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 365)
           throw new Error("purchase_sla_invalid");
         value = n;
+      } else if (key === "freightSingleValueUsd") {
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0 || n > 10_000_000)
+          throw new Error("invalid_input");
+        value = n;
+      } else if (key === "freightDefaultAgentId") {
+        const id = String(raw).trim();
+        if (id && (await getStore().get("parties", id))?.type !== "logistics")
+          throw new Error("invalid_input");
+        value = id;
       } else if (key === "certificationHorizonDays") {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 730)
@@ -1608,6 +1678,12 @@ export async function saveSettingsAction(form: FormData) {
         const n = Number(String(raw).replace(",", "."));
         if (!Number.isFinite(n) || n < 0.25 || n > 240)
           throw new Error("registration_lock_sla_invalid");
+        value = n;
+      } else if (key === "agencyLockSlaDays") {
+        // Prazo da agência com o pedido travado (docs/AGENCY_POOL.md).
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < 1 || n > 90)
+          throw new Error("agency_lock_sla_invalid");
         value = n;
       } else if (key === "bookingLockSlaHours") {
         // Prazo do analista com um book travado (docs/BOOKING.md).
@@ -1732,6 +1808,16 @@ export async function saveSettingsAction(form: FormData) {
     const aiKeyClear = form.get("aiApiKeyClear") === "1";
     if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
       throw new Error("ai_key_invalid");
+    // E-mail dos avisos (dono, 21/12/2026, D11): a chave, o provedor (senha
+    // cifrada, só escrita) e os modelos, validados com o resto.
+    const emailNotices = form.has("email.__form")
+      ? await import("@/lib/services/email-notices")
+      : null;
+    const emailPlan = emailNotices
+      ? await emailNotices.planEmailSettings(
+          emailNotices.emailInputFromForm(form),
+        )
+      : null;
     // Vídeo obrigatório no book: ligar marca a hora (vale para os books que
     // sobem dali em diante); desligar apaga a marca.
     const video = pairs.find(([key]) => key === "bookVideoRequired");
@@ -1742,7 +1828,24 @@ export async function saveSettingsAction(form: FormData) {
       else if (!video[1] && before.bookVideoRequiredSince)
         pairs.push(["bookVideoRequiredSince", null]);
     }
+    const daysBefore = activityDaysOf(await getSettings());
     for (const [key, value] of pairs) await setSetting(key, value as never);
+    // Os dias dos follows da produção ficam no resumo dos pedidos.
+    const activities = pairs.find(([key]) => key === "activityDueDays");
+    if (
+      activities &&
+      String(followupDaysOf(daysBefore)) !==
+        String(
+          followupDaysOf(
+            activityDaysOf({
+              activityDueDays: activities[1] as Record<string, number> | null,
+            }),
+          ),
+        )
+    )
+      await (await import("@/lib/services/activity-due")).refreshFollowups();
+    if (emailNotices && emailPlan)
+      await emailNotices.saveEmailSettings(emailPlan, user);
     if (aiKey || aiKeyClear) {
       const { saveAiCredential } = await import("@/lib/services/ai-credential");
       await saveAiCredential(aiKey || null, user.id);

@@ -9,6 +9,7 @@ import {
   ORDER_DOCUMENT_KEYS,
   completeOrderDocument,
   withTempStore,
+  agencyTakesOrder,
 } from "./setup";
 
 withTempStore();
@@ -119,7 +120,8 @@ describe("fluxo completo: solicitação → entrega", () => {
     });
     expect(order.status).toBe("ORDER_CREATED");
     expect(order.erpSyncStatus).toBe("pending");
-    expect(order.agencyId).toBe("agencia");
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    expect(order.agencyId).toBeNull();
 
     // isolamento
     expect(canViewOrder(customer, order)).toBe(true);
@@ -160,6 +162,8 @@ describe("fluxo completo: solicitação → entrega", () => {
     // valida (um processo só, dono, 05/12/2026; sem a aprovação do
     // fornecedor).
     const agency = by("agency", "agencia");
+    // Bolsão das agências (dono, 18/12/2026): a agência assume o pedido.
+    await agencyTakesOrder(order.id);
     const pack = await groupOf(order.id, "PACKAGING");
     expect((await groupOf(pack.orderId, pack.key)).status).toBe("active");
     const packItems = await groupItems(pack.orderId, pack.key);
@@ -250,12 +254,12 @@ describe("fluxo completo: solicitação → entrega", () => {
     // Fase 5d: o Embarque libera pelos marcos Booking e Carregamento (os
     // passos do embarque feitos).
     await expect(
-      fillStage(by("shipping_line", "armador"), order.id, "SHIPPING"),
+      fillStage(by("logistics", "agente-carga"), order.id, "SHIPPING"),
     ).rejects.toThrow("stage_not_active");
     await completeMilestonesBefore(order.id, "shipment", { stepsOnly: true });
     // Datas em ordem: chegada nunca antes do embarque (nos dois sentidos).
     {
-      const armador = by("shipping_line", "armador");
+      const armador = by("logistics", "agente-carga");
       const shipping = await groupOf(order.id, "SHIPPING");
       const reqs = await groupItems(shipping.orderId, shipping.key);
       const shipDate = reqs.find((r) => r.key === "ship_date")!;
@@ -286,7 +290,7 @@ describe("fluxo completo: solicitação → entrega", () => {
         submitRequirement(armador, shipDate.id, { value: "2026-10-25" }),
       ).rejects.toThrow("ship_date_after_eta");
     }
-    await fillStage(by("shipping_line", "armador"), order.id, "SHIPPING");
+    await fillStage(by("logistics", "agente-carga"), order.id, "SHIPPING");
     // A marítima informou o embarque; o analista aprova (mapa R27; dono,
     // 05/12/2026). Antes da aprovação, o pedido segue no Embarque.
     expect((await store.get("orders", order.id))!.status).toBe("SHIPPING");

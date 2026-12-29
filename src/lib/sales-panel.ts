@@ -46,7 +46,7 @@ export interface PanelFilters {
   year?: string;
   /** Trimestre do ano (1 a 4); só com o ano. */
   quarter?: number;
-  /** Grupo de produto (família). */
+  /** Família (docs/PARTNER_FAMILIES.md). */
   group?: string;
   /** SKU, código, descrição ou cliente. */
   q?: string;

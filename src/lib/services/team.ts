@@ -14,12 +14,9 @@ import {
 } from "@/lib/db";
 import type { ScreenExceptionsValue } from "@/lib/db/schema";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
-import {
-  SCREENS,
-  WELLMIX_BASE,
-  validScreens,
-  type Screen,
-} from "@/lib/auth/screens";
+import { WELLMIX_BASE, validScreens, type Screen } from "@/lib/auth/screens";
+import { markExceptionsOf, packExceptions } from "@/lib/auth/menu-links";
+import { functionMarks } from "@/lib/auth/screen-origin";
 import { loginLabel } from "@/lib/auth/login-id";
 import { audit } from "./audit";
 import { lineWithRules, linesWithRules } from "./family-rules";
@@ -158,7 +155,8 @@ export async function setTeamMember(
     screenExceptions: target.screenExceptions ?? null,
   };
   // Só funções existentes e ativas, na ordem da lista (Equipe → Funções e acessos).
-  const defs = input.functions ? await loadFunctionDefs() : [];
+  const defs =
+    input.functions || input.screenExceptions ? await loadFunctionDefs() : [];
   const functions = input.functions
     ? defs
         .filter((d) => !d.archived && input.functions!.includes(d.key))
@@ -171,13 +169,12 @@ export async function setTeamMember(
   let screenExceptions: ScreenExceptionsValue | null | undefined;
   const ex = input.screenExceptions;
   if (ex && typeof ex === "object") {
-    const added = SCREENS.filter((s) => validScreens(ex.added).includes(s));
-    screenExceptions = {
-      added,
-      removed: SCREENS.filter(
-        (s) => validScreens(ex.removed).includes(s) && !added.includes(s),
-      ),
-    };
+    // Telas e links do menu (dono, 29/12/2026): as mesmas caixas de Funções
+    // e acessos; a tela inteira vale por todos os links dela.
+    screenExceptions = packExceptions(
+      markExceptionsOf({ role: target.role, screenExceptions: ex })!,
+      functionMarks(functions ?? target.functions, defs),
+    );
     screens = null;
   } else if (input.screens === null) {
     screens = null;
@@ -341,8 +338,6 @@ export async function removeTeamMember(
       .catch((undo) => console.error("[team] desfazer exclusão", undo));
     throw error;
   }
-  const { forgetUserSessions } = await import("@/lib/auth/session");
-  forgetUserSessions(target.id);
   const result: RemovalResult = {
     removed: target,
     moved: 0,
@@ -388,7 +383,7 @@ export async function removeTeamMember(
 }
 
 /**
- * Define a divisão de uma família (Categoria) de produto (só admin). Regras
+ * Define a divisão de uma família de produto (só admin). Regras
  * pela Família (dono, 03/12/2026): vale para todos os grupos da família.
  */
 export async function setFamilyDivision(
@@ -398,17 +393,17 @@ export async function setFamilyDivision(
 ): Promise<void> {
   if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
-  const [family] = await store.list("product_families", {
+  const [family] = await store.list("families", {
     filter: { code: familyCode },
   });
   if (!family) throw new TeamError("not_found");
-  await store.update("product_families", family.id, { division });
+  await store.update("families", family.id, { division });
   await audit(
     user,
     "team.family_division",
-    "product_family",
+    "family",
     family.code,
-    `Divisão da família ${family.name} (${family.code})`,
+    `Divisão da família ${family.name}`,
     { division: family.division ?? null },
     { division },
   );

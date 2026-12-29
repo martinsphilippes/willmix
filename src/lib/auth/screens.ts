@@ -46,7 +46,8 @@ export const SCREENS = [
   "products",
   "lines",
   "explore",
-  "import",
+  // "import" (a importação genérica, /app/import) saiu em 21/12/2026 (D7a):
+  // a marca gravada nas funções antigas é ignorada (validScreens).
   "dashboards",
   "finance",
   "payables",
@@ -106,7 +107,7 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/supplier-sheets", "products"],
   // Catálogo de materiais (dono, 21/11/2026): quem vê o cadastro de produtos.
   ["/app/materials", "products"],
-  // Famílias (Categoria) com as regras dos produtos (dono, 03/12/2026,
+  // Famílias com as regras dos produtos (dono, 03/12/2026,
   // "Regras pela Família"): a tela das antigas Linhas ("lines").
   ["/app/registry/family", "lines"],
   // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
@@ -144,7 +145,8 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/suppliers", "parties"],
   ["/app/lines", "lines"],
   ["/app/explore", "explore"],
-  ["/app/import", "import"],
+  ["/app/dashboards/cashflow", "finance"],
+  ["/app/dashboards/owner", "finance"],
   ["/app/dashboards", "dashboards"],
   ["/app/finance", "finance"],
   // Acordos comerciais e comissões (docs/COMMISSIONS.md): quem abre o Financeiro.
@@ -207,7 +209,6 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   products: "nav.products",
   lines: "nav.lines",
   explore: "nav.explorePreview",
-  import: "nav.import",
   dashboards: "nav.dashboards",
   finance: "nav.finance",
   payables: "nav.payables",
@@ -277,11 +278,12 @@ export const ROLE_SCREENS: Record<
   agency: PARTNER_BASE,
   marketing_agency: PARTNER_BASE,
   broker: PARTNER_BASE,
-  shipping_line: [...PARTNER_BASE, "freight", "freightTariff"],
   carrier: PARTNER_BASE,
   legal: [...PARTNER_BASE, "penalties"],
   comex: PARTNER_BASE,
-  logistics: PARTNER_BASE,
+  // Cota o frete com as companhias marítimas, que não entram no portal
+  // (dono, 28/12/2026).
+  logistics: [...PARTNER_BASE, "freight", "freightTariff"],
   ocp: PARTNER_BASE,
 };
 
@@ -387,7 +389,6 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "products",
     "lines",
     "parties",
-    "import",
     "explore",
   ],
   // Só o pedido: validar e pagar o numerário (docs/IMPORT_FLOW.md); o resto do financeiro é do admin.
@@ -439,7 +440,7 @@ export const SCREEN_GROUPS: ReadonlyArray<{
   },
   {
     key: "nav.group.registry",
-    screens: ["parties", "products", "lines", "explore", "import"],
+    screens: ["parties", "products", "lines", "explore"],
   },
   {
     key: "nav.group.management",
@@ -493,19 +494,36 @@ export function functionScreensFor(
   return set;
 }
 
-/** Exceções gravadas no Personalizado (users.screenExceptions), só chaves válidas; nulo sem elas. */
+/** A tela de um link do menu (`orders/contract` → orders; menu-links.ts); nulo se não é link. */
+const screenOfLinkKey = (key: unknown): Screen | null => {
+  if (typeof key !== "string" || !key.includes("/")) return null;
+  const screen = key.slice(0, key.indexOf("/"));
+  return isScreen(screen) ? screen : null;
+};
+
+/**
+ * Exceções gravadas no Personalizado (users.screenExceptions), só chaves
+ * válidas; nulo sem elas. Desde 29/12/2026 a lista também guarda links do
+ * menu (`orders/contract`): `linkScreens` são as telas dos links marcados à
+ * mão, que abrem com eles. Quais links ficam fechados: menu-links.ts.
+ */
 export function screenExceptionsOf(
   user: Who,
-): { added: Screen[]; removed: Screen[] } | null {
+): { added: Screen[]; removed: Screen[]; linkScreens: Screen[] } | null {
   const value = user.screenExceptions;
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const added = validScreens((value as { added?: unknown }).added);
   const removed = validScreens((value as { removed?: unknown }).removed);
+  const rawAdded = (value as { added?: unknown }).added;
+  const linkScreens = Array.isArray(rawAdded)
+    ? SCREENS.filter((s) => rawAdded.some((k) => screenOfLinkKey(k) === s))
+    : [];
   // Tela nova segue a de origem no que a exceção decide (SCREEN_PARENT).
   const mentioned = [...added, ...removed];
   return {
     added: withInheritedScreens(added, mentioned),
     removed: withInheritedScreens(removed, mentioned),
+    linkScreens,
   };
 }
 
@@ -545,6 +563,7 @@ export function screensFor(
       const set = functionScreensFor(user, access);
       exceptions.added.forEach((s) => set.add(s));
       exceptions.removed.forEach((s) => set.delete(s));
+      exceptions.linkScreens.forEach((s) => set.add(s));
       return set;
     }
     const legacy = legacyScreensOf(user);

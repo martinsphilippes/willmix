@@ -1,5 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import {
+  MENU_LINKS,
+  isSplitScreen,
+  linksOfScreen,
+} from "@/lib/auth/menu-links";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -23,6 +28,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 import { chatTargetFromHref } from "@/lib/chat-target";
 import {
   ALL,
@@ -217,9 +223,7 @@ function ItemsTable({
           {showOwner ? <Th>{t("common.responsible")}</Th> : null}
           {waiting ? <Th>{t("sla.col.waiting")}</Th> : null}
           <Th>{t("common.due")}</Th>
-          <Th className="text-right">
-            <span className="sr-only">{t("tasks.open")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -281,20 +285,18 @@ function ItemsTable({
                 </Badge>
               </span>
             </Td>
-            <Td className="whitespace-nowrap text-right">
-              <span className="inline-flex items-center gap-1.5">
-                <OpenLink
-                  href={item.link}
-                  label={`${t("tasks.open")}: ${item.title}`}
+            <ActionsTd>
+              {chatTargetFromHref(item.link) ? (
+                <ChatOpenButton
+                  target={chatTargetFromHref(item.link)!}
+                  label={t("chat.open")}
                 />
-                {chatTargetFromHref(item.link) ? (
-                  <ChatOpenButton
-                    target={chatTargetFromHref(item.link)!}
-                    label={t("chat.open")}
-                  />
-                ) : null}
-              </span>
-            </Td>
+              ) : null}
+              <OpenLink
+                href={item.link}
+                label={`${t("tasks.open")}: ${item.title}`}
+              />
+            </ActionsTd>
           </tr>
         ))}
       </tbody>
@@ -511,7 +513,6 @@ export default async function SlaPage({ searchParams }: PageProps<"/app/sla">) {
   return (
     <>
       <PageHeader
-        t={t}
         title={t("sla.title")}
         subtitle={t("sla.subtitle")}
         actions={
@@ -642,10 +643,20 @@ export default async function SlaPage({ searchParams }: PageProps<"/app/sla">) {
             <ul className="divide-y divide-zinc-100 text-sm">
               {board.accessChanges.map((c) => {
                 const screens = (keys: string[]) =>
-                  keys
-                    .filter(isScreen)
-                    .map((k) => t(SCREEN_LABEL[k]))
-                    .join(", ");
+                  [
+                    ...new Set(
+                      keys.flatMap((k) => {
+                        // Tela dividida em links: valem os nomes dos links.
+                        if (isScreen(k))
+                          return isSplitScreen(k) &&
+                            linksOfScreen(k).some((l) => keys.includes(l.key))
+                            ? []
+                            : [t(SCREEN_LABEL[k])];
+                        const link = MENU_LINKS.find((l) => l.key === k);
+                        return link ? [t(link.label)] : [];
+                      }),
+                    ),
+                  ].join(", ");
                 const actions = (keys: string[]) =>
                   keys.map((k) => t(`action.${k}` as DictionaryKey)).join(", ");
                 return (

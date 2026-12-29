@@ -6,7 +6,15 @@ import {
   MAP_MENU,
   mapStages,
 } from "@/lib/project-management/map-menu";
-import { Badge, Card, Table, Td, Th, type Tone } from "@/components/ui";
+import {
+  PageHeader,
+  Badge,
+  Card,
+  Table,
+  Td,
+  Th,
+  type Tone,
+} from "@/components/ui";
 
 const STATUS_TONE: Record<string, Tone> = {
   done: "success",
@@ -38,18 +46,14 @@ export default async function ProjectMapMenuPage() {
 
   return (
     <div className="space-y-4" data-pm-map-menu>
-      <div>
-        <h1 className="text-xl font-bold text-zinc-900">
-          {t("pm.map.menu.title")}
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          {t("pm.map.menu.intro", {
-            steps: steps.length,
-            items: used.size,
-            none: withoutItem,
-          })}
-        </p>
-      </div>
+      <PageHeader
+        title={t("pm.map.menu.title")}
+        subtitle={t("pm.map.menu.intro", {
+          steps: steps.length,
+          items: used.size,
+          none: withoutItem,
+        })}
+      />
       <Table paginated={false}>
         <thead>
           <tr>

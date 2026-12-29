@@ -109,7 +109,7 @@ export function parseMoq(raw: string): number | null {
   return /^\d{1,9}$/.test(raw.trim()) && n > 0 ? n : null;
 }
 
-/** Prazo de entrega: inteiro de dias, de 1 a 720. */
+/** Prazo de produção: inteiro de dias, de 1 a 720. */
 export function parseLeadTime(raw: string): number | null {
   const n = Number(raw.trim());
   return /^\d{1,3}$/.test(raw.trim()) && n >= 1 && n <= 720 ? n : null;

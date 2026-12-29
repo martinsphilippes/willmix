@@ -1,5 +1,6 @@
 import type { BookingLock, BookingLot } from "@/lib/db/schema";
 import { bookingLotLockable } from "@/lib/booking-lots";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Travar books (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): regras
@@ -87,21 +88,8 @@ export const lockLate = (minutes: number, slaHours: number) =>
   minutes > slaHours * 60;
 
 /** "24/11 19:52" no horário de Brasília (a lista do Book é da equipe). */
-const BRASILIA = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "America/Sao_Paulo",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-function brasiliaText(ms: number): string {
-  const parts = BRASILIA.formatToParts(new Date(ms));
-  const part = (type: string) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("day")}/${part("month")} ${part("hour")}:${part("minute")}`;
-}
+const brasiliaText = (ms: number): string =>
+  formatDateTime(new Date(ms), "pt-BR", { year: false }).replace(",", "");
 
 /**
  * Até quando o book fica no prazo com a pessoa (dono, 24/11/2026: no lugar

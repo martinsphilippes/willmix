@@ -17,7 +17,7 @@ export default async function PasswordPage({
   const t = await getT();
   return (
     <>
-      <PageHeader t={t} title={t("password.title")} />
+      <PageHeader title={t("password.title")} />
       {saved ? (
         <div className="mb-3" data-password-saved>
           <Alert tone="success">{t("password.saved")}</Alert>

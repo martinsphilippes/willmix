@@ -36,17 +36,21 @@ const rows: Row[] = [
 
 describe("tabela paginada no servidor", () => {
   it("busca todas as palavras, sem acento nem caixa, em todas as colunas", () => {
-    const page = serverTable(rows, columns, { q: "acao brasil" });
+    const page = serverTable(rows, columns, { size: 50, q: "acao brasil" });
     expect(page.rows.map((r) => r.name)).toEqual(["Ação Têxtil"]);
     expect(page.total).toBe(4);
     expect(page.matched).toBe(1);
-    expect(serverTable(rows, columns, { q: "SAO jose" }).matched).toBe(1);
-    expect(serverTable(rows, columns, { q: "nada disso" }).rows).toEqual([]);
+    expect(
+      serverTable(rows, columns, { size: 50, q: "SAO jose" }).matched,
+    ).toBe(1);
+    expect(
+      serverTable(rows, columns, { size: 50, q: "nada disso" }).rows,
+    ).toEqual([]);
   });
 
   it("ordena a lista inteira: texto com número natural, número, dinheiro; vazio no fim", () => {
     const by = (key: string, desc = false) =>
-      serverTable(rows, columns, { sort: { key, desc } }).rows.map(
+      serverTable(rows, columns, { size: 50, sort: { key, desc } }).rows.map(
         (r) => r.name,
       );
     // Como na TableTools: "item 2" (prefixo curto e número) vale como número,
@@ -87,10 +91,10 @@ describe("tabela paginada no servidor", () => {
       orders: i,
       value: "—",
     }));
-    const first = serverTable(many, columns, {});
+    const first = serverTable(many, columns, { size: 50 });
     expect(first.rows).toHaveLength(50);
     expect([first.from, first.to, first.pages]).toEqual([1, 50, 3]);
-    const last = serverTable(many, columns, { page: 99 });
+    const last = serverTable(many, columns, { size: 50, page: 99 });
     expect(last.page).toBe(2);
     expect([last.from, last.to]).toEqual([101, 123]);
     expect(last.rows.map((r) => r.name)).toEqual(
@@ -98,6 +102,7 @@ describe("tabela paginada no servidor", () => {
     );
     // Linha que precisa aparecer: a página dela.
     const revealed = serverTable(many, columns, {
+      size: 50,
       reveal: (r) => r.name === "Cliente 77",
     });
     expect(revealed.page).toBe(1);

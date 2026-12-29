@@ -2,10 +2,13 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { groupOf } from "./helpers/groups";
 import { itemGroupKey } from "@/lib/order-groups";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, releaseForBooking, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
-import { sendInspectionSheet } from "./helpers/inspection-sheet";
+import {
+  sendInspectionSheet,
+  sendOrderShipping,
+} from "./helpers/inspection-sheet";
 import { xlsxBytes } from "./xlsx-fixture";
 
 // Os cenários do pedido de compra percorrem o mapa em memória: com a
@@ -230,7 +233,10 @@ describe("pedido de compra", () => {
       fobCurrency: "USD",
       status: "PREPARATION",
     });
-    expect(order.agencyId).toBeTruthy();
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // aqui ela entra como quando inicia o trabalho.
+    expect(order.agencyId).toBeNull();
+    expect((await agencyTakesOrder(order.id)).agencyId).toBe(agency.partyId);
     expect(order.ocpId).toBeTruthy();
     const customer = await store.get("parties", order.customerId);
     // Comprador: o cadastro de cliente da Wellmix com o CODEMP do Sankhya (3).
@@ -484,7 +490,7 @@ describe("pedido de compra", () => {
 /**
  * Minhas pendências do fornecedor (Trading) no pedido, por passo: a etapa
  * do caminho dele em "Etapas que chegam até você" (dono, 16/11/2026: do Book
- * à Invoice; docs/EVOLUTION_PLAN.md).
+ * à Invoice; docs/historico/EVOLUTION_PLAN.md).
  */
 async function supplierStepsOf(order: { number: number }) {
   return Object.fromEntries(
@@ -514,10 +520,13 @@ async function signedPurchaseOrder(
 ) {
   const store = getStore();
   const [r1, r2] = await approvedProducts(null, codes, lineId);
-  const order = await po.createPurchaseOrder(admin, [
+  const createdOrder = await po.createPurchaseOrder(admin, [
     { requestId: r1.id, quantity: null },
     { requestId: r2.id, quantity: null },
   ]);
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+  // a agência entra quando inicia o trabalho.
+  const order = await agencyTakesOrder(createdOrder.id);
   const items = await store.list("order_items", {
     filter: { orderId: order.id },
   });
@@ -806,6 +815,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -890,20 +902,43 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    // Nas Pendências do Supplier também (dono, 23/12/2026), uma vez só no menu.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    const { flowCasesFor } = await import("@/lib/services/flow");
+    const ackOf = (list: { kind: string; orderId?: string | null }[]) =>
+      list.filter(
+        (x) => x.kind === "preproduction_plan" && x.orderId === order.id,
+      );
+    expect(ackOf(await pendingTasksFor(supplierA))).toMatchObject([
+      {
+        group: "supplier.inspection",
+        text: { detail: "flow.preproduction.ackMine" },
+        link: "/app/flow/production/pre-production",
+      },
+    ]);
+    expect(ackOf(await flowCasesFor(supplierA))).toHaveLength(1);
+    expect(ackOf(await pendingTasksFor(admin))).toHaveLength(0);
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
-    await production.savePlan(admin, order.id, { etd: "2027-01-10" });
-    const media = async () => {
-      await submit(supplierA, order.id, "production_video", {
-        file: "video.pdf",
-      });
-      await submit(supplierA, order.id, "supplier_conformity", {
-        value: "ok",
-      });
-    };
+    expect(ackOf(await pendingTasksFor(supplierA))).toHaveLength(0);
+    // O ETD já nasceu automático; trocá-lo pede a Diretoria de compras.
+    await expect(
+      production.savePlan(admin, order.id, { etd: "2030-01-10" }),
+    ).rejects.toThrow("etd_needs_approval");
     const [a, b] = [...items].sort((x, y) =>
       x.createdAt.localeCompare(y.createdAt),
     );
-    // O relatório por produto (fotos e dados) vem antes da declaração.
+    // O vídeo da produção e a declaração de conformidade saíram (dono,
+    // 20/12/2026): o vídeo do produto está no relatório.
+    expect(
+      (await requirementsOf(order.id)).some((r) =>
+        ["production_video", "supplier_conformity"].includes(r.key),
+      ),
+    ).toBe(false);
     await sendInspectionSheet(supplierA, order.id);
     const sheet = await import("@/lib/services/inspection-sheet");
     // Uma decisão só: o SKU é aprovado ao validar a linha do relatório.
@@ -916,13 +951,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       }),
     ).rejects.toThrow("use_inspection_sheet");
-    // A declaração espera as fotos, o peso e o vídeo; a Wellmix, a declaração.
-    await expect(
-      submit(supplierA, order.id, "supplier_conformity", { value: "ok" }),
-    ).rejects.toThrow("lane_prerequisite");
-    await expect(approve(a.id)).rejects.toThrow("conformity_required");
-    await media();
-    // Reprovado 1 a 3 vezes: ETD +1 dia e volta à produção a cada vez.
+    // Reprovado 1 a 3 vezes: conta a tentativa e o ETD não muda sozinho (dono,
+    // 23/12/2026).
+    const etd = (await production.getTrack(order.id))!.etd;
     for (let round = 1; round <= 3; round++) {
       const row = await production.inspectSku(admin, order.id, {
         orderItemId: a.id,
@@ -931,17 +962,8 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       });
       expect(row.round).toBe(round);
       const track = (await production.getTrack(order.id))!;
-      expect(track.etd!.slice(0, 10)).toBe(
-        new Date(Date.parse("2027-01-10") + round * 86_400_000)
-          .toISOString()
-          .slice(0, 10),
-      );
-      const video = (await requirementsOf(order.id)).find(
-        (r) => r.key === "production_video",
-      )!;
-      expect(video.status).toBe("pending");
+      expect(track.etd).toBe(etd);
       await production.respondSku(supplierA, row.id, `Corrigido ${round}`);
-      await media();
     }
     // 4ª reprovação: passou do limite; a Wellmix confirma o cancelamento.
     const last = await production.inspectSku(admin, order.id, {
@@ -983,24 +1005,23 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     // As fotos e o peso por pedido saíram: o relatório os pede por produto.
     expect(
       (await requirementsOf(order.id)).some((r) =>
         ["photo_unpacked", "weight_measured", "sku_approved"].includes(r.key),
       ),
     ).toBe(false);
-    await submit(supplierA, order.id, "production_video", { file: "v.pdf" });
-    // Sem o relatório por produto enviado, a declaração espera.
-    await expect(
-      submit(supplierA, order.id, "supplier_conformity", { value: "ok" }),
-    ).rejects.toThrow("lane_prerequisite");
     await sendInspectionSheet(supplierA, order.id);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_sent",
       ),
     ).toMatchObject({ status: "done", value: "sent" });
-    await submit(supplierA, order.id, "supplier_conformity", { value: "ok" });
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
     // Validar as linhas do relatório aprova os SKUs (uma decisão só).
     const sheet = await import("@/lib/services/inspection-sheet");
@@ -1013,6 +1034,15 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       null,
     );
     expect((await production.productionView(order)).allApproved).toBe(true);
+    // Os dados do pedido para o booking também (dono, 21/12/2026): sem a
+    // aprovação deles, a inspeção não conclui.
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === "inspection_sheet_approved",
+      ),
+    ).toMatchObject({ status: "pending" });
+    expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
+    await sendOrderShipping(supplierA, order.id, admin);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1043,6 +1073,11 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
+    // Pré-produção automática (dono, 18/12/2026): o Supplier dá ciência de
+    // que a produção começou, e a Inspeção abre.
+    await (
+      await import("@/lib/services/production")
+    ).acknowledgeProductionStart(supplierA, order.id);
     const gate = async (key: string) =>
       (await requirementsOf(order.id)).find((r) => r.key === key)!;
     // A tela: a Wellmix e o fornecedor do pedido; outro fornecedor e o
@@ -1057,6 +1092,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const first = (await sheet.inspectionSheetView(supplierA, order.id))!;
     expect(first.lines).toHaveLength(2);
     expect(first.canReview).toBe(false);
+    // Conferência cega (dono, 20/12/2026): o Supplier não vê o portal; a
+    // Wellmix vê.
+    expect(first.blind).toBe(true);
+    expect((await sheet.inspectionSheetView(admin, order.id))!.blind).toBe(
+      false,
+    );
     expect(first.gated).toBe(true);
     // Pendência do fornecedor: preencher o relatório.
     expect(await sheet.inspectionSheetTasks(supplierA)).toEqual(
@@ -1078,15 +1119,56 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       sheet.submitInspectionSheet(supplierA, order.id),
     ).rejects.toThrow("inspection_sheet_incomplete");
+    // Foto 7 (dono, 20/12/2026, seção 10.8): só a foto comercial que a
+    // agência envia no passo Artwork; sem ela, fica fora da validação.
+    expect(first.lines[0].row.evidence).not.toContain("commercial");
+    const commercial = await import("@/lib/services/commercial-photo");
+    const { uploadDocument: uploadDoc } =
+      await import("@/lib/services/documents");
+    await expect(
+      commercial.addCommercialPhotos(
+        supplierA,
+        order.id,
+        first.lines[0].item.id,
+        ["x"],
+      ),
+    ).rejects.toThrow();
+    const photo = await uploadDoc(
+      admin,
+      new File([new Uint8Array([7, 7, 7])], "comercial.png", {
+        type: "image/png",
+      }),
+      { orderId: order.id, type: "photo", visibility: "supplier" },
+    );
+    await commercial.addCommercialPhotos(
+      admin,
+      order.id,
+      first.lines[0].item.id,
+      [photo.id],
+    );
+    const withCommercial = (await sheet.inspectionSheetView(
+      supplierA,
+      order.id,
+    ))!.lines[0];
+    expect(withCommercial.commercialPhotoId).toBe(photo.id);
+    expect(withCommercial.row.evidence).toContain("commercial");
     await fillInspectionSheet(supplierA, order.id);
     expect(await sheet.submitInspectionSheet(supplierA, order.id)).toBe(2);
+    // A parte do Supplier inclui os dados do pedido para o booking (dono,
+    // 21/12/2026).
+    expect(await gate("inspection_sheet_sent")).toMatchObject({
+      status: "pending",
+    });
+    await sendOrderShipping(supplierA, order.id);
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });
     // Enviada, a linha não muda mais; só a Wellmix valida.
     const [a, b] = items;
     await expect(
-      sheet.addInspectionPhotos(supplierA, order.id, a.id, "unpacked", ["x"]),
+      sheet.addInspectionPhotos(supplierA, order.id, a.id, "package_label", [
+        "x",
+      ]),
     ).rejects.toThrow("inspection_sheet_locked");
     await expect(
       sheet.reviewInspectionSheet(
@@ -1102,34 +1184,39 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         expect.objectContaining({ kind: "review", count: 2 }),
       ]),
     );
-    // Validar aprova o SKU, e isso espera a declaração de conformidade.
+    // Sem a declaração de conformidade (saiu): a validação não espera nada.
     expect(
       (await sheet.inspectionSheetView(admin, order.id))!.awaitingConformity,
-    ).toBe(true);
-    await expect(
-      sheet.reviewInspectionSheet(admin, order.id, [b.id], "approved", null),
-    ).rejects.toThrow("conformity_required");
-    // As fotos e o peso por pedido saíram: o relatório os pede por produto.
-    expect(
-      (await requirementsOf(order.id)).some((r) =>
-        ["photo_unpacked", "weight_measured", "sku_approved"].includes(r.key),
-      ),
     ).toBe(false);
-    await submit(supplierA, order.id, "production_video", { file: "v.pdf" });
-    await submit(supplierA, order.id, "supplier_conformity", { value: "ok" });
-    // Devolver exige o motivo; devolvida, a parte do fornecedor reabre.
+    // Sim ou Não em cada evidência (dono, 20/12/2026): o Não exige o motivo.
     await expect(
-      sheet.reviewInspectionSheet(admin, order.id, [a.id], "rejected", " "),
+      sheet.reviewInspectionEvidence(admin, order.id, a.id, {
+        package_label: { ok: false, note: " " },
+      }),
     ).rejects.toThrow("inspection_sheet_note_required");
-    await sheet.reviewInspectionSheet(
+    // Decisão parcial: fica gravada e a linha segue enviada.
+    expect(
+      await sheet.reviewInspectionEvidence(admin, order.id, a.id, {
+        scale_unpacked: { ok: true, note: null },
+      }),
+    ).toBe("submitted");
+    const viewA = (await sheet.inspectionSheetView(
       admin,
       order.id,
-      [a.id],
-      "rejected",
-      "Foto da balança sem o visor",
+    ))!.lines.find((l) => l.item.id === a.id)!;
+    const rest = Object.fromEntries(
+      viewA.row.pendingReview.map((key) => [
+        key,
+        key === "package_label"
+          ? { ok: false, note: "Etiqueta ilegível" }
+          : { ok: true, note: null },
+      ]),
     );
-    // Validar a linha: o SKU fica aprovado e o cadastro ganha o que o
-    // fornecedor informou e ele não tinha (nunca moeda nem preço).
+    expect(
+      await sheet.reviewInspectionEvidence(admin, order.id, a.id, rest),
+    ).toBe("rejected");
+    // Validar o outro produto: o SKU fica aprovado e o cadastro ganha o que
+    // o fornecedor informou e ele não tinha.
     const productOf = async (itemId: string) =>
       (await store.get(
         "products",
@@ -1143,13 +1230,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "approved",
       null,
     );
-    // O DUN-14 vem do Sankhya (dono, 15/12/2026): a validação não o leva.
+    // O DUN-14 vem do Sankhya: a validação não o leva.
     expect((await productOf(b.id))?.dun14Master ?? null).toBeNull();
-    expect(await productOf(b.id)).toMatchObject({
-      packLengthCm: 12,
-      masterGrossWeightKg: 15,
-      masterNetWeightKg: 12,
-    });
+    expect(await productOf(b.id)).toMatchObject({ packLengthCm: 12 });
     const production = await import("@/lib/services/production");
     expect(
       production
@@ -1159,59 +1242,82 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "pending",
     });
-    expect(await gate("inspection_sheet_approved")).toMatchObject({
-      status: "pending",
-    });
+    // Restrição: o Supplier recebe o link direto na evidência recusada e só
+    // ela pode ser trocada.
+    const notes = await store.list("notifications", {});
+    expect(
+      notes.some((n) =>
+        (n.link ?? "").includes(`?item=${a.id}#ev-package_label`),
+      ),
+    ).toBe(true);
     const returned = (await sheet.inspectionSheetView(supplierA, order.id))!;
     const lineA = returned.lines.find((l) => l.item.id === a.id)!;
-    expect(lineA.sheet).toMatchObject({
-      status: "rejected",
-      reviewNote: "Foto da balança sem o visor",
-    });
+    expect(lineA.row.status).toBe("rejected");
+    expect(lineA.row.rejectedEvidence).toEqual(["package_label"]);
     expect(await sheet.inspectionSheetTasks(supplierA)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "redo", count: 1 }),
       ]),
     );
-    // "Medido": no dado que o portal tem, o fornecedor informa o que mediu
-    // quando é diferente; igual ao portal não conta.
-    const packed = lineA.row.cells.packLengthCm;
-    expect(packed).toMatchObject({ from: "supplier", contestable: false });
+    await expect(
+      sheet.addInspectionPhotos(supplierA, order.id, a.id, "master_dun", ["x"]),
+    ).rejects.toThrow("inspection_sheet_evidence_locked");
+    const { uploadDocument: upload } = await import("@/lib/services/documents");
+    const label = await upload(
+      supplierA,
+      new File([new Uint8Array([4, 5, 6])], "label.png", { type: "image/png" }),
+      { orderId: order.id, type: "photo", visibility: "supplier" },
+    );
+    await sheet.addInspectionPhotos(
+      supplierA,
+      order.id,
+      a.id,
+      "package_label",
+      [label.id],
+    );
+    // A regra dos 5%: o peso bruto fora da tolerância do portal só vai com
+    // "Enviar assim mesmo" (dado já aprovado não muda: o informado fica).
     const before = await productOf(a.id);
     await store.update("products", before.id, { grossWeightKg: 0.9 });
-    await sheet.saveInspectionValues(supplierA, order.id, [
-      { itemId: a.id, values: {}, measured: { grossUnitKg: "0,9" } },
-    ]);
-    const same = (await sheet.inspectionSheetView(admin, order.id))!.lines.find(
-      (l) => l.item.id === a.id,
-    )!;
-    expect(same.row.cells.grossUnitKg.contestable).toBe(true);
-    expect(same.row.divergent).toEqual([]);
-    await sheet.saveInspectionValues(supplierA, order.id, [
-      { itemId: a.id, values: {}, measured: { grossUnitKg: "1,05" } },
-    ]);
-    const differs = (await sheet.inspectionSheetView(
+    const flagged = (await sheet.inspectionSheetView(
+      supplierA,
+      order.id,
+    ))!.lines.find((l) => l.item.id === a.id)!;
+    expect(flagged.row.alerts).toContain("grossUnitKg");
+    await expect(
+      sheet.submitInspectionSheet(supplierA, order.id, { only: [a.id] }),
+    ).rejects.toThrow("inspection_sheet_out_of_range");
+    expect(
+      await sheet.submitInspectionSheet(supplierA, order.id, {
+        only: [a.id],
+        anyway: true,
+        replies: { [a.id]: { package_label: "Etiqueta refeita" } },
+      }),
+    ).toBe(1);
+    const resent = (await sheet.inspectionSheetView(
       admin,
       order.id,
     ))!.lines.find((l) => l.item.id === a.id)!;
-    expect(differs.row.cells.grossUnitKg).toMatchObject({
-      value: 0.9,
-      measured: 1.05,
+    // Só a evidência recusada espera a nova decisão, com a resposta.
+    expect(resent.row.pendingReview).toEqual(["package_label"]);
+    expect(resent.row.reviews.package_label).toMatchObject({
+      ok: null,
+      prevNote: "Etiqueta ilegível",
+      reply: "Etiqueta refeita",
     });
-    expect(differs.row.divergent).toEqual(["grossUnitKg"]);
-    // O fornecedor reenvia; a Wellmix valida levando o medido ao cadastro.
-    expect(await sheet.submitInspectionSheet(supplierA, order.id)).toBe(1);
-    await sheet.reviewInspectionSheet(
-      admin,
-      order.id,
-      [a.id],
-      "approved",
-      null,
-      {
-        useMeasured: true,
-      },
-    );
-    expect((await productOf(a.id)).grossWeightKg).toBe(1.05);
+    expect(resent.sheet?.alerts?.fields).toContain("grossUnitKg");
+    // Todas Sim: aprovado, levando ao cadastro o informado diferente.
+    expect(
+      await sheet.reviewInspectionEvidence(
+        admin,
+        order.id,
+        a.id,
+        { package_label: { ok: true, note: null } },
+        { useInformed: true },
+      ),
+    ).toBe("approved");
+    expect((await productOf(a.id)).grossWeightKg).not.toBe(0.9);
+    await sendOrderShipping(supplierA, order.id, admin);
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });
@@ -1221,6 +1327,530 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     });
     const view = (await sheet.inspectionSheetView(admin, order.id))!;
     expect(view.progress.approvedAll).toBe(true);
+  });
+
+  it("inspeções N×1 com o pedido: cada uma vai à Produção e ao Booking; o que falta fica no pedido", async () => {
+    // Dono, 21/12/2026 (docs/FREIGHT_BOOKING.md, "Inspeção parcial").
+    const store = getStore();
+    const terms = await import("@/lib/services/supplier-terms");
+    const sheet = await import("@/lib/services/inspection-sheet");
+    const ship = await import("@/lib/services/order-shipping");
+    const { fillInspectionSheet } = await import("./helpers/inspection-sheet");
+    await terms.saveSupplierPaymentTerms(admin, "fornecedor-a", {
+      terms: [{ percent: 100, base: "delivered", days: 60 }],
+      note: null,
+    });
+    let order;
+    let items;
+    try {
+      ({ order, items } = await signedPurchaseOrder(["SP-1", "SP-2"]));
+    } finally {
+      await terms.saveSupplierPaymentTerms(admin, "fornecedor-a", {
+        terms: [
+          { percent: 30, base: "order_created", days: 0 },
+          { percent: 70, base: "delivered", days: 90 },
+        ],
+        note: null,
+      });
+    }
+    await (
+      await import("@/lib/services/production")
+    )
+      .acknowledgeProductionStart(supplierA, order.id)
+      .catch(() => null);
+    const total = items.reduce((a, i) => a + i.quantity, 0);
+    // O 1º item em duas cores: na parcial, o Supplier informa as peças de
+    // cada cor (dono, 21/12/2026).
+    const colored = items[0];
+    const azul = Math.floor(colored.quantity / 2);
+    await store.update("order_items", colored.id, {
+      colors: [
+        { color: "Azul", quantity: azul },
+        { color: "Rosa", quantity: colored.quantity - azul },
+      ],
+    });
+    const inspect = async (half: boolean, refill = true) => {
+      if (refill) {
+        await fillInspectionSheet(supplierA, order.id);
+        await sheet.submitInspectionSheet(supplierA, order.id);
+      }
+      const view = (await ship.orderShippingView(supplierA, order.id))!;
+      await ship.saveOrderShipping(supplierA, order.id, {
+        address: "Fábrica de teste, Ningbo",
+        originPort: view.defaultPort ?? view.ports[0] ?? "NINGBO",
+        cartons: Object.fromEntries(
+          view.cartonLines.map((l) => [
+            l.key,
+            String(
+              half
+                ? Math.max(1, Math.floor((l.suggested ?? 2) / 2))
+                : (l.suggested ?? 1),
+            ),
+          ]),
+        ),
+      });
+      if (half) {
+        // Sem as cores do item que não vai inteiro, não envia.
+        await expect(
+          ship.submitOrderShipping(supplierA, order.id),
+        ).rejects.toThrow("shipping_missing_colors");
+        const partial = (await ship.orderShippingView(supplierA, order.id))!;
+        const item = partial.cartonLines
+          .flatMap((l) => l.items)
+          .find((i) => i.id === colored.id)!;
+        expect(item.needsColors).toBe(true);
+        const first = Math.min(item.colors[0].quantity, item.share);
+        await ship.saveOrderShipping(supplierA, order.id, {
+          colorPieces: {
+            [colored.id]: {
+              Azul: String(first),
+              Rosa: String(item.share - first),
+            },
+          },
+        });
+      }
+      await ship.submitOrderShipping(supplierA, order.id);
+      const sent = (await ship.orderShippingView(admin, order.id))!;
+      expect(sent.partial).toBe(half);
+      // Só as caixas de cada produto se validam (dono, 23/12/2026).
+      const open = sent.cartonLines.filter((l) => l.remaining > 0);
+      expect(sent.evidence).toEqual(open.map((l) => `line.${l.key}`));
+      if (half) {
+        // O Não pede o motivo e devolve só as caixas daquele produto.
+        const no = sent.evidence[0];
+        await expect(
+          ship.reviewOrderShipping(admin, order.id, {
+            [no]: { ok: false, note: null },
+          }),
+        ).rejects.toThrow("inspection_sheet_note_required");
+        await ship.reviewOrderShipping(admin, order.id, {
+          [no]: { ok: false, note: "conte de novo" },
+        });
+        expect(await ship.orderShippingStatus(order.id)).toBe("rejected");
+        await ship.saveOrderShipping(supplierA, order.id, {
+          address: "Outro endereço",
+        });
+        expect(
+          (await ship.orderShippingView(supplierA, order.id))!.shipping!
+            .address,
+        ).toBe("Fábrica de teste, Ningbo");
+        await ship.submitOrderShipping(supplierA, order.id);
+      }
+      await ship.reviewOrderShipping(
+        admin,
+        order.id,
+        Object.fromEntries(
+          sent.pendingReview.map((k) => [k, { ok: true, note: null }]),
+        ),
+        "SANTOS",
+      );
+      const lines = (await sheet.inspectionSheetView(admin, order.id))!.lines;
+      const pending = lines.filter((l) => l.row.status === "submitted");
+      if (pending.length)
+        await sheet.reviewInspectionSheet(
+          admin,
+          order.id,
+          pending.map((l) => l.item.id),
+          "approved",
+          null,
+        );
+    };
+    const splits = async () =>
+      (
+        await store.list("orders", { filter: { splitOfOrderId: order.id } })
+      ).sort((a, b) => (a.inspectionPart ?? 0) - (b.inspectionPart ?? 0));
+    const pieces = async (orderId: string) =>
+      (await store.list("order_items", { filter: { orderId } })).reduce(
+        (a, i) => a + i.quantity,
+        0,
+      );
+
+    // A Wellmix não faz o que é do Supplier (dono, 23/12/2026).
+    await expect(
+      ship.saveOrderShipping(admin, order.id, { address: "Wellmix" }),
+    ).rejects.toThrow();
+    expect((await sheet.inspectionSheetView(admin, order.id))!.canFill).toBe(
+      false,
+    );
+    await fillInspectionSheet(supplierA, order.id);
+    const draft = (await ship.orderShippingView(supplierA, order.id))!;
+    await ship.saveOrderShipping(supplierA, order.id, {
+      address: "Fábrica de teste, Ningbo",
+      originPort: "NINGBO",
+      contact: {
+        name: "Contato de teste",
+        email: "contato@fabrica.test",
+        phone: "+86 1",
+      },
+      cartons: Object.fromEntries(draft.cartonLines.map((l) => [l.key, "1"])),
+    });
+
+    // 1ª inspeção, parcial, autorizada junto com a validação.
+    await inspect(true);
+    const [first] = await splits();
+    expect(first).toBeTruthy();
+    expect(first.inspectionPart).toBe(1);
+    expect(first.sankhyaCode ?? null).toBe(null);
+    // Não é outro pedido: o número é o do pedido e nada dele se soma.
+    expect(first.number).toBe(order.number);
+    expect(first.fobTotal ?? null).toBe(null);
+    const keysOf = async (orderId: string) =>
+      (await store.list("order_milestones", { filter: { orderId } })).map(
+        (m) => m.key,
+      );
+    const { INSPECTION_MILESTONES, milestoneOfItem } =
+      await import("@/lib/milestone-release");
+    // Só tem os passos dela: nada da Arte nem da Inspeção fica aberto.
+    expect(
+      (await keysOf(first.id)).filter(
+        (k) => !(INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect(
+      (await requirementsOf(first.id)).filter((q) => {
+        const key = milestoneOfItem(q);
+        return (
+          q.status !== "done" && key && !INSPECTION_MILESTONES.includes(key)
+        );
+      }),
+    ).toEqual([]);
+    const firstPieces = await pieces(first.id);
+    expect(firstPieces).toBeGreaterThan(0);
+    expect(firstPieces).toBeLessThan(total);
+    // A parte segue para o Booking; o original não muda e volta à inspeção.
+    const milestone = async (orderId: string, key: string) =>
+      (await store.list("order_milestones", { filter: { orderId, key } }))[0];
+    // Vai à Produção e ao Booking ao mesmo tempo (dono, 23/12/2026).
+    expect((await milestone(first.id, "booking"))?.status).toBe("active");
+    expect((await milestone(first.id, "production"))?.status).toBe("active");
+    expect(await pieces(order.id)).toBe(total);
+    const partShipping = (await ship.orderShippingOf(first.id))!;
+    expect(partShipping.destinationPort).toBe("SANTOS");
+    expect(
+      (await requirementsOf(order.id)).find(
+        (r) => r.key === "inspection_sheet_approved",
+      )?.status,
+    ).toBe("pending");
+    expect(await ship.orderShippingStatus(order.id)).toBe("draft");
+    const [track] = await store.list("production_tracks", {
+      filter: { orderId: order.id },
+    });
+    expect(track?.inspectionScheduledAt ?? null).toBe(null);
+    const again = (await ship.orderShippingView(supplierA, order.id))!;
+    expect(again.cartonLines.reduce((a, l) => a + l.remaining, 0)).toBe(
+      total - firstPieces,
+    );
+
+    // O ETD é do pedido inteiro (dono, 23/12/2026): a mudança aprovada vale
+    // para a inspeção que já está no Booking, e a inspeção não pede a dela.
+    const etdSvc = await import("@/lib/services/etd-change");
+    await store.update("production_tracks", track.id, {
+      etd: "2030-01-05T00:00:00.000Z",
+    });
+    await expect(
+      etdSvc.requestEtdChange(supplierA, first.id, {
+        etd: "2030-01-20",
+        reason: "Atraso",
+      }),
+    ).rejects.toThrow();
+    await etdSvc.requestEtdChange(supplierA, order.id, {
+      etd: "2030-01-20",
+      reason: "Atraso",
+    });
+    await etdSvc.decideEtdChange(admin, order.id, {
+      approve: true,
+      note: null,
+    });
+    // A Produção da inspeção vence no ETD novo.
+    expect((await milestone(first.id, "production"))?.dueAt?.slice(0, 10)).toBe(
+      "2030-01-20",
+    );
+    for (const id of [order.id, first.id])
+      expect(
+        (
+          await store.list("production_tracks", { filter: { orderId: id } })
+        )[0].etd?.slice(0, 10),
+      ).toBe("2030-01-20");
+    // A parcela do Supplier (60 dias após a entrega) vence pelo pedido: ETD +
+    // trânsito (45) + margem (3) + 60, com inspeções em datas diferentes.
+    const due = (await terms.orderPayable(
+      (await store.get("orders", order.id))!,
+    ))!.schedule.installments;
+    expect(due.map((i) => i.dueDate)).toEqual(["2030-05-08"]);
+
+    // O que falta espera o Supplier abrir a nova inspeção; só ele abre.
+    // Enquanto isso, ele está na Pré-produção, com o Supplier (dono,
+    // 23/12/2026), e não na Inspeção.
+    expect((await milestone(order.id, "pre-production"))?.status).toBe(
+      "active",
+    );
+    expect(await milestone(order.id, "inspection")).toBeUndefined();
+    const { flowPreProductionCasesFor } = await import("@/lib/services/flow");
+    const caseOf = async (user: User) =>
+      (await flowPreProductionCasesFor(user)).find(
+        (c) => c.orderId === order.id,
+      );
+    expect((await caseOf(supplierA))?.text?.detail).toBe(
+      "flow.preproduction.restMine",
+    );
+    expect(await caseOf(admin)).toBeUndefined();
+    // E nas Pendências do Supplier, com o link para abrir a nova inspeção.
+    const { pendingTasksFor } = await import("@/lib/services/tasks");
+    expect(
+      (await pendingTasksFor(supplierA)).filter(
+        (x) => x.kind === "preproduction_plan" && x.orderId === order.id,
+      ),
+    ).toMatchObject([
+      { link: `/app/flow/production/pre-production/${order.id}` },
+    ]);
+    const { inspectionSheetTasks } =
+      await import("@/lib/services/inspection-sheet");
+    expect(
+      (await inspectionSheetTasks(supplierA)).some(
+        (x) => x.order.id === order.id,
+      ),
+    ).toBe(false);
+    expect(again.awaitingOpen).toBe(true);
+    expect(again.canFill).toBe(false);
+    expect(again.canOpen).toBe(true);
+    await expect(
+      sheet.submitInspectionSheet(supplierA, order.id),
+    ).rejects.toThrow();
+    await expect(ship.openNextInspection(admin, order.id)).rejects.toThrow();
+    await ship.openNextInspection(supplierA, order.id);
+    const opened = (await ship.orderShippingView(supplierA, order.id))!;
+    expect(opened.awaitingOpen).toBe(false);
+    expect(opened.canFill).toBe(true);
+    // Aberta, a Pré-produção conclui e o pedido volta para a Inspeção.
+    expect((await milestone(order.id, "pre-production"))?.status).toBe("done");
+    expect((await milestone(order.id, "inspection"))?.status).toBe("active");
+    expect(await caseOf(supplierA)).toBeUndefined();
+
+    // Na lista do passo, o original fica parcialmente concluído.
+    const { splitProgressOf } =
+      await import("@/lib/services/shipping-progress");
+    const progressNow = async () =>
+      (await splitProgressOf([(await store.get("orders", order.id))!])).get(
+        order.id,
+      );
+    expect(await progressNow()).toEqual({
+      state: "partial",
+      parts: 1,
+      pieces: firstPieces,
+      total,
+    });
+
+    // A parte leva as peças de cada cor informadas.
+    const firstColored = (
+      await store.list("order_items", { filter: { orderId: first.id } })
+    ).find((i) => i.sourceItemId === colored.id)!;
+    expect(
+      (firstColored.colors ?? []).reduce((a, c) => a + c.quantity, 0),
+    ).toBe(firstColored.quantity);
+
+    // Inspeção do resto (dono, 23/12/2026): o relatório segue aprovado, com
+    // os dados da primeira, e o Supplier só informa as caixas.
+    const reopened = (await sheet.inspectionSheetView(supplierA, order.id))!;
+    expect(reopened.progress.approvedAll).toBe(true);
+    expect(
+      reopened.lines.every((l) => l.row.cells.netUnitKg.informed !== null),
+    ).toBe(true);
+    expect(
+      (await inspectionSheetTasks(supplierA)).some(
+        (x) => x.order.id === order.id,
+      ),
+    ).toBe(false);
+    const { orderShippingTasks } =
+      await import("@/lib/services/shipping-progress");
+    expect(
+      (await orderShippingTasks(supplierA)).find((x) => x.order.id === order.id)
+        ?.kind,
+    ).toBe("fill");
+    // O relatório que voltou a rascunho antes dessa data também vale.
+    const [old] = await store.list("inspection_sheets", {
+      filter: { orderId: order.id },
+    });
+    await store.update("inspection_sheets", old.id, { status: "draft" });
+    expect(
+      (await sheet.inspectionSheetView(supplierA, order.id))!.progress
+        .approvedAll,
+    ).toBe(true);
+    // Cada produto mostra o que saiu na primeira e o que resta.
+    const leftFirst = opened.cartonLines
+      .flatMap((l) => l.history)
+      .reduce((n, h) => n + (h.cartons ?? 0), 0);
+    expect(leftFirst).toBe(
+      Object.values(partShipping.cartons ?? {}).reduce((n, c) => n + c, 0),
+    );
+    for (const l of opened.cartonLines) {
+      const out = l.history.reduce((n, h) => n + h.pieces, 0);
+      expect(l.history.map((h) => h.part)).toEqual([1]);
+      expect(l.history[0].cartons).toBeGreaterThan(0);
+      expect(l.orderedPieces - out).toBe(l.remaining);
+    }
+
+    // 2ª inspeção: o resto inteiro. Da Produção em diante, só as inspeções.
+    await inspect(false, false);
+    const all = await splits();
+    // Tudo saiu: o quadro segue com todos os produtos e as duas inspeções.
+    const closedView = (await ship.orderShippingView(admin, order.id))!;
+    expect(closedView.cartonLines).toHaveLength(opened.cartonLines.length);
+    for (const l of closedView.cartonLines) {
+      expect(l.remaining).toBe(0);
+      expect(l.history.map((h) => h.part)).toEqual([1, 2]);
+    }
+    expect(
+      (
+        await store.list("inspection_sheets", {
+          filter: { orderId: all[1].id },
+        })
+      ).every((s) => s.status === "approved"),
+    ).toBe(true);
+    expect(all.map((o) => o.inspectionPart)).toEqual([1, 2]);
+    expect((await pieces(all[0].id)) + (await pieces(all[1].id))).toBe(total);
+    // A última parte leva o que faltava de cada cor.
+    const lastColored = (
+      await store.list("order_items", { filter: { orderId: all[1].id } })
+    ).find((i) => i.sourceItemId === colored.id)!;
+    const byColor = (color: string) =>
+      [firstColored, lastColored]
+        .flatMap((i) => i.colors ?? [])
+        .filter((c) => c.color === color)
+        .reduce((a, c) => a + c.quantity, 0);
+    expect(byColor("Azul")).toBe(azul);
+    expect(byColor("Rosa")).toBe(colored.quantity - azul);
+    expect(all.map((o) => o.number)).toEqual([order.number, order.number]);
+    const finished = (await store.get("orders", order.id))!;
+    expect(finished.held ?? null).toBe(null);
+    expect(finished.splitDoneAt).toBeTruthy();
+    expect(
+      (await keysOf(order.id)).filter((k) =>
+        (INSPECTION_MILESTONES as readonly string[]).includes(k),
+      ),
+    ).toEqual([]);
+    expect((await milestone(all[1].id, "booking"))?.status).toBe("active");
+    expect((await milestone(all[1].id, "production"))?.status).toBe("active");
+    expect(await progressNow()).toEqual({
+      state: "done",
+      parts: 2,
+      pieces: total,
+      total,
+    });
+
+    // Antes da solicitação enviada, as inspeções (não o pedido) estão na
+    // Solicitação de Container, fora do Booking (dono, 23/12/2026).
+    const { flowStepEntities } = await import("@/lib/services/flow");
+    const inStep = async (key: string) =>
+      (
+        await flowStepEntities(
+          admin,
+          { block: "production", key },
+          { size: 50 },
+        )
+      ).entities.map((e) => e.order.id);
+    const selecting = await inStep("booking-selection");
+    expect(selecting).toEqual(expect.arrayContaining(all.map((o) => o.id)));
+    expect(selecting).not.toContain(order.id);
+    const early = await inStep("booking");
+    for (const o of all) expect(early).not.toContain(o.id);
+    const { flowPartnerAllFor } = await import("@/lib/services/flow");
+    for (const entities of [
+      (
+        await flowStepEntities(
+          admin,
+          { block: "production", key: "production" },
+          { size: 50 },
+        )
+      ).entities,
+      (await flowPartnerAllFor(supplierA)).get("production/production") ?? [],
+    ]) {
+      const inProduction = entities.map((e) => e.order.id);
+      expect(inProduction).toEqual(
+        expect.arrayContaining(all.map((o) => o.id)),
+      );
+      expect(inProduction).not.toContain(order.id);
+    }
+    for (const o of all) await releaseForBooking(o.id);
+    // Enviada a solicitação, passam para o Booking.
+    expect(await inStep("booking")).toEqual(
+      expect.arrayContaining(all.map((o) => o.id)),
+    );
+    const left = await inStep("booking-selection");
+    for (const o of all) expect(left).not.toContain(o.id);
+    // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
+    // 2ª continua no Booking.
+    const importFlow = await import("@/lib/services/import-flow");
+    await importFlow.submitStep(admin, all[0].id, "booking", {
+      value: "BK-INSP-1",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: all[0].id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
+    const checker = await store.create("users", {
+      email: "comex.inspecao@wellmix.com",
+      name: "Comex",
+      role: "operator",
+      partyId: null,
+      locale: "pt",
+      passwordHash: "x",
+      active: true,
+      importerId: null,
+      functions: ["comex_internal"],
+      screens: null,
+      mustChangePassword: false,
+    } as never);
+    await importFlow.validateStep(
+      checker,
+      all[0].id,
+      "booking",
+      "validated",
+      null,
+    );
+    const importKeys = async (user: User, id: string) =>
+      (
+        await importFlow.importTasks(user, [(await store.get("orders", id))!])
+      ).map((x) => x.key);
+    expect(await importKeys(supplierA, all[0].id)).toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, all[1].id)).not.toContain(
+      "container_at_factory",
+    );
+    expect(await importKeys(supplierA, order.id)).toEqual([]);
+
+    // O pedido encerra com todas as inspeções recebidas, não antes.
+    const { syncMilestones } = await import("@/lib/services/order-milestones");
+    const statusOf = async (id: string) =>
+      (await store.get("orders", id))!.status;
+    const receive = async (id: string) => {
+      for (const q of await requirementsOf(id))
+        if (q.status !== "done")
+          await store.update("requirements", q.id, {
+            status: "done",
+            submittedAt: new Date().toISOString(),
+          });
+      await syncMilestones(id);
+    };
+    await syncMilestones(order.id);
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    await receive(all[0].id);
+    expect(await statusOf(all[0].id)).toBe("CLOSED");
+    expect(await statusOf(order.id)).not.toBe("CLOSED");
+    // As parcelas do Supplier vencem pelo ETD do pedido, e não pela entrega
+    // de cada inspeção (dono, 23/12/2026).
+    const { orderPayable } = await import("@/lib/services/supplier-terms");
+    const balance = async (id: string) =>
+      (await orderPayable((await store.get("orders", id))!)).schedule
+        .installments;
+    expect((await balance(order.id)).at(-1)?.dueDate).toBe("2030-05-08");
+    expect(await balance(all[0].id)).toEqual([]);
+    await receive(all[1].id);
+    expect((await balance(order.id)).at(-1)?.dueDate).toBe("2030-05-08");
+    expect(await statusOf(order.id)).toBe("CLOSED");
   });
 
   it("container na origem e o rastreio diário do Comex interno (R19 a R26)", async () => {
@@ -1272,13 +1902,23 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       screens: null,
       mustChangePassword: false,
     } as never);
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-1" });
+    await releaseForBooking(order.id);
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-1",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O fornecedor faz a sequência; cada passo só abre depois do anterior.
     expect(await keysOf(supplierA)).toEqual(["container_at_factory"]);
-    // Em Minhas pendências: o container vazio na fábrica é Transportadora.
+    // Em Minhas pendências: o container vazio é do Carregamento (28/12/2026).
     expect(await supplierStepsOf(order)).toMatchObject({
-      container_at_factory: "supplier.carrier",
+      container_at_factory: "supplier.loading",
     });
     await expect(
       flow.submitStep(supplierA, order.id, "container_empty", {
@@ -1427,7 +2067,17 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       docs.addLoad(supplierA, order.id, [{ itemId: a.id, cartons: 1 }]),
     ).rejects.toThrow("shipping_load_closed");
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-9" });
+    await releaseForBooking(order.id);
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-9",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     const ops = await store.create("users", {
       email: "comex.docs@wellmix.com",
       name: "Caio Comex",
@@ -1515,24 +2165,68 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await supplierStepsOf(order)).toMatchObject({
       shipping_invoice: "supplier.invoice",
     });
-    // Invoice da trading: uma linha com peso bruto diferente volta para refazer.
-    const file = (
+    // O agente de carga só carrega o draft de BL (dono, 28/12/2026), que vale
+    // com o booking validado; a invoice sempre pede o arquivo do Supplier.
+    const agent = (await store.list("users")).find(
+      (u) => u.role === "logistics",
+    )!;
+    const agentFile = async (name: string) =>
+      (
+        await uploadDocument(agent, pdf(name), {
+          orderId: order.id,
+          type: "attachment",
+          visibility: "internal",
+        })
+      ).id;
+    const invoiceFile = (
       await uploadDocument(supplierA, pdf("invoice.pdf"), {
         orderId: order.id,
         type: "attachment",
-        visibility: "supplier",
+        visibility: "internal",
       })
     ).id;
+    const blFile = await agentFile("bl.pdf");
+    const { liveBookings } = await import("@/lib/services/freight-booking");
+    const booking =
+      (await liveBookings()).find((b) => b.orderIds.includes(order.id)) ??
+      (await releaseForBooking(order.id, agent.partyId));
+    await store.update("freight_bookings", booking.id, {
+      blDocumentId: blFile,
+    });
+    const setBooking = async (status: "submitted" | "validated") => {
+      const [step] = await store.list("import_steps", {
+        filter: { orderId: order.id, key: "booking" },
+      });
+      if (step) await store.update("import_steps", step.id, { status });
+      else
+        await store.create("import_steps", {
+          orderId: order.id,
+          key: "booking",
+          status,
+          value: "BK-1",
+        } as never);
+    };
+    await setBooking("validated");
+    await expect(
+      docs.submitInvoice(supplierA, order.id, {
+        number: "INV-1",
+        lines: view.suggestion,
+        documentId: null,
+        currency: null,
+      }),
+    ).rejects.toThrow("file_required");
+    // Invoice da trading: uma linha com peso bruto diferente volta para refazer.
     const wrong = view.suggestion.map((l, i) =>
       i === 1 ? { ...l, grossKg: 16, pieces: 24 } : l,
     );
     await docs.submitInvoice(supplierA, order.id, {
       number: "INV-1",
       lines: wrong,
-      documentId: file,
+      documentId: invoiceFile,
       currency: null,
     });
     view = (await docs.shippingDocsView(supplierA, order.id))!;
+    expect(view.docs.invoice!.documentId).toBe(invoiceFile);
     expect(view.docs.invoice!.status).toBe("rejected");
     expect(view.docs.invoice!.mismatches!.map((m) => m.field)).toEqual([
       "pieces",
@@ -1573,12 +2267,22 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       flow.submitStep(admin, order.id, "bl", { value: "BL-0" }),
     ).rejects.toThrow();
+    // O agente de carga da solicitação abre o draft de BL dele, e não a
+    // invoice; o de outro pedido, nenhum dos dois.
+    const { canAccessDocument } = await import("@/lib/services/documents");
+    const other = { ...agent, id: "agente-x", partyId: "agente-x" };
+    const opens = async (user: User, id: string) =>
+      canAccessDocument(user, (await store.get("documents", id))!);
+    expect(await opens(other, blFile)).toBe(false);
+    expect(await opens(other, invoiceFile)).toBe(false);
+    expect(await opens(agent, blFile)).toBe(true);
+    expect(await opens(agent, invoiceFile)).toBe(false);
     const bl = (await docs.shippingDocsView(admin, order.id))!;
     await docs.submitBl(admin, order.id, {
       number: "BL-1",
       containerNumber: "mscu1234567",
       lines: bl.suggestion.map((l, i) => (i === 0 ? { ...l, cartons: 2 } : l)),
-      documentId: file,
+      documentId: null,
     });
     expect(
       (await docs.shippingDocsView(admin, order.id))!.docs.bl!.status,
@@ -1710,7 +2414,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     let room = (await sf.showroomView(admin, fresh))!;
     expect(room.canReceive).toBe(true);
     expect(room.lines.map((l) => l.expected)).toEqual([12, 12]);
-    expect((await sf.showroomTasks(admin)).map((o) => o.id)).toContain(
+    expect((await sf.showroomTasks(admin)).map((x) => x.order.id)).toContain(
       order.id,
     );
     // Menu: a pendência do show room conta em Vendas → Amostras.
@@ -1751,9 +2455,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     room = (await sf.showroomView(admin, fresh))!;
     expect(room.receipt).toMatchObject({ divergent: true });
     expect(room.canReceive).toBe(false);
-    expect((await sf.showroomTasks(admin)).map((o) => o.id)).not.toContain(
-      order.id,
-    );
+    expect(
+      (await sf.showroomTasks(admin)).map((x) => x.order.id),
+    ).not.toContain(order.id);
     const [receivedStep] = await store.list("import_steps", {
       filter: { orderId: order.id, key: "samples_brazil_received" },
     });
@@ -1918,7 +2622,17 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       screens: null,
       mustChangePassword: false,
     } as never);
-    await flow.submitStep(admin, order.id, "booking", { value: "BK-EXW" });
+    await releaseForBooking(order.id);
+    await flow.submitStep(admin, order.id, "booking", {
+      value: "BK-EXW",
+      documentId: (
+        await uploadDocument(admin, pdf("booking.pdf"), {
+          orderId: order.id,
+          type: "import_step",
+          visibility: "internal",
+        })
+      ).id,
+    });
     await flow.validateStep(ops, order.id, "booking", "validated", null);
     // O container só chega à fábrica depois dos custos de origem validados.
     await expect(
@@ -2155,6 +2869,9 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -2330,6 +3047,9 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
     const order = await po.createPurchaseOrder(admin, [
       { requestId: r1.id, quantity: null },
     ]);
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência;
+    // a agência entra quando inicia o trabalho.
+    await agencyTakesOrder(order.id);
     const [item] = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -2337,16 +3057,17 @@ describe("pedido de compra: aprovações do mapa no fim dos marcos", () => {
     const req = async (key: string) =>
       (await requirementsOf(order.id)).find((r) => r.key === key)!;
     // Nasce com as aprovações do mapa; a do material de arte pelo Comprador
-    // saiu (dono, 05/12/2026: "Mandou, pode iniciar a arte").
+    // saiu (dono, 05/12/2026: "Mandou, pode iniciar a arte") e a da
+    // Pré-produção pelo Planner não nasce mais (dono, 18/12/2026; 21/12/2026).
     const keys = (await requirementsOf(order.id)).map((r) => r.key);
     expect(keys).toEqual(
       expect.arrayContaining([
         "approval_registration",
         "approval_down_payment",
-        "approval_pre_production",
       ]),
     );
     expect(keys).not.toContain("approval_art_material");
+    expect(keys).not.toContain("approval_pre_production");
     // Só quem tem a ação aprova: um operador sem função não aprova o cadastro.
     const outsider = await store.create("users", {
       email: "sem-acao@wellmix.com",

@@ -26,14 +26,6 @@ import { readSetting, writeSetting } from "./sankhya-settings";
  * A cópia das views de venda (cabeçalhos, itens e ligações) saiu em
  * 03/12/2026: era gravada e nada a lia (limpeza da integração, dono).
  */
-
-/** TOPs de importação (Wellmix, 20/11/2026), na ordem do fluxo. */
-export const IMPORT_FLOW_TOPS = [1100, 1101, 1102, 1103, 1104, 1107, 35, 1];
-/** Também de importação: cotação e amostras. */
-export const IMPORT_OTHER_TOPS = [1002, 1003, 140];
-/** Fora da importação: compra nacional e de consumo. */
-export const NOT_IMPORT_TOPS = [7, 176, 1120];
-
 const PAGE = 4000;
 
 /**
@@ -135,33 +127,6 @@ export function stagePageSql(
     case "purchaseTracks":
       return `SELECT TOP ${top} C.NUNOTA, C.CODTIPOPER, C.AD_TRACKID AS TRACK_ID FROM TGFCAB C WHERE C.CODTIPOPER IN (${TRACK_TOPS.join(", ")}) AND ${after(nunota, seq, "C.NUNOTA", null)} ORDER BY C.NUNOTA`;
   }
-}
-
-/** "31122024 09:22:28", "31/12/2024..." ou ISO → milissegundos (NaN sem data). */
-export function stageTime(value: unknown): number {
-  const s = String(value ?? "").trim();
-  let m =
-    /^(\d{2})\/?(\d{2})\/?(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
-  if (m)
-    return Date.UTC(
-      +m[3],
-      +m[2] - 1,
-      +m[1],
-      +(m[4] ?? 0),
-      +(m[5] ?? 0),
-      +(m[6] ?? 0),
-    );
-  m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
-  if (m)
-    return Date.UTC(
-      +m[1],
-      +m[2] - 1,
-      +m[3],
-      +(m[4] ?? 0),
-      +(m[5] ?? 0),
-      +(m[6] ?? 0),
-    );
-  return NaN;
 }
 
 /** Ligações (TGFVAR) de um lote de documentos de compra (destino ou origem). */

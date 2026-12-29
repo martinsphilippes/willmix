@@ -6,7 +6,6 @@ export const pt = {
   "productVariants.title": "Variações",
   "productVariants.hint":
     "Modelos, tamanhos ou acabamentos do mesmo produto, cada um com preço, MOQ, caixa, pesos, medidas e foto próprios. O cadastro e a ficha mestre do produto mostram os valores da variação de referência (a de menor preço).",
-  "productVariants.empty": "Nenhuma variação.",
   "productVariants.add": "Adicionar variação",
   "productVariants.save": "Salvar variação",
   "productVariants.edit": "Editar",
@@ -57,7 +56,6 @@ export const pt = {
   "productVariants.done.toggled": "Situação da variação atualizada.",
   "productVariants.from": "a partir de {price}",
   "productVariants.count": "{n} variação(ões)",
-  "productVariants.label": "Variação",
   "catalog.error.variant_not_found": "Variação não encontrada.",
   "catalog.error.variant_duplicate":
     "Já existe uma variação com este código e nome neste produto.",
@@ -68,7 +66,6 @@ export const en = {
   "productVariants.title": "Variations",
   "productVariants.hint":
     "Models, sizes or finishes of the same product, each with its own price, MOQ, carton, weights, size and photo. The product record and master sheet show the reference variation (the cheapest one).",
-  "productVariants.empty": "No variations.",
   "productVariants.add": "Add variation",
   "productVariants.save": "Save variation",
   "productVariants.edit": "Edit",
@@ -119,7 +116,6 @@ export const en = {
   "productVariants.done.toggled": "Variation status updated.",
   "productVariants.from": "from {price}",
   "productVariants.count": "{n} variation(s)",
-  "productVariants.label": "Variation",
   "catalog.error.variant_not_found": "Variation not found.",
   "catalog.error.variant_duplicate":
     "This product already has a variation with this code and name.",
@@ -130,7 +126,6 @@ export const zh = {
   "productVariants.title": "款式",
   "productVariants.hint":
     "同一产品的型号、尺寸或工艺，各自有价格、起订量、装箱、重量、尺寸和照片。产品档案和主表显示参考款式（价格最低者）的数值。",
-  "productVariants.empty": "暂无款式。",
   "productVariants.add": "添加款式",
   "productVariants.save": "保存款式",
   "productVariants.edit": "编辑",
@@ -179,7 +174,6 @@ export const zh = {
   "productVariants.done.toggled": "款式状态已更新。",
   "productVariants.from": "{price} 起",
   "productVariants.count": "{n} 个款式",
-  "productVariants.label": "款式",
   "catalog.error.variant_not_found": "未找到该款式。",
   "catalog.error.variant_duplicate": "该产品已有相同编码和名称的款式。",
   "catalog.error.variant_name_required": "请填写款式名称。",

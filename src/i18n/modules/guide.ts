@@ -6,7 +6,6 @@ export const pt = {
   "guide.title": "Guia Wellmix",
   "guide.open": "Guia Wellmix: tirar uma dúvida",
   "guide.close": "Fechar o Guia",
-  "guide.full": "Abrir em tela cheia",
   "guide.training.title": "Guia Wellmix: tire as suas dúvidas",
   "guide.training.about":
     "Pergunte sobre o portal, o seu curso ou o que fazer em cada passo. Cada resposta mostra as fontes para você conferir. O Guia fica fechado durante a prova final.",
@@ -52,7 +51,6 @@ export const en: typeof pt = {
   "guide.title": "Wellmix Guide",
   "guide.open": "Wellmix Guide: ask a question",
   "guide.close": "Close the Guide",
-  "guide.full": "Open full screen",
   "guide.training.title": "Wellmix Guide: ask your questions",
   "guide.training.about":
     "Ask about the portal, your course or what to do at each step. Every answer shows its sources so you can check them. The Guide is closed during the final exam.",
@@ -98,7 +96,6 @@ export const zh: typeof pt = {
   "guide.title": "Wellmix 指南",
   "guide.open": "Wellmix 指南：提问",
   "guide.close": "关闭指南",
-  "guide.full": "全屏打开",
   "guide.training.title": "Wellmix 指南：解答您的疑问",
   "guide.training.about":
     "询问门户、您的课程或每一步该做什么。每个回答都会显示来源，方便您核对。期末考试期间指南关闭。",

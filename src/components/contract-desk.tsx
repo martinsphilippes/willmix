@@ -1,3 +1,5 @@
+import { FileField } from "@/components/file-field";
+import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
@@ -13,6 +15,12 @@ import {
 } from "@/lib/workflow/templates";
 import { uploadSignedContractAction } from "@/app/app/actions/order-signature";
 import { Empty, OpenLink, Table, Td, Th, formatDate, rowClass } from "./ui";
+import { SituationHeads } from "./order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "./situation-cells";
+import { ActionsTd, ActionsTh } from "./table-parts";
+import { stepSituations } from "@/lib/services/step-situation";
+import { EMPTY_SITUATION, type StepSituation } from "@/lib/step-situation";
+import { partyOfRole, type TurnParty } from "@/lib/turn";
 
 /*
  * Passo Contrato (dono, 18/12/2026: "não tem tela de trabalho para baixar e
@@ -34,6 +42,8 @@ export interface ContractRow {
   supplier: Requirement | null;
   /** O que quem vê pode enviar agora; nulo: nada a fazer. */
   side: Side | null;
+  /** Completude, com quem está e prazo (dono, 24/12/2026). */
+  situation: StepSituation;
 }
 
 /** Contratos dos pedidos de compra abertos que quem vê enxerga. */
@@ -69,6 +79,11 @@ export async function loadContractRows(user: User): Promise<ContractRow[]> {
     ? await store.list("parties", { filter: { id: supplierIds } })
     : [];
   const signer = wellmix && can(user, "contract.sign");
+  const situations = await stepSituations(
+    "order/contract",
+    orders.map((o) => o.id),
+    partyOfRole(user.role),
+  );
   const rows: ContractRow[] = [];
   for (const order of orders) {
     const w = reqs.find(
@@ -100,6 +115,7 @@ export async function loadContractRows(user: User): Promise<ContractRow[]> {
       wellmix: w ?? null,
       supplier: s ?? null,
       side,
+      situation: situations.get(order.id) ?? EMPTY_SITUATION,
     });
   }
   return rows.sort(
@@ -118,9 +134,12 @@ export function ContractDesk({
   t,
   rows,
   back,
+  viewer,
 }: {
   t: Translate;
   rows: ContractRow[];
+  /** Quem vê, para o "Aguardando você". */
+  viewer: TurnParty | null;
   /** Endereço da tela, para voltar depois do envio. */
   back: string;
 }) {
@@ -144,11 +163,10 @@ export function ContractDesk({
           <Th>{t("contractDesk.supplier")}</Th>
           <Th>{t("contractDesk.wellmix")}</Th>
           <Th>{t("contractDesk.supplierSign")}</Th>
+          <SituationHeads t={t} omit={["step"]} />
           <Th>{t("contractDesk.files")}</Th>
           <Th>{t("contractDesk.upload")}</Th>
-          <Th>
-            <span className="sr-only">{t("common.actions")}</span>
-          </Th>
+          <ActionsTh label={t("tableParts.actions")} />
         </tr>
       </thead>
       <tbody>
@@ -174,7 +192,14 @@ export function ContractDesk({
                 )}
               </Td>
               <Td className="whitespace-nowrap font-medium text-zinc-900">
-                #{row.order.number}
+                {/* O nº do contrato abre a página dele, como o ícone (P16). */}
+                <Link
+                  href={`/app/orders/${id}/purchase-order`}
+                  className="hover:text-brand-700 hover:underline"
+                  data-contract-number=""
+                >
+                  #{row.order.number}
+                </Link>
                 {row.parent ? (
                   <span className="ml-1 text-xs font-normal text-zinc-500">
                     {childKindLabel(t, row.order)}
@@ -184,6 +209,14 @@ export function ContractDesk({
               <Td className="max-w-[14rem] truncate">{row.supplierName}</Td>
               <Td className="whitespace-nowrap">{sig(row.wellmix)}</Td>
               <Td className="whitespace-nowrap">{sig(row.supplier)}</Td>
+              <TurnTd
+                t={t}
+                party={row.situation.party}
+                viewer={viewer}
+                href={`/app/orders/${id}/purchase-order`}
+              />
+              <SlaTd t={t} dueAt={row.situation.dueAt} />
+              <CompletionTd t={t} c={row.situation.completion} />
               <Td className="whitespace-nowrap">
                 {/* rel="noopener" (sem noreferrer): o 1º download do passo
                     vem pelo endereço de origem (docs/STEP_TOUCHES.md). */}
@@ -217,8 +250,7 @@ export function ContractDesk({
                     {row.side === "onBehalf" ? (
                       <input type="hidden" name="onBehalf" value="1" />
                     ) : null}
-                    <input
-                      type="file"
+                    <FileField
                       name="signedFile"
                       required
                       accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -250,13 +282,13 @@ export function ContractDesk({
                   </span>
                 )}
               </Td>
-              <Td className="whitespace-nowrap text-right">
+              <ActionsTd>
                 <OpenLink
                   href={`/app/orders/${id}/purchase-order`}
                   label={t("contractDesk.open")}
                   data-contract-open=""
                 />
-              </Td>
+              </ActionsTd>
             </tr>
           );
         })}

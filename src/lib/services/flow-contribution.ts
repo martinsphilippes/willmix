@@ -19,19 +19,29 @@ import {
   type ProgressBlock,
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
-import { parseSampleOrder } from "@/lib/sample-order";
+import { isRoundsParent } from "@/lib/purchase-rounds";
+import { orderHasStep } from "@/lib/milestone-release";
+import { isRetiredPreProductionApproval } from "@/lib/purchase-lanes";
+import {
+  autoPreProduction,
+  preProductionDone,
+  restInPreProduction,
+} from "@/lib/pre-production";
+import { carriesSamples, parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
 import { openCertKeys, openImportStepKeys } from "./import-flow";
 import {
   downPaymentStateOf,
   milestoneHomeStep,
   milestoneOfStoredItem,
+  milestoneOfStep,
   milestoneReached,
   stepOfItem,
   type MilestoneKey,
   type MilestoneProgressLike,
 } from "@/lib/milestones";
 import { missingForClose, receivingApplies } from "./receiving";
+import { DAY_MONTH, formatDate } from "@/lib/dates";
 
 /*
  * Em que passo do menu cada pedido está agora e a contribuição dele para o
@@ -59,6 +69,9 @@ export type FlowEntityItem =
       products?: string[];
     };
 
+/** O passo em que o pedido espera a Solicitação de Container ser enviada. */
+export const BOOKING_SELECTION_STEP = "production/booking-selection";
+
 /** Passos de Vendas que contam o pedido pelos produtos em aberto. */
 export const SALES_FLOW_STEPS = ["samples", "offers", "sale"] as const;
 export type SalesFlowStep = (typeof SALES_FLOW_STEPS)[number];
@@ -73,6 +86,8 @@ export interface SalesPending {
    * agendar. Sem valor, os produtos.
    */
   count?: number;
+  /** Quantos o pedido tem ao todo no passo (a completude da linha). */
+  total?: number;
 }
 
 /** O que a regra lê de um pedido. */
@@ -115,6 +130,13 @@ export interface OrderFlowInput {
    * só entra na Certificação com um passo dela já gravado (como antes).
    */
   certNeeded?: boolean;
+  /**
+   * O booking espera a solicitação ser enviada (`bookingHeldIds`): o pedido
+   * está na Solicitação de Container, e não no Booking (dono, 23/12/2026).
+   */
+  bookingHeld?: boolean;
+  /** Os dias dos acompanhamentos da produção (`followupDays`). */
+  followDays?: readonly [number, number, number];
 }
 
 /**
@@ -141,6 +163,8 @@ export function openMilestoneItems(
   }> = [];
   for (const r of open) {
     if (r.status === "done") continue;
+    // A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026).
+    if (isRetiredPreProductionApproval(r)) continue;
     const key = milestoneOfStoredItem(r);
     const row = key ? rowOf.get(key) : undefined;
     if (!key || !row || (row.status !== "active" && row.status !== "blocked"))
@@ -185,46 +209,76 @@ const STORAGE_PARTS = ["seal", "photos", "checklist", "counts"] as const;
 const DAY_MS = 86_400_000;
 
 /**
- * Próximo acompanhamento da produção (follow de 5, 15 e 25 dias, contados do
- * início da produção) ainda não registrado; nulo sem início ou com todos
- * feitos. Só informação (dono, 08/12/2026): não vira pendência nem acende o
- * menu antes do dia (`dueProductionCandidates`).
+ * Próximo acompanhamento da produção (três, nos dias das Configurações,
+ * contados do início da produção; o padrão é 5, 15 e 25) ainda não
+ * registrado; nulo sem início ou com todos feitos. Só informação (dono,
+ * 08/12/2026): não vira pendência nem acende o menu antes do dia
+ * (`dueProductionCandidates`).
  */
 export function nextFollowupOf(
   track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
-): { day: number; dueAt: string } | null {
+  days: readonly [number, number, number] = FOLLOWUP_DAYS,
+): { day: number; days: number; dueAt: string } | null {
   if (!track?.productionStartAt) return null;
   const start = Date.parse(track.productionStartAt);
   if (!Number.isFinite(start)) return null;
   const done = new Set((track.followups ?? []).map((f) => f.day));
-  const day = FOLLOWUP_DAYS.find((d) => !done.has(d));
-  return day === undefined
+  const i = FOLLOWUP_DAYS.findIndex((d) => !done.has(d));
+  return i < 0
     ? null
-    : { day, dueAt: new Date(start + day * DAY_MS).toISOString() };
+    : {
+        day: FOLLOWUP_DAYS[i],
+        days: days[i],
+        dueAt: new Date(start + days[i] * DAY_MS).toISOString(),
+      };
 }
 
-/** "DD/MM" de uma data ISO (o dia do calendário gravado). */
-const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-
 /**
- * Pré-produção (sinal pago e a produção sem ETD) e Produção (com ETD, da
- * pré-produção ao booking) de um pedido em andamento: a mesma regra para a
+ * Pré-produção (sinal pago e a produção sem ETD) e Produção (da inspeção
+ * concluída ao container carregado; dono, 23/12/2026) de um pedido em
+ * andamento: a mesma regra para a
  * Wellmix (todos) e para o fornecedor do pedido (dono, 08/12/2026, mapa R1
  * forn:R). Na Produção, a linha diz quando é o próximo acompanhamento.
  */
+/**
+ * A Pré-produção (dados da produção e ETD) é do pedido que vai para a
+ * fábrica (dono, 18/12/2026): nunca do Master control (o sinal e a produção
+ * são de cada entrega e de cada amostra) nem da amostra emergencial, que
+ * não passa pela Pré-produção (do sinal vai para Amostras e Booking).
+ */
+export const preProductionApplies = (
+  order: Pick<Order, "purchaseRounds" | "sampleUrgent">,
+): boolean => !isRoundsParent(order) && !order.sampleUrgent;
+
 export function productionFlowEntries(input: {
-  order: Pick<Order, "number" | "status">;
+  order: Pick<
+    Order,
+    | "number"
+    | "status"
+    | "purchaseRounds"
+    | "sampleUrgent"
+    | "flow"
+    | "splitOfOrderId"
+    | "sampleReleasedAt"
+  >;
   track: ProductionTrack | null;
   downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
   milestones?: OrderFlowInput["milestones"];
+  /** Os dias dos acompanhamentos (`followupDaysOf`); sem isto, o padrão. */
+  followDays?: readonly [number, number, number];
 }): FlowEntry[] {
   const { order, track } = input;
-  const reached = (from: MilestoneKey) =>
-    milestoneReached(order, input.milestones, from);
   const out: FlowEntry[] = [];
-  // Produção em andamento: com ETD, da pré-produção até o booking.
-  if (track?.etd && reached("pre-production") && !reached("booking")) {
-    const next = nextFollowupOf(track);
+  // Pedido de compra (dono, 18/12/2026): o início e o ETD são automáticos e
+  // a Pré-produção espera só a ciência do Supplier.
+  const auto = autoPreProduction(order);
+  // Produção em andamento: o marco aberto, junto com o Booking.
+  const producing = input.milestones?.find((m) => m.key === "production");
+  if (producing && (producing.state ?? producing.status) === "active") {
+    // O acompanhamento é do pedido, não de cada inspeção dele.
+    const next = order.splitOfOrderId
+      ? null
+      : nextFollowupOf(track, input.followDays);
     out.push({
       step: "production/production",
       item: {
@@ -235,8 +289,8 @@ export function productionFlowEntries(input: {
               detail: "flow.all.productionNext",
               values: {
                 n: order.number,
-                date: dayMonth(next.dueAt),
-                day: next.day,
+                date: formatDate(next.dueAt.slice(0, 10), undefined, DAY_MONTH),
+                day: next.days,
               },
             }
           : {
@@ -245,23 +299,34 @@ export function productionFlowEntries(input: {
               values: { n: order.number },
             },
       },
-      since: track.productionStartAt ?? null,
+      since: track?.productionStartAt ?? null,
     });
   }
   // Pré-produção: sinal pago e a produção sem ETD.
-  if (input.downPayment && !track?.etd)
+  if (
+    input.downPayment &&
+    (auto ? !preProductionDone(track, order) : !track?.etd) &&
+    preProductionApplies(order)
+  )
     out.push({
       step: "production/pre-production",
       item: {
         kind: "case",
         title: {
           title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
+          detail: !auto
+            ? "flow.preproduction.detail"
+            : restInPreProduction(track)
+              ? "flow.preproduction.rest"
+              : "flow.preproduction.ack",
           values: { n: order.number },
         },
       },
       since:
-        input.downPayment.submittedAt ?? input.downPayment.updatedAt ?? null,
+        track?.restAwaitingAt ??
+        input.downPayment.submittedAt ??
+        input.downPayment.updatedAt ??
+        null,
     });
   return out;
 }
@@ -325,6 +390,31 @@ function receivingFlowEntries(input: OrderFlowInput): FlowEntry[] {
 }
 
 /**
+ * O pedido só aparece no passo quando chega ao marco dele (dono,
+ * 18/12/2026): com o contrato e o sinal resolvidos, o Booking, a Presença
+ * de carga e o Canal (passos sem passo anterior) abriam para o pedido ainda
+ * na Pré-produção. Agora o passo do embarque, da origem e do desembaraço
+ * entra na lista com o marco dele começado (Booking com a produção
+ * concluída; Presença de carga e Canal com o embarque) ou quando alguém já
+ * começou o passo (o trabalho adiantado não some da lista). Passo fora dos
+ * marcos: como antes.
+ */
+export function importStepReached(
+  order: { status: string | null | undefined },
+  milestones: OrderFlowInput["milestones"],
+  step: string,
+  key: string,
+  steps: readonly { key: string }[],
+): boolean {
+  const milestone = milestoneOfStep(step);
+  if (!milestone) return true;
+  return (
+    milestoneReached(order, milestones, milestone) ||
+    steps.some((s) => s.key === key)
+  );
+}
+
+/**
  * Tudo o que está aberto no pedido, passo a passo: os itens abertos dos
  * marcos em andamento (ou travados), os passos do embarque, da origem, da
  * certificação e das amostras prontos e não concluídos, a produção em
@@ -380,6 +470,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   const samples =
     reached("samples") &&
     isPurchaseFlow(order) &&
+    carriesSamples(order) &&
     sampleDoc?.status === "ordered" &&
     !!sampleDoc.lines?.length;
   const after =
@@ -396,20 +487,45 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       : openCertKeys(order, steps, input.certNeeded, input.sealArt ?? true);
   const keys = new Set([
     ...openImportStepKeys(order, steps, {
-    certification,
-    samples,
-    lpco: input.lpco ?? false,
-    milestones: input.milestones,
-    downPayment: input.downPayment
-      ? "done"
-      : downPaymentStateOf(input.openRequirements),
+      certification,
+      samples,
+      lpco: input.lpco ?? false,
+      milestones: input.milestones,
+      downPayment: input.downPayment
+        ? "done"
+        : downPaymentStateOf(input.openRequirements),
       sealArt: input.sealArt,
+      listed: true,
     }),
     ...certKeys,
   ]);
   for (const key of keys) {
     const step = flowStepOfImportKey(key);
-    if (step)
+    if (
+      !step ||
+      !importStepReached(order, input.milestones, stepId(step), key, steps)
+    )
+      continue;
+    // Antes da solicitação enviada, o pedido está na Solicitação de Container; o
+    // booking já respondido por fora dela segue no Booking.
+    if (
+      key === "booking" &&
+      input.bookingHeld &&
+      !steps.some((s) => s.key === "booking")
+    )
+      out.push({
+        step: BOOKING_SELECTION_STEP,
+        item: {
+          kind: "case",
+          title: {
+            title: "flow.bookingSelection.title",
+            detail: "flow.bookingSelection.detail",
+            values: { n: order.number },
+          },
+        },
+        since: after,
+      });
+    else
       out.push({
         step: stepId(step),
         item: { kind: "import", key },
@@ -423,13 +539,17 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       track: input.track,
       downPayment: input.downPayment,
       milestones: input.milestones,
+      followDays: input.followDays,
     }),
   );
   // Recebimento no CD: entregue (ou com a descarga começada) e aberto.
   out.push(...receivingFlowEntries(input));
   // Vendas: amostras, ofertas e ordens de venda em aberto.
   out.push(...salesFlowEntries(input.sales));
-  return out;
+  // Master control (dono, 18/12/2026): só nos passos dos marcos dele.
+  // O pedido inspecionado em partes e cada inspeção, o mesmo (23/12/2026).
+  if (isRoundsParent(order) && !isPurchaseFlow(order)) return out;
+  return out.filter((e) => orderHasStep(order, e.step));
 }
 
 /**

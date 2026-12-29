@@ -59,6 +59,7 @@ const KINDS = [
   "art_fix",
   "art_review",
   "supplier_payment",
+  "etd_change",
 ];
 
 /** Cada login da Wellmix (e o painel de SLA): a mesma lista pelos dois caminhos. */
@@ -197,8 +198,31 @@ beforeAll(async () => {
     inspectionScheduledAt: null,
     inspectionNote: null,
     updatedByUserId: null,
+    etdRequest: {
+      from: iso(0),
+      to: iso(10),
+      reason: "Atraso no material",
+      byUserId: "u",
+      at: iso(-1),
+    },
+    etdRequestStatus: "pending",
   });
   await step(held.id, "booking", "submitted");
+  // b: mudança do ETD à espera da Diretoria de compras (a do pedido em espera
+  // não aparece).
+  const [trackB] = await store.list("production_tracks", {
+    filter: { orderId: b.id },
+  });
+  await store.update("production_tracks", trackB.id, {
+    etdRequest: {
+      from: iso(0),
+      to: iso(10),
+      reason: "Atraso no material",
+      byUserId: "u",
+      at: iso(-1),
+    },
+    etdRequestStatus: "pending",
+  });
   // Entregue com divergência no recebimento (mapa E24 a E27): comunicação
   // validada, resposta do fornecedor a registrar, evidência a validar. Do
   // pedido entregue só a divergência vira pendência (o selo não).
@@ -306,9 +330,11 @@ describe("pendências da Wellmix pela lista pronta do resumo", () => {
       (r.table === "import_steps" &&
         (r.filter as { key?: string }).key === "container_empty") ||
       // Show room (showroomTasks, docs/SAMPLE_FLOW.md): o envio das
-      // amostras ao Brasil, pela chave do passo.
+      // amostras ao Brasil (no pedido de amostras, a retirada), pela chave
+      // do passo.
       (r.table === "import_steps" &&
-        (r.filter as { key?: string }).key === "samples_brazil");
+        String((r.filter as { key?: unknown }).key) ===
+          "samples_brazil,samples_picked");
     const rest = reads.filter((r) => !shippingDocs(r));
     for (const table of [
       "import_steps",
@@ -394,19 +420,13 @@ describe("pendências da Wellmix pela lista pronta do resumo", () => {
     });
     await store.update("art_issues", issue.id, { status: "accepted" });
     await expectSame();
-    // Encaminhamento sem gravar no pedido: arte feita pela agência e o
-    // operador fora da equipe ativa.
-    const { getSettings, setSetting } = await import("@/lib/settings");
-    const settings = await getSettings();
-    await setSetting(
-      "agencyValidationEnabled",
-      !settings.agencyValidationEnabled,
-    );
+    // Encaminhamento sem gravar no pedido: o operador (o Designer da
+    // Wellmix que travou o pedido c) fora da equipe ativa; a arte dele não
+    // vale mais e a lista pronta acompanha (D6b).
     await store.update("users", operator.id, { active: false });
     try {
       team = team.filter((u) => u.id !== operator.id);
-      const kinds = await expectSame();
-      if (settings.agencyValidationEnabled) expect(kinds).toContain("art_fix");
+      await expectSame();
     } finally {
       await store.update("users", operator.id, { active: true });
       team.push(operator);

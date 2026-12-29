@@ -36,9 +36,6 @@ export const REGISTRATION_SHEET_FIELDS = [
   "ecommerceDescription",
   "notes",
 ] as const;
-
-export type RegistrationSheetField = (typeof REGISTRATION_SHEET_FIELDS)[number];
-
 export const isRegistrationField = (key: string): boolean =>
   (REGISTRATION_SHEET_FIELDS as readonly string[]).includes(key);
 

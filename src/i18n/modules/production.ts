@@ -4,18 +4,12 @@
  */
 export const pt = {
   "production.title": "Produção",
-  "production.page.subtitle":
-    "Acompanhamento da produção dos pedidos de compra.",
-  "production.page.soon":
-    "Esta tela ainda está em construção. Por enquanto, a produção de cada pedido (ETD, follow e inspeções) fica nos detalhes do pedido.",
-  "production.page.orders": "Ver os pedidos de compra",
   "production.mode": "Fornecedor é",
   "production.mode.factory": "Fábrica",
   "production.mode.trade": "Trade (revenda)",
   "production.start": "Início da produção",
   "production.etd": "ETD (saída prevista)",
   "production.etdShift": "Primeiro ETD: {original} ({days} dias de diferença)",
-  "production.etdReason": "Motivo da mudança do ETD (obrigatório ao mudar)",
   "production.etdHistory": "Mudanças do ETD",
   "production.factoryName": "Fábrica",
   "production.factoryHint": "Trade: onde o produto é feito (onde inspecionar)",
@@ -25,9 +19,9 @@ export const pt = {
   "production.save": "Salvar produção",
   "production.followups": "Follow da produção",
   "production.followups.noStart":
-    "Informe o início da produção para agendar os follows de 5, 15 e 25 dias.",
+    "Informe o início da produção para agendar os follows.",
   "production.followups.noStart.auto":
-    "Os follows de 5, 15 e 25 dias começam a contar sozinhos quando o contrato for assinado.",
+    "Os follows começam a contar sozinhos quando o contrato for assinado.",
   "production.followups.day": "{day} dias",
   "production.followups.onTrack": "No prazo",
   "production.followups.delayed": "Atrasado",
@@ -54,14 +48,16 @@ export const pt = {
   "production.sku.approve": "Aprovar SKU",
   "production.sku.reject": "Reprovar SKU",
   "production.supplierHint":
-    "Mantenha o início e o ETD atualizados; a Wellmix é avisada quando o ETD muda.",
+    "Mantenha o início atualizado. A mudança do ETD é pedida à Diretoria de compras.",
   "production.done.saved": "Produção salva.",
   "production.done.followup": "Follow registrado.",
   "production.done.scheduled": "Inspeção agendada; o fornecedor foi avisado.",
   "production.done.inspected": "Resultado da inspeção registrado.",
   "production.done.fixed": "Correção enviada à Wellmix.",
-  "production.notify.etd.subject": "Pedido #{n}: ETD mudou",
-  "production.notify.etd.body": "ETD de {from} para {to}. Motivo: {reason}",
+  "production.notify.startAck.subject":
+    "Pedido #{n}: o fornecedor deu ciência do início da produção",
+  "production.notify.startAck.body":
+    "Início da produção combinado: {start}. ETD: {etd}.",
   "production.notify.delayed.subject": "Pedido #{n}: produção atrasada",
   "production.notify.delayed.body": "Follow de {day} dias: {note}",
   "production.notify.scheduled.subject": "Pedido #{n}: inspeção agendada",
@@ -75,6 +71,8 @@ export const pt = {
     "O fornecedor informou: {action}. Inspecione de novo.",
   "production.error.etd_reason_required": "Informe o motivo da mudança do ETD.",
   "production.error.no_start": "Informe primeiro o início da produção.",
+  "production.error.start_ack_not_applicable":
+    "A ciência do início da produção ainda não vale para este pedido (o sinal precisa estar pago).",
   "production.error.followup_done": "Este follow já foi registrado.",
   "production.error.invalid_day": "Dia de follow inválido.",
   "production.error.note_required": "Escreva a observação.",
@@ -86,6 +84,8 @@ export const pt = {
     "Aguarde a correção do fornecedor antes de inspecionar de novo.",
   "production.error.invalid_status": "Esta inspeção não aceita mais correção.",
   "production.error.action_required": "Escreva o que foi corrigido.",
+  "production.error.master_control":
+    "O Master control não vai à produção nem à inspeção: abra a Entrega.",
   "production.error.order_closed": "Pedido encerrado ou cancelado.",
   "tasks.group.production_follow": "Follow da produção",
   "tasks.group.sku_inspection": "Inspecionar de novo",
@@ -94,17 +94,12 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "production.title": "Production",
-  "production.page.subtitle": "Production follow-up of purchase orders.",
-  "production.page.soon":
-    "This screen is still being built. For now, the production of each order (ETD, follow-ups and inspections) is in the order details.",
-  "production.page.orders": "See purchase orders",
   "production.mode": "Supplier is",
   "production.mode.factory": "Factory",
   "production.mode.trade": "Trading company",
   "production.start": "Production start",
   "production.etd": "ETD (estimated departure)",
   "production.etdShift": "First ETD: {original} ({days} days apart)",
-  "production.etdReason": "Reason for the ETD change (required when changing)",
   "production.etdHistory": "ETD changes",
   "production.factoryName": "Factory",
   "production.factoryHint":
@@ -115,9 +110,9 @@ export const en: Record<keyof typeof pt, string> = {
   "production.save": "Save production",
   "production.followups": "Production follow-up",
   "production.followups.noStart":
-    "Enter the production start to schedule the 5, 15 and 25-day follow-ups.",
+    "Enter the production start to schedule the follow-ups.",
   "production.followups.noStart.auto":
-    "The 5, 15 and 25-day follow-ups start counting automatically once the contract is signed.",
+    "The follow-ups start counting automatically once the contract is signed.",
   "production.followups.day": "{day} days",
   "production.followups.onTrack": "On track",
   "production.followups.delayed": "Delayed",
@@ -144,15 +139,17 @@ export const en: Record<keyof typeof pt, string> = {
   "production.sku.approve": "Approve SKU",
   "production.sku.reject": "Reject SKU",
   "production.supplierHint":
-    "Keep the start and ETD up to date; Wellmix is notified when the ETD changes.",
+    "Keep the start up to date. ETD changes are asked of the Purchasing director.",
   "production.done.saved": "Production saved.",
   "production.done.followup": "Follow-up recorded.",
   "production.done.scheduled":
     "Inspection scheduled; the supplier was notified.",
   "production.done.inspected": "Inspection result recorded.",
   "production.done.fixed": "Fix sent to Wellmix.",
-  "production.notify.etd.subject": "Order #{n}: ETD changed",
-  "production.notify.etd.body": "ETD from {from} to {to}. Reason: {reason}",
+  "production.notify.startAck.subject":
+    "Order #{n}: the supplier acknowledged the production start",
+  "production.notify.startAck.body":
+    "Agreed production start: {start}. ETD: {etd}.",
   "production.notify.delayed.subject": "Order #{n}: production delayed",
   "production.notify.delayed.body": "{day}-day follow-up: {note}",
   "production.notify.scheduled.subject": "Order #{n}: inspection scheduled",
@@ -167,6 +164,8 @@ export const en: Record<keyof typeof pt, string> = {
   "production.error.etd_reason_required":
     "Enter the reason for the ETD change.",
   "production.error.no_start": "Enter the production start first.",
+  "production.error.start_ack_not_applicable":
+    "The production start cannot be acknowledged for this order yet (the down payment must be paid).",
   "production.error.followup_done": "This follow-up was already recorded.",
   "production.error.invalid_day": "Invalid follow-up day.",
   "production.error.note_required": "Write the note.",
@@ -178,6 +177,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Wait for the supplier's fix before inspecting again.",
   "production.error.invalid_status": "This inspection no longer accepts a fix.",
   "production.error.action_required": "Write what was fixed.",
+  "production.error.master_control":
+    "The Master control does not go to production or inspection: open the Delivery.",
   "production.error.order_closed": "Order closed or cancelled.",
   "tasks.group.production_follow": "Production follow-up",
   "tasks.group.sku_inspection": "Inspect again",
@@ -186,17 +187,12 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "production.title": "生产",
-  "production.page.subtitle": "采购订单的生产跟进。",
-  "production.page.soon":
-    "此页面仍在建设中。目前，每个订单的生产信息（ETD、跟进和验货）在订单详情中。",
-  "production.page.orders": "查看采购订单",
   "production.mode": "供应商类型",
   "production.mode.factory": "工厂",
   "production.mode.trade": "贸易公司",
   "production.start": "开始生产",
   "production.etd": "预计离港日（ETD）",
   "production.etdShift": "首次 ETD：{original}（相差 {days} 天）",
-  "production.etdReason": "ETD 变更原因（变更时必填）",
   "production.etdHistory": "ETD 变更记录",
   "production.factoryName": "工厂",
   "production.factoryHint": "贸易公司：产品的生产工厂（验货地点）",
@@ -205,10 +201,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.factoryAddress": "工厂地址",
   "production.save": "保存生产信息",
   "production.followups": "生产跟进",
-  "production.followups.noStart":
-    "请填写开始生产日期，以安排第 5、15、25 天的跟进。",
-  "production.followups.noStart.auto":
-    "合同签署后，第 5、15、25 天的跟进自动开始计时。",
+  "production.followups.noStart": "请填写开始生产日期，以安排生产跟进。",
+  "production.followups.noStart.auto": "合同签署后，生产跟进自动开始计时。",
   "production.followups.day": "{day} 天",
   "production.followups.onTrack": "按期",
   "production.followups.delayed": "延误",
@@ -235,14 +229,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.sku.approve": "SKU 通过",
   "production.sku.reject": "SKU 不通过",
   "production.supplierHint":
-    "请及时更新开始生产日期和 ETD；ETD 变更会通知 Wellmix。",
+    "请及时更新开始生产日期。更改 ETD 须向采购总监申请。",
   "production.done.saved": "生产信息已保存。",
   "production.done.followup": "跟进已记录。",
   "production.done.scheduled": "验货已安排，已通知供应商。",
   "production.done.inspected": "验货结果已记录。",
   "production.done.fixed": "整改已提交给 Wellmix。",
-  "production.notify.etd.subject": "订单 #{n}：ETD 已变更",
-  "production.notify.etd.body": "ETD 由 {from} 改为 {to}。原因：{reason}",
+  "production.notify.startAck.subject": "订单 #{n}：供应商已确认生产开始",
+  "production.notify.startAck.body":
+    "约定的生产开始日期：{start}。ETD：{etd}。",
   "production.notify.delayed.subject": "订单 #{n}：生产延误",
   "production.notify.delayed.body": "第 {day} 天跟进：{note}",
   "production.notify.scheduled.subject": "订单 #{n}：已安排验货",
@@ -254,6 +249,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.notify.fixed.body": "供应商说明：{action}。请重新验货。",
   "production.error.etd_reason_required": "请填写 ETD 变更原因。",
   "production.error.no_start": "请先填写开始生产日期。",
+  "production.error.start_ack_not_applicable":
+    "该订单暂不能确认生产开始（需先支付定金）。",
   "production.error.followup_done": "该跟进已记录。",
   "production.error.invalid_day": "跟进天数无效。",
   "production.error.note_required": "请填写备注。",
@@ -263,6 +260,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "production.error.waiting_supplier": "请等待供应商整改后再重新验货。",
   "production.error.invalid_status": "该验货记录已不能提交整改。",
   "production.error.action_required": "请填写整改内容。",
+  "production.error.master_control":
+    "Master control 不进入生产和验货：请打开交货订单。",
   "production.error.order_closed": "订单已结束或取消。",
   "tasks.group.production_follow": "生产跟进",
   "tasks.group.sku_inspection": "重新验货",

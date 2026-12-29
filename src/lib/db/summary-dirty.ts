@@ -48,6 +48,11 @@ const KPI_TABLES = new Set<TableName>([
   "containers",
   "container_items",
   "settings",
+  // Solicitação de Container e os dados do pedido para o booking: a pendência
+  // pronta "Montar a Solicitação de Container" (docs/FREIGHT_BOOKING.md).
+  "freight_bookings",
+  "freight_advances",
+  "order_shipping",
 ]);
 /**
  * Tabelas que mudam a situação dos marcos fora do motor das etapas (fase 5c,
@@ -73,8 +78,31 @@ const pending = {
   /** Pedidos cujos marcos mudaram fora do motor (MILESTONE_TABLES). */
   milestones: new Set<string>(),
 };
-let scheduled = false;
+/**
+ * Quando o recálculo foi agendado (0 = nada agendado). Uma marca mais velha
+ * que `STUCK_SCHEDULE_MS` não segura as gravações seguintes: agenda de novo.
+ */
+let scheduledAt = 0;
+const STUCK_SCHEDULE_MS = 10_000;
+/** Um recálculo que passa disto não segura os seguintes (fica no registro). */
+const STUCK_RUN_MS = 60_000;
 let chain: Promise<void> = Promise.resolve();
+
+/** Espera `run`, no máximo `STUCK_RUN_MS`; ele segue rodando ao fundo. */
+async function withinLimit(run: () => Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.error("[resumos] recálculo parado: a fila seguiu sem ele");
+      resolve();
+    }, STUCK_RUN_MS);
+  });
+  try {
+    await Promise.race([run(), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** A remoção precisa ler a linha antes (para saber o pedido)? */
 export const removalNeedsRow = (table: TableName) =>
@@ -120,6 +148,13 @@ export function noteWrite(
       ?.purchaseOrderId;
     if (typeof orderId !== "string" || !orderId) return;
     pending.orders.add(orderId);
+  } else if (table === "freight_bookings") {
+    // Solicitação de Container: enviada, os pedidos dela passam da Seleção de
+    // Booking para o Booking; cancelada ou devolvida, voltam.
+    const ids = (row as { orderIds?: unknown } | null)?.orderIds;
+    if (Array.isArray(ids))
+      for (const x of ids) if (typeof x === "string") pending.orders.add(x);
+    pending.kpi = true;
   } else if (KPI_TABLES.has(table)) pending.kpi = true;
   else return;
   schedule();
@@ -137,13 +172,13 @@ export function noteMilestoneWrite(orderId: string, sla: boolean) {
 }
 
 function schedule() {
-  if (scheduled) return;
-  scheduled = true;
+  if (scheduledAt && Date.now() - scheduledAt < STUCK_SCHEDULE_MS) return;
+  scheduledAt = Date.now();
   try {
     after(() => flushSummaryChanges());
   } catch {
     // Fora de uma requisição: fica para a próxima leitura dos resumos.
-    scheduled = false;
+    scheduledAt = 0;
   }
 }
 
@@ -152,49 +187,51 @@ function schedule() {
  * espera vê também o que a anterior recalculou.
  */
 export function flushSummaryChanges(): Promise<void> {
-  scheduled = false;
-  chain = chain.then(async () => {
-    // Fase 5c: os marcos pedidos nesta requisição são gravados antes do
-    // resumo (o resumo lê o prazo gravado em `order_milestones`).
-    try {
-      const { flushMilestoneSync, queueMilestoneSync, queuedMilestoneSyncs } =
-        await import("@/lib/services/order-milestones");
-      const changed = [...pending.milestones];
-      pending.milestones.clear();
-      for (const id of changed) queueMilestoneSync(id);
-      if (queuedMilestoneSyncs().length) await flushMilestoneSync();
-    } catch (error) {
-      console.error("[milestones] sincronização antes do resumo falhou", error);
-    }
-    if (pending.sla) {
-      pending.sla = false;
-      try {
-        const { rebuildSlaDone } = await import("@/lib/services/sla-panel");
-        await rebuildSlaDone();
-      } catch (error) {
-        console.error("[sla] indicador por evento falhou", error);
-      }
-    }
-    while (pending.orders.size || pending.parties.size || pending.kpi) {
-      const changes = {
-        orders: [...pending.orders],
-        parties: [...pending.parties],
-        kpi: pending.kpi,
-      };
-      pending.orders.clear();
-      pending.parties.clear();
-      pending.kpi = false;
-      try {
-        const { applySummaryChanges } =
-          await import("@/lib/services/order-summary");
-        await applySummaryChanges(changes);
-      } catch (error) {
-        // O job noturno reconstrói tudo; a tela não cai por isso.
-        console.error("[order-summary] recálculo por evento falhou", error);
-      }
-    }
-  });
+  scheduledAt = 0;
+  chain = chain.then(() => withinLimit(applyPending));
   return chain;
+}
+
+async function applyPending(): Promise<void> {
+  // Fase 5c: os marcos pedidos nesta requisição são gravados antes do
+  // resumo (o resumo lê o prazo gravado em `order_milestones`).
+  try {
+    const { flushMilestoneSync, queueMilestoneSync, queuedMilestoneSyncs } =
+      await import("@/lib/services/order-milestones");
+    const changed = [...pending.milestones];
+    pending.milestones.clear();
+    for (const id of changed) queueMilestoneSync(id);
+    if (queuedMilestoneSyncs().length) await flushMilestoneSync();
+  } catch (error) {
+    console.error("[milestones] sincronização antes do resumo falhou", error);
+  }
+  if (pending.sla) {
+    pending.sla = false;
+    try {
+      const { rebuildSlaDone } = await import("@/lib/services/sla-panel");
+      await rebuildSlaDone();
+    } catch (error) {
+      console.error("[sla] indicador por evento falhou", error);
+    }
+  }
+  while (pending.orders.size || pending.parties.size || pending.kpi) {
+    const changes = {
+      orders: [...pending.orders],
+      parties: [...pending.parties],
+      kpi: pending.kpi,
+    };
+    pending.orders.clear();
+    pending.parties.clear();
+    pending.kpi = false;
+    try {
+      const { applySummaryChanges } =
+        await import("@/lib/services/order-summary");
+      await applySummaryChanges(changes);
+    } catch (error) {
+      // O job noturno reconstrói tudo; a tela não cai por isso.
+      console.error("[order-summary] recálculo por evento falhou", error);
+    }
+  }
 }
 
 /** Para testes: o que está marcado. */

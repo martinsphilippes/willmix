@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
 import { stepTouchHistory } from "@/lib/services/step-touch";
@@ -41,6 +42,7 @@ import {
 import { durationText, lockLate, workedShare } from "@/lib/booking-locks";
 import { GROUP_MAX } from "@/lib/booking-selection";
 import { getSettings } from "@/lib/settings";
+import { pickableFamilies } from "@/lib/families";
 import { bookIncotermLabels } from "../../_components/book-meta-fields";
 import { BookingItemForecast } from "@/components/booking-item-forecast";
 import {
@@ -55,16 +57,18 @@ import {
   Alert,
   Badge,
   Card,
+  cx,
   DescriptionList,
   Empty,
   Field,
+  FilterTh,
+  formatDate,
   Input,
-  LinkButton,
+  linkClass,
   PageHeader,
   Select,
-  cx,
-  formatDate,
-  linkClass,
+  Td,
+  Th,
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -74,6 +78,7 @@ import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { SuggestInput } from "@/components/suggest-input";
 import { FactoryAuthorizationCard } from "@/components/factory-authorization";
+import { GpBookPanelCard } from "../../_components/gp-book";
 import {
   BookingItemInput,
   BookingItemNcmInput,
@@ -108,6 +113,7 @@ import type { NcmSuggestion } from "@/lib/ncm-match";
 import { TableTools } from "@/components/table-tools";
 import {
   BookingBulkProvider,
+  BulkClearNcmButton,
   BulkFieldInput,
   BulkLoadButton,
   BulkRowCheck,
@@ -128,6 +134,7 @@ import {
   type PendingItemView,
 } from "@/components/booking-pending-list";
 import { CellText } from "@/components/cell-text";
+import { partyChatCard } from "@/components/item-side";
 
 /*
  * Detalhamento de um booking (docs/BOOKING.md, "Booking por planilha"):
@@ -199,6 +206,7 @@ export default async function BookingLotPage({
         t={await getT()}
         created={(await searchParams).created === "1"}
         sent={(await searchParams).sent === "1"}
+        indicationSaved={(await searchParams).indication === "saved"}
         error={
           typeof (await searchParams).error === "string"
             ? String((await searchParams).error)
@@ -248,8 +256,9 @@ export default async function BookingLotPage({
       bookingItemTypes(),
       getSettings(),
       // Família do produto na capa do book (dono, 26/11/2026).
-      import("@/lib/services/product-families")
-        .then((m) => m.listProductFamilies())
+      import("@/lib/services/families")
+        .then((m) => m.familyIndex())
+        .then((index) => pickableFamilies(index, [lot.familyCode]))
         .catch(() => []),
       // Linha de produto ao lado (dono, 17/12/2026): a lista do Cód. Linha
       // do Sankhya e o "Criar novo…" do Cadastrar produto.
@@ -603,12 +612,12 @@ export default async function BookingLotPage({
      só o NCM; cancelado, nada. Larguras fixas: as duas partes alinham. */
   const bulkColumns = editable ? columns : [];
   const bulkOn = bulkColumns.length > 0 || ncmEditable;
-  const th =
-    "border-b border-zinc-200 bg-zinc-50 px-2 py-2 align-bottom text-[11px] font-semibold uppercase tracking-wide break-words text-zinc-500";
-  const bulkTh =
-    "border-b border-zinc-200 bg-white px-2 py-1.5 align-top text-left font-normal normal-case tracking-normal";
+  // Vassoura do NCM (dono, 18/12/2026): só no rascunho, onde o NCM pode
+  // ficar vazio (o book fechado exige NCM em todos os itens).
+  const ncmClearable = bulkOn && lot.status === "draft";
   const itemsTable = (
     <TableTools
+      dense
       stickyHead
       stickyBar={bulkOn ? <BulkStatus /> : undefined}
       className=""
@@ -631,7 +640,7 @@ export default async function BookingLotPage({
       </colgroup>
       <thead>
         <tr data-table-sort-row="">
-          <th className={cx(th, STICKY_FIRST_PLAIN, "bg-zinc-50")}>
+          <Th wrap className={STICKY_FIRST_PLAIN}>
             {bulkOn ? (
               <span className="flex items-center gap-2">
                 <BulkSelectAll />
@@ -640,26 +649,31 @@ export default async function BookingLotPage({
             ) : (
               colLabel("position")
             )}
-          </th>
-          <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
+          </Th>
+          <Th wrap className={STICKY_PHOTO}>
             <CellText max="">{colLabel("photo")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             {colLabel("video")}
             {videoRequired ? <span className="text-brand-700"> *</span> : null}
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             <CellText max="">{t("bookWork.col.worked")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             <CellText max="">{t("bookWork.manufacturer")}</CellText>
-          </th>
-          <th className={th}>
+          </Th>
+          <Th wrap>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
-          </th>
+            {ncmClearable ? (
+              <BulkClearNcmButton
+                filledIds={items.filter((i) => !!i.ncm).map((i) => i.id)}
+              />
+            ) : null}
+          </Th>
           {columns.map((c) => (
-            <th key={c.field} className={th}>
+            <Th wrap key={c.field}>
               {colLabel(c.field)}
               {isRequiredItemField(c.field) ? (
                 <span className="text-brand-700"> *</span>
@@ -674,27 +688,27 @@ export default async function BookingLotPage({
                   =*1,07
                 </span>
               ) : null}
-            </th>
+            </Th>
           ))}
           {(seesPrice ? ["check", "analysis"] : ["check"]).map((k) => (
-            <th key={k} className={th}>
+            <Th wrap key={k}>
               <CellText max="">{colLabel(k)}</CellText>
-            </th>
+            </Th>
           ))}
-          <th className={th}>
+          <Th wrap>
             <CellText max="">{t("entityLinks.col")}</CellText>
-          </th>
+          </Th>
         </tr>
         {bulkOn ? (
           <tr data-bulk-fill-row="">
-            <th className={cx(bulkTh, STICKY_FIRST_PLAIN, "bg-white")}>
+            <FilterTh className={cx(STICKY_FIRST_PLAIN, "bg-white")}>
               <BulkLoadButton />
-            </th>
-            <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
-            <th className={bulkTh} />
-            <th className={bulkTh} />
-            <th className={bulkTh} />
-            <th className={bulkTh}>
+            </FilterTh>
+            <FilterTh className={cx(STICKY_PHOTO, "bg-white")} />
+            <FilterTh />
+            <FilterTh />
+            <FilterTh />
+            <FilterTh>
               {ncmEditable ? (
                 <BulkFieldInput
                   field="ncm"
@@ -702,9 +716,9 @@ export default async function BookingLotPage({
                   label={t("bookingNcm.col")}
                 />
               ) : null}
-            </th>
+            </FilterTh>
             {columns.map((c) => (
-              <th key={c.field} className={bulkTh}>
+              <FilterTh key={c.field}>
                 {bulkColumns.includes(c) ? (
                   <BulkFieldInput
                     field={c.field}
@@ -734,11 +748,11 @@ export default async function BookingLotPage({
                     }
                   />
                 ) : null}
-              </th>
+              </FilterTh>
             ))}
-            <th className={bulkTh} />
-            {seesPrice ? <th className={bulkTh} /> : null}
-            <th className={bulkTh} />
+            <FilterTh />
+            {seesPrice ? <FilterTh /> : null}
+            <FilterTh />
           </tr>
         ) : null}
       </thead>
@@ -765,13 +779,7 @@ export default async function BookingLotPage({
               }
               data-bulk-row={bulkOn ? item.id : undefined}
             >
-              <td
-                className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top text-xs text-zinc-500",
-                  STICKY_FIRST_PLAIN,
-                  stuckBg,
-                )}
-              >
+              <Td className={cx("text-zinc-500", STICKY_FIRST_PLAIN, stuckBg)}>
                 <label className="flex cursor-pointer items-start gap-2">
                   {bulkOn ? (
                     <BulkRowCheck
@@ -788,13 +796,9 @@ export default async function BookingLotPage({
                     ) : null}
                   </span>
                 </label>
-              </td>
-              <td
-                className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top",
-                  STICKY_PHOTO,
-                  stuckBg,
-                )}
+              </Td>
+              <Td
+                className={cx(STICKY_PHOTO, stuckBg)}
                 data-booking-item-photo=""
               >
                 {/* Fotos do item (dono, 26/11/2026): a principal, o
@@ -809,8 +813,8 @@ export default async function BookingLotPage({
                   canEdit={photosEditable}
                   max={BOOKING_ITEM_PHOTOS_MAX}
                 />
-              </td>
-              <td className="border-b border-zinc-100 px-2 py-2 align-top">
+              </Td>
+              <Td>
                 <BookingItemVideoCell
                   lotId={lot.id}
                   itemId={item.id}
@@ -820,8 +824,8 @@ export default async function BookingLotPage({
                   required={videoRequired}
                   labels={videoLabels}
                 />
-              </td>
-              <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
+              </Td>
+              <Td>
                 <Badge tone={refused ? "danger" : done ? "success" : "neutral"}>
                   {t(
                     refused
@@ -846,10 +850,9 @@ export default async function BookingLotPage({
                     />
                   </span>
                 ) : null}
-              </td>
-              <td
+              </Td>
+              <Td
                 className={cx(
-                  "border-b border-zinc-100 px-2 py-2 align-top",
                   manufacturerMismatch(item, manufacturer) && "bg-red-50",
                 )}
               >
@@ -862,9 +865,8 @@ export default async function BookingLotPage({
                   mismatch={manufacturerMismatch(item, manufacturer)}
                   canEdit={editable}
                 />
-              </td>
-              <td
-                className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
+              </Td>
+              <Td
                 data-booking-item-ncm-cell={
                   item.ncmSource ??
                   (item.ncmRequestedAt ? "broker_pending" : "none")
@@ -919,16 +921,13 @@ export default async function BookingLotPage({
                     <Badge tone="warning">{t("bookingNcm.pending")}</Badge>
                   ) : null}
                 </span>
-              </td>
+              </Td>
               {columns.map((c) => (
-                <td
-                  key={c.field}
-                  className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
-                >
+                <Td key={c.field}>
                   <CellText>{itemCell(item, c)}</CellText>
-                </td>
+                </Td>
               ))}
-              <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
+              <Td>
                 {missing.length ? (
                   <span
                     className="block max-w-44 whitespace-normal text-amber-800"
@@ -941,16 +940,13 @@ export default async function BookingLotPage({
                 ) : (
                   <Badge tone="success">{t("bookingLots.item.complete")}</Badge>
                 )}
-              </td>
+              </Td>
               {seesPrice ? (
-                <td className="border-b border-zinc-100 px-2 py-2 align-top">
+                <Td>
                   <CellText>{analysisCell(item)}</CellText>
-                </td>
+                </Td>
               ) : null}
-              <td
-                className="border-b border-zinc-100 px-2 py-2 align-top text-xs"
-                data-booking-item-links=""
-              >
+              <Td data-booking-item-links="">
                 {/* A linhagem numa linha, um elo por passo (dono,
                     17/12/2026, como a "Origem do pedido"). */}
                 <ItemLineage
@@ -959,7 +955,7 @@ export default async function BookingLotPage({
                   access={linkAccess}
                   empty={muted}
                 />
-              </td>
+              </Td>
             </tr>
           );
         })}
@@ -970,7 +966,6 @@ export default async function BookingLotPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("bookingLots.detail.title", { n: lot.number })}
         subtitle={
           // Dono e fábrica vêm do registro (partnerId e supplierId), nunca do
@@ -997,11 +992,6 @@ export default async function BookingLotPage({
                 : t("bookingLots.detail.headingFactoryNone")}
             </span>
           </span>
-        }
-        actions={
-          <LinkButton href="/app/booking">
-            {t("bookingLots.backToList")}
-          </LinkButton>
         }
       />
       {/* Linha do tempo do book entre os blocos (docs/FLOW_MENU.md). */}
@@ -1031,6 +1021,14 @@ export default async function BookingLotPage({
             </span>
           </Alert>
         ) : null}
+        {/* Book do GP (dono, 18/12/2026; docs/GP_BOOK.md). */}
+        <GpBookPanelCard
+          user={user}
+          lot={lot}
+          t={t}
+          invited={one("gp") === "invited"}
+          sent={one("gp") === "sent"}
+        />
         <FactoryAuthorizationCard
           rows={factoryRows}
           canEdit={canAuthorize && lot.status !== "cancelled"}
@@ -1039,7 +1037,7 @@ export default async function BookingLotPage({
         />
         {itemsBlocked && editable ? (
           incomplete.length ? (
-            <Alert tone="danger">
+            <ActionError t={t}>
               <span className="block">{errorText}</span>
               <span
                 className="mt-1 block font-medium"
@@ -1048,7 +1046,7 @@ export default async function BookingLotPage({
                 {t("bookingLots.incomplete.count", { n: incomplete.length })}
               </span>
               <BookingPendingList items={incomplete} />
-            </Alert>
+            </ActionError>
           ) : (
             // Tudo completo depois do aviso: é só fechar de novo.
             <Alert tone="success">
@@ -1060,7 +1058,7 @@ export default async function BookingLotPage({
             </Alert>
           )
         ) : errorText ? (
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         ) : null}
         {notices.map(([tone, text]) => (
           <Alert key={text} tone={tone}>
@@ -1347,7 +1345,7 @@ export default async function BookingLotPage({
                     <option value="">{t("bookFamily.choose")}</option>
                     {families.map((f) => (
                       <option key={f.code} value={f.code}>
-                        {t("bookFamily.option", { name: f.name, code: f.code })}
+                        {f.name}
                       </option>
                     ))}
                   </Select>
@@ -1430,11 +1428,7 @@ export default async function BookingLotPage({
             <p className="mt-4 text-sm text-zinc-600" data-book-family-shown>
               {family ? (
                 <>
-                  {t("bookFamily.label")}:{" "}
-                  {t("bookFamily.option", {
-                    name: family.name,
-                    code: family.code,
-                  })}
+                  {t("bookFamily.label")}: {family.name}
                 </>
               ) : null}
               {lot.productLineCode ? (
@@ -1521,7 +1515,7 @@ export default async function BookingLotPage({
           </form>
         </Card>
 
-        <div className="space-y-4">
+        <div className="space-y-4" data-item-side="book">
           {/* Com quem está o book (trava): o analista pega para si e libera;
               quem supervisiona vê há quanto tempo e libera de qualquer um. */}
           <Card title={t("bookWork.lock.title")} dense>
@@ -1746,6 +1740,7 @@ export default async function BookingLotPage({
           {/* Histórico do passo: 1º acesso e 1º download de cada login
               (dono, 17/12/2026; docs/STEP_TOUCHES.md). */}
           <StepTouchHistoryCard t={t} entries={touchHistory} />
+          {await partyChatCard({ t, user, partyId: lot.partnerId ?? null })}
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -12,7 +13,7 @@ import {
   importBatchMode,
 } from "@/lib/services/product-sheet-import";
 import { getProductVariants } from "@/lib/services/product-variants";
-import { missingForCompletion } from "@/lib/services/purchase-sheet-calc";
+import { masterSheetMissing } from "@/lib/services/purchase-sheet-calc";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { dictionaries } from "@/i18n/dictionaries";
@@ -109,12 +110,7 @@ export default async function ProductSheetImportResultPage({
             .filter((p) => p.productId === product.id)
             .map((p) => p.kind as string)
         : [];
-      // Lotes e início da produção são de cada compra, não da ficha mestre.
-      const missing = product
-        ? missingForCompletion(sheet, kinds).filter(
-            (m) => m !== "lot1" && m !== "productionStartAt",
-          )
-        : [];
+      const missing = product ? masterSheetMissing(sheet) : [];
       return {
         index: Number(index),
         status,
@@ -153,8 +149,6 @@ export default async function ProductSheetImportResultPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.sheetImport.body" }}
-        t={t}
         title={t("sheetImport.result.title", { file: batch.fileName })}
         subtitle={
           mode === "variants"
@@ -177,16 +171,16 @@ export default async function ProductSheetImportResultPage({
         }
       />
       <div className="mb-3 space-y-2">
-        {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+        <ActionError t={t}>{actionError}</ActionError>
         {failed > 0 ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t("sheetImport.result.failed", { n: failed })}
-          </Alert>
+          </ActionError>
         ) : null}
         {variantsFailed > 0 ? (
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t("sheetImport.result.variantErrors", { n: variantsFailed })}
-          </Alert>
+          </ActionError>
         ) : null}
         {rows.length === 0 ? null : incomplete > 0 ? (
           <Alert tone="warning">

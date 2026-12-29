@@ -5,6 +5,7 @@ import {
   login,
   openSettingsTab,
   png,
+  wantedByPhoto,
 } from "./helpers";
 import { walkMainPath } from "./main-path";
 
@@ -74,10 +75,7 @@ test("vários produtos numa solicitação: cada um vira uma solicitação do mes
   await expect(page.locator('[data-request-item="0"]')).toBeVisible();
   await page.click('[data-request-item-collapse="0"]');
   await expect(page.locator('[data-request-item="0"]')).toBeHidden();
-  await page.check('[data-request-item="1"] input[name="p1.sourcingDemand"]');
-  // Fora do catálogo: os textos se digitam, como sempre.
-  await page.fill('input[name="p1.productName"]', "Copo de vidro");
-  await page.fill('textarea[name="p1.description"]', "Copo de vidro 300 ml");
+  await wantedByPhoto(page, 1, "Copo de vidro");
   await expect(
     page.locator('[data-request-item="1"] [data-schedule-item]'),
   ).toHaveCount(3);

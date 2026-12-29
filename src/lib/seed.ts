@@ -1,3 +1,4 @@
+import { DEFAULT_FAMILIES } from "@/lib/families";
 import "server-only";
 
 import {
@@ -25,7 +26,7 @@ import {
   type DemoUser,
 } from "./demo-data";
 
-/** Marca onde a falha nasceu (tabela ou Appwrite Auth) para o motivo na tela. */
+/** Marca onde a falha nasceu (tabela) para o motivo na tela. */
 async function at<T>(where: string, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -46,27 +47,9 @@ async function createDemoParty(party: DemoParty) {
   );
 }
 
-/** Conta de demonstração: login no Appwrite Auth (produção) e linha em `users`. */
+/** Conta de demonstração: a linha em `users`, com a senha no modo memória. */
 async function createDemoUser(u: DemoUser): Promise<User> {
   const store = getStore();
-  if (store.mode === "appwrite") {
-    // Autenticação fica no Appwrite Auth; a tabela users guarda papel e parceiro.
-    const { createAdminClient } = await import("@/lib/appwrite/server");
-    const { ID, Query } = await import("node-appwrite");
-    const { users: authUsers } = createAdminClient();
-    await at("auth", async () => {
-      const found = await authUsers.list({
-        queries: [Query.equal("email", u.email)],
-      });
-      if (found.total === 0)
-        await authUsers.create({
-          userId: ID.unique(),
-          email: u.email,
-          password: DEMO_PASSWORD,
-          name: u.name,
-        });
-    });
-  }
   return at("users", () =>
     store.create("users", {
       ...USER_EXTRA_DEFAULTS,
@@ -152,7 +135,7 @@ export async function ensureDemoAccounts(): Promise<DemoAccountsResult> {
 /**
  * Código do motivo (a tela traduz; a mensagem inteira vai para o registro do
  * servidor): esquema ainda não publicado (coluna, tabela ou valor novo de
- * papel/tipo recusado pelo Appwrite) ou erro inesperado.
+ * papel/tipo recusado pelo banco) ou erro inesperado.
  */
 export function demoFailureReason(
   error: unknown,
@@ -181,7 +164,7 @@ export function demoFailureReason(
 
 /**
  * Detalhe técnico, só códigos (vai na URL e aparece na tela): onde falhou
- * (parties.type, users.role, auth) e o tipo de erro do Appwrite
+ * (parties.type, users.role, auth) e o tipo do erro
  * (document_invalid_structure…). Sem isso o administrador só via "esquema
  * desatualizado" sem saber qual coluna, e o registro do servidor não está
  * à mão de quem opera o portal.
@@ -312,7 +295,7 @@ export async function seedDemo(): Promise<{
       } as never),
     );
 
-  // Uma conta que falhe (ex.: login já existia no Appwrite Auth) não
+  // Uma conta que falhe (ex.: login que já existia) não
   // interrompe a carga: linhas, produtos e o resto ainda são criados, e a
   // conta pode ser completada depois em Configurações.
   const users: User[] = [];
@@ -362,62 +345,68 @@ export async function seedDemo(): Promise<{
       requiredCertifications: ["Inmetro"],
     },
   ];
-  // Grupo de produto (família) da demonstração (docs/PARTNER_FAMILIES.md):
-  // em produção o cadastro vem do Sankhya (1º nível da árvore de grupos).
-  // Duas famílias com o mesmo nome e códigos diferentes, como há no Sankhya:
-  // a tela mostra o código para distinguir.
-  const families = [
+  // Categorias do grupo da demonstração (docs/PARTNER_FAMILIES.md): em
+  // produção vêm do Sankhya (1º nível da árvore de grupos). As duas de
+  // brinquedos ficam na mesma Família, como as do Sankhya.
+  const categories = [
     { code: "20000000", name: "UTILIDADES DOMESTICAS" },
     { code: "10000000", name: "BRINQUEDOS" },
-    { code: "110000000", name: "BRINQUEDOS" },
+    { code: "110000000", name: "BRINQUEDOS JOY" },
     { code: "40000000", name: "DECORACAO" },
-    // Só no E2E (E2E_FAMILIES=n, playwright.config.ts): famílias a mais, com
-    // as regras de utilidades, para cada teste ter a sua consulta conjunta
-    // (Supplier + família, docs/SUPPLIER_REQUESTS.md) sem herdar a de outro.
-    ...Array.from(
-      { length: Math.min(Number(process.env.E2E_FAMILIES) || 0, 99) },
-      (_, i) => ({
-        code: `9${String(i + 1).padStart(2, "0")}000000`,
-        name: `E2E ${String(i + 1).padStart(2, "0")}`,
-      }),
-    ),
+    { code: "70000000", name: "WELLMIX GLASS" },
+    { code: "160000000", name: "CERAMICA" },
   ];
+  // Só no E2E (E2E_FAMILIES=n, playwright.config.ts): famílias a mais, cada
+  // uma com a categoria dela e as regras de UD Diversos, para cada teste ter
+  // a sua consulta conjunta (Supplier + família, docs/SUPPLIER_REQUESTS.md)
+  // sem herdar a de outro.
+  const e2eFamilies = Array.from(
+    { length: Math.min(Number(process.env.E2E_FAMILIES) || 0, 99) },
+    (_, i) => ({
+      code: `9${String(i + 1).padStart(2, "0")}000000`,
+      name: `E2E ${String(i + 1).padStart(2, "0")}`,
+    }),
+  );
   const lineFamily: Record<string, string> = {
     "linha-utilidades": "20000000",
     "linha-brinquedos": "10000000",
     "linha-inflaveis": "110000000",
   };
   // Regras pela Família (dono, 03/12/2026): o checklist, as certificações e
-  // os prompts ficam na família do grupo (src/lib/family-rules.ts).
+  // os prompts ficam na Família do grupo (src/lib/family-rules.ts).
   const familyRules = new Map(lines.map((l) => [lineFamily[l.id], l] as const));
-  // Sem data de atualização: na demonstração as famílias não vieram do
-  // Sankhya, e a tela não deve dizer que vieram.
-  for (const f of families) {
+  for (const f of [...DEFAULT_FAMILIES, ...e2eFamilies]) {
     const rules = familyRules.get(
       f.name.startsWith("E2E ") ? "20000000" : f.code,
     );
     await store
-      .create("product_families", {
-        code: f.code,
-        name: f.name,
-        nameKey: `fm:${f.name.replace(/[^A-Z0-9]+/g, "_")}`,
-        active: true,
-        syncedAt: null,
+      .create("families", {
+        ...f,
         requirements: DEFAULT_PREPARATION_REQUIREMENTS,
         requiredCertifications: rules?.requiredCertifications ?? null,
         prompts: rules?.prompts ?? null,
-        agencyId: null,
-        division: null,
       })
       .catch(() => undefined);
   }
+  // Sem data de atualização: na demonstração as categorias não vieram do
+  // Sankhya, e a tela não deve dizer que vieram.
+  for (const c of [...categories, ...e2eFamilies])
+    await store
+      .create("product_families", {
+        ...c,
+        nameKey: `fm:${c.name.replace(/[^A-Z0-9]+/g, "_")}`,
+        active: true,
+        syncedAt: null,
+        familyCode: c.name.startsWith("E2E ") ? c.code : null,
+      })
+      .catch(() => undefined);
   for (const line of lines) {
     await store.create("product_lines", {
       ...LINE_EXTRA_DEFAULTS,
       id: line.id,
       name: line.name,
       manualDocumentId: null,
-      // As regras ficam na família (acima); a linha guarda só o padrão.
+      // As regras ficam na Família (acima); a linha guarda só o padrão.
       requirements: line.requirements,
       requiredCertifications: null,
       prompts: null,

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "./fixtures";
-import { PASSWORD, login, saveFunction } from "./helpers";
+import { PASSWORD, createTeamLogin, login, saveFunction } from "./helpers";
 
 /*
  * Equipe e acessos (dono, 14/11/2026; docs/ACCESS.md):
@@ -52,7 +52,7 @@ async function openDrawer(page: Page, id: string, name: string) {
   if (!(await page.locator(`[data-team-edit="${id}"]`).count()))
     await page.goto(`/app/team?q=${encodeURIComponent(name)}`);
   await page.locator(`[data-team-edit="${id}"]`).click();
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   return drawer;
 }
@@ -98,6 +98,8 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   // 2. Uma tela do Início (Painel de SLA) e uma ação (Ver valores e margem),
   // nas duas abas, com um "Salvar permissões" só.
   fn = page.locator('[data-fn-detail="designer"]');
+  // O Painel de SLA fica em Painéis, como no menu (23/12/2026).
+  await fn.locator('[data-perm-section="panels"]').click();
   await fn.locator('[data-fn-screen="sla"]').uncheck();
   await fn.locator('[data-fn-view="actions"]').click();
   await fn.locator("[data-fn-search]").fill("valores");
@@ -124,11 +126,15 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
     "data-fn-status",
     "impact",
   );
+  // A prévia fica à vista, junto do botão (no fim da lista ela sumia e o
+  // "Salvar" parecia não gravar; dono, 21/12/2026).
+  await expect(fn.locator("[data-fn-impact-confirm]")).toBeInViewport();
   await fn.locator("[data-fn-impact-confirm]").click();
   await expect(fn.locator("[data-fn-saved]")).toBeVisible();
   // Recarregada a tela, as duas mudanças continuam gravadas.
   await page.reload();
   fn = page.locator('[data-fn-detail="designer"]');
+  await fn.locator('[data-perm-section="panels"]').click();
   await expect(fn.locator('[data-fn-screen="sla"]')).not.toBeChecked();
   await expect(fn.locator('[data-fn-screen="tasks"]')).toBeChecked();
   await fn.locator('[data-fn-view="actions"]').click();
@@ -142,6 +148,8 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   // por baixo.
   await expect(page).toHaveURL(new RegExp(`[?&]panel=person&id=${desiId}`));
   await expect(page.locator(`tr[data-team-member="${desiId}"]`)).toBeAttached();
+  // O Painel de SLA fica em Painéis, como no menu.
+  await expandAll(drawer.locator("[data-team-screens-panel]"));
   await expect(drawer.locator('[data-team-screen="sla"]')).not.toBeChecked();
   await expect(drawer.locator('[data-perm-row="tasks"]')).toContainText(
     "Herdado de Designer",
@@ -169,7 +177,9 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   await expect(drawer.locator('[data-perm-row="sla"]')).toContainText(
     "Herdado de Planner",
   );
-  await expect(drawer.locator('[data-team-screen="booking"]')).toBeChecked();
+  await expect(
+    drawer.locator('[data-team-screen="booking/books"]'),
+  ).toBeChecked();
   await drawer.locator('[data-team-function-remove="planner"]').click();
   await expect(drawer.locator('[data-team-screen="sla"]')).not.toBeChecked();
   expect(await previewMarks(drawer)).toEqual(before);
@@ -228,9 +238,58 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   await fn.locator("[data-fn-menu]").click();
   await fn.locator("[data-fn-menu-reset]").click();
   await page.waitForURL(/saved=reset/);
+  fn = page.locator('[data-fn-detail="designer"]');
+  await fn.locator('[data-perm-section="panels"]').click();
+  await expect(fn.locator('[data-fn-screen="sla"]')).toBeChecked();
+});
+
+test("Telas e links: cada link do menu tem a sua caixa, e o desmarcado some do menu e recusa o endereço", async ({
+  page,
+  browser,
+}) => {
+  const tag = Date.now().toString(36);
+  const email = `links-${tag}@wellmix.com`;
+  await login(page, "admin@wellmix.com");
+  await createTeamLogin(page, `Links ${tag}`, email, ["comex_internal"]);
+  await page.goto("/app/team?tab=functions&fn=comex_internal");
+  const fn = page.locator('[data-fn-detail="comex_internal"]');
+  await fn.locator('[data-fn-screens] [data-perm-section="order"]').click();
+  await expect(fn.locator('[data-fn-screen="orders/orders"]')).toBeChecked();
+  await fn.locator('[data-fn-screen="orders/contract"]').uncheck();
+  // A prévia diz o link, com o bloco do menu.
+  await fn.locator("[data-fn-save]").click();
   await expect(
-    page.locator('[data-fn-detail="designer"] [data-fn-screen="sla"]'),
-  ).toBeChecked();
+    fn.locator("[data-fn-impact-lose-screens]").first(),
+  ).toContainText("Pedido: Contrato");
+  await fn.locator("[data-fn-impact-confirm]").click();
+  await expect(fn.locator("[data-fn-saved]")).toBeVisible();
+  await page.reload();
+  await fn.locator('[data-fn-screens] [data-perm-section="order"]').click();
+  await expect(
+    fn.locator('[data-fn-screen="orders/contract"]'),
+  ).not.toBeChecked();
+  await expect(fn.locator('[data-fn-screen="orders/art"]')).toBeChecked();
+
+  const other = await browser.newContext();
+  const comex = await other.newPage();
+  await login(comex, email);
+  await comex.goto("/app/flow/order/orders");
+  await expect(comex).toHaveURL(/\/app\/flow\/order\/orders/);
+  await expect(
+    comex.locator('[data-nav-link="/app/flow/order/art"]').first(),
+  ).toBeAttached();
+  await expect(
+    comex.locator('[data-nav-link="/app/flow/order/contract"]'),
+  ).toHaveCount(0);
+  await comex.goto("/app/flow/order/contract");
+  await expect(comex).toHaveURL(/denied=orders/);
+  await other.close();
+
+  // O Assistente de compras copia o Analista, e a tela diz isso.
+  await page.goto("/app/team?tab=functions&fn=purchasing_assistant");
+  await expect(page.locator("[data-fn-same]")).toContainText(
+    "Analista de compras",
+  );
 });
 
 test("Editar acessos: duas funções, Personalizado e administrador", async ({
@@ -259,13 +318,13 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
     "Herdado de Planner, Designer",
   );
   await expandAll(drawer.locator("[data-team-screens-panel]"));
-  await expect(drawer.locator('[data-perm-row="booking"]')).toContainText(
+  await expect(drawer.locator('[data-perm-row="booking/books"]')).toContainText(
     "Herdado de Planner",
   );
   await expect(drawer.locator('[data-perm-row="marketing"]')).toContainText(
     "Herdado de Designer",
   );
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await expect(drawer).toHaveCount(0);
 
   // Personalizado: Mensagens fora e Financeiro dentro, à mão. Salvar fecha
@@ -274,13 +333,16 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await drawer.locator('[data-team-screens-mode="custom"]').check();
   await drawer.locator('[data-team-screen="messages"]').uncheck();
   await expandAll(drawer.locator("[data-team-screens-panel]"));
-  await drawer.locator('[data-team-screen="finance"]').check();
-  await expect(drawer.locator('[data-perm-row="finance"]')).toContainText(
-    "Personalizado",
-  );
+  await drawer.locator('[data-team-screen="finance/finance"]').check();
+  await expect(
+    drawer.locator('[data-perm-row="finance/finance"]'),
+  ).toContainText("Personalizado");
   await expect(drawer.locator('[data-perm-row="messages"]')).toContainText(
     "Removida no personalizado",
   );
+  // Um link só do menu (dono, 29/12/2026): o Contrato fora, o resto de Pedido fica.
+  await drawer.locator('[data-team-screen="orders/contract"]').uncheck();
+  await expect(drawer.locator('[data-team-screen="orders/art"]')).toBeChecked();
   await drawer.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved-toast]")).toContainText(
     `Cust ${tag}`,
@@ -303,13 +365,15 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
     "Removida no personalizado",
   );
   await expandAll(drawer.locator("[data-team-screens-panel]"));
-  await expect(drawer.locator('[data-team-screen="finance"]')).toBeChecked();
+  await expect(
+    drawer.locator('[data-team-screen="finance/finance"]'),
+  ).toBeChecked();
   await drawer.locator('[data-team-view="actions"]').click();
   await expandAll(drawer.locator("[data-team-actions-panel]"));
   await expect(
     drawer.locator('[data-team-action="values.view"]'),
   ).not.toBeChecked();
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
 
   // Os logins: o personalizado sem mensagens (ícone e endereço) e com o
   // Financeiro; o de duas funções com o SLA (o planner deixa marcado).
@@ -323,6 +387,10 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await expect(user).toHaveURL(/denied=messages/);
   await user.goto("/app/finance");
   await expect(user).toHaveURL(/\/app\/finance$/);
+  await user.goto("/app/commissions");
+  await expect(user).toHaveURL(/denied=finance/);
+  await user.goto("/app/flow/order/contract");
+  await expect(user).toHaveURL(/denied=orders/);
   await user.goto("/app");
   await expect(user.locator('section[aria-label="Financeiro"]')).toHaveCount(0);
   await login(user, `duo-${tag}@wellmix.com`);
@@ -342,7 +410,7 @@ test("Editar acessos: duas funções, Personalizado e administrador", async ({
   await expect(drawer.locator('[data-perm-row="home"]')).toContainText(
     "Administrador",
   );
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await page.goto("/app/sla");
   await expect(page).toHaveURL(/\/app\/sla$/);
 });
@@ -359,7 +427,9 @@ for (const [name, viewport] of SIZES)
   }) => {
     await page.setViewportSize(viewport);
     await login(page, "admin@wellmix.com");
-    await page.goto("/app/team");
+    // Pela busca: a lista mostra 15 por página, e os logins criados pelos
+    // outros testes levam o operador para a página seguinte.
+    await page.goto("/app/team?q=operador@wellmix.com");
     const opId = await page
       .locator('tr[data-team-member]:has-text("operador@wellmix.com")')
       .first()
@@ -378,13 +448,13 @@ for (const [name, viewport] of SIZES)
     await edit.scrollIntoViewIfNeeded();
     const scrolled = await page.evaluate(() => window.scrollY);
     await edit.click();
-    const panel = page.locator(`[data-team-drawer-panel="${opId}"]`);
+    const panel = page.locator(`[data-team-drawer="${opId}"]`);
     await expect(panel).toBeVisible();
     const box = (await panel.boundingBox())!;
     if (name === "celular") expect(Math.round(box.width)).toBe(viewport.width);
     else expect(box.width).toBeLessThan(viewport.width);
     await expect(panel.locator("[data-team-save]")).toBeInViewport();
-    await panel.locator("[data-team-drawer-close]").click();
+    await panel.locator("[data-side-panel-close]").click();
     await expect(panel).toHaveCount(0);
     // A lista fica onde estava, com o filtro.
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
@@ -402,8 +472,10 @@ for (const [name, viewport] of SIZES)
     await expect(fn.locator("[data-fn-save]")).toBeInViewport();
     await fn.locator("[data-fn-search]").fill("contrato");
     await expect(
-      fn.locator('[data-fn-screens="buyer"] [data-perm-row]'),
-    ).toHaveCount(0);
+      fn.locator(
+        '[data-fn-screens="buyer"] [data-fn-screen="orders/contract"]',
+      ),
+    ).toBeVisible();
     await fn.locator('[data-fn-view="actions"]').click();
     await expect(
       fn.locator('[data-fn-actions="buyer"] [data-perm-row="contract.sign"]'),

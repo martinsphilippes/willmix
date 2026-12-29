@@ -30,7 +30,6 @@ export default async function LotsPage() {
   return (
     <>
       <PageHeader
-        t={t}
         title={t("lot.list.title")}
         subtitle={t("lot.list.subtitle")}
       />

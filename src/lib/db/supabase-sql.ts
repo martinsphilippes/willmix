@@ -7,20 +7,19 @@ import {
 } from "./schema.ts";
 
 /*
- * Esquema do Postgres (Supabase) gerado de src/lib/db/schema.ts, como o
- * appwrite.config.json. Só adiciona: tabela, coluna e índice com
- * "if not exists"; rodar de novo não muda nada do que já existe (mesma regra
- * do "Publicar esquema Appwrite"). Arquivo gerado: supabase/schema.sql
+ * Esquema do Postgres (Supabase) gerado de src/lib/db/schema.ts. Só
+ * adiciona: tabela, coluna e índice com "if not exists"; rodar de novo não
+ * muda nada do que já existe. Arquivo gerado: supabase/schema.sql
  * (npm run supabase:sql).
  *
  * - Colunas com o nome do portal (camelCase entre aspas) e id/createdAt/
  *   updatedAt em toda tabela.
- * - Tipos: texto → text (o tamanho do Appwrite fica só na validação do app),
+ * - Tipos: texto → text (o tamanho fica só na validação do app),
  *   int → bigint, float → double precision, bool → boolean, datetime →
- *   timestamptz, json → jsonb. Sem NOT NULL além do id: linhas antigas do
- *   Appwrite podem vir com obrigatórias vazias e a cópia não pode falhar.
+ *   timestamptz, json → jsonb. Sem NOT NULL além do id: as linhas
+ *   antigas não têm o valor das colunas que nasceram depois.
  * - RLS ligado e nenhuma política: só o servidor (chave service_role) lê e
- *   grava, como no Appwrite (toda escrita passa por Server Action).
+ *   grava (toda escrita passa por Server Action).
  * - next_number(): contador atômico (numeração de pedidos e solicitações).
  */
 

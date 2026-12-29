@@ -19,6 +19,7 @@ import {
   searchWords,
 } from "./store";
 import { storageFileName } from "../file-kinds";
+import { withoutLoadParams } from "@/lib/sankhya-origin";
 import {
   clampRange,
   parseContentRange,
@@ -29,7 +30,7 @@ import {
 /**
  * Implementação sobre o Supabase (docs/SUPABASE.md): Postgres pela API REST
  * (PostgREST) e arquivos no Supabase Storage, sempre com a chave service_role
- * (servidor). Como no Appwrite, a autorização é feita na camada de aplicação;
+ * (servidor). A autorização é feita na camada de aplicação;
  * as tabelas têm RLS ligado e nenhuma política (o navegador não chega nelas).
  *
  * Tabelas e colunas vêm de supabase/schema.sql (gerado do schema.ts). Datas
@@ -162,7 +163,7 @@ export class SupabaseStore implements Store {
       return options.limit ? merged.slice(0, options.limit) : merged;
     }
     // Listas grandes no "igual a um destes" viram consultas em partes (URL
-    // curta), juntadas e reordenadas aqui, como no Appwrite.
+    // curta), juntadas e reordenadas aqui.
     const big = Object.entries(options.filter ?? {}).find(
       ([, v]) => Array.isArray(v) && v.length > MAX_IN,
     );
@@ -198,6 +199,8 @@ export class SupabaseStore implements Store {
     const params: string[] = [`select=${select}`, ...where];
     // Histórico do Sankhya em espera (store.ts, hidesHeld).
     if (hidesHeld(table, options)) params.push("held=not.is.true");
+    // Pedidos da carga do Sankhya, ocultos (sankhya-origin.ts).
+    if (options.withoutSankhyaLoad) params.push(...withoutLoadParams(table));
     // Busca por palavras (dono, 19/11/2026): cada palavra em qualquer
     // ordem e lugar; na volta "accent", vogais e "c" com coringa por causa
     // do acento e a conferência exata depois de ler.
@@ -350,7 +353,7 @@ export class SupabaseStore implements Store {
         updatedAt: new Date().toISOString(),
       }),
     });
-    // Como o Appwrite: atualizar o que não existe é erro.
+    // Atualizar o que não existe é erro.
     if (!row) throw new SupabaseError(404, `${table}/${id} não encontrado`);
     return fromRow<Tables[K]>(table, row);
   }
@@ -429,8 +432,8 @@ export class SupabaseStore implements Store {
   }
 
   /**
-   * Linha com id e datas de origem (cópia do Appwrite): grava como veio, ou
-   * atualiza se já existe (rodar a cópia de novo não duplica).
+   * Linha com id e datas de origem (carga de teste): grava como veio, ou
+   * atualiza se já existe (rodar de novo não duplica).
    */
   async upsertRaw<K extends TableName>(table: K, rows: Row[]) {
     if (!rows.length) return;
@@ -448,12 +451,20 @@ export class SupabaseStore implements Store {
     });
   }
 
-  /** Apaga todas as linhas da tabela (só a cópia, antes da virada). */
-  async clearTable(table: TableName) {
-    await this.rest(`${table}?id=not.is.null`, { method: "DELETE" });
+  async removeTestRows(table: TableName, columns: string[]) {
+    const where = columns.map((c) => `${enc(c)}.like.tst-*`).join(",");
+    const files = table === "documents";
+    const rows = await this.rest(
+      `${table}?or=(${where})${files ? "&select=storageKey,thumbKey" : ""}`,
+      {
+        method: "DELETE",
+        headers: { Prefer: files ? "return=representation" : "return=minimal" },
+      },
+    );
+    return fileKeysOf(rows);
   }
 
-  /** Arquivo com a chave de origem (cópia do Appwrite); substitui se existir. */
+  /** Arquivo com a chave de origem (carga de teste); substitui se existir. */
   async putFileAt(key: string, bytes: Uint8Array, mime: string) {
     const res = await fetch(this.object(key), {
       method: "POST",
@@ -488,7 +499,7 @@ export class SupabaseStore implements Store {
   }
 
   /**
-   * Chave no formato dos ids do Appwrite (letras, números, "_" e "-", até 64
+   * Chave no formato dos ids que as ações conferem (letras, números, "_" e "-", até 64
    * caracteres; as ações conferem esse formato): 32 hex únicos + nome + extensão,
    * separados por "_". O nome do arquivo volta da chave (nameFromKey).
    */
@@ -608,6 +619,11 @@ export class SupabaseStore implements Store {
 }
 
 const enc = encodeURIComponent;
+
+const fileKeysOf = (rows: Row[]) =>
+  rows
+    .flatMap((r) => [r.storageKey, r.thumbKey])
+    .filter((k): k is string => typeof k === "string" && !!k);
 
 const ascii = (v: string) =>
   v
@@ -731,6 +747,16 @@ function toRow(table: TableName, data: Row): Row {
 const iso = (v: unknown) =>
   v == null || v === "" ? null : new Date(String(v)).toISOString();
 
+/**
+ * A companhia marítima saiu do portal (dono, 28/12/2026): o item gravado com o
+ * papel dela é do agente de carga. Só leitura, até os itens antigos serem
+ * regravados (docs/SHIPPING_DOCS.md).
+ */
+function retiredRole(row: Row) {
+  for (const key of ["role", "responsibleRole"])
+    if (row[key] === "shipping_line") row[key] = "logistics";
+}
+
 export function fromRow<T>(table: TableName, row: Row): T {
   const out: Row = {
     id: row.id,
@@ -743,6 +769,7 @@ export function fromRow<T>(table: TableName, row: Row): T {
     else if (def.type === "datetime") out[key] = iso(value);
     else out[key] = value ?? null;
   }
+  if (table !== "users") retiredRole(out);
   return out as T;
 }
 

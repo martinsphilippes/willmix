@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { addSupplierChecklistItem, withTempStore } from "./setup";
 
 /*
  * Painel de SLA por divisão: cada linha de produto é da Wellmix ou da
@@ -293,6 +293,9 @@ describe("painel de SLA por divisão", () => {
       notes: null,
     });
     const order = await orderFromRequest(admin, request);
+    // O item do parceiro: do checklist da família (a ficha de compra saiu
+    // em 21/12/2026).
+    await addSupplierChecklistItem(order.id);
     await flushMilestoneSync();
     const [row] = await store.list("order_milestones", {
       filter: { orderId: order.id, key: "new-order" },

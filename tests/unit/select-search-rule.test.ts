@@ -24,6 +24,8 @@ const FIXED_LISTS: Record<string, string> = {
     "fases do fluxo (código)",
   "src/components/partner-login-fix.tsx|Object.entries(texts.localeNames":
     "idiomas",
+  "src/components/company-user-form.tsx|Object.entries(texts.localeNames":
+    "idiomas",
   "src/components/booking-row-fields.tsx|options":
     "SaveSelect: listas curtas fixas do book (o SaveCombobox busca)",
   "src/components/booking-bulk-fill.tsx|options": "listas fixas do book",
@@ -55,7 +57,6 @@ const FIXED_LISTS: Record<string, string> = {
     "moedas",
   "src/app/app/supplier-requests/_components/proposal-fields.tsx|incoterms":
     "incoterms",
-  "src/app/app/import/[batchId]/page.tsx|fields": "colunas da importação",
   'src/app/app/sourcing/_components/item-form.tsx|"promoted"':
     "situações do item",
 };

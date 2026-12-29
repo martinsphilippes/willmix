@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore } from "@/lib/db";
@@ -9,11 +10,11 @@ import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import {
   anyCustomerMarked,
   isCustomerCondition,
+  paymentTermsOptional,
   listPaymentConditions,
 } from "@/lib/services/customer-payment";
 import {
   Alert,
-  Badge,
   OpenLink,
   PageHeader,
   Table,
@@ -21,6 +22,10 @@ import {
   Th,
   cx,
 } from "@/components/ui";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
+import { ConditionQuickEdit } from "./_components/condition-form";
+import { ConditionToggle } from "./_components/condition-toggle";
+import { conditionFormLabels } from "./_components/condition-form-labels";
 
 /**
  * Cadastros → Condições de pagamento (dono, 03/12/2026;
@@ -28,7 +33,9 @@ import {
  * (`payment_conditions`, TGFTPV, trazidas pela carga diária), no lugar das
  * Formas de pagamento do portal. A lista é só leitura do que é do Sankhya
  * (código, descrição, situação); cada condição abre a parte do portal
- * (parcelas, alçada, juros e "Usada para cliente") em /<id>. Não se inclui
+ * (parcelas, alçada, juros e "Venda TS") em /<id>, e o lápis da
+ * linha abre os mesmos campos numa caixa, sem sair da lista (22/12/2026).
+ * "Ativa" e "Venda TS" mudam por toggle na própria célula. Não se inclui
  * condição aqui. Só o administrador.
  */
 export default async function PaymentConditionsPage({
@@ -43,21 +50,34 @@ export default async function PaymentConditionsPage({
   const one = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
   const saved = one(sp.saved);
-  const [conditions, users] = await Promise.all([
+  const [conditions, users, termsOptional] = await Promise.all([
     listPaymentConditions(),
     getStore().list("users", { filter: { active: true } }),
+    paymentTermsOptional(),
   ]);
   const nameOf = (id: string | null | undefined) =>
     (id && users.find((u) => u.id === id)?.name) || "—";
+  const staff = users
+    .filter((u) => isWellmix(u))
+    .map((u) => ({ id: u.id, name: u.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const labels = conditionFormLabels(t);
+  // Venda TS sem as parcelas certas: o toggle diz onde preencher.
+  const needsTerms = t("paymentConditions.toggleNeedsTerms");
+  const toggleErrors = {
+    ...labels.errors,
+    plan_installments: needsTerms,
+    plan_total: needsTerms,
+  };
   const marked = anyCustomerMarked(conditions);
   const offered = (c: (typeof conditions)[number]) =>
-    isCustomerCondition(c, marked);
+    isCustomerCondition(c, marked, termsOptional);
   const forCustomer = conditions.filter(offered).length;
   const event = (e: string) => t(`customerPayment.event.${e}` as DictionaryKey);
 
   return (
     <>
-      <PageHeader t={t} title={t("paymentConditions.title")} />
+      <PageHeader title={t("paymentConditions.title")} />
       <p className="mb-3 text-sm text-zinc-600">
         {t("paymentConditions.intro")}
       </p>
@@ -90,28 +110,49 @@ export default async function PaymentConditionsPage({
                 </Th>
                 <Th>{t("paymentConditions.approval")}</Th>
                 <Th>{t("paymentConditions.notes")}</Th>
-                <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
               {conditions.map((c) => {
                 const installments = c.installments ?? [];
+                const href = `${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(c.id)}`;
                 return (
                   <tr key={c.id} data-payment-condition={c.id}>
-                    <Td className="font-mono text-xs">{c.code}</Td>
+                    {/* O código leva à condição, como o ícone de abrir (P16). */}
+                    <Td className="font-mono text-xs">
+                      <ItemName name={c.code} href={href} />
+                    </Td>
                     <Td>{c.name}</Td>
-                    <Td>
-                      {c.active ? t("sankhyaInt.yes") : t("sankhyaInt.no")}
-                    </Td>
-                    <Td>
-                      {c.customerUse ? (
-                        <Badge tone={offered(c) ? "success" : "warning"}>
-                          {t("sankhyaInt.yes")}
-                        </Badge>
-                      ) : (
-                        t("sankhyaInt.no")
-                      )}
-                    </Td>
+                    {(["active", "customerUse"] as const).map((column) => (
+                      <Td
+                        key={column}
+                        data-sort={
+                          c[column] ? t("sankhyaInt.yes") : t("sankhyaInt.no")
+                        }
+                      >
+                        <ConditionToggle
+                          id={c.id}
+                          column={column}
+                          on={!!c[column]}
+                          label={`${t(`paymentConditions.${column}`)}: ${c.code}`}
+                          errors={toggleErrors}
+                          fallbackError={labels.fallbackError}
+                        />
+                        {/* Marcada que não é oferecida: diz o que falta. */}
+                        {column === "customerUse" &&
+                        c.active &&
+                        c.customerUse &&
+                        !offered(c) ? (
+                          <p
+                            className="max-w-44 whitespace-normal text-xs text-amber-700"
+                            data-condition-not-offered
+                          >
+                            {needsTerms}
+                          </p>
+                        ) : null}
+                      </Td>
+                    ))}
                     {/* Uma informação por coluna (dono, 06/12/2026):
                         parcelas, o total delas e os juros. */}
                     <Td className="text-xs">
@@ -149,12 +190,17 @@ export default async function PaymentConditionsPage({
                       {c.requiresApproval ? nameOf(c.approverUserId) : "—"}
                     </Td>
                     <Td className="text-xs">{c.notes || "—"}</Td>
-                    <Td>
-                      <OpenLink
-                        href={`${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(c.id)}`}
-                        label={t("paymentConditions.edit")}
+                    <ActionsTd>
+                      <ConditionQuickEdit
+                        condition={c}
+                        staff={staff}
+                        labels={labels}
                       />
-                    </Td>
+                      <OpenLink
+                        href={href}
+                        label={t("paymentConditions.open")}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}

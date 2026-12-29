@@ -110,31 +110,6 @@ export function Tip({
   );
 }
 
-/** Uma informação do card: rótulo curto em cima, valor embaixo. */
-export function KV({
-  label,
-  tip,
-  align,
-  children,
-  className,
-}: {
-  label: string;
-  tip?: string;
-  /** Coluna da direita: a explicação abre para a esquerda. */
-  align?: "start" | "end";
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cx("min-w-0", className)}>
-      <dt className="text-[10px] uppercase tracking-wide text-zinc-500">
-        {tip ? <Tip label={label} tip={tip} align={align} /> : label}
-      </dt>
-      <dd className="break-words font-medium text-zinc-900">{children}</dd>
-    </div>
-  );
-}
-
 /**
  * Peças | Cx master | Cx inner | m³ total, com o que vai em cada caixa
  * embaixo ("48 pç/cx", "0,12 m³/cx"): os totais em destaque e o "por caixa"

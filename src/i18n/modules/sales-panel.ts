@@ -9,7 +9,6 @@ export const pt = {
   "salesPanel.titleOf": "Painel · {name}",
   "salesPanel.subtitle":
     "Vendas do Sankhya por mês, produto e cliente (peças pedidas): as telas do painel do Projeto Campineira, agora com a venda real.",
-  "salesPanel.choose.title": "Escolha o grupo ou o cliente",
   "salesPanel.choose.groups": "Grupos econômicos",
   "salesPanel.choose.customers": "Clientes da carteira",
   "salesPanel.choose.empty":
@@ -35,8 +34,6 @@ export const pt = {
   "salesPanel.empty": "Sem vendas na base para este recorte.",
   "salesPanel.unconverted":
     "{n} linha(s) vendidas numa unidade sem conversão para peças ficaram fora das peças.",
-  "salesPanel.openPanel": "Painel",
-  "salesPanel.back": "← Painel comercial",
 
   "salesPanel.tab.executive": "01 · Visão executiva",
   "salesPanel.tab.ranking": "02 · Ranking de produtos",
@@ -59,7 +56,7 @@ export const pt = {
   "salesPanel.filter.q2": "2º trimestre",
   "salesPanel.filter.q3": "3º trimestre",
   "salesPanel.filter.q4": "4º trimestre",
-  "salesPanel.filter.group": "Grupo de produto",
+  "salesPanel.filter.group": "Família",
   "salesPanel.filter.allGroups": "Todos os grupos",
   "salesPanel.filter.search": "SKU, produto ou cliente",
   "salesPanel.filter.customer": "Cliente",
@@ -83,13 +80,12 @@ export const pt = {
   "salesPanel.chart.quarters": "Peças por trimestre",
   "salesPanel.chart.stockTop": "Maior estoque livre no Brasil",
   "salesPanel.chart.noStock": "Comprados e sem estoque livre",
-  "salesPanel.chart.recency": "SKUs por tempo desde a última compra",
   "salesPanel.chart.customersPieces": "Clientes por peças",
 
   "salesPanel.col.sku": "SKU",
   "salesPanel.col.code": "Código",
   "salesPanel.col.product": "Produto",
-  "salesPanel.col.group": "Grupo",
+  "salesPanel.col.group": "Família",
   "salesPanel.col.category": "Categoria",
   "salesPanel.col.pieces": "Peças",
   "salesPanel.col.customers": "Clientes",
@@ -218,7 +214,6 @@ export const en: Record<keyof typeof pt, string> = {
   "salesPanel.titleOf": "Panel · {name}",
   "salesPanel.subtitle":
     "Sankhya sales by month, product and customer (ordered pieces): the screens of the Campineira Project panel, now with real sales.",
-  "salesPanel.choose.title": "Choose the group or the customer",
   "salesPanel.choose.groups": "Economic groups",
   "salesPanel.choose.customers": "Followed customers",
   "salesPanel.choose.empty":
@@ -243,8 +238,6 @@ export const en: Record<keyof typeof pt, string> = {
   "salesPanel.empty": "No sales in the base for this selection.",
   "salesPanel.unconverted":
     "{n} line(s) sold in a unit with no conversion to pieces were left out of the pieces.",
-  "salesPanel.openPanel": "Panel",
-  "salesPanel.back": "← Sales panel",
 
   "salesPanel.tab.executive": "01 · Executive view",
   "salesPanel.tab.ranking": "02 · Product ranking",
@@ -267,7 +260,7 @@ export const en: Record<keyof typeof pt, string> = {
   "salesPanel.filter.q2": "2nd quarter",
   "salesPanel.filter.q3": "3rd quarter",
   "salesPanel.filter.q4": "4th quarter",
-  "salesPanel.filter.group": "Product group",
+  "salesPanel.filter.group": "Family",
   "salesPanel.filter.allGroups": "All groups",
   "salesPanel.filter.search": "SKU, product or customer",
   "salesPanel.filter.customer": "Customer",
@@ -291,13 +284,12 @@ export const en: Record<keyof typeof pt, string> = {
   "salesPanel.chart.quarters": "Pieces by quarter",
   "salesPanel.chart.stockTop": "Largest free stock in Brazil",
   "salesPanel.chart.noStock": "Bought and without free stock",
-  "salesPanel.chart.recency": "SKUs by time since last purchase",
   "salesPanel.chart.customersPieces": "Customers by pieces",
 
   "salesPanel.col.sku": "SKU",
   "salesPanel.col.code": "Code",
   "salesPanel.col.product": "Product",
-  "salesPanel.col.group": "Group",
+  "salesPanel.col.group": "Family",
   "salesPanel.col.category": "Category",
   "salesPanel.col.pieces": "Pieces",
   "salesPanel.col.customers": "Customers",
@@ -424,7 +416,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesPanel.titleOf": "看板 · {name}",
   "salesPanel.subtitle":
     "按月份、产品和客户的 Sankhya 销售（订购件数）：Campineira 项目看板的各个页面，现在使用真实销售数据。",
-  "salesPanel.choose.title": "选择集团或客户",
   "salesPanel.choose.groups": "经济集团",
   "salesPanel.choose.customers": "跟进的客户",
   "salesPanel.choose.empty":
@@ -446,8 +437,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesPanel.notConfigured": "Sankhya 未配置：没有销售数据，看板为空。",
   "salesPanel.empty": "此范围没有销售数据。",
   "salesPanel.unconverted": "{n} 行以无法换算为件数的单位销售，未计入件数。",
-  "salesPanel.openPanel": "看板",
-  "salesPanel.back": "← 销售看板",
 
   "salesPanel.tab.executive": "01 · 总览",
   "salesPanel.tab.ranking": "02 · 产品排名",
@@ -470,7 +459,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesPanel.filter.q2": "第二季度",
   "salesPanel.filter.q3": "第三季度",
   "salesPanel.filter.q4": "第四季度",
-  "salesPanel.filter.group": "产品组",
+  "salesPanel.filter.group": "品类",
   "salesPanel.filter.allGroups": "所有组",
   "salesPanel.filter.search": "SKU、产品或客户",
   "salesPanel.filter.customer": "客户",
@@ -494,13 +483,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesPanel.chart.quarters": "按季度件数",
   "salesPanel.chart.stockTop": "巴西可用库存最多",
   "salesPanel.chart.noStock": "已购买但无可用库存",
-  "salesPanel.chart.recency": "按距上次购买时间的 SKU",
   "salesPanel.chart.customersPieces": "按件数的客户",
 
   "salesPanel.col.sku": "SKU",
   "salesPanel.col.code": "代码",
   "salesPanel.col.product": "产品",
-  "salesPanel.col.group": "组",
+  "salesPanel.col.group": "品类",
   "salesPanel.col.category": "类别",
   "salesPanel.col.pieces": "件数",
   "salesPanel.col.customers": "客户",

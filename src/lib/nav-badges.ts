@@ -29,6 +29,18 @@ import { isActiveLink, type NavLink } from "@/lib/nav";
 
 type Case = FlowTaskLike & { overdue: boolean; link?: string | null };
 
+/** O balão de um item do menu, como a tela o mostra. */
+export interface MenuBadge {
+  badge: number;
+  /** Para leitores de tela ("3 esperando ação"). */
+  badgeLabel: string;
+  /** Alguma já passou do prazo: vermelho. */
+  badgeAlert?: boolean;
+}
+
+/** Os balões do menu, pelo endereço do item. */
+export type MenuBadges = Record<string, MenuBadge>;
+
 /** O caminho do atalho, sem a busca e a âncora. */
 export const pathOfLink = (link: string) => link.split(/[?#]/)[0] ?? link;
 

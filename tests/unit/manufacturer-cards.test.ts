@@ -13,7 +13,6 @@ const { seedDemo } = await import("@/lib/seed");
 const cards = await import("@/lib/services/manufacturer-cards");
 const { canAccessDocument, uploadDocument } =
   await import("@/lib/services/documents");
-const reset = await import("@/lib/services/data-reset");
 type User = import("@/lib/db").User;
 type ManufacturerCard = import("@/lib/db").ManufacturerCard;
 
@@ -94,12 +93,5 @@ describe("cartão do fabricante", () => {
     await expect(cards.productCards(supplierA, "prod-jarra")).rejects.toThrow(
       "forbidden",
     );
-  });
-
-  it("limpeza de testes: o cartão do produto fica, com a foto", async () => {
-    const store = getStore();
-    await reset.resetSalesData(admin, "APAGAR");
-    expect(await store.get("manufacturer_cards", card.id)).not.toBeNull();
-    expect(await store.get("documents", card.documentId)).not.toBeNull();
   });
 });

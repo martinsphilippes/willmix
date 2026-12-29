@@ -1,23 +1,40 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
+import { isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { LOCALE_NAMES, productNameText } from "@/i18n";
-import { getStore, type LastPurchase, type Request } from "@/lib/db";
-import { listByIds } from "@/lib/db/lookup";
+import { productNameText } from "@/i18n";
 import {
-  RECIPIENT_ISSUES,
-  RECIPIENT_WARNINGS,
-} from "@/lib/purchase-recipients";
+  getStore,
+  type LastPurchase,
+  type PurchaseDecision,
+  type PurchaseQuote,
+  type Request,
+  type PurchaseStrategySend,
+  type StrategySendLine,
+} from "@/lib/db";
+import { completion, type Completion } from "@/lib/completion";
+import { quoteCompletion } from "@/lib/inquiry-completion";
+import type { TurnParty } from "@/lib/turn";
+import { quoteState, quoteTurnDueAt } from "@/lib/services/purchase-quote";
+import { orderHeadText } from "@/components/order-standard-cells";
+import {
+  CompletionBar,
+  SlaText,
+  TurnBadge,
+} from "@/components/situation-cells";
+import { listByIds } from "@/lib/db/lookup";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "@/lib/services/activity-due";
 import {
   canApproveStrategy,
   canChooseStrategy,
   canCloseStrategy,
+  demandSinceAt,
   openDecisions,
   recentStrategySends,
   strategyBoard,
@@ -25,14 +42,18 @@ import {
 import {
   Alert,
   Badge,
+  cx,
   Empty,
   Field,
-  PageHeader,
-  Textarea,
-  cx,
   formatDate,
   linkClass,
+  PageHeader,
+  Table,
+  Td,
+  Textarea,
+  Th,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { DemandTags } from "@/components/demand-tags";
@@ -48,6 +69,17 @@ import {
   type StrategyTexts,
 } from "./_components/strategy-queue";
 import { PackingCells, type PackingTexts } from "./_components/packing-cells";
+import {
+  blockSubjects,
+  firstTouch,
+  partnerLoginSetup,
+  planTitle,
+  recipientTexts,
+  StrategyBlockPage,
+  strategyBlockRows,
+  StrategyBlocksTable,
+} from "./_components/strategy-block-view";
+import { waitingBlocks } from "@/lib/services/strategy-blocks";
 import {
   CARD_PRODUCTS,
   CompactPack,
@@ -83,7 +115,6 @@ import {
   type DemandPacking,
   type LinePacking,
 } from "@/lib/services/strategy-packing";
-import { CellText } from "@/components/cell-text";
 import type { StepTouchContext, StepTouchSubject } from "@/lib/step-touch";
 import {
   recordStepDeskAccess,
@@ -121,7 +152,11 @@ export default async function PurchaseStrategyPage({
     reopened,
     tab: tabParam,
     view: viewParam,
+    block: blockParam,
   } = await searchParams;
+  // Um bloco da reposição (fornecedor e família; dono, 23/12/2026).
+  if (typeof blockParam === "string" && blockParam)
+    return <StrategyBlockPage user={user} blockKey={blockParam} />;
   // Cards ou tabela (dono, 23/11/2026): o endereço manda; sem ele, a última
   // escolha lembrada no navegador; sem nada, os cards de sempre.
   const viewCookie = (await cookies()).get(STRATEGY_VIEW_COOKIE)?.value;
@@ -141,8 +176,9 @@ export default async function PurchaseStrategyPage({
         : "waiting";
   const t = await getT();
   const store = getStore();
-  const [board, decisions, sends] = await Promise.all([
+  const [board, blocks, decisions, sends] = await Promise.all([
     strategyBoard(t),
+    waitingBlocks(),
     openDecisions(),
     recentStrategySends(30),
   ]);
@@ -156,10 +192,17 @@ export default async function PurchaseStrategyPage({
       sentRows.flatMap((r) => (r.line.quoteId ? [r.line.quoteId] : [])),
     ),
   ];
+  const sentDecisionIds = [
+    ...new Set(
+      sentRows.flatMap((r) =>
+        !r.line.quoteId && r.line.decisionId ? [r.line.decisionId] : [],
+      ),
+    ),
+  ];
   const sentDemandIds = [
     ...new Set(sentRows.flatMap((r) => r.line.demandIds ?? [r.line.demandId])),
   ];
-  const [sentQuotes, sentDemands] =
+  const [sentQuotes, sentDemands, sentResponses, sentDecisions] =
     tab === "sent"
       ? await Promise.all([
           sentQuoteIds.length
@@ -168,8 +211,100 @@ export default async function PurchaseStrategyPage({
           sentDemandIds.length
             ? store.list("requests", { filter: { id: sentDemandIds } })
             : [],
+          sentQuoteIds.length
+            ? store.list("purchase_quote_responses", {
+                filter: { quoteId: sentQuoteIds },
+              })
+            : [],
+          sentDecisionIds.length
+            ? store.list("purchase_decisions", {
+                filter: { id: sentDecisionIds },
+              })
+            : [],
         ])
-      : [[], []];
+      : [[], [], [], []];
+  const renderedAt = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = await activityDays();
+  /* Com quem está, prazo e completude (dono, 24/12/2026;
+     docs/ORDER_TABLES.md), iguais nas abas da Estratégia. */
+  const situationHeads = [
+    orderHeadText(t, "status"),
+    orderHeadText(t, "sla"),
+    orderHeadText(t, "completion"),
+  ];
+  const situationCells = (
+    party: TurnParty | null,
+    dueAt: string | null,
+    done: Completion | null,
+    exact = false,
+  ): ReactNode[] => [
+    <TurnBadge key="turn" t={t} party={party} />,
+    party ? <SlaText key="sla" t={t} dueAt={dueAt} exact={exact} /> : "—",
+    <CompletionBar key="done" c={done} />,
+  ];
+  /** Esperando a escolha da Wellmix, desde a demanda mais antiga da linha. */
+  const waitingCells = (
+    demands: readonly Parameters<typeof demandSinceAt>[0][],
+  ): ReactNode[] =>
+    situationCells(
+      "wellmix",
+      activityDueAt(
+        "purchase_strategy",
+        demands.map(demandSinceAt).sort()[0] ?? null,
+        days,
+      ),
+      completion(0, 1),
+    );
+  /** O pedido direto: escolhido, aprovado pela Diretoria e com o pedido. */
+  const directCells = (
+    d: Pick<PurchaseDecision, "status" | "orderId" | "chosenAt" | "approvedAt">,
+  ): ReactNode[] =>
+    d.orderId || d.status === "rejected"
+      ? situationCells(null, null, completion(3, 3))
+      : d.status === "pending"
+        ? situationCells(
+            "wellmix",
+            activityDueAt("purchase_strategy_approve", d.chosenAt, days),
+            completion(1, 3),
+          )
+        : situationCells(
+            "wellmix",
+            activityDueAt(
+              "purchase_strategy_order",
+              d.approvedAt ?? d.chosenAt,
+              days,
+            ),
+            completion(2, 3),
+          );
+  /** Na aba Enviadas: a cotação com os fornecedores ou a estratégia direta. */
+  const sentSituation = (
+    send: Pick<PurchaseStrategySend, "lastRunAt">,
+    line: StrategySendLine,
+    quote: PurchaseQuote | null,
+  ): ReactNode[] => {
+    if (!quote) {
+      const direct = sentDecisions.find((d) => d.id === line.decisionId);
+      // Sem cotação nem pedido direto, a linha não saiu: tentar de novo.
+      return direct
+        ? directCells(direct)
+        : situationCells(
+            "wellmix",
+            activityDueAt("purchase_strategy_send", send.lastRunAt, days),
+            completion(0, 1),
+          );
+    }
+    const mine = sentResponses.filter((r) => r.quoteId === quote.id);
+    const state = quoteState(quote, mine, renderedAt);
+    const asking = state === "open" || state === "proposal";
+    const waiting = asking || state === "closed" || state === "empty";
+    return situationCells(
+      asking ? "supplier" : waiting ? "wellmix" : null,
+      quoteTurnDueAt(quote, mine, renderedAt, days),
+      quoteCompletion(quote, mine),
+      asking,
+    );
+  };
   const decisionDemandIds = decisions.flatMap((d) => d.demandIds);
   const decisionDemands = decisionDemandIds.length
     ? await store.list("requests", { filter: { id: decisionDemandIds } })
@@ -178,7 +313,7 @@ export default async function PurchaseStrategyPage({
   // "Embalagem e cubagem na Estratégia"): as fontes da ficha completa de
   // cada encomenda, numa leitura só para a fila e "Em andamento".
   const queueDemands = board.lines.map((l) => l.demand);
-  const [parties, packings] = await Promise.all([
+  const [parties, packings, blockRows] = await Promise.all([
     listByIds(
       store,
       "parties",
@@ -190,6 +325,7 @@ export default async function PurchaseStrategyPage({
         (d) => !queueDemands.some((q) => q.id === d.id),
       ),
     ]),
+    tab === "waiting" ? strategyBlockRows(user, blocks) : [],
   ]);
   const partyName = (id: string) =>
     parties.find((p) => p.id === id)?.name ?? "—";
@@ -215,10 +351,10 @@ export default async function PurchaseStrategyPage({
   };
   const deskSubjects: { subject: StepTouchSubject; subjectId: string }[] =
     tab === "waiting"
-      ? board.groups.map((g) => ({
-          subject: "request",
-          subjectId: groupSubject(g.demandIds),
-        }))
+      ? [
+          ...board.groups.map((g) => groupSubject(g.demandIds)),
+          ...new Set(blocks.flatMap(blockSubjects)),
+        ].map((subjectId) => ({ subject: "request", subjectId }))
       : tab === "open"
         ? decisions.map((d) => ({
             subject: "purchase_decision",
@@ -349,7 +485,7 @@ export default async function PurchaseStrategyPage({
       family: l.family
         ? {
             key: l.family.key,
-            name: `${l.family.name} · ${t("partyFamilies.code", { code: l.family.key })}`,
+            name: l.family.name,
           }
         : null,
       last: l.last
@@ -451,25 +587,10 @@ export default async function PurchaseStrategyPage({
     none: t("strategy.recipients.none"),
     search: t("strategy.recipients.search"),
     added: t("strategy.recipients.added"),
-    checking: t("strategy.recipients.checking"),
     allOk: t("strategy.recipients.allOk"),
     clear: t("strategy.recipients.clear"),
-    logins: t("strategy.recipients.logins"),
-    ok: t("strategy.recipients.ok"),
+    ...recipientTexts(t),
     lastBadge: t("strategy.recipients.lastBadge"),
-    issues: Object.fromEntries(
-      RECIPIENT_ISSUES.map((i) => [
-        i,
-        t(`strategy.issue.${i}` as DictionaryKey),
-      ]),
-    ),
-    warnings: Object.fromEntries(
-      RECIPIENT_WARNINGS.map((w) => [
-        w,
-        t(`strategy.warning.${w}` as DictionaryKey),
-      ]),
-    ),
-    fix: t("strategy.issue.fix"),
     review: t("strategy.review"),
     reviewNone: t("strategy.review.none"),
     chooseOne: t("strategy.card.chooseOne"),
@@ -481,7 +602,6 @@ export default async function PurchaseStrategyPage({
     noRecipient: t("strategy.summary.noRecipient"),
     missingRecipient: t("strategy.summary.missingRecipient"),
     confirm: t("strategy.summary.confirm"),
-    back: t("strategy.summary.back"),
     fixFirst: t("strategy.summary.fixFirst"),
     note: t("strategy.note"),
     working: t("strategy.summary.working"),
@@ -1125,12 +1245,10 @@ export default async function PurchaseStrategyPage({
   return (
     <div data-strategy-page={lines.length} data-compact-fields>
       <PageHeader
-        t={t}
         title={t("strategy.title")}
         subtitle={t("strategy.subtitle")}
-        dense
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof chosen === "string" ? (
         <div className="mb-2" role="status" data-strategy-chosen>
           <Alert tone="success">{t("strategy.chosen", { n: chosen })}</Alert>
@@ -1154,38 +1272,27 @@ export default async function PurchaseStrategyPage({
         </div>
       ) : null}
       <HashTab />
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200">
-        <nav
-          aria-label={t("strategy.tabs.label")}
-          className="flex gap-1 overflow-x-auto text-sm"
-          data-strategy-tabs={tab}
-        >
-          {(
-            [
-              ["waiting", board.groups.length],
-              ["open", decisions.length],
-              ["sent", sentRows.length],
-            ] as const
-          ).map(([id, n]) => (
-            <Link
-              key={id}
-              href={`/app/purchase-strategy?tab=${id}`}
-              aria-current={tab === id ? "page" : undefined}
-              data-strategy-tab={id}
-              className={cx(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
-                tab === id
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900",
-              )}
-            >
-              {t(`strategy.tabs.${id}` as DictionaryKey)} ({n})
-            </Link>
-          ))}
-        </nav>
-        {/* Enviadas já é uma tabela: a escolha vale nas outras duas abas. */}
-        {tab === "sent" ? null : (
-          <div className="pb-1.5">
+      <LinkTabs
+        label={t("strategy.tabs.label")}
+        data-strategy-tabs={tab}
+        tabs={(
+          [
+            ["waiting", blocks.length + board.groups.length],
+            ["open", decisions.length],
+            ["sent", sentRows.length],
+          ] as const
+        ).map(([id, count]) => ({
+          id,
+          href: `/app/purchase-strategy?tab=${id}`,
+          count,
+          active: tab === id,
+          label: t(`strategy.tabs.${id}` as DictionaryKey),
+          data: { "data-strategy-tab": id },
+        }))}
+        // Enviadas já é uma tabela: a escolha vale nas outras duas abas.
+        end={
+          tab === "sent" ||
+          (tab === "waiting" && !board.groups.length) ? null : (
             <StrategyViewToggle
               view={view}
               chosen={viewParam === "table" || viewParam === "cards"}
@@ -1199,86 +1306,77 @@ export default async function PurchaseStrategyPage({
                 table: t("strategyView.table"),
               }}
             />
-          </div>
-        )}
-      </div>
+          )
+        }
+      />
 
       {tab === "waiting" ? (
         <>
-          {board.toSend ? (
-            <div className="mb-2" data-strategy-to-send={board.toSend}>
-              <Alert tone="info">
-                {t("strategy.toSend", { n: board.toSend })}{" "}
-                <Link href="/app/requests" className={linkClass}>
-                  {t("strategy.toSendLink")}
-                </Link>
-              </Alert>
-            </div>
-          ) : null}
-
-          <StrategyQueue
-            view={view}
-            tableTexts={{
-              heads: [
-                t("strategyTable.request"),
-                t("strategyTable.customer"),
-                t("strategyTable.origin"),
-                t("strategyTable.products"),
-                t("strategyTable.pieces"),
-                t("strategyTable.boxes"),
-                t("strategyTable.cbm"),
-                // Uma informação por coluna (dono, 06/12/2026): o fornecedor
-                // e o preço da última compra em colunas próprias; o preço só
-                // para quem vê o preço de compra.
-                t("strategyTable.lastSupplier"),
-                ...(seesPrice ? [t("strategyTable.lastPrice")] : []),
-                t("strategyTable.choice"),
-              ],
-              open: t("strategyTable.open"),
-              close: t("strategyTable.close"),
-              productsN: t("strategyTable.productsN", { n: "{n}" }),
-              showLastPrice: seesPrice,
+          <StrategyBlocksTable
+            t={t}
+            rows={blockRows}
+            touchTexts={touchTexts}
+            touchOf={(row) => firstTouch(row.subjectIds.map(touchOf))}
+            situation={{
+              heads: situationHeads,
+              cells: Object.fromEntries(
+                blocks.map((b) => [b.key, waitingCells(b.demands)]),
+              ),
             }}
-            lines={lines}
-            groups={groups}
-            checks={Object.fromEntries(board.checks)}
-            texts={texts}
-            canChoose={canChoose}
-            // Gerar o login do parceiro aqui (dono, 20/11/2026): só o
-            // administrador (docs/EQUIPE_ACESSOS.md, R5).
-            partnerLogin={
-              isAdmin(user)
-                ? {
-                    minPassword: PORTAL_MIN_PASSWORD,
-                    texts: {
-                      open: t("partnerLogin.open"),
-                      loading: t("partnerLogin.loading"),
-                      title: t("partnerLogin.title"),
-                      login: t("reqFix.customerLogin.login"),
-                      loginHint: t("partnerLogin.loginHint"),
-                      name: t("reqFix.customerLogin.name"),
-                      password: t("reqFix.customerLogin.password"),
-                      passwordHint: t("partnerLogin.passwordHint", {
-                        n: PORTAL_MIN_PASSWORD,
-                      }),
-                      locale: t("partnerLogin.locale"),
-                      localeNames: LOCALE_NAMES,
-                      submit: t("partnerLogin.submit"),
-                      working: t("reqFix.customerLogin.working"),
-                      cancel: t("partnerLogin.cancel"),
-                      done: t("partnerLogin.done"),
-                      changeHint: t("partnerLogin.changeHint"),
-                      portal: t("reqFix.portal"),
-                      loginLabel: t("reqFix.login"),
-                      passwordLabel: t("reqFix.customerLogin.password"),
-                      copy: t("reqFix.copy"),
-                      copied: t("reqFix.copied"),
-                      copyFailed: t("reqFix.copyFailed"),
-                    },
-                  }
-                : null
-            }
           />
+          {board.groups.length ? (
+            <section className="mt-4">
+              <h2 className="mb-2 text-sm font-semibold text-zinc-900">
+                {t("strategyBlock.requestsTitle", { n: board.groups.length })}
+              </h2>
+              <StrategyQueue
+                view={view}
+                tableTexts={{
+                  heads: [
+                    t("strategyTable.request"),
+                    t("strategyTable.customer"),
+                    t("strategyTable.origin"),
+                    t("strategyTable.products"),
+                    t("strategyTable.pieces"),
+                    t("strategyTable.boxes"),
+                    t("strategyTable.cbm"),
+                    // Uma informação por coluna (dono, 06/12/2026): o fornecedor
+                    // e o preço da última compra em colunas próprias; o preço só
+                    // para quem vê o preço de compra.
+                    t("strategyTable.lastSupplier"),
+                    ...(seesPrice ? [t("strategyTable.lastPrice")] : []),
+                    t("strategyTable.choice"),
+                  ],
+                  open: t("strategyTable.open"),
+                  close: t("strategyTable.close"),
+                  productsN: t("strategyTable.productsN", { n: "{n}" }),
+                  showLastPrice: seesPrice,
+                  // A solicitação espera a escolha da Wellmix.
+                  situation: {
+                    heads: situationHeads,
+                    cells: Object.fromEntries(
+                      board.groups.map((g) => [
+                        g.key,
+                        waitingCells(
+                          board.lines
+                            .filter((l) => g.demandIds.includes(l.demand.id))
+                            .map((l) => l.demand),
+                        ),
+                      ]),
+                    ),
+                  },
+                }}
+                lines={lines}
+                groups={groups}
+                checks={Object.fromEntries(board.checks)}
+                texts={texts}
+                canChoose={canChoose}
+                // Gerar o login do parceiro aqui (dono, 20/11/2026): só o
+                // administrador (docs/EQUIPE_ACESSOS.md, R5).
+                partnerLogin={partnerLoginSetup(user, t)}
+              />
+            </section>
+          ) : null}
         </>
       ) : null}
 
@@ -1301,6 +1399,7 @@ export default async function PurchaseStrategyPage({
                   t("strategyTable.boxes"),
                   t("strategyTable.cbm"),
                   t("strategyTable.supplier"),
+                  ...situationHeads,
                   ...touchHeads(touchTexts),
                 ]}
               >
@@ -1309,7 +1408,7 @@ export default async function PurchaseStrategyPage({
                     key={item.d.id}
                     rowKey={item.d.id}
                     anchorId={`decision-${item.d.id}`}
-                    columns={14}
+                    columns={17}
                     labels={{
                       open: t("strategyTable.open"),
                       close: t("strategyTable.close"),
@@ -1350,6 +1449,8 @@ export default async function PurchaseStrategyPage({
                       tableNumber(item.sum.masterBoxes, "boxes"),
                       tableNumber(item.sum.cbm, "cbm", 3),
                       item.supplier ?? "—",
+                      // Escolhida; falta aprovar e gerar o pedido.
+                      ...directCells(item.d),
                       ...touchCells(item.touch),
                     ]}
                   >
@@ -1372,161 +1473,151 @@ export default async function PurchaseStrategyPage({
 
       {tab === "sent" ? (
         sentRows.length ? (
-          <div
-            className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
-            data-strategy-sends
-          >
-            <table className="w-full min-w-[52rem] text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-                <tr>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.what")}</CellText>
-                  </th>
-                  {/* Uma informação por coluna (dono, 06/12/2026): quantos
+          <Table dense data-strategy-sends tableClassName="min-w-[52rem]">
+            <thead>
+              <tr>
+                <Th>{t("strategy.sent.col.what")}</Th>
+                {/* Uma informação por coluna (dono, 06/12/2026): quantos
                       itens, as solicitações e os produtos, cada um na sua. */}
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.items")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">
-                      {t("strategy.sent.col.requests")}
-                    </CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">
-                      {t("strategy.sent.col.products")}
-                    </CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.at")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.status")}</CellText>
-                  </th>
-                  <th className="px-3 py-2">
-                    <CellText max="">{t("strategy.sent.col.send")}</CellText>
-                  </th>
-                  {touchHeads(touchTexts).map((head, i) => (
-                    <th key={i} className="whitespace-nowrap px-3 py-2">
-                      {head}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {sentRows.map(({ send, line, index }) => {
-                  const quote = line.quoteId
-                    ? sentQuotes.find((q) => q.id === line.quoteId)
-                    : null;
-                  const sendHref = `/app/purchase-strategy/sends/${send.id}`;
-                  // A linha abre a cotação; o pedido direto, a estratégia em
-                  // andamento; a que não saiu, o resultado do envio.
-                  const href = line.quoteId
-                    ? `/app/purchase-quotes/${line.quoteId}`
-                    : line.decisionId
-                      ? `/app/purchase-strategy?tab=open#decision-${line.decisionId}`
-                      : sendHref;
-                  const label = line.quoteId
-                    ? quote
-                      ? t("strategy.send.quote", { n: quote.number })
-                      : t("strategy.sent.col.what")
-                    : line.decisionId
-                      ? t("strategy.sent.direct")
-                      : t("strategy.sent.failed");
-                  const demands = (line.demandIds ?? [line.demandId])
-                    .map((id) => sentDemands.find((d) => d.id === id))
-                    .filter((d): d is Request => !!d);
-                  const shown = demands.slice(0, 3);
-                  const numbers = shown
-                    .map((d) => (d.number ? `#${d.number}` : null))
-                    .filter((n): n is string => !!n);
-                  const more =
-                    demands.length > shown.length
-                      ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
-                      : "";
-                  const missing = line.recipients.filter(
-                    (r) => r.status === "blocked" || r.status === "failed",
-                  ).length;
-                  return (
-                    <tr
-                      key={`${send.id}:${index}`}
-                      data-strategy-send={send.id}
-                      data-strategy-sent-row={
-                        line.quoteId ?? line.decisionId ?? ""
-                      }
-                    >
-                      <td className="px-3 py-2">
-                        <Link
-                          href={href}
-                          className={cx(linkClass, "font-medium")}
-                          data-strategy-sent-open
-                        >
-                          {label}
-                        </Link>
-                      </td>
-                      <td
-                        className="px-3 py-2 text-right text-xs tabular-nums text-zinc-700"
-                        data-strategy-sent-count
+                <Th>{t("strategy.sent.col.items")}</Th>
+                <Th>{t("strategy.sent.col.requests")}</Th>
+                <Th>{t("strategy.sent.col.products")}</Th>
+                <Th>{t("strategy.sent.col.at")}</Th>
+                <Th>{t("strategy.sent.col.status")}</Th>
+                <Th>{t("strategy.sent.col.send")}</Th>
+                {situationHeads.map((head) => (
+                  <Th key={head}>{head}</Th>
+                ))}
+                {touchHeads(touchTexts).map((head, i) => (
+                  <Th key={i}>{head}</Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sentRows.map(({ send, line, index }) => {
+                const quote = line.quoteId
+                  ? sentQuotes.find((q) => q.id === line.quoteId)
+                  : null;
+                const sendHref = `/app/purchase-strategy/sends/${send.id}`;
+                // A linha abre a cotação; o pedido direto, a estratégia em
+                // andamento; a que não saiu, o resultado do envio.
+                const href = line.quoteId
+                  ? `/app/purchase-quotes/${line.quoteId}`
+                  : line.decisionId
+                    ? `/app/purchase-strategy?tab=open#decision-${line.decisionId}`
+                    : sendHref;
+                const label = line.quoteId
+                  ? quote
+                    ? t("strategy.send.quote", { n: quote.number })
+                    : t("strategy.sent.col.what")
+                  : line.decisionId
+                    ? t("strategy.sent.direct")
+                    : t("strategy.sent.failed");
+                const demands = (line.demandIds ?? [line.demandId])
+                  .map((id) => sentDemands.find((d) => d.id === id))
+                  .filter((d): d is Request => !!d);
+                // O bloco (dono, 23/12/2026): os produtos sem repetir.
+                const names = [
+                  ...new Set(
+                    demands.map((d) => productNameText(t, d.productName)),
+                  ),
+                ];
+                const shownNames = names.slice(0, 3);
+                const requestNumbers = [
+                  ...new Set(
+                    demands.flatMap((d) => (d.number ? [d.number] : [])),
+                  ),
+                ];
+                const shown = requestNumbers.slice(0, 3);
+                const more = (total: number, seen: number) =>
+                  total > seen
+                    ? ` ${t("strategy.sent.more", { n: total - seen })}`
+                    : "";
+                const missing = line.recipients.filter(
+                  (r) => r.status === "blocked" || r.status === "failed",
+                ).length;
+                return (
+                  <tr
+                    key={`${send.id}:${index}`}
+                    data-strategy-send={send.id}
+                    data-strategy-sent-row={
+                      line.quoteId ?? line.decisionId ?? ""
+                    }
+                  >
+                    <Td>
+                      <Link
+                        href={href}
+                        className={cx(linkClass, "font-medium")}
+                        data-strategy-sent-open
                       >
-                        <CellText>{demands.length || "—"}</CellText>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-zinc-700">
-                        <CellText>
-                          {numbers.length ? numbers.join(", ") : "—"}
-                          {more}
-                        </CellText>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-zinc-700">
-                        <CellText>
-                          {shown.length
-                            ? shown
-                                .map((d) => productNameText(t, d.productName))
-                                .join(", ")
-                            : "—"}
-                          {more}
-                        </CellText>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-600">
-                        <CellText>{formatDate(send.createdAt, t)}</CellText>
-                      </td>
-                      <td className="px-3 py-2">
-                        <Badge
-                          tone={
-                            line.error
-                              ? "danger"
-                              : missing
-                                ? "warning"
-                                : "success"
-                          }
-                        >
-                          {line.error
-                            ? t("strategy.sent.failed")
+                        {label}
+                      </Link>
+                    </Td>
+                    <Td
+                      className="text-right tabular-nums"
+                      data-strategy-sent-count
+                    >
+                      {line.plan?.items.length ?? (demands.length || "—")}
+                    </Td>
+                    <Td>
+                      {shown.length
+                        ? shown.map((n) => `#${n}`).join(", ")
+                        : "—"}
+                      {more(requestNumbers.length, shown.length)}
+                    </Td>
+                    <Td>
+                      {line.plan ? (
+                        <span className="block text-xs text-zinc-500">
+                          {planTitle(line.plan, t)}
+                        </span>
+                      ) : null}
+                      {shownNames.join(", ") || "—"}
+                      {more(names.length, shownNames.length)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-zinc-600">
+                      {formatDate(send.createdAt, t)}
+                    </Td>
+                    <Td>
+                      <Badge
+                        tone={
+                          line.error
+                            ? "danger"
                             : missing
-                              ? t("strategy.sends.failures", { n: missing })
-                              : line.quoteId
-                                ? t("strategy.sends.ok")
-                                : t("strategy.tabs.open")}
-                        </Badge>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-xs">
-                        <Link href={sendHref} className={linkClass}>
-                          {t("strategy.sends.one", { n: send.number })}
-                        </Link>
-                      </td>
-                      {touchCells(touchOf(send.id)).map((value, i) => (
-                        <td
-                          key={i}
-                          className="whitespace-nowrap px-3 py-2 text-xs text-zinc-700"
-                        >
+                              ? "warning"
+                              : "success"
+                        }
+                      >
+                        {line.error
+                          ? t("strategy.sent.failed")
+                          : missing
+                            ? t("strategy.sends.failures", { n: missing })
+                            : line.quoteId
+                              ? t("strategy.sends.ok")
+                              : t("strategy.tabs.open")}
+                      </Badge>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Link href={sendHref} className={linkClass}>
+                        {t("strategy.sends.one", { n: send.number })}
+                      </Link>
+                    </Td>
+                    {sentSituation(send, line, quote ?? null).map(
+                      (value, i) => (
+                        <Td key={`s${i}`} className="whitespace-nowrap">
                           {value}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </Td>
+                      ),
+                    )}
+                    {touchCells(touchOf(send.id)).map((value, i) => (
+                      <Td key={i} className="whitespace-nowrap">
+                        {value}
+                      </Td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         ) : (
           <Empty>{t("strategy.sends.empty")}</Empty>
         )

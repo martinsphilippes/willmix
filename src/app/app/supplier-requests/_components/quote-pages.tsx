@@ -170,9 +170,16 @@ export async function QuotationQuotePage({
     const messages = quoteProductMessages(r, productId);
     return {
       key,
-      target: canNegotiate && canCounterQuote(quote.status, r) ? key : null,
+      target:
+        canNegotiate && !quote.round && canCounterQuote(quote.status, r)
+          ? key
+          : null,
       supplierName,
-      winner: quote.winnerResponseId === r.id,
+      winner: !!quote.round?.awards?.some(
+        (a) =>
+          a.responseId === r.id &&
+          a.items.some((i) => i.productId === productId),
+      ),
       state: (
         <Badge tone={state === "answered" ? "success" : "neutral"}>
           {t(`quote.response.${state}` as DictionaryKey)}
@@ -244,7 +251,6 @@ export async function QuotationQuotePage({
   return (
     <div data-quotation-quote-item={productId}>
       <PageHeader
-        t={t}
         title={t("quote.one", { n: quote.number })}
         subtitle={name}
         actions={

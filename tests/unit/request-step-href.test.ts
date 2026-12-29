@@ -27,7 +27,7 @@ describe("o lugar de agir em cada passo da encomenda", () => {
       requestStepHref(step(over), request, all);
     expect(href({ key: "confirm", who: "customer" })).toBe("/app/requests/r1");
     expect(href({ key: "login" })).toBe("/app/requests/r1");
-    expect(href({ key: "send" })).toBe("/app/requests/batch/g1");
+    expect(href({ key: "new" })).toBe("/app/requests/batch/g1");
     expect(href({ key: "strategy" })).toBe("/app/purchase-strategy");
     expect(href({ key: "strategy_approve", decisionId: "d1" })).toBe(
       "/app/purchase-strategy?tab=open#decision-d1",
@@ -71,7 +71,7 @@ describe("o lugar de agir em cada passo da encomenda", () => {
       requestStepHref(step({ key: "order" }), { id: "r1", orderId: null }, all),
     ).toBeNull();
     // A encomenda sem lote: a página dela pelo próprio id.
-    expect(requestStepHref(step({ key: "send" }), { id: "r9" }, all)).toBe(
+    expect(requestStepHref(step({ key: "new" }), { id: "r9" }, all)).toBe(
       "/app/requests/batch/r9",
     );
   });

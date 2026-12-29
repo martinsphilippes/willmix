@@ -16,7 +16,6 @@ const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
 const svc = await import("@/lib/services/booking-partner");
 const internal = await import("@/lib/services/booking-lots");
 const ncm = await import("@/lib/services/booking-ncm");
-const invites = await import("@/lib/services/booking-invites");
 const requests = await import("@/lib/services/supplier-requests");
 const { screensFor } = await import("@/lib/auth/screens");
 const { attachAccess } = await import("@/lib/auth/access-cache");
@@ -160,7 +159,11 @@ describe("tela Booking do Trading", () => {
     expect(Object.keys(lots[0]).sort()).toEqual(
       [
         "bookingDate",
+        // Quanto das atividades da linha já foi feito (dono, 24/12/2026).
+        "completion",
         "createdAt",
+        // O prazo da atividade do book (dono, 24/12/2026).
+        "dueAt",
         "exwValue",
         // Nomes do Supplier e da Factory pelo cadastro (dono, 07/12/2026).
         "factoryName",
@@ -516,7 +519,6 @@ describe("lançar booking pelo parceiro", () => {
     await expect(ncm.reclassifyBookingLot(admin, launched.id)).rejects.toThrow(
       "not_found",
     );
-    expect(await invites.inviteScreen(admin, detail.items[0].id)).toBeNull();
     const selection = (await requests.listSelectionItems(admin, ""))!;
     expect(selection.rows.map((r) => r.lot.id)).not.toContain(launched.id);
     expect((await store.list("notifications")).length).toBe(before);

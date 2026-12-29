@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { orderTermsCells } from "@/lib/order-table";
 import {
   REQUESTS_STAGE_PATH,
@@ -13,6 +14,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { LiveSearch } from "@/components/live-search";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -28,6 +30,8 @@ import { canSeeMoney } from "@/lib/auth/function-access";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
 import { requestStepHref, type StepAccess } from "@/lib/request-step-href";
 import { StatusLink } from "@/components/status-link";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
 import { canDeleteRequest } from "@/lib/services/requests";
 import {
   closedRequestCount,
@@ -52,13 +56,10 @@ import {
 } from "@/lib/services/request-groups";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteRequestsAction } from "../../actions/requests";
-import { sendToStrategyAction } from "../../actions/purchase-demand";
-import {
-  awaitingStrategySend,
-  inStrategyQueue,
-} from "@/lib/services/purchase-strategy";
+import { deleteListedDraftAction } from "../../actions/request-drafts";
+import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { getStore, type Request, type Role } from "@/lib/db";
+import { getStore, type Request } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -92,11 +93,12 @@ import {
   SALES_TS_SITUATIONS,
   nextStepText,
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type RequestSituation,
+  requestStagesCompletion,
 } from "@/lib/services/request-list";
 import { getSettings } from "@/lib/settings";
+import { activityDays } from "@/lib/services/activity-due";
 import {
   loadRequestPacking,
   packingRounds,
@@ -128,6 +130,7 @@ import {
   turnTone,
   turnWaitingKey,
   type TurnParty,
+  type TurnRole,
 } from "@/lib/turn";
 import {
   requestComposition,
@@ -157,14 +160,13 @@ import { ListReturnMemory } from "@/components/list-return";
 import {
   ResponsibleTip,
   draftResponsible,
-  dueDayText,
-  dueHourText,
   dueText,
 } from "@/components/request-responsible-tip";
 import { ClampText } from "@/components/clamp-text";
-import { SituationQuickSend } from "@/components/request-quick-action";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { brasiliaDay, brasiliaStamp } from "@/lib/dates";
 
 const BULK_FORM = "requests-bulk-delete";
 /**
@@ -179,7 +181,6 @@ const REQUEST_TOUCH_STEPS = [
 /** Colunas de total (dono, 18/11/2026): ordenar por elas lê os totais de todas as linhas. */
 const TOTAL_SORT_KEYS = new Set(["price", "pieces", "boxes", "inner", "cbm"]);
 /** Fuso dos prazos (o dia de hoje e as horas dos SLA). */
-const TIME_ZONE = "America/Sao_Paulo";
 
 export async function RequestsList({
   searchParams,
@@ -191,6 +192,7 @@ export async function RequestsList({
   const sp = await searchParams;
   const basePath = REQUESTS_STAGE_PATH[stage];
   const { view, deleted, skipped, error, group, created, denied } = sp;
+  const draftDeleted = sp.draftDeleted === "1";
   // Lote: ?group=<groupId> mostra só as solicitações criadas juntas.
   const groupId = typeof group === "string" && group ? group : null;
   const showDeleted = view === "deleted";
@@ -286,8 +288,10 @@ export async function RequestsList({
   // docs/PURCHASE_DEMAND.md).
   const kindFilter: DemandKind | null =
     sp.kind === "order" || sp.kind === "replenishment" ? sp.kind : null;
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const now = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const dueDays = await activityDays();
   // Mapas no lugar de buscas na lista inteira a cada linha (auditoria de
   // performance, 14/11/2026: 16 mil solicitações × milhares de parceiros).
   const partyById = indexBy(parties, "id");
@@ -299,13 +303,7 @@ export async function RequestsList({
   // se é a vez dele ou da Wellmix (a compra é interna).
   const turnCtx = wellmix ? await requestTurnContext(byStatus) : null;
   const strategyOf = (r: Request) =>
-    wellmix
-      ? awaitingStrategySend(r)
-        ? ("send" as const)
-        : inStrategyQueue(r)
-          ? ("queue" as const)
-          : null
-      : null;
+    wellmix && inStrategyQueue(r) ? ("queue" as const) : null;
   const turnFilter = filtering ? turnFilterOf(sp.vez) : null;
   // As solicitações da lista (no filtro de um lote, só as dele).
   const pool = byStatus.filter((r) => !groupId || r.groupId === groupId);
@@ -343,7 +341,10 @@ export async function RequestsList({
     ? await import("@/lib/services/request-export").then((m) =>
         m.orderNextInfoOf(orders),
       )
-    : new Map<string, { responsibleRole: Role | null; dueAt: string | null }>();
+    : new Map<
+        string,
+        { responsibleRole: TurnRole | null; dueAt: string | null }
+      >();
   const teamById = indexBy(team, "id");
   /** O próximo passo de cada produto (a mesma regra das Pendências). */
   const stepCache = new Map<string, NextStep>();
@@ -355,7 +356,7 @@ export async function RequestsList({
     const step = requestNextStep({
       status: r.status,
       display: requestDisplayStatus(r, cancelled),
-      // Encomenda a enviar para cotação, ou já na Estratégia de Compra.
+      // Encomenda na fila da Estratégia de Compra.
       strategy: strategyOf(r),
       purchase: turnCtx?.purchaseOf(r) ?? null,
       customerLogin: turnCtx?.customerLoginOf(r) ?? null,
@@ -374,7 +375,7 @@ export async function RequestsList({
   };
   /** Prazo da pendência do passo (dono, 19/11/2026, decisão 4). */
   const dueOf = (r: Request) =>
-    stepDue(nextOf(r), r, turnCtx?.purchaseOf(r) ?? null);
+    stepDue(nextOf(r), r, turnCtx?.purchaseOf(r) ?? null, dueDays);
   const nextText = (n: NextStep) => nextStepText(t, n);
   /** As telas de cada lugar de agir (o status e a ação levam lá). */
   const stepAccess: StepAccess = {
@@ -412,37 +413,23 @@ export async function RequestsList({
         first: cur?.first ?? r,
       });
     }
-    // Ação rápida (dono, 20/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 11):
-    // "Aguardando Wellmix" com a encomenda esperando o "Enviar para cotação",
-    // para quem pode enviar, abre o envio ali mesmo.
-    const toSend = list.filter((r) => canSend(r)).map((r) => r.id);
     return [...parts.values()].map(({ party, status, count: n, first }) =>
       party ? (
         <span
           key={party}
-          title={
-            party === "wellmix" && toSend.length
-              ? undefined
-              : t(`reqStatusLabel.${status}`)
-          }
+          title={t(`reqStatusLabel.${status}`)}
           data-request-turn={party}
         >
-          <SituationQuickSend ids={party === "wellmix" ? toSend : []} t={t}>
-            {/* O status leva ao lugar de agir (dono, 24/11/2026). */}
-            <StatusLink
-              tone={turnTone(party)}
-              href={
-                party === "wellmix" && toSend.length
-                  ? null
-                  : requestStepHref(nextOf(first), first, stepAccess)
-              }
-            >
-              {customer && party === "customer"
-                ? t("turn.waiting.you")
-                : t(turnWaitingKey(party))}
-              {n > 1 ? ` ×${n}` : ""}
-            </StatusLink>
-          </SituationQuickSend>
+          {/* O status leva ao lugar de agir (dono, 24/11/2026). */}
+          <StatusLink
+            tone={turnTone(party)}
+            href={requestStepHref(nextOf(first), first, stepAccess)}
+          >
+            {customer && party === "customer"
+              ? t("turn.waiting.you")
+              : t(turnWaitingKey(party))}
+            {n > 1 ? ` ×${n}` : ""}
+          </StatusLink>
         </span>
       ) : (
         <Badge key={status} tone={requestStatusTone(status)}>
@@ -580,19 +567,9 @@ export async function RequestsList({
     const e = entryOf(row);
     return e ? totalSortText(totalsOf.get(e)?.[key].value ?? null) : "";
   };
-  /** Instante em Brasília no formato que a ordem entende (AAAA-MM-DD HH:MM). */
-  const brazilStamp = (at: string) =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: TIME_ZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(at));
   /** Texto de ordem do prazo: o dia vale até o fim dele. */
   const dueSortText = (due: StepDue | null) =>
-    !due ? "" : due.day ? `${due.at} 23:59` : brazilStamp(due.at);
+    !due ? "" : due.day ? `${due.at} 23:59` : brasiliaStamp(due.at);
   const columns: ServerColumn<ListRow>[] = [
     {
       key: "number",
@@ -710,7 +687,7 @@ export async function RequestsList({
   const paged = serverTable(listed, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(listed.length, 1),
+    size: serverMode ? await currentPageSize() : Math.max(listed.length, 1),
     decimalComma: t.locale === "pt",
   });
   const pagedEntries = paged.rows.flatMap((r) =>
@@ -844,35 +821,20 @@ export async function RequestsList({
     }
     return respCache.get(r.id) ?? null;
   };
-  /** Prazo para mostrar: o dia; no SLA, também a hora (Brasília). */
-  const dueDay = (due: StepDue) => dueDayText(t, due);
-  const dueHour = (at: string) => dueHourText(t, at);
+  /** Prazo por extenso, na lista das ações paralelas. */
   const dueLabel = (due: StepDue) => dueText(t, due);
-  const dueCell = (due: StepDue | null) => {
-    if (!due) return <span className="text-zinc-400">—</span>;
-    const late = isOverdue(due, now, today);
-    return (
+  /** O prazo da pendência, com "No prazo", "Vence hoje" ou "Atrasada". */
+  const dueCell = (due: StepDue | null, pending: boolean) =>
+    due || pending ? (
       <span
-        className={cx(
-          "block whitespace-nowrap tabular-nums",
-          late && "font-semibold text-red-700",
-        )}
-        data-request-due={late ? "late" : "ok"}
+        className="block whitespace-nowrap"
+        data-request-due={isOverdue(due, now, today) ? "late" : "ok"}
       >
-        {dueDay(due)}
-        {due.day ? null : (
-          <span className="block text-[11px] font-normal text-zinc-500">
-            {dueHour(due.at)}
-          </span>
-        )}
-        {late ? (
-          <span className="block text-[11px] font-medium">
-            {t("reqList.late")}
-          </span>
-        ) : null}
+        <SlaText t={t} dueAt={due?.at} now={now} exact={!!due && !due.day} />
       </span>
+    ) : (
+      <span className="text-zinc-400">—</span>
     );
-  };
   /** Quem age (coluna "Com quem está"), com a informação complementar. */
   const respCell = (r: Responsible | null) => <ResponsibleTip r={r} t={t} />;
   /**
@@ -1122,14 +1084,8 @@ export async function RequestsList({
     r.kind === "entry" ? rowsOf(r.entry) : [],
   );
   const anyDeletable = listedRequests.some((r) => canDeleteRequest(user, r));
-  // Enviar para cotação (dono, 18/11/2026; docs/PURCHASE_DEMAND.md): a
-  // encomenda Solicitado ainda não enviada entra na Estratégia de Compra. A
-  // mesma seleção serve para enviar e para excluir.
-  const canSend = (r: Request) =>
-    wellmix && !showDeleted && awaitingStrategySend(r);
-  const selectable = (r: Request) => canDeleteRequest(user, r) || canSend(r);
-  const anySendable = listedRequests.some(canSend);
-  const anySelectable = !showDeleted && (anyDeletable || anySendable);
+  const selectable = (r: Request) => canDeleteRequest(user, r);
+  const anySelectable = !showDeleted && anyDeletable;
   const count = (v: string | string[] | undefined) =>
     typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0;
   const errorKey = `reqDelete.error.${typeof error === "string" ? error : ""}`;
@@ -1140,15 +1096,6 @@ export async function RequestsList({
   return (
     <>
       <PageHeader
-        help={
-          customer
-            ? {
-                body: "help.customerHome.body",
-                steps: "help.customerHome.steps",
-              }
-            : { body: "help.requests.body", steps: "help.requests.steps" }
-        }
-        t={t}
         // O mesmo nome do menu: na Wellmix, "Trade Sales" (dono,
         // 16/12/2026); o cliente segue com Encomendas.
         title={t(
@@ -1345,6 +1292,11 @@ export async function RequestsList({
           </Alert>
         </div>
       ) : null}
+      {draftDeleted ? (
+        <div className="mb-3" data-draft-deleted>
+          <Alert tone="success">{t("reqDelete.draftDone")}</Alert>
+        </div>
+      ) : null}
       {count(deleted) > 0 ? (
         <div className="mb-3">
           <Alert tone="success">
@@ -1355,34 +1307,15 @@ export async function RequestsList({
           </Alert>
         </div>
       ) : null}
-      {count(sp.strategySent) > 0 ? (
-        <div
-          className="mb-3"
-          role="status"
-          data-strategy-sent={count(sp.strategySent)}
-        >
-          <Alert tone="success">
-            {t("reqSend.done", { n: count(sp.strategySent) })}
-            {count(sp.strategySkipped) > 0
-              ? ` ${t("reqSend.skipped", { n: count(sp.strategySkipped) })}`
-              : ""}{" "}
-            {canOpen(user, "purchaseStrategy") ? (
-              <TextLink href="/app/purchase-strategy">
-                {t("reqSend.open")}
-              </TextLink>
-            ) : null}
-          </Alert>
-        </div>
-      ) : null}
       {typeof error === "string" && error ? (
         <div className="mb-3">
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(errorKey as DictionaryKey) !== errorKey
               ? t(errorKey as DictionaryKey)
               : t(batchErrorKey as DictionaryKey) !== batchErrorKey
                 ? t(batchErrorKey as DictionaryKey)
                 : t("common.error")}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -1396,7 +1329,7 @@ export async function RequestsList({
         ) : showDeleted ? (
           <>
             <span className="text-zinc-600">{t("reqDelete.deletedTitle")}</span>
-            <TextLink href={basePath}>{t("reqDelete.backToList")}</TextLink>
+            <TextLink href={basePath}>{t("reqDelete.hideDeleted")}</TextLink>
           </>
         ) : deletedCount > 0 ? (
           <TextLink href={`${basePath}?view=deleted`} className="ml-auto">
@@ -1524,18 +1457,7 @@ export async function RequestsList({
       {anySelectable ? (
         <BulkDeleteBar
           formId={BULK_FORM}
-          action={anyDeletable ? deleteRequestsAction : sendToStrategyAction}
-          showDelete={anyDeletable}
-          lead={
-            anySendable
-              ? {
-                  action: sendToStrategyAction,
-                  label: t("reqSend.button"),
-                  confirmText: t("reqSend.confirm"),
-                  marker: "strategy",
-                }
-              : undefined
-          }
+          action={deleteRequestsAction}
           labels={{
             selectAll: t("reqDelete.selectAll"),
             clear: t("reqDelete.clear"),
@@ -1554,7 +1476,7 @@ export async function RequestsList({
               : t("common.none")}
         </Empty>
       ) : (
-        <Table tools={!serverMode} returnKey="requests">
+        <Table tools={!serverMode} searchable={false} returnKey="requests">
           <thead>
             <tr>
               {anySelectable ? (
@@ -1570,7 +1492,7 @@ export async function RequestsList({
                   pedido | Data da negociação | Tipo de venda | Prazo de
                   pagamento | Forma de pagamento | Tipo de faturamento | VIP |
                   Grupo econômico | Cliente nº | Cliente | Status | Situação |
-                  Prazo de resposta | Itens | Entregas | Total CBM | Valor
+                  Prazo | Completude | Itens | Entregas | Total CBM | Valor
                   total | Fornecedor. Quem é de fora segue sem as colunas
                   internas. As que saíram continuam na página do pedido e no
                   CSV. */}
@@ -1589,6 +1511,7 @@ export async function RequestsList({
               {header("status", "status")}
               {wellmix ? header("step", "next", "min-w-[13rem]") : null}
               {header("deadline", "deadline")}
+              {header("completion", null)}
               {header("items", null, "text-right")}
               {header("deliveries", "rounds", "text-right")}
               {header("cbm", "cbm", "text-right")}
@@ -1602,7 +1525,10 @@ export async function RequestsList({
               {/* 1º acesso e 1º download (dono, 17/12/2026;
                   docs/STEP_TOUCHES.md). */}
               <StepTouchHeads t={t} />
-              <Th className="px-2 py-1.5" />
+              <ActionsTh
+                label={t("tableParts.actions")}
+                className="px-2 py-1.5"
+              />
             </tr>
           </thead>
           <tbody>
@@ -1692,7 +1618,8 @@ export async function RequestsList({
                         </span>
                       </Td>
                     ) : null}
-                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cell}>{dueCell(null, true)}</Td>
+                    <CompletionTd t={t} c={completion(0, 1)} />
                     <Td className={cx(cell, "text-right tabular-nums")}>
                       {draft.itemCount}
                     </Td>
@@ -1717,23 +1644,38 @@ export async function RequestsList({
                     <Td className={cx(cell, "text-zinc-400")}>—</Td>
                     {/* O rascunho ainda não foi a ninguém. */}
                     <StepTouchTds t={t} cells={null} />
-                    <Td className={cx(cell, "text-right")}>
-                      <div className="flex items-center justify-end gap-1">
-                        <OpenLink
-                          href={href}
-                          label={t("reqList.draft.view")}
-                          data-request-list-draft-open
-                          data-list-return=""
-                        />
-                        {/* A conversa do rascunho com o cliente dele, que
-                            passa para a solicitação no envio (dono,
-                            19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
-                        <ChatOpenButton
-                          target={{ draftId: draft.id }}
-                          label={t("chat.openDraft")}
-                        />
-                      </div>
-                    </Td>
+                    <ActionsTd className={cell}>
+                      {/* Excluir o rascunho (dono, 22/12/2026): quem o
+                          salvou e o administrador. */}
+                      {row.draft.canContinue ? (
+                        <form action={deleteListedDraftAction}>
+                          <input
+                            type="hidden"
+                            name="draftId"
+                            value={draft.id}
+                          />
+                          <ConfirmDeleteButton
+                            label={t("reqDelete.draft")}
+                            confirmText={t("reqDelete.draftConfirm", {
+                              n: draft.number ?? "—",
+                            })}
+                          />
+                        </form>
+                      ) : null}
+                      {/* A conversa do rascunho com o cliente dele, que
+                          passa para a solicitação no envio (dono,
+                          19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
+                      <ChatOpenButton
+                        target={{ draftId: draft.id }}
+                        label={t("chat.openDraft")}
+                      />
+                      <OpenLink
+                        href={href}
+                        label={t("reqList.draft.view")}
+                        data-request-list-draft-open
+                        data-list-return=""
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               }
@@ -1896,8 +1838,15 @@ export async function RequestsList({
                     </Td>
                   ) : null}
                   <Td className={cell} data-sort={dueSortText(due)}>
-                    {dueCell(due)}
+                    {dueCell(
+                      due,
+                      rows.some((r) => !!nextOf(r).who),
+                    )}
                   </Td>
+                  <CompletionTd
+                    t={t}
+                    c={requestStagesCompletion(rows.map(nextOf))}
+                  />
                   <Td className={cx(cell, "text-right")}>{skusCell(entry)}</Td>
                   <Td className={cx(cell, "text-right")}>
                     {roundsCell(entry)}
@@ -1946,46 +1895,44 @@ export async function RequestsList({
                     )}
                   </Td>
                   <StepTouchTds t={t} cells={touches?.get(touchKey(first))} />
-                  <Td className={cx(cell, "text-right")}>
-                    <div className="flex items-center justify-end gap-1">
-                      <OpenLink
-                        href={href}
-                        label={t("reqList.open")}
-                        data-list-return=""
-                      />
-                      {!showDeleted && deletable.length > 0 ? (
-                        <form action={deleteRequestsAction}>
-                          {deletable.map((r) => (
-                            <input
-                              key={r.id}
-                              type="hidden"
-                              name="ids"
-                              value={r.id}
-                            />
-                          ))}
-                          <ConfirmDeleteButton
-                            label={
-                              entry.kind === "batch"
-                                ? t("reqBatch.deleteAll")
-                                : t("reqDelete.delete")
-                            }
-                            confirmText={
-                              entry.kind === "batch"
-                                ? t("reqBatch.deleteAllConfirm")
-                                : t("reqDelete.confirmOne")
-                            }
+                  <ActionsTd className={cell}>
+                    {!showDeleted && deletable.length > 0 ? (
+                      <form action={deleteRequestsAction}>
+                        {deletable.map((r) => (
+                          <input
+                            key={r.id}
+                            type="hidden"
+                            name="ids"
+                            value={r.id}
                           />
-                        </form>
-                      ) : null}
-                      {/* Conversa do pedido inteiro (o lote), não a de um
-                          produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
-                          seção 12). */}
-                      <ChatOpenButton
-                        target={{ requestId: first.id, batch: true }}
-                        label={t("chat.openBatch")}
-                      />
-                    </div>
-                  </Td>
+                        ))}
+                        <ConfirmDeleteButton
+                          label={
+                            entry.kind === "batch"
+                              ? t("reqBatch.deleteAll")
+                              : t("reqDelete.delete")
+                          }
+                          confirmText={
+                            entry.kind === "batch"
+                              ? t("reqBatch.deleteAllConfirm")
+                              : t("reqDelete.confirmOne")
+                          }
+                        />
+                      </form>
+                    ) : null}
+                    {/* Conversa do pedido inteiro (o lote), não a de um
+                        produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
+                        seção 12). */}
+                    <ChatOpenButton
+                      target={{ requestId: first.id, batch: true }}
+                      label={t("chat.openBatch")}
+                    />
+                    <OpenLink
+                      href={href}
+                      label={t("reqList.open")}
+                      data-list-return=""
+                    />
+                  </ActionsTd>
                 </tr>
               );
             })}

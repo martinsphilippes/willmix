@@ -1,5 +1,6 @@
 "use client";
 
+import { FileField } from "@/components/file-field";
 import { useRef, useState } from "react";
 import { inputClass } from "@/components/ui";
 import { ProductPicker } from "@/components/product-picker";
@@ -13,6 +14,10 @@ import type {
   SearchPickerLabels,
 } from "@/components/search-picker";
 import { SearchSelect } from "./search-select";
+import {
+  WantedProductSearch,
+  type WantedProductLabels,
+} from "./wanted-product-search";
 
 /*
  * Parte "produto" da nova solicitação:
@@ -22,13 +27,12 @@ import { SearchSelect } from "./search-select";
  *    com a ficha, só para leitura (dono, 15/11/2026: o produto achado não se
  *    altera; descrição e especificação ficam à direita da busca). Os dados vêm do servidor, só com
  *    o que o cliente pode ver (sem preço nem fornecedor).
- * 3) Sugestões da busca por foto/link continuam como botões por campo.
  *
  * O produto é escolhido por busca (nome ou código) desde a auditoria de
  * performance (14/11/2026): a lista com o catálogo inteiro (~15 mil
  * produtos, com a ficha de cada um) deixava a página com 15 MB. A ficha do
  * produto escolhido vem de /api/products/fill; a do produto que já chega
- * escolhido (vitrine, busca por foto, programação de compra) vem pronta em
+ * escolhido (vitrine, programação de compra) vem pronta em
  * `products`.
  */
 export interface ProductFill {
@@ -89,7 +93,6 @@ export interface ProductVariantFill {
   photoDocumentId: string | null;
 }
 type Field = "productName" | "description" | "specification";
-type Option = { value: string; source: string };
 
 export function RequestProductFields({
   products,
@@ -97,17 +100,23 @@ export function RequestProductFields({
   presetVariantId = "",
   presetTexts,
   defaultNotInCatalog,
-  suggestions,
-  sourceLabels,
   labels,
   pickerLabels,
   prefix = "",
   onProductChange,
   onCatalogModeChange,
   catalogOnly = false,
+  presetWanted = false,
+  presetWantedPhotoId = null,
+  onWantedPhoto,
 }: {
+  /** "Por foto (produto novo)" já escolhido (rascunho e edição). */
+  presetWanted?: boolean;
+  presetWantedPhotoId?: string | null;
+  /** A foto do produto novo mudou (nula: voltou à busca no catálogo). */
+  onWantedPhoto?: (photoId: string | null) => void;
   /**
-   * Só produtos do catálogo (telas TS e Venda; dono, 19/11/2026): sem o
+   * Só produtos do catálogo (TS, Venda e a tela do cliente): sem o
    * "Produto ainda não está no catálogo".
    */
   catalogOnly?: boolean;
@@ -139,8 +148,6 @@ export function RequestProductFields({
     specification: string;
   };
   defaultNotInCatalog: boolean;
-  suggestions: Partial<Record<Field, Option[]>>;
-  sourceLabels: Record<string, string>;
   labels: {
     fromCatalog: string;
     inStock: string;
@@ -153,8 +160,6 @@ export function RequestProductFields({
     variantChoose: string;
     variantHint: string;
     variantPhoto: string;
-    filledHint: string;
-    filledBadge: string;
     photos: string;
     photosNone: string;
     productName: string;
@@ -163,8 +168,6 @@ export function RequestProductFields({
     specification: string;
     attachments: string;
     attachmentsHint: string;
-    suggestionsHint: string;
-    none: string;
     /** Carregando a ficha do produto escolhido. */
     fillLoading: string;
     /** A ficha não veio (rede, produto saiu do catálogo). */
@@ -173,6 +176,8 @@ export function RequestProductFields({
     lockedHint?: string;
     /** Escolha o país e o grupo antes do produto (docs/ORDER_TERMS.md). */
     originFirst?: string;
+    /** As duas formas de adicionar o produto; só na TS (WANTED_PRODUCTS.md). */
+    wanted?: WantedProductLabels;
     /** Seletor de produtos pela lupa (Wellmix, condições do pedido). */
     browser?: ProductBrowserLabels;
   };
@@ -204,6 +209,11 @@ export function RequestProductFields({
   const [notInCatalog, setNotInCatalog] = useState(
     defaultNotInCatalog && !initial && !catalogOnly,
   );
+  // Produto novo por foto (dono, 22/12/2026): a forma escolhida e a foto.
+  const [byPhoto, setByPhoto] = useState(
+    presetWanted && !initial && !!labels.wanted,
+  );
+  const [photoId, setPhotoId] = useState(presetWantedPhotoId);
   const [productId, setProductId] = useState(initial?.id ?? "");
   // Variação escolhida (só para produto com variações; "" = ainda não escolheu).
   const [variantId, setVariantId] = useState(initialVariant?.id ?? "");
@@ -216,11 +226,6 @@ export function RequestProductFields({
       presetTexts?.specification ??
       "",
   });
-  const [picked, setPicked] = useState<Record<Field, number | null>>({
-    productName: null,
-    description: null,
-    specification: null,
-  });
   const [filledFrom, setFilledFrom] = useState<string | null>(
     initial?.id ?? null,
   );
@@ -232,7 +237,6 @@ export function RequestProductFields({
     // Outro produto: a variação começa do zero (o campo fica obrigatório).
     setVariantId("");
     onProductChange?.(id, "", p);
-    setPicked({ productName: null, description: null, specification: null });
     if (p) {
       setValues({
         productName: p.productName,
@@ -293,7 +297,6 @@ export function RequestProductFields({
     const p = fills[productId] ?? null;
     onProductChange?.(productId, id, p);
     const v = p?.variants.find((x) => x.id === id);
-    setPicked((k) => ({ ...k, specification: null }));
     setValues((cur) => ({
       ...cur,
       specification: v?.specification ?? p?.specification ?? "",
@@ -305,6 +308,25 @@ export function RequestProductFields({
     onCatalogModeChange?.(checked);
     setFillFailed(false);
     if (checked && (productId || loadingId)) fillFrom("", null);
+  }
+
+  function switchByPhoto(on: boolean) {
+    if (on === byPhoto) return;
+    setByPhoto(on);
+    // As duas formas não valem juntas: por foto, a caixa some.
+    if (on) setNotInCatalog(false);
+    onCatalogModeChange?.(on);
+    onWantedPhoto?.(on ? photoId : null);
+    setFillFailed(false);
+    if (on && (productId || loadingId)) fillFrom("", null);
+  }
+
+  /** Um dos parecidos serve: volta à primeira forma, com ele escolhido. */
+  async function pickSimilar(product: { id: string; name: string }) {
+    switchByPhoto(false);
+    await choose({ id: product.id, name: product.name });
+    // O campo da busca abre de novo, já com o produto escolhido.
+    setPickerKey((k) => k + 1);
   }
 
   const selected = (productId && fills[productId]) || null;
@@ -319,7 +341,6 @@ export function RequestProductFields({
     "border-zinc-300 bg-white text-zinc-800 hover:border-brand-300 hover:bg-brand-50/40";
 
   function field(name: Field, label: string, multiline: boolean) {
-    const options = suggestions[name] ?? [];
     const common = {
       id: `rp-${prefix}${name}`,
       name: `${prefix}${name}`,
@@ -342,42 +363,6 @@ export function RequestProductFields({
         >
           {label}
         </label>
-        {options.length > 0 ? (
-          <div
-            role="group"
-            aria-label={labels.suggestionsHint}
-            className="space-y-1.5"
-          >
-            <p className="text-xs text-zinc-500">{labels.suggestionsHint}</p>
-            <div className="flex flex-wrap gap-2">
-              {options.map((o, i) => (
-                <button
-                  key={`${o.source}-${i}`}
-                  type="button"
-                  aria-pressed={picked[name] === i}
-                  onClick={() => {
-                    setPicked((p) => ({ ...p, [name]: i }));
-                    setValues((v) => ({ ...v, [name]: o.value }));
-                  }}
-                  className={`${chip} ${picked[name] === i ? on : off}`}
-                >
-                  <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                    {sourceLabels[o.source] ?? o.source}
-                  </span>
-                  <span className="min-w-0 break-words">{o.value}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-pressed={picked[name] === null}
-                onClick={() => setPicked((p) => ({ ...p, [name]: null }))}
-                className={`${chip} ${picked[name] === null ? on : off}`}
-              >
-                {labels.none}
-              </button>
-            </div>
-          </div>
-        ) : null}
         {multiline ? (
           <textarea
             {...common}
@@ -447,7 +432,7 @@ export function RequestProductFields({
             )}
           </span>
         </div>
-      ) : catalogOnly ? null : (
+      ) : catalogOnly || byPhoto ? null : (
         <label className="col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 sm:col-span-4">
           <input
             type="checkbox"
@@ -467,8 +452,66 @@ export function RequestProductFields({
         </label>
       )}
 
+      {/* As duas formas de adicionar o produto na TS (dono, 22/12/2026;
+          docs/WANTED_PRODUCTS.md). */}
+      {labels.wanted ? (
+        <div
+          role="group"
+          aria-label={labels.wanted.modes}
+          className="col-span-2 space-y-1 sm:col-span-4"
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={!byPhoto}
+              onClick={() => switchByPhoto(false)}
+              className={`${chip} ${byPhoto ? off : on}`}
+              data-product-mode="catalog"
+            >
+              {labels.wanted.byCatalog}
+            </button>
+            <button
+              type="button"
+              aria-pressed={byPhoto}
+              onClick={() => switchByPhoto(true)}
+              className={`${chip} ${byPhoto ? on : off}`}
+              data-product-mode="photo"
+            >
+              {labels.wanted.byPhoto}
+            </button>
+          </div>
+          {byPhoto ? (
+            <p className="text-xs text-zinc-500">{labels.wanted.byPhotoHint}</p>
+          ) : null}
+          {byPhoto && originMissing ? (
+            <p
+              className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200"
+              data-request-origin-missing
+            >
+              {labels.originFirst ?? ""}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {labels.wanted && byPhoto ? (
+        <WantedProductSearch
+          prefix={prefix}
+          photoId={photoId}
+          onPhoto={(id) => {
+            setPhotoId(id);
+            onWantedPhoto?.(id);
+          }}
+          name={values.productName}
+          originMissing={originMissing}
+          onName={(productName) => setValues((v) => ({ ...v, productName }))}
+          onPick={(p) => void pickSimilar(p)}
+          origin={origin}
+          labels={labels.wanted}
+        />
+      ) : null}
+
       {/* 2) Produto da Wellmix: preenche os campos com a ficha. */}
-      {!notInCatalog ? (
+      {!notInCatalog && !byPhoto ? (
         <div className="col-span-2 min-w-0 space-y-1">
           <label
             htmlFor={`rp-${prefix}productId`}
@@ -642,7 +685,7 @@ export function RequestProductFields({
           os textos da ficha vão escondidos no formulário (o servidor grava os
           da ficha de qualquer forma). Fora do catálogo, não há ficha: os
           textos são a única descrição do que se procura e continuam. */}
-      {notInCatalog ? (
+      {byPhoto ? null : notInCatalog ? (
         <>
           {field("productName", labels.productName, false)}
           {field("description", labels.description, true)}
@@ -677,10 +720,9 @@ export function RequestProductFields({
           >
             {labels.attachments}
           </label>
-          <input
+          <FileField
             id={`rp-${prefix}attachments`}
             name={`${prefix}attachments`}
-            type="file"
             multiple
             accept="image/*,application/pdf"
             className={inputClass}

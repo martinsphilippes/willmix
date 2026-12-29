@@ -230,9 +230,6 @@ export const canPropose = (
 /** Mensagens e arquivos: enquanto a solicitação está em andamento ou aprovada. */
 export const canPostMessage = (status: SupplierRequestStatus) =>
   status === "open" || status === "answered" || status === "approved";
-
-/** Padrão do SLA da negociação (Configurações), em minutos. */
-export const SUPPLIER_REQUEST_SLA_DEFAULT = 30;
 export const SUPPLIER_REQUEST_SLA_MIN = 1;
 export const SUPPLIER_REQUEST_SLA_MAX = 60 * 24 * 60;
 
@@ -620,24 +617,4 @@ export function groupRequests<
     else groups.set(key, [r]);
   }
   return [...groups.values()];
-}
-
-/**
- * Produtos distintos por fornecedor e booking: quantos itens diferentes
- * foram pedidos.
- */
-export function distinctProductsByGroup(
-  requests: Pick<
-    SupplierRequest,
-    "supplierId" | "bookingLotId" | "bookingItemId"
-  >[],
-): Map<string, number> {
-  const sets = new Map<string, Set<string>>();
-  for (const r of requests) {
-    const key = `${r.supplierId}:${r.bookingLotId}`;
-    const set = sets.get(key) ?? new Set<string>();
-    set.add(r.bookingItemId);
-    sets.set(key, set);
-  }
-  return new Map([...sets].map(([k, v]) => [k, v.size]));
 }

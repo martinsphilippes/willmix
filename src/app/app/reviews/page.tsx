@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -9,16 +9,26 @@ import type { Translate } from "@/i18n";
 import { fallbackError } from "@/i18n/error-text";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  Alert,
   Badge,
   Empty,
   Input,
   OpenLink,
   PageHeader,
   TextLink,
-  cx,
   formatDate,
 } from "@/components/ui";
+import { orderHeadText } from "@/components/order-standard-cells";
+import {
+  CompletionBar,
+  SlaText,
+  TurnBadge,
+} from "@/components/situation-cells";
+import { completion } from "@/lib/completion";
+import { activityDueAt } from "@/lib/activity-due";
+import { dueSla } from "@/lib/due";
+import { activityDays } from "@/lib/services/activity-due";
+import { partyOfRole, type TurnParty } from "@/lib/turn";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { decideReviewAction } from "../actions/reviews";
 import { ChatOpenButton } from "@/components/chat-open-button";
@@ -27,15 +37,6 @@ import {
   recordStepDeskAccess,
   stepTouchCells,
 } from "@/lib/services/step-touch";
-
-/** Chip de filtro: selecionado na cor da marca, demais neutros (mesmo padrão de Parceiros/Sourcing). */
-const chipClass = (selected: boolean) =>
-  cx(
-    "rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    selected
-      ? "bg-brand-600 text-white ring-brand-600"
-      : "bg-white text-zinc-700 ring-zinc-200 hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200",
-  );
 
 /** Regra traduzida quando conhecida; senão o código da regra. */
 function ruleLabel(t: Translate, rule: string) {
@@ -65,6 +66,7 @@ export default async function ReviewsPage({
       ? (statusParam as ReviewStatus)
       : "open";
   const t = await getT();
+  const days = await activityDays();
   const store = getStore();
   const [all, containers, users] = await Promise.all([
     store.list("review_items", { orderBy: "createdAt", direction: "desc" }),
@@ -106,6 +108,12 @@ export default async function ReviewsPage({
       ? t("orders.number", { number: order.number })
       : `${t("reviews.entity.order")} ${r.entityId}`;
   };
+  const turnOf = (r: (typeof all)[number]): TurnParty | null =>
+    r.status !== "open"
+      ? null
+      : ((r.responsibleRole && partyOfRole(r.responsibleRole)) ?? "wellmix");
+  const reviewDue = (r: (typeof all)[number]) =>
+    activityDueAt("review", r.createdAt, days);
   const userName = (id: string | null) =>
     users.find((u) => u.id === id)?.name ?? "—";
   const errorText = errorMessage(t, error);
@@ -143,39 +151,20 @@ export default async function ReviewsPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.reviews.body", steps: "help.reviews.steps" }}
-        t={t}
-        title={t("reviews.title")}
-        subtitle={t("reviews.subtitle")}
-      />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <PageHeader title={t("reviews.title")} subtitle={t("reviews.subtitle")} />
+      <ActionError t={t}>{errorText}</ActionError>
 
-      <nav
-        aria-label={t("common.status")}
-        className="mt-3 mb-3 flex flex-wrap gap-2"
-      >
-        {REVIEW_STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/app/reviews?status=${s}`}
-            aria-current={s === status ? "page" : undefined}
-            className={chipClass(s === status)}
-          >
-            {t(`reviews.filter.${s}`)}{" "}
-            <span
-              className={cx(
-                "ml-1 rounded-full px-1.5 text-xs tabular-nums",
-                s === status
-                  ? "bg-white/20 text-white"
-                  : "bg-zinc-100 text-zinc-600",
-              )}
-            >
-              {counts[s]}
-            </span>
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("common.status")}
+        className="mt-3"
+        tabs={REVIEW_STATUSES.map((s) => ({
+          id: s,
+          href: `/app/reviews?status=${s}`,
+          count: counts[s],
+          active: s === status,
+          label: t(`reviews.filter.${s}`),
+        }))}
+      />
 
       {items.length === 0 ? (
         <Empty>
@@ -276,6 +265,58 @@ export default async function ReviewsPage({
                     {t("reviews.action")}
                   </dt>
                   <dd className="mt-0.5 text-zinc-900">{r.action ?? "—"}</dd>
+                </div>
+                {/* Com quem está, prazo e completude, como nas tabelas de
+                    nível 1 (docs/ORDER_TABLES.md): quem corrige. */}
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.status.hint")}
+                  >
+                    {orderHeadText(t, "status")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-turn={turnOf(r) ?? "none"}
+                  >
+                    <TurnBadge t={t} party={turnOf(r)} href={r.link} />
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.deadline.hint")}
+                  >
+                    {orderHeadText(t, "sla")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-sla={
+                      r.status === "open" ? dueSla(reviewDue(r)).state : "done"
+                    }
+                  >
+                    {r.status === "open" ? (
+                      <SlaText t={t} dueAt={reviewDue(r)} />
+                    ) : (
+                      "—"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    className="text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                    title={t("orderTable.head.completion.hint")}
+                  >
+                    {orderHeadText(t, "completion")}
+                  </dt>
+                  <dd
+                    className="mt-0.5 text-zinc-900"
+                    data-row-completion={r.status === "open" ? 0 : 100}
+                  >
+                    <CompletionBar
+                      c={completion(r.status === "open" ? 0 : 1, 1)}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt

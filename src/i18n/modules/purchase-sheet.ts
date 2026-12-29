@@ -126,8 +126,6 @@ export const pt = {
   "sheet.error.photo_required": "Escolha ao menos uma foto.",
   "sheet.error.invalid_input":
     "Algum campo tem valor inválido. Confira números (sem letras), datas e NCM (só números e pontos).",
-  "sheet.error.use_purchase_sheet":
-    "A ficha de compra se conclui preenchendo a ficha (botão Preencher ficha de compra).",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -254,8 +252,6 @@ export const en: Record<keyof typeof pt, string> = {
   "sheet.error.photo_required": "Choose at least one photo.",
   "sheet.error.invalid_input":
     "A field has an invalid value. Check numbers (no letters), dates and NCM (digits and dots only).",
-  "sheet.error.use_purchase_sheet":
-    "The purchase sheet item completes by filling in the sheet (Fill in purchase sheet button).",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -377,6 +373,4 @@ export const zh: Record<keyof typeof pt, string> = {
   "sheet.error.photo_required": "请至少选择一张照片。",
   "sheet.error.invalid_input":
     "有字段的值无效。请检查数字（不含字母）、日期和 NCM（仅数字和点）。",
-  "sheet.error.use_purchase_sheet":
-    "采购单项需要通过填写采购单完成（“填写采购单”按钮）。",
 };

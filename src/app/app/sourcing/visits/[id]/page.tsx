@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,7 +9,6 @@ import { getStore } from "@/lib/db";
 import { loadVisit } from "@/lib/services/sourcing";
 import { getT } from "@/i18n/server";
 import {
-  Alert,
   Badge,
   Card,
   DescriptionList,
@@ -58,11 +58,6 @@ export default async function VisitPage({
   return (
     <>
       <PageHeader
-        help={{
-          body: "help.sourcing.visit.body",
-          steps: "help.sourcing.visit.steps",
-        }}
-        t={t}
         title={title}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -81,23 +76,18 @@ export default async function VisitPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/sourcing?tab=visits">
-              {t("common.back")}
-            </LinkButton>
-            <LinkButton
-              href={addHref}
-              variant="primary"
-              className="py-2.5 text-base sm:py-1.5 sm:text-sm"
-            >
-              + {t("sourcing.addItem")}
-            </LinkButton>
-          </>
+          <LinkButton
+            href={addHref}
+            variant="primary"
+            className="py-2.5 text-base sm:py-1.5 sm:text-sm"
+          >
+            + {t("sourcing.addItem")}
+          </LinkButton>
         }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
 

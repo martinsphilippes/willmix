@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import type {
   ColorPlan,
   RequestSchedule,
@@ -41,7 +42,7 @@ import {
   suggestBlocks,
   type SelectionTab,
 } from "@/lib/booking-selection";
-import { DateRangePicker } from "@/components/date-range-picker";
+import { PeriodField } from "@/components/period-field";
 import { BasketRelease, SelectionBasket } from "@/components/selection-basket";
 import { AutoSubmit } from "@/components/auto-submit";
 import { getFxRates } from "@/lib/services/fx";
@@ -55,18 +56,20 @@ import {
   Alert,
   Badge,
   Card,
+  cx,
   Empty,
   Field,
-  Input,
-  LinkButton,
-  PageHeader,
-  Select,
-  Textarea,
-  cx,
   formatDate,
   formatMoney,
+  LinkButton,
   linkClass,
+  PageHeader,
+  Select,
+  Td,
+  Textarea,
+  Th,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { SelectionQuantity } from "@/components/selection-quantity";
 import {
@@ -85,7 +88,7 @@ import { parseRequestSchedule } from "@/lib/workflow/request-schedule";
 import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { consultaDesk } from "@/lib/services/consulta-desk";
 import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
 import { RequestedConsultaFilter } from "./_components/requested-consulta-filter";
@@ -435,10 +438,6 @@ export default async function BookingSelectionPage({
     for (const u of await listByIds(getStore(), "users", refusedBy))
       refusedNames.set(u.id, u.name);
   }
-  const th =
-    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
-  const td =
-    "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
   // Comprimento, Largura e Altura, uma coluna cada (dono, 18/11/2026), com
   // as divisórias verticais discretas da tabela do Book em volta e entre elas.
   const dimKeys = new Set<string>(SELECTION_DIMENSIONS.map((d) => d.key));
@@ -595,6 +594,8 @@ export default async function BookingSelectionPage({
    * sem "Alternativa" e sem o quadro de abrir a solicitação (decisão do dono:
    * a solicitação abre só na aba Seleção, com o grupo).
    */
+  // A busca da tela aparece fora das abas Seleção e Com Solicitação Aberta.
+  const pageSearch = !(tab === "requested" || tab === "selection");
   const comparison = (list: SelectionRow[], basket: boolean) => {
     const costHint = (
       <p className="text-xs text-zinc-500" data-selection-cost-hint>
@@ -602,10 +603,19 @@ export default async function BookingSelectionPage({
       </p>
     );
     const table = (
-      <TableTools className="" tableClassName="min-w-0" data-selection-items="">
+      <TableTools
+        dense
+        className=""
+        tableClassName="min-w-0"
+        // Uma busca só por tela (dono, 21/12/2026, P3): com a busca da tela
+        // à vista (Itens, Blocos Sugeridos e Recusados), a tabela não tem a
+        // dela; na aba Seleção, sem a busca da tela, a tabela segue com a dela.
+        searchable={!pageSearch}
+        data-selection-items=""
+      >
         <thead>
           <tr>
-            <th className={th}>
+            <Th>
               {basket ? (
                 <input
                   type="checkbox"
@@ -614,7 +624,7 @@ export default async function BookingSelectionPage({
                   title={t("supplierRequests.selection.pickAll")}
                 />
               ) : null}
-            </th>
+            </Th>
             {/* Sem a coluna "Alternativa" (dono, 13/11/2026): os outros itens
                 do grupo já são as alternativas do escolhido. */}
             {[
@@ -648,9 +658,9 @@ export default async function BookingSelectionPage({
               ...(seesPrice ? ["costPiece", "forecast"] : []),
               "situation",
             ].map((k) => (
-              <th
+              <Th
                 key={k}
-                className={cx(th, dimKeys.has(k) && dimDivider(k))}
+                className={cx(dimKeys.has(k) && dimDivider(k))}
                 data-selection-dim={dimKeys.has(k) ? k : undefined}
                 title={
                   k === "cartonWeight" ? t("packing.weight.hint") : undefined
@@ -661,7 +671,7 @@ export default async function BookingSelectionPage({
                     ? t("packing.weight.col.carton")
                     : col(k)}
                 </CellText>
-              </th>
+              </Th>
             ))}
             {/* 1º acesso e 1º download do item (dono, 17/12/2026;
                 docs/STEP_TOUCHES.md), no fim da tabela. */}
@@ -696,7 +706,7 @@ export default async function BookingSelectionPage({
                 )}
                 data-selection-item={item.id}
               >
-                <td className={cx(td, "text-center")}>
+                <Td className="text-center">
                   {basket ? (
                     <input
                       type="checkbox"
@@ -705,10 +715,10 @@ export default async function BookingSelectionPage({
                       aria-label={`${t("supplierRequests.selection.pick")} ${item.description ?? item.factoryItemCode ?? ""}`}
                     />
                   ) : null}
-                </td>
+                </Td>
                 {basket ? null : (
                   <>
-                    <td className={cx(td, "text-center")}>
+                    <Td className="text-center">
                       {/* Botão "Escolher" (dono, 14/11/2026): o rádio
                           `chosen` fica dentro dele, escondido; o clique marca
                           o vencedor (o destaque e o recolher dos demais são
@@ -745,10 +755,10 @@ export default async function BookingSelectionPage({
                           ✓ {t("colors.chosen")}
                         </span>
                       </label>
-                    </td>
+                    </Td>
                   </>
                 )}
-                <td className={td}>
+                <Td>
                   {item.photoDocumentId ? (
                     <a
                       href={`/api/files/${item.photoDocumentId}`}
@@ -766,8 +776,8 @@ export default async function BookingSelectionPage({
                   ) : (
                     <span className="text-zinc-400">—</span>
                   )}
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <span className="block max-w-64 min-w-44 whitespace-normal font-medium">
                     {item.description ?? item.productName ?? "—"}
                   </span>
@@ -783,28 +793,27 @@ export default async function BookingSelectionPage({
                   {/* "Abrir cotação" = marcar só este item e "Agrupar para
                       seleção" (dono, 26/11/2026): abre a aba Seleção com o
                       item sozinho, para seguir com a solicitação ao
-                      fornecedor. Não leva mais ao convite de book
-                      concorrente (docs/BOOKING_INVITES.md). */}
+                      fornecedor. */}
                   {basket && lot.status !== "cancelled" ? (
                     <Link
                       href={groupHref([item.id])}
                       className={cx(linkClass, "ml-2 text-xs")}
-                      title={t("bookingInvites.selection.inviteHint")}
+                      title={t("supplierRequests.selection.openAloneHint")}
                       data-selection-invite={item.id}
                     >
-                      {t("bookingInvites.selection.invite")}
+                      {t("supplierRequests.selection.openAlone")}
                     </Link>
                   ) : null}
-                </td>
-                <td className={cx(td, "whitespace-nowrap")}>
+                </Td>
+                <Td className="whitespace-nowrap">
                   <CellText>{item.factoryItemCode || dash}</CellText>
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <span className="block max-w-36 whitespace-normal">
                     {item.colorAssortment || dash}
                   </span>
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <span className="block max-w-40 min-w-28 whitespace-normal">
                     {supplierLabel || "—"}
                   </span>
@@ -814,19 +823,19 @@ export default async function BookingSelectionPage({
                       <Badge tone="warning">{t("portalAccess.none")}</Badge>
                     </span>
                   ) : null}
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <CellText>{lot.origin || dash}</CellText>
-                </td>
-                <td className={cx(td, "whitespace-nowrap")}>
+                </Td>
+                <Td className="whitespace-nowrap">
                   <Link
                     href={`/app/booking/lots/${lot.id}`}
                     className={linkClass}
                   >
                     nº {lot.number}
                   </Link>
-                </td>
-                <td className={cx(td, "whitespace-nowrap")}>
+                </Td>
+                <Td className="whitespace-nowrap">
                   {lot.status !== "closed" ? (
                     <span data-selection-lot-status={lot.status}>
                       <Badge tone={draft ? "warning" : "neutral"}>
@@ -836,44 +845,43 @@ export default async function BookingSelectionPage({
                   ) : (
                     t("bookingLots.status.closed")
                   )}
-                </td>
-                <td className={cx(td, "whitespace-nowrap")}>
+                </Td>
+                <Td className="whitespace-nowrap">
                   <CellText>{formatDate(lot.bookingDate, t)}</CellText>
-                </td>
+                </Td>
                 {seesPrice ? (
                   <>
-                    <td className={cx(td, "whitespace-nowrap")}>
+                    <Td className="whitespace-nowrap">
                       <CellText>{item.incoterm || dash}</CellText>
-                    </td>
-                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
+                    </Td>
+                    <Td className="whitespace-nowrap tabular-nums">
                       <CellText>
                         {item.currency ?? ""} {num(item.price)}
                       </CellText>
-                    </td>
-                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
+                    </Td>
+                    <Td className="whitespace-nowrap tabular-nums">
                       <CellText>
                         {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
                       </CellText>
-                    </td>
+                    </Td>
                   </>
                 ) : null}
-                <td className={cx(td, "tabular-nums")}>
+                <Td className="tabular-nums">
                   <CellText>{num(item.moq, 0)}</CellText>
-                </td>
-                <td className={cx(td, "tabular-nums")}>
+                </Td>
+                <Td className="tabular-nums">
                   <CellText>{num(item.masterCartonQty, 0)}</CellText>
-                </td>
-                <td className={cx(td, "tabular-nums")}>
+                </Td>
+                <Td className="tabular-nums">
                   <CellText>
                     {item.innerQty ? num(item.innerQty, 0) : dash}
                   </CellText>
-                </td>
-                <td className={cx(td, "tabular-nums")}>
+                </Td>
+                <Td className="tabular-nums">
                   <CellText>{num(item.cbmPerCarton)}</CellText>
-                </td>
-                <td
+                </Td>
+                <Td
                   className={cx(
-                    td,
                     "whitespace-nowrap tabular-nums",
                     heavy && "bg-red-50 font-semibold text-red-700",
                   )}
@@ -897,47 +905,46 @@ export default async function BookingSelectionPage({
                       </span>
                     </>
                   )}
-                </td>
+                </Td>
                 {/* Uma medida por célula, do seu campo, com as casas gravadas;
                     sem valor, "—" só nela. A ordem da tabela lê o número da
                     célula (ausentes sempre no fim). */}
                 {SELECTION_DIMENSIONS.map((d) => (
-                  <td
+                  <Td
                     key={d.key}
                     className={cx(
-                      td,
                       dimDivider(d.key),
                       "whitespace-nowrap tabular-nums",
                     )}
                     data-selection-dim={d.key}
                   >
                     <CellText>{formatMeasure(item[d.field], intl)}</CellText>
-                  </td>
+                  </Td>
                 ))}
-                <td className={cx(td, "tabular-nums")}>
+                <Td className="tabular-nums">
                   <CellText>
                     {item.capacityMl === null && item.sizeText
                       ? item.sizeText
                       : num(item.capacityMl, 0)}
                   </CellText>
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <span className="block max-w-36 whitespace-normal">
                     {item.material ?? "—"}
                   </span>
-                </td>
-                <td className={td}>
+                </Td>
+                <Td>
                   <span className="block max-w-36 whitespace-normal">
                     {item.packageType || dash}
                   </span>
-                </td>
-                <td className={cx(td, "tabular-nums")}>
+                </Td>
+                <Td className="tabular-nums">
                   <CellText>{num(sheetQuantity(item), 0)}</CellText>
-                </td>
+                </Td>
                 {seesPrice ? (
                   <>
-                    <td
-                      className={cx(td, "whitespace-nowrap tabular-nums")}
+                    <Td
+                      className="whitespace-nowrap tabular-nums"
                       data-sort={cost ?? ""}
                       data-selection-cost={item.id}
                     >
@@ -955,13 +962,13 @@ export default async function BookingSelectionPage({
                       ) : (
                         <span className="text-zinc-400">—</span>
                       )}
-                    </td>
-                    <td className={td}>
+                    </Td>
+                    <Td>
                       <BookingItemForecast analysis={a} t={t} />
-                    </td>
+                    </Td>
                   </>
                 ) : null}
-                <td className={td}>
+                <Td>
                   {activeRequest ? (
                     <Link
                       href={`/app/supplier-requests/${activeRequest.id}`}
@@ -974,7 +981,7 @@ export default async function BookingSelectionPage({
                   ) : (
                     <span className="text-zinc-400">—</span>
                   )}
-                </td>
+                </Td>
                 <StepTouchTds t={t} cells={touches?.get(item.id)} />
               </tr>
             );
@@ -1278,23 +1285,17 @@ export default async function BookingSelectionPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("supplierRequests.selection.title")}
         subtitle={t("supplierRequests.selection.subtitle")}
         actions={
-          <>
-            <LinkButton href="/app/booking">
-              {t("bookingLots.backToList")}
-            </LinkButton>
-            <LinkButton href="/app/supplier-requests">
-              {t("nav.supplierRequests")}
-            </LinkButton>
-          </>
+          <LinkButton href="/app/supplier-requests">
+            {t("nav.supplierRequests")}
+          </LinkButton>
         }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {/* O analista só trabalha itens dos books travados para ele (dono,
@@ -1351,7 +1352,7 @@ export default async function BookingSelectionPage({
         <div className="mb-3" data-selection-strategy={strategyCount}>
           <Alert tone="success">
             {t("supplierRequests.selection.toStrategy", { n: strategyCount })}{" "}
-            {canOpen(user, "purchaseStrategy") ? (
+            {canOpenLink(user, "purchaseStrategy") ? (
               <Link href="/app/purchase-strategy" className={linkClass}>
                 {t("supplierRequests.selection.toStrategyLink")}
               </Link>
@@ -1386,34 +1387,22 @@ export default async function BookingSelectionPage({
       ) : (
         <div className="space-y-4">
           {/* Quatro abas numa linha; na tela estreita, a linha rola de lado. */}
-          <div className="overflow-x-auto">
-            <nav
-              className="flex w-max min-w-full gap-1 border-b border-zinc-200"
-              data-selection-tabs
-            >
-              {SELECTION_TABS.map((k) => (
-                <Link
-                  key={k}
-                  href={tabHref(k)}
-                  className={cx(
-                    "-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition",
-                    tab === k
-                      ? "border-brand-600 text-brand-700"
-                      : "border-transparent text-zinc-500 hover:text-zinc-800",
-                  )}
-                  aria-current={tab === k ? "page" : undefined}
-                  data-selection-tab={k}
-                >
-                  {t(`supplierRequests.selection.tab.${k}` as DictionaryKey)}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          <LinkTabs
+            label={t("supplierRequests.selection.title")}
+            data-selection-tabs=""
+            tabs={SELECTION_TABS.map((k) => ({
+              id: k,
+              href: tabHref(k),
+              active: tab === k,
+              label: t(`supplierRequests.selection.tab.${k}` as DictionaryKey),
+              data: { "data-selection-tab": k },
+            }))}
+          />
 
           {/* Os filtros valem para Itens e Blocos Sugeridos. A Seleção é a aba
               de trabalho de uma seleção já definida (dono, 26/11/2026) e a
               lista Com Solicitação Aberta não depende deles. */}
-          {tab === "requested" || tab === "selection" ? null : (
+          {!pageSearch ? null : (
             <Card>
               <form method="get" className="space-y-3" data-selection-search>
                 {tab !== "items" ? (
@@ -1436,32 +1425,7 @@ export default async function BookingSelectionPage({
                     <LiveSearch />
                   </div>
                   <Field label={t("supplierRequests.selection.filter.period")}>
-                    <DateRangePicker
-                      from={filters.from}
-                      to={filters.to}
-                      locale={t.intl}
-                      labels={{
-                        placeholder: t(
-                          "supplierRequests.selection.filter.anyDate",
-                        ),
-                        apply: t("supplierRequests.selection.filter.apply"),
-                        clear: t(
-                          "supplierRequests.selection.filter.clearDates",
-                        ),
-                        last7: t("supplierRequests.selection.filter.last7"),
-                        last30: t("supplierRequests.selection.filter.last30"),
-                        thisMonth: t(
-                          "supplierRequests.selection.filter.thisMonth",
-                        ),
-                        lastMonth: t(
-                          "supplierRequests.selection.filter.lastMonth",
-                        ),
-                        previous: t(
-                          "supplierRequests.selection.filter.previous",
-                        ),
-                        next: t("supplierRequests.selection.filter.next"),
-                      }}
-                    />
+                    <PeriodField t={t} from={filters.from} to={filters.to} />
                   </Field>
                   <Field
                     label={t("supplierRequests.selection.filter.supplier")}
@@ -1596,9 +1560,11 @@ export default async function BookingSelectionPage({
               </>
             ) : (
               <Empty>
-                {filtered
-                  ? t("supplierRequests.selection.empty")
-                  : t("supplierRequests.selection.noItems")}
+                {!booksSupervisor && !myLocks.length
+                  ? t("bookWork.selection.noLockEmpty")
+                  : filtered
+                    ? t("supplierRequests.selection.empty")
+                    : t("supplierRequests.selection.noItems")}
               </Empty>
             )
           ) : tab === "selection" ? (
@@ -1647,10 +1613,7 @@ export default async function BookingSelectionPage({
                       </Empty>
                     )}
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <Link href={tabHref("items")} className={linkClass}>
-                      {t("supplierRequests.selection.group.back")}
-                    </Link>
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                     {/* Cancelar: o rascunho some e a seleção fica livre. */}
                     <form action={cancelSelectionDraftAction}>
                       <SubmitButton
@@ -2075,7 +2038,8 @@ export default async function BookingSelectionPage({
                       rows={requestedRows}
                       rmbPerUsd={rmbPerUsd}
                       hrefOf={groupHref}
-                      canOpenOrders={canOpen(user, "orders")}
+                      canOpenOrders={canOpenLink(user, "orders")}
+                      canOpenStrategy={canOpenLink(user, "purchaseStrategy")}
                       showPrice={seesPrice}
                     />
                   </section>

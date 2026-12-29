@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { stepDue } from "@/lib/request-responsible";
 import { dueText } from "@/components/request-responsible-tip";
 import { canEditSentRequest } from "@/lib/services/request-edit";
@@ -35,6 +36,7 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
 import { getSettings } from "@/lib/settings";
+import { activityDays } from "@/lib/services/activity-due";
 import { canSeeMoney, canSeePurchasePrice } from "@/lib/auth/function-access";
 import { purchaseNumber } from "@/lib/order-table";
 import {
@@ -45,9 +47,8 @@ import {
 import { encomendaTotals } from "@/lib/request-totals";
 import { productNameText } from "@/i18n";
 import { SubmitButton } from "@/components/submit-button";
+import { inTradeStage } from "@/lib/request-stage";
 import { deleteRequestsAction } from "../../../actions/requests";
-import { sendToStrategyAction } from "../../../actions/purchase-demand";
-import { awaitingStrategySend } from "@/lib/services/purchase-strategy";
 import { AUTO_ACTOR_ID } from "@/lib/purchase-demand";
 import { canOpen } from "@/lib/auth/screens";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -62,7 +63,6 @@ import {
 import { peopleDirectory } from "@/lib/services/request-responsible";
 import { fixDirectory } from "@/lib/services/request-fix";
 import { ResponsibleTip } from "@/components/request-responsible-tip";
-import { ListReturnLink } from "@/components/list-return";
 import {
   RequestDetailsScreen,
   type DetailsProduct,
@@ -73,7 +73,6 @@ import { headers } from "next/headers";
 import { REQUEST_PATH_HEADER } from "@/lib/auth/session";
 import { isReplenishmentRequest } from "@/lib/services/replenishment-suppliers";
 import {
-  REPLENISHMENT_PATH,
   replenishmentBatchPath,
   replenishmentProductPath,
   underReplenishment,
@@ -85,6 +84,8 @@ import {
 } from "@/components/replenishment-panels";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ChatPreviewCard } from "@/components/chat-preview-card";
+import { batchChatPreview } from "@/lib/services/request-chat-preview";
 
 /*
  * Lote de solicitações: os produtos pedidos juntos (mesmo groupId) numa
@@ -105,18 +106,8 @@ export default async function RequestBatchPage({
 }: PageProps<"/app/requests/batch/[groupId]">) {
   const { groupId } = await params;
   const search = await searchParams;
-  const {
-    created,
-    deleted,
-    skipped,
-    error,
-    fromCart,
-    added,
-    sale,
-    strategySent,
-    strategySkipped,
-    item,
-  } = search;
+  const { created, deleted, skipped, error, fromCart, added, sale, item } =
+    search;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   requireScreen(user, "requests");
@@ -229,12 +220,6 @@ export default async function RequestBatchPage({
     rows.map((r) => r.productId ?? `n:${r.productName}`),
   ).size;
   const deletable = rows.filter((r) => canDeleteRequest(user, r));
-  // Enviar para cotação (dono, 18/11/2026): os produtos Solicitado ainda não
-  // enviados entram na Estratégia de Compra, todos juntos (a estratégia é da
-  // solicitação inteira).
-  const sendable = isWellmix(user)
-    ? rows.filter((r) => awaitingStrategySend(r))
-    : [];
   const number = rows.find((r) => r.number)?.number ?? null;
   // De quem é a vez (dono, 18/11/2026; docs/TURNS.md): a mesma regra da
   // lista, por produto; o cabeçalho junta as diferentes.
@@ -317,6 +302,7 @@ export default async function RequestBatchPage({
   // reabre a tela de onde ela saiu, com os dados como foram enviados. E o
   // histórico do passo (dono, 17/12/2026; docs/STEP_TOUCHES.md): a 1ª vez
   // de cada login na solicitação, nos produtos dela e nos arquivos.
+  const dueDays = await activityDays();
   const [editable, touchEntries] = await Promise.all([
     canEditSentRequest(user, rows[0]),
     stepTouchHistory({
@@ -419,30 +405,6 @@ export default async function RequestBatchPage({
               {t("reqAdd.button")}
             </LinkButton>
           ) : null}
-          {/* A conversa do pedido inteiro (o lote), não a de um produto
-                (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): as
-                mesmas partes da conversa da solicitação. Os produtos seguem
-                com a conversa deles na tabela. */}
-          <span data-batch-chat="">
-            <ChatOpenButton
-              target={{ requestId: rows[0].id, batch: true }}
-              label={t("chat.openBatch")}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              {t("chat.openBatch.text")}
-            </ChatOpenButton>
-          </span>
-          {/* Volta para a lista como estava (busca, filtros, página e
-                rolagem; src/lib/list-return.ts). */}
-          {replenishment ? (
-            <TextLink href={REPLENISHMENT_PATH} data-details-back="">
-              {t("repSnk.back")}
-            </TextLink>
-          ) : (
-            <ListReturnLink list="requests" data-details-back="">
-              {t("reqDelete.backToList")}
-            </ListReturnLink>
-          )}
         </>
       }
       notices={
@@ -473,7 +435,7 @@ export default async function RequestBatchPage({
           ) : null}
           {typeof error === "string" && error ? (
             <div className="mb-3">
-              <Alert tone="danger">{errorText(error)}</Alert>
+              <ActionError t={t}>{errorText(error)}</ActionError>
             </div>
           ) : null}
           {confirmable ? (
@@ -495,42 +457,6 @@ export default async function RequestBatchPage({
                   : ""}
               </Alert>
             </div>
-          ) : null}
-          {count(strategySent) > 0 ? (
-            <div
-              className="mb-3"
-              role="status"
-              data-strategy-sent={count(strategySent)}
-            >
-              <Alert tone="success">
-                {t("reqSend.done", { n: count(strategySent) })}
-                {count(strategySkipped) > 0
-                  ? ` ${t("reqSend.skipped", { n: count(strategySkipped) })}`
-                  : ""}{" "}
-                {canOpen(user, "purchaseStrategy") ? (
-                  <TextLink href="/app/purchase-strategy">
-                    {t("reqSend.open")}
-                  </TextLink>
-                ) : null}
-              </Alert>
-            </div>
-          ) : null}
-          {sendable.length > 0 ? (
-            <form action={sendToStrategyAction} className="mb-3">
-              {sendable.map((r) => (
-                <input key={r.id} type="hidden" name="ids" value={r.id} />
-              ))}
-              <input type="hidden" name="groupId" value={groupId} />
-              <SubmitButton
-                confirmText={t("reqSend.confirm").replace(
-                  "{n}",
-                  String(sendable.length),
-                )}
-                data-batch-send-all
-              >
-                {t("reqSend.all", { n: sendable.length })}
-              </SubmitButton>
-            </form>
           ) : null}
           {count(added) > 0 ? (
             <div className="mb-3" data-batch-added>
@@ -573,7 +499,7 @@ export default async function RequestBatchPage({
         const status = requestDisplayStatus(r, cancelled);
         const itemStep = steps.get(r.id) ?? null;
         const itemDue = itemStep
-          ? stepDue(itemStep, r, ctx?.purchaseOf(r) ?? null)
+          ? stepDue(itemStep, r, ctx?.purchaseOf(r) ?? null, dueDays)
           : null;
         const order = r.orderId ? orders.find((o) => o.id === r.orderId) : null;
         const product = productOf(r);
@@ -591,7 +517,10 @@ export default async function RequestBatchPage({
           variantName: r.variant?.name ?? null,
           photos: product
             ? productPhotoList(product, photos, { forCustomer: !wellmix })
-            : [],
+            : r.wantedPhotoId
+              ? // Produto novo por foto (docs/WANTED_PRODUCTS.md).
+                [{ documentId: r.wantedPhotoId, kind: null }]
+              : [],
           packing: packing.get(r.id),
           line: lineOf.get(r.id)!,
           quantity: r.quantity,
@@ -643,7 +572,7 @@ export default async function RequestBatchPage({
             ),
           actions: (
             <>
-              {!sendable.includes(r) && r.strategySentAt && isWellmix(user) ? (
+              {r.strategySentAt && isWellmix(user) ? (
                 <span className="text-xs text-zinc-500" data-batch-sent={r.id}>
                   {t(
                     r.strategySentByUserId === AUTO_ACTOR_ID
@@ -653,7 +582,9 @@ export default async function RequestBatchPage({
                   )}
                 </span>
               ) : null}
-              {canDeleteRequest(user, r) ? (
+              {/* A venda que espera o cliente sai inteira ("Excluir" no
+                  pé); um produto só se tira em "Editar". */}
+              {canDeleteRequest(user, r) && !inTradeStage(r) ? (
                 <form action={deleteRequestsAction}>
                   <input type="hidden" name="ids" value={r.id} />
                   <input type="hidden" name="groupId" value={groupId} />
@@ -672,9 +603,33 @@ export default async function RequestBatchPage({
           ),
         };
       })}
+      side={
+        <>
+          <StepTouchHistoryCard
+            t={t}
+            entries={touchEntries}
+            nameOf={(e) =>
+              e.itemId ? productNameById.get(e.itemId) : undefined
+            }
+          />
+          {/* A conversa do pedido inteiro (o lote), não a de um produto
+              (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12). */}
+          <div data-batch-chat="">
+            <ChatPreviewCard
+              t={t}
+              preview={await batchChatPreview(user, rows[0].id).catch(
+                () => null,
+              )}
+              target={{ requestId: rows[0].id, batch: true }}
+              label={t("chat.openBatch.text")}
+              empty={t("itemChat.empty")}
+            />
+          </div>
+        </>
+      }
       footer={
         <>
-          {deletable.length > 1 ? (
+          {deletable.length > 1 || deletable.some(inTradeStage) ? (
             <form action={deleteRequestsAction} className="mt-3">
               {deletable.map((r) => (
                 <input key={r.id} type="hidden" name="ids" value={r.id} />
@@ -689,15 +644,6 @@ export default async function RequestBatchPage({
               </SubmitButton>
             </form>
           ) : null}
-          <div className="mt-4 max-w-3xl">
-            <StepTouchHistoryCard
-              t={t}
-              entries={touchEntries}
-              nameOf={(e) =>
-                e.itemId ? productNameById.get(e.itemId) : undefined
-              }
-            />
-          </div>
         </>
       }
     />

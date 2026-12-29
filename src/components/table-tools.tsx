@@ -12,16 +12,16 @@ import {
 } from "react";
 import * as copy from "@/i18n/modules/table-tools";
 import {
-  PAGE_SIZES,
+  MIN_PAGED_ROWS,
   TABLE_REVEAL_EVENT,
   compareKeys,
   matchesQuery,
   pageOfIndex,
   pageRange,
   sortKey,
-  type PageSize,
 } from "@/lib/table-tools";
 import { twMerge } from "tailwind-merge";
+import { Pager, usePageSize } from "./pager";
 import {
   isFresh,
   parseTableView,
@@ -46,7 +46,7 @@ import {
  * nela): a busca que a esconde é limpa e a tabela vai à página dela.
  *
  * Tabelas que não são lista (célula com rowSpan, mais de um <tbody>, linhas
- * de grupo com colSpan) ficam como estão. Com menos de MIN_ROWS linhas só a
+ * de grupo com colSpan) ficam como estão. Com menos de MIN_PAGED_ROWS linhas só a
  * ordenação aparece: busca e paginação em 3 linhas só ocupam espaço. Grade
  * de edição (tabela dentro de um <form> com campos nas linhas) não pagina.
  *
@@ -59,9 +59,6 @@ import {
  * cabeçalho, a dos títulos (a que ordena) leva `data-table-sort-row`.
  */
 
-const MIN_ROWS = 6;
-const STORAGE_KEY = "wellmix.table.pageSize";
-
 type Copy = typeof copy.pt;
 type Labels = Record<keyof Copy, string>;
 
@@ -69,18 +66,6 @@ function labelsFor(lang: string): Labels {
   if (lang.startsWith("zh")) return copy.zh;
   if (lang.startsWith("en")) return copy.en;
   return copy.pt;
-}
-
-function readPageSize(): PageSize {
-  if (memoryPageSize) return memoryPageSize;
-  try {
-    const saved = Number(window.localStorage.getItem(STORAGE_KEY));
-    return (PAGE_SIZES as readonly number[]).includes(saved)
-      ? (saved as PageSize)
-      : PAGE_SIZES[0];
-  } catch {
-    return PAGE_SIZES[0];
-  }
 }
 
 const noSubscribe = () => () => {};
@@ -99,28 +84,6 @@ function tableRestoreRaw(returnKey: ReturnList | undefined): string | null {
   )
     return null;
   return JSON.stringify({ at: saved.at, ...saved.table });
-}
-
-/* Tamanho da página compartilhado pelas tabelas da tela e guardado no
-   aparelho; sem armazenamento (aba anônima) vale só enquanto a tela está aberta. */
-let memoryPageSize: PageSize | null = null;
-const pageSizeListeners = new Set<() => void>();
-
-function subscribePageSize(listener: () => void) {
-  pageSizeListeners.add(listener);
-  return () => {
-    pageSizeListeners.delete(listener);
-  };
-}
-
-function savePageSize(size: PageSize) {
-  memoryPageSize = size;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, String(size));
-  } catch {
-    // Sem armazenamento: fica só na memória.
-  }
-  pageSizeListeners.forEach((listener) => listener());
 }
 
 /** Texto da célula para busca e ordem: `data-sort` vence; campos entram pelo valor. */
@@ -210,11 +173,14 @@ function readShape(
       if (cell.colSpan > 1) return;
       if (!(cell.textContent ?? "").trim()) return;
       // Cabeçalho com botão, link ou campo (ex.: marcar todas) tem ação
-      // própria. A dica do título (`data-table-hint`, InfoTip) não conta.
+      // própria. A dica do título (`data-table-hint`, InfoTip) e o botão
+      // marcado com `data-table-nosort` (a vassoura do NCM no Book, dono,
+      // 18/12/2026) não contam: o título segue ordenando, e o clique neles
+      // não ordena (`pick`).
       if (
         Array.from(
           cell.querySelectorAll("a, button, input, select, label"),
-        ).some((el) => !el.closest("[data-table-hint]"))
+        ).some((el) => !el.closest("[data-table-hint], [data-table-nosort]"))
       )
         return;
       if (cell.dataset.sortable === "false") return;
@@ -230,6 +196,7 @@ export function TableTools({
   children,
   className,
   tableClassName,
+  dense = false,
   sortable = true,
   searchable = true,
   paginated = true,
@@ -243,6 +210,8 @@ export function TableTools({
   /** Classes da moldura com rolagem (a mesma do <Table> antigo). */
   className?: string;
   tableClassName?: string;
+  /** Células mais baixas e estreitas (a mesma marca do `Table dense`). */
+  dense?: boolean;
   /** Desliga a ordenação (tabelas que já ordenam por conta própria). */
   sortable?: boolean;
   /** Desliga a busca (tabelas que já têm filtro próprio). */
@@ -284,11 +253,7 @@ export function TableTools({
   const labels = labelsFor(lang);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);
-  const pageSize = useSyncExternalStore(
-    subscribePageSize,
-    readPageSize,
-    () => PAGE_SIZES[0],
-  );
+  const pageSize = usePageSize();
   const [page, setPage] = useState(0);
   /** Linhas da tabela e quantas passam na busca (para a barra e o rodapé). */
   const [stats, setStats] = useState<{
@@ -356,7 +321,7 @@ export function TableTools({
       for (const row of ordered) body.appendChild(row);
     }
 
-    const useTools = rows.length >= MIN_ROWS;
+    const useTools = rows.length >= MIN_PAGED_ROWS;
     // Grade de edição (a tabela inteira é um formulário com um "Salvar"):
     // busca e ordem sim, página não, para nenhum campo ficar fora da vista.
     const editGrid =
@@ -474,8 +439,13 @@ export function TableTools({
     if (!table) return;
     const head = headTableRef.current;
     const pick = (target: EventTarget | null) => {
-      // A dica do título abre o balão dela, sem ordenar.
-      if ((target as HTMLElement | null)?.closest?.("[data-table-hint]"))
+      // A dica do título abre o balão dela, sem ordenar; o botão marcado
+      // com data-table-nosort (a vassoura do NCM no Book) também não ordena.
+      if (
+        (target as HTMLElement | null)?.closest?.(
+          "[data-table-hint], [data-table-nosort]",
+        )
+      )
         return null;
       const cell = (target as HTMLElement | null)?.closest?.(
         "th[data-table-sort]",
@@ -529,9 +499,20 @@ export function TableTools({
     const body = bodyScrollRef.current;
     const frame = frameRef.current;
     if (!sticky || !head || !body || !frame) return;
+    // O aviso de rolagem chega um quadro depois. Quando uma parte acompanha
+    // a outra, o aviso dela é só o eco e não volta para quem rolou: com duas
+    // rolagens em quadros vizinhos (voltar ao início e ir ao fim), o eco da
+    // primeira chegava depois da segunda e puxava a tabela de volta.
+    const echo = new Map<HTMLElement, number>();
     const follow = (from: HTMLElement, to: HTMLElement) => () => {
-      if (Math.abs(to.scrollLeft - from.scrollLeft) > 0.5)
-        to.scrollLeft = from.scrollLeft;
+      const mine = echo.get(from);
+      echo.delete(from);
+      if (mine !== undefined && Math.abs(from.scrollLeft - mine) <= 0.5) return;
+      if (Math.abs(to.scrollLeft - from.scrollLeft) <= 0.5) return;
+      const before = to.scrollLeft;
+      to.scrollLeft = from.scrollLeft;
+      // Só há eco se a parte saiu do lugar (no fim do curso, não sai).
+      if (to.scrollLeft !== before) echo.set(to, to.scrollLeft);
     };
     const fromBody = follow(body, head);
     const fromHead = follow(head, body);
@@ -550,7 +531,7 @@ export function TableTools({
     };
   }, []);
 
-  const showTools = !!stats && stats.rows >= MIN_ROWS;
+  const showTools = !!stats && stats.rows >= MIN_PAGED_ROWS;
   const showSearch = showTools || (alwaysSearch && !!stats && stats.rows > 0);
   const parts = stickyHead ? splitTable(children) : null;
   const range = stats ? pageRange(page, pageSize, stats.matched) : null;
@@ -571,6 +552,10 @@ export function TableTools({
             onChange={(event) => {
               setQuery(event.target.value);
               setPage(0);
+            }}
+            // Tabela dentro de um formulário: Enter na busca não o envia.
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
             }}
             placeholder={labels["tableTools.search"]}
             aria-label={labels["tableTools.search"]}
@@ -593,6 +578,7 @@ export function TableTools({
             >
               <table
                 ref={headTableRef}
+                data-table={dense ? "dense" : undefined}
                 className={twMerge(
                   "w-full min-w-[32rem] table-fixed text-left text-sm",
                   tableClassName,
@@ -613,6 +599,7 @@ export function TableTools({
           >
             <table
               ref={tableRef}
+              data-table={dense ? "dense" : undefined}
               {...tableAttrs}
               className={twMerge(
                 "w-full min-w-[32rem] table-fixed text-left text-sm",
@@ -633,6 +620,7 @@ export function TableTools({
         >
           <table
             ref={tableRef}
+            data-table={dense ? "dense" : undefined}
             {...tableAttrs}
             className={twMerge(
               "w-full min-w-[32rem] text-left text-sm",
@@ -649,83 +637,28 @@ export function TableTools({
         </p>
       ) : null}
       {showTools && stats.paged && range && stats.matched > 0 ? (
-        <div
-          className="mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[13px] text-zinc-600"
-          data-table-pager
-        >
-          <label className="flex items-center gap-2">
-            {labels["tableTools.perPage"]}
-            <select
-              value={pageSize}
-              onChange={(event) => {
-                const size = Number(event.target.value) as PageSize;
-                setPage(0);
-                savePageSize(size);
-              }}
-              className="rounded-md border border-zinc-300 bg-white px-1.5 py-1 text-[13px]"
-              data-table-page-size
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span data-table-range>
-            {labels["tableTools.range"]
-              .replace("{from}", String(range.from))
-              .replace("{to}", String(range.to))
-              .replace("{total}", String(stats.matched))}
-          </span>
-          <span className="flex items-center gap-1">
-            <PagerButton
-              label={labels["tableTools.prev"]}
-              disabled={range.current === 0}
-              onClick={() => setPage(range.current - 1)}
-              data-table-prev
-            >
-              ‹
-            </PagerButton>
-            <PagerButton
-              label={labels["tableTools.next"]}
-              disabled={range.current >= range.pages - 1}
-              onClick={() => setPage(range.current + 1)}
-              data-table-next
-            >
-              ›
-            </PagerButton>
-          </span>
-        </div>
+        <Pager
+          kind="table"
+          range={labels["tableTools.range"]
+            .replace("{from}", String(range.from))
+            .replace("{to}", String(range.to))
+            .replace("{total}", String(stats.matched))}
+          size={pageSize}
+          onSize={() => setPage(0)}
+          prev={range.current > 0 ? () => setPage(range.current - 1) : null}
+          next={
+            range.current < range.pages - 1
+              ? () => setPage(range.current + 1)
+              : null
+          }
+          labels={{
+            perPage: labels["tableTools.perPage"],
+            prev: labels["tableTools.prev"],
+            next: labels["tableTools.next"],
+          }}
+        />
       ) : null}
     </div>
-  );
-}
-
-function PagerButton({
-  label,
-  disabled,
-  onClick,
-  children,
-  ...rest
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  children: ReactNode;
-} & { [key: `data-${string}`]: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-base leading-none text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
-      {...rest}
-    >
-      {children}
-    </button>
   );
 }
 

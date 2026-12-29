@@ -120,7 +120,6 @@ beforeAll(async () => {
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId,
     closedAt: null,
     notes: null,

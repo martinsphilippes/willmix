@@ -1,3 +1,5 @@
+import { SaveBar } from "@/components/save-bar";
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
@@ -194,18 +196,6 @@ export default async function MarketingKitPage({
   return (
     <>
       <PageHeader
-        help={
-          wellmix
-            ? {
-                body: "marketing.kit.help.body",
-                steps: "marketing.kit.help.steps",
-              }
-            : {
-                body: "marketing.kit.help.customer.body",
-                steps: "marketing.kit.help.customer.steps",
-              }
-        }
-        t={t}
         title={kit.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -223,17 +213,14 @@ export default async function MarketingKitPage({
           </span>
         }
         actions={
-          <>
-            <LinkButton href="/app/marketing">{t("common.back")}</LinkButton>
-            {wellmix && product ? (
-              <LinkButton href={`/app/products/${product.id}`}>
-                {t("marketing.product.openSheet")}
-              </LinkButton>
-            ) : null}
-          </>
+          wellmix && product ? (
+            <LinkButton href={`/app/products/${product.id}`}>
+              {t("marketing.product.openSheet")}
+            </LinkButton>
+          ) : null
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {sp.ok ? <Alert tone="success">{t("marketing.ok")}</Alert> : null}
       {cancelled ? (
         <div className="mt-2">
@@ -704,14 +691,11 @@ export default async function MarketingKitPage({
                     />
                   </Field>
                 </div>
-                <div className="border-t border-zinc-100 pt-3 @xl:col-span-6">
-                  <SubmitButton
-                    pendingText="..."
-                    className="w-full py-2.5 sm:w-auto sm:py-1.5"
-                  >
+                <SaveBar place="card" className="@xl:col-span-6">
+                  <SubmitButton pendingText="...">
                     {t("marketing.texts.save")}
                   </SubmitButton>
-                </div>
+                </SaveBar>
               </form>
             ) : textItems.some(([, v]) => !!v) ? (
               <DescriptionList

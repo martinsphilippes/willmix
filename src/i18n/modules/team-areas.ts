@@ -5,7 +5,6 @@
  * equipe. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "team.tab.areas": "Áreas",
   "team.col.area": "Área",
   "access.areaNote": "A área só organiza a equipe: não libera telas nem ações.",
   "area.title": "Áreas da equipe",
@@ -59,7 +58,6 @@ export const pt = {
     "Essa área está desativada: reative-a em Áreas ou escolha outra.",
   "team.error.area_bulk_empty": "Cole ao menos uma área, uma por linha.",
   "team.error.area_bulk_too_many": "Cole no máximo 100 áreas por vez.",
-  "team.tab.positions": "Cargos",
   "team.col.position": "Cargo",
   "access.positionNote":
     "Com área, o cargo leva a área junto. O cargo não libera telas nem ações.",
@@ -89,6 +87,16 @@ export const pt = {
   "position.saved.position_created": "Cargo criado.",
   "position.saved.position_renamed": "Nome do cargo salvo.",
   "position.saved.position_area": "Área do cargo salva.",
+  "position.col.functions": "Funções padrão",
+  "position.functions.custom": "Escolhidas aqui",
+  "position.functions.byName": "Pela regra do nome do cargo",
+  "position.functions.edit": "Editar",
+  "position.functions.hint":
+    'Só sugere: quem recebe o cargo ganha estas funções pelo "Aplicar sugestão" em Editar acessos ou pela Importar da planilha. Ninguém que já tem o cargo muda sozinho.',
+  "position.functions.reset": "Usar a regra pelo nome",
+  "position.saved.position_functions": "Funções padrão do cargo salvas.",
+  "team.error.position_function":
+    "Uma das funções escolhidas não existe ou está desativada.",
   "position.saved.position_deactivated":
     "Cargo desativado: saiu das escolhas e continua em quem já está nele.",
   "position.saved.position_activated": "Cargo reativado.",
@@ -127,7 +135,6 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
-  "team.tab.areas": "Areas",
   "team.col.area": "Area",
   "access.areaNote":
     "The area only organizes the team: it does not grant screens or actions.",
@@ -182,7 +189,6 @@ export const en: Record<keyof typeof pt, string> = {
     "This area is inactive: reactivate it in Areas or choose another one.",
   "team.error.area_bulk_empty": "Paste at least one area, one per line.",
   "team.error.area_bulk_too_many": "Paste at most 100 areas at a time.",
-  "team.tab.positions": "Job titles",
   "team.col.position": "Job title",
   "access.positionNote":
     "With an area, the job title brings the area along. The job title does not grant screens or actions.",
@@ -212,6 +218,16 @@ export const en: Record<keyof typeof pt, string> = {
   "position.saved.position_created": "Job title created.",
   "position.saved.position_renamed": "Job title name saved.",
   "position.saved.position_area": "Job title area saved.",
+  "position.col.functions": "Default functions",
+  "position.functions.custom": "Chosen here",
+  "position.functions.byName": "By the job title name rule",
+  "position.functions.edit": "Edit",
+  "position.functions.hint":
+    'Suggestion only: whoever gets the job title gets these functions through "Apply suggestion" in Edit access or through the spreadsheet import. Nobody who already has the job title changes on their own.',
+  "position.functions.reset": "Use the name rule",
+  "position.saved.position_functions": "Job title default functions saved.",
+  "team.error.position_function":
+    "One of the chosen functions does not exist or is deactivated.",
   "position.saved.position_deactivated":
     "Job title deactivated: it left the choices and stays with whoever already has it.",
   "position.saved.position_activated": "Job title reactivated.",
@@ -252,7 +268,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "team.tab.areas": "部门",
   "team.col.area": "部门",
   "access.areaNote": "部门只用于组织团队，不开放页面或操作。",
   "area.title": "团队部门",
@@ -303,7 +318,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "该部门已停用：请在“部门”中重新启用，或选择其他部门。",
   "team.error.area_bulk_empty": "请至少粘贴一个部门，每行一个。",
   "team.error.area_bulk_too_many": "每次最多粘贴 100 个部门。",
-  "team.tab.positions": "职位",
   "team.col.position": "职位",
   "access.positionNote":
     "职位有所属部门时，部门会一并带入。职位不开放页面或操作。",
@@ -332,6 +346,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "position.saved.position_created": "职位已创建。",
   "position.saved.position_renamed": "职位名称已保存。",
   "position.saved.position_area": "职位的部门已保存。",
+  "position.col.functions": "默认职能",
+  "position.functions.custom": "在此选择",
+  "position.functions.byName": "按职位名称规则",
+  "position.functions.edit": "编辑",
+  "position.functions.hint":
+    "仅为建议：获得该职位的人通过“编辑权限”中的“应用建议”或表格导入获得这些职能。已有该职位的人不会自动改变。",
+  "position.functions.reset": "恢复按名称规则",
+  "position.saved.position_functions": "职位的默认职能已保存。",
+  "team.error.position_function": "所选职能之一不存在或已停用。",
   "position.saved.position_deactivated":
     "职位已停用：不再出现在选项中，已有该职位的人员保持不变。",
   "position.saved.position_activated": "职位已重新启用。",

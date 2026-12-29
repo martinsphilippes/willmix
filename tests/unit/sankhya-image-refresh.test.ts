@@ -85,6 +85,22 @@ describe("passada diária das fotos do Sankhya", () => {
     expect(await images.scheduleImageRefresh()).toBe("not_due");
   });
 
+  it("passada que nem começou (o Sankhya recusou o acesso): tenta de novo no dia seguinte", async () => {
+    // 22/12/2026: zerada para recomeçar, falhou desde a primeira chamada e a
+    // fila desligou; sem data, o job a tratava como carga nunca rodada.
+    await pass({
+      after: 0,
+      remaining: null,
+      counts: {},
+      startedAt: null,
+      updatedAt: null,
+    });
+    expect(await images.scheduleImageRefresh()).toBe("queued");
+    expect((await q.getServerLoad()).queue).toEqual(["productImages"]);
+    // Já na fila: não recomeça de novo.
+    expect(await images.scheduleImageRefresh()).toBe("not_due");
+  });
+
   it("espera a rodada diária dos cadastros e dos pedidos terminar", async () => {
     await pass({ done: true, remaining: 0, updatedAt: ago(21 * HOUR) });
     await writeSetting(SANKHYA_DAILY_KEY, {

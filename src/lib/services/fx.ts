@@ -2,6 +2,7 @@ import "server-only";
 
 import { getSettings, setSetting, type FxSnapshot } from "@/lib/settings";
 import type { FxRates } from "@/lib/pricing";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Câmbio para o preço ao cliente, buscado no máximo uma vez por dia (horário de
@@ -46,15 +47,6 @@ export interface FxView {
   source: FxSource | null;
   /** Por que a última busca falhou (uma linha por fonte), se falhou. */
   lastError: string | null;
-}
-
-export function brazilDay(now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
 }
 
 /** AAAA-MM-DD → MM-DD-AAAA (formato da API do Banco Central). */
@@ -226,7 +218,7 @@ export async function getFxRates(
   options: { now?: Date; fetcher?: typeof fetch; force?: boolean } = {},
 ): Promise<FxView> {
   const settings = await getSettings();
-  const day = brazilDay(options.now);
+  const day = brasiliaDay(options.now);
   const stored = settings.fxPtax;
   if (stored?.day === day && !options.force)
     return {

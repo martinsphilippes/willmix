@@ -99,24 +99,6 @@ export interface NcmChipView {
   ipi: number | null;
 }
 
-/** "II 20% · IPI 0%" do NCM na tabela (null = NCM vazio ou fora da tabela). */
-export async function ncmRatesText(
-  t: Translate,
-  ncm: string | null | undefined,
-): Promise<string | null> {
-  if (!normalizeNcm(ncm)) return null;
-  const rates = await lookupNcm(ncm);
-  if (!rates) return null;
-  const pct = (n: number | null) =>
-    n === null
-      ? "—"
-      : `${n.toLocaleString(t.intl, { maximumFractionDigits: 2 })}%`;
-  return t("ncm.rates", {
-    ii: pct(rates.ii),
-    ipi: rates.ipiNt ? t("ncm.nt") : pct(rates.ipi),
-  });
-}
-
 export function ncmChipsView(t: Translate, chips: NcmChip[]): NcmChipView[] {
   const pct = (n: number | null) =>
     n === null

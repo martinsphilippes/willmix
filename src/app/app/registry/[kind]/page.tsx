@@ -28,6 +28,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
+import { fallbackError } from "@/i18n/error-text";
 import { RegistryCreateButton } from "@/components/registry-create";
 import { refreshRegistryAction } from "../../actions/sankhya-registry";
 
@@ -102,7 +103,6 @@ export default async function RegistryPage({
   return (
     <div data-registry={kind}>
       <PageHeader
-        t={t}
         title={t(`registry.page.${kind}.title` as DictionaryKey)}
         subtitle={t(`registry.page.${kind}.subtitle` as DictionaryKey)}
         actions={
@@ -125,7 +125,9 @@ export default async function RegistryPage({
           ) : undefined
         }
       />
-      <ActionError t={t} code={errorCode} text={null} fields={null} />
+      <ActionError t={t}>
+        {errorCode ? fallbackError(t, errorCode) : null}
+      </ActionError>
       {typeof sp.refreshed === "string" ? (
         <div className="mb-3" role="status">
           <Alert tone="success">{t("registry.page.refreshed")}</Alert>

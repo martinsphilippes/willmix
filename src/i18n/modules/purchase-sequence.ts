@@ -33,10 +33,6 @@ export const pt = {
     "Sinal pago: pode começar a produção do pedido.",
   "purchaseSequence.notify.production.bodyAccount":
     "Contrato assinado e conta corrente com a Wellmix: pode começar a produção do pedido.",
-
-  "purchaseSequence.settings.title": "Prazos de cada passo do pedido de compra",
-  "purchaseSequence.settings.hint":
-    "Dias corridos, contados da liberação do passo (o anterior concluído). Aparecem em Minhas pendências e no Painel de SLA.",
   "purchaseSequence.settings.dieCutDays":
     "Fornecedor: faca, foto em alta, MOQ e prazo (desde o pedido)",
   "purchaseSequence.settings.registrationDays":
@@ -86,10 +82,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Down payment made: you can start producing the order.",
   "purchaseSequence.notify.production.bodyAccount":
     "Contract signed and current account with Wellmix: you can start producing the order.",
-
-  "purchaseSequence.settings.title": "Deadline of each purchase order step",
-  "purchaseSequence.settings.hint":
-    "Calendar days, counted from when the step is released (the previous one done). Shown in My tasks and on the SLA panel.",
   "purchaseSequence.settings.dieCutDays":
     "Supplier: die cut, high-resolution photo, MOQ and lead time (from the order)",
   "purchaseSequence.settings.registrationDays":
@@ -136,10 +128,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseSequence.notify.production.body": "定金已支付：可以开始生产该订单。",
   "purchaseSequence.notify.production.bodyAccount":
     "合同已签署且与 Wellmix 为往来账户：可以开始生产该订单。",
-
-  "purchaseSequence.settings.title": "采购订单各步骤的期限",
-  "purchaseSequence.settings.hint":
-    "自然日，从该步骤放行（上一步完成）起计算。显示在我的待办和 SLA 面板。",
   "purchaseSequence.settings.dieCutDays":
     "供应商：刀模、高清照片、起订量和交期（自下单起）",
   "purchaseSequence.settings.registrationDays":

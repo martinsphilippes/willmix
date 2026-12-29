@@ -1,5 +1,11 @@
 # RCA do cliente (vendedor do Sankhya)
 
+## A regra que vale hoje
+
+- RCA do cliente (vendedor do Sankhya pelo código, `parties.rcaCode`, a carga manda), campo "RCA responsável" no cadastro e, na Nova solicitação, Solicitante pela sessão, "RCA do cliente" só consulta, como "CODPARC - APELIDO" (o CODVEND é interno) e "Login do cliente com acesso". Cliente sem RCA (seção 7.1, 19/11/2026): o campo abre para escolher entre os vendedores do Sankhya (vários por cliente, `parties.rcaPortal`) e o que fechar a venda (cliente confirma o pedido) fica padrão por 30 dias.
+
+<!-- fim da regra -->
+
 Pedido do dono (15/11/2026, com as fotos da Nova solicitação e de Cadastros → Parceiros no iPad): vincular um RCA ao cadastro do cliente e mostrar esse vínculo na Nova solicitação, com o solicitante preenchido pela sessão e o seletor de acesso do cliente separado.
 
 ## 1. Decisões do dono
@@ -9,10 +15,10 @@ Pedido do dono (15/11/2026, com as fotos da Nova solicitação e de Cadastros �
 
 ## 2. Dados
 
-| Onde | O quê |
-| --- | --- |
+| Onde                                | O quê                                                                                                                                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `parties.rcaCode` (texto, opcional) | Código do vendedor do Sankhya. `"0"` = sem RCA (escolhido no portal ou vindo do Sankhya). Nulo = nunca gravado: vale o vendedor que veio na carga (`sankhyaRefs.CODVEND`). |
-| `settings`, chave `sankhyaSellers` | Cópia da lista de vendedores: `{ syncedAt, sellers: [{ code, name, active }] }`. Ativos e inativos; o vendedor 0 ("sem vendedor") fica de fora. |
+| `settings`, chave `sankhyaSellers`  | Cópia da lista de vendedores: `{ syncedAt, sellers: [{ code, name, active }] }`. Ativos e inativos; o vendedor 0 ("sem vendedor") fica de fora.                            |
 
 - Como o nulo cai no `sankhyaRefs.CODVEND`, os clientes já carregados mostram o RCA sem migração de dados.
 - Produção em 15/11/2026 (consulta de leitura): 26.688 clientes; 2.341 com vendedor no Sankhya (118 códigos diferentes); 24.347 com `CODVEND` 0, sem RCA.

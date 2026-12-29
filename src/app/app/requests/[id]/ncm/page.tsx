@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { notFound, redirect } from "next/navigation";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -10,17 +11,12 @@ import {
 } from "@/lib/services/request-ncm";
 import { getT } from "@/i18n/server";
 import { fallbackError } from "@/i18n/error-text";
-import {
-  Alert,
-  Card,
-  DescriptionList,
-  LinkButton,
-  PageHeader,
-} from "@/components/ui";
+import { Alert, Card, DescriptionList, PageHeader } from "@/components/ui";
 import { RequestNcmCard } from "@/components/request-ncm-card";
 import { getStore } from "@/lib/db";
 import { stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { partyChatCard } from "@/components/item-side";
 
 /**
  * NCM da solicitação para o despachante: só a classificação e os dados do
@@ -80,7 +76,6 @@ export default async function RequestNcmPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("ncm.work.title")}
         subtitle={
           work.number
@@ -90,11 +85,8 @@ export default async function RequestNcmPage({
               })
             : work.productName
         }
-        actions={
-          <LinkButton href="/app/tasks">{t("ncm.work.backToTasks")}</LinkButton>
-        }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ActionError t={t}>{errorText}</ActionError>
       {!work.editable ? (
         <Alert tone="info">{t("ncm.work.closed")}</Alert>
       ) : null}
@@ -121,7 +113,10 @@ export default async function RequestNcmPage({
             }
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div
+          className="flex min-w-0 flex-col gap-4"
+          data-item-side="requestNcm"
+        >
           <Card title={t("common.product")}>
             <div data-ncm-product>
               <DescriptionList
@@ -156,6 +151,11 @@ export default async function RequestNcmPage({
             </div>
           </Card>
           <StepTouchHistoryCard t={t} entries={touchEntries} />
+          {await partyChatCard({
+            t,
+            user,
+            partyId: null,
+          })}
         </div>
       </div>
     </>

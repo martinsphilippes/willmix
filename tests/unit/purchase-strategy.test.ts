@@ -52,8 +52,8 @@ const lotOf = async (...items: Array<[string, number]>) => {
       orderTerms: {
         originCountry: countryKey("CN"),
         originCountryName: "China",
-        productFamily: "fm:UTILIDADES_DOMESTICAS",
-        productFamilyName: "UTILIDADES DOMESTICAS",
+        productFamily: "20000000",
+        productFamilyName: "UD Diversos",
       } as never,
     },
     items.map(([productId, quantity]) => ({

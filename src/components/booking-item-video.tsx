@@ -148,9 +148,7 @@ export function BookingItemVideoCell({
     <span
       className={cx(
         "flex w-28 flex-col items-start gap-1",
-        required &&
-          !videoDocumentId &&
-          "rounded-md p-0.5 ring-2 ring-amber-300 ring-offset-1",
+        required && !videoDocumentId && "rounded-md p-0.5 field-missing",
       )}
       data-booking-item-video={itemId}
       data-booking-item-video-doc={videoDocumentId ?? ""}

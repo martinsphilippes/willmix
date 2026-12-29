@@ -508,6 +508,8 @@ export interface LotTask {
   order: Order;
   step: LotStepKey;
   kind: "do" | "decide";
+  /** Desde quando espera: o envio do passo ou a última decisão do lote. */
+  sinceAt: string;
 }
 
 /** O que cada um tem a fazer nos lotes abertos. */
@@ -517,11 +519,28 @@ export async function lotTasks(user: User): Promise<LotTask[]> {
     if (lot.status !== "open") continue;
     const view = await lotView(user, lot.id);
     if (!view) continue;
+    const decidedAt = [lot.supplierStep, lot.evidenceStep, lot.financeStep]
+      .map((s) => s?.decidedAt)
+      .filter((d): d is string => !!d)
+      .sort()
+      .at(-1);
     for (const step of LOT_STEPS) {
       if (view.can[step].submit)
-        out.push({ lot, order: view.order, step, kind: "do" });
+        out.push({
+          lot,
+          order: view.order,
+          step,
+          kind: "do",
+          sinceAt: decidedAt ?? lot.createdAt,
+        });
       if (view.can[step].decide)
-        out.push({ lot, order: view.order, step, kind: "decide" });
+        out.push({
+          lot,
+          order: view.order,
+          step,
+          kind: "decide",
+          sinceAt: lot[field[step]].submittedAt ?? lot.createdAt,
+        });
     }
   }
   return out;

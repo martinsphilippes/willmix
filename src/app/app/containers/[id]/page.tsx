@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { listByIds } from "@/lib/db/lookup";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -15,7 +16,6 @@ import {
   Empty,
   Field,
   Input,
-  LinkButton,
   PageHeader,
   Progress,
   Select,
@@ -42,10 +42,13 @@ import {
   formatPercent,
 } from "../_components/shared";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { productPhotoList } from "@/lib/services/product-list";
 import { isWellmix } from "@/lib/auth/permissions";
+import { ItemLayout } from "@/components/item-layout";
+import { itemHistoryCard, orderChatsCard } from "@/components/item-side";
 
 /** Container (Wellmix): situação, ocupação em CBM e peso, itens e visão comercial. */
 export default async function ContainerPage({
@@ -100,6 +103,9 @@ export default async function ContainerPage({
       ? productPhotoList(product, itemPhotos, { forCustomer: !isWellmix(user) })
       : [];
   };
+  // Código Wellmix do produto em cinza abaixo do nome (P17, dono, 21/12/2026).
+  const skuOf = (productId: string | null) =>
+    (productId && itemProducts.find((p) => p.id === productId)?.sku) || null;
   const errorText = errorMessage(t, error);
   const closed = container.status === "closed";
   const nextStatus =
@@ -116,8 +122,6 @@ export default async function ContainerPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.container.body", steps: "help.container.steps" }}
-        t={t}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {container.code}
@@ -137,7 +141,6 @@ export default async function ContainerPage({
         }
         actions={
           <>
-            <LinkButton href="/app/containers">{t("common.back")}</LinkButton>
             <form
               action={setContainerStatusAction}
               className="flex items-center gap-2"
@@ -160,222 +163,242 @@ export default async function ContainerPage({
           </>
         }
       />
-      {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
+      <ItemLayout
+        name="container"
+        side={
+          <>
+            {await itemHistoryCard({
+              t,
+              user,
+              screen: "container",
+              entity: "container",
+              entityIds: [container.id],
+            })}
+            {orderChatsCard({ t, orders })}
+          </>
+        }
+      >
+        <ActionError t={t}>{errorText}</ActionError>
 
-      <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <Card
-          className="min-w-0 lg:col-span-2"
-          title={t("containers.occupancy")}
-        >
-          <div className="space-y-3">
-            {usage.overCapacity ? (
-              <Alert tone="danger">
-                {t("containers.alert.overCapacity", {
-                  total: formatNumber(usage.totalCbm, t.intl, 4),
-                  capacity: formatNumber(container.capacityCbm, t.intl),
-                })}
-              </Alert>
-            ) : overOccupancy ? (
-              <Alert tone="warning">
-                {t("containers.alert.overOccupancy", {
-                  max: settings.containerMaxOccupancyPercent,
-                  percent: formatNumber(usage.occupancyPercent, t.intl, 1),
-                })}
-              </Alert>
-            ) : null}
-            {usage.overWeight ? (
-              <Alert tone="danger">
-                {t("containers.alert.overWeight", {
-                  total: formatNumber(usage.totalWeightKg, t.intl, 1),
-                  max: formatNumber(container.maxWeightKg, t.intl),
-                })}
-              </Alert>
-            ) : null}
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-medium text-zinc-800">
-                  {t("containers.cbmUsed")}
-                </span>
-                <span
-                  className={cx(
-                    "tabular-nums",
-                    usage.overCapacity
-                      ? "font-semibold text-red-700"
-                      : "text-zinc-700",
-                  )}
-                >
-                  {formatNumber(usage.totalCbm, t.intl, 4)} /{" "}
-                  {formatNumber(container.capacityCbm, t.intl)} m³ ·{" "}
-                  {formatPercent(usage.occupancyPercent, t.intl)}
-                </span>
-              </div>
-              <Progress percent={usage.occupancyPercent} tone="danger" />
-            </div>
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-medium text-zinc-800">
-                  {t("containers.weight")}
-                </span>
-                <span
-                  className={cx(
-                    "tabular-nums",
-                    usage.overWeight
-                      ? "font-semibold text-red-700"
-                      : "text-zinc-700",
-                  )}
-                >
-                  {usage.totalWeightKg !== null
-                    ? `${formatNumber(usage.totalWeightKg, t.intl, 1)}${
-                        container.maxWeightKg
-                          ? ` / ${formatNumber(container.maxWeightKg, t.intl)}`
-                          : ""
-                      } kg${
-                        usage.weightPercent !== null
-                          ? ` · ${formatPercent(usage.weightPercent, t.intl)}`
-                          : ""
-                      }`
-                    : t("containers.weightUnknown")}
-                </span>
-              </div>
-              {usage.weightPercent !== null ? (
-                <Progress percent={usage.weightPercent} tone="danger" />
+        <div className="mt-3 grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+          <Card
+            className="min-w-0 xl:col-span-2"
+            title={t("containers.occupancy")}
+          >
+            <div className="space-y-3">
+              {usage.overCapacity ? (
+                <Alert tone="danger">
+                  {t("containers.alert.overCapacity", {
+                    total: formatNumber(usage.totalCbm, t.intl, 4),
+                    capacity: formatNumber(container.capacityCbm, t.intl),
+                  })}
+                </Alert>
+              ) : overOccupancy ? (
+                <Alert tone="warning">
+                  {t("containers.alert.overOccupancy", {
+                    max: settings.containerMaxOccupancyPercent,
+                    percent: formatNumber(usage.occupancyPercent, t.intl, 1),
+                  })}
+                </Alert>
               ) : null}
+              {usage.overWeight ? (
+                <Alert tone="danger">
+                  {t("containers.alert.overWeight", {
+                    total: formatNumber(usage.totalWeightKg, t.intl, 1),
+                    max: formatNumber(container.maxWeightKg, t.intl),
+                  })}
+                </Alert>
+              ) : null}
+              <div>
+                <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-medium text-zinc-800">
+                    {t("containers.cbmUsed")}
+                  </span>
+                  <span
+                    className={cx(
+                      "tabular-nums",
+                      usage.overCapacity
+                        ? "font-semibold text-red-700"
+                        : "text-zinc-700",
+                    )}
+                  >
+                    {formatNumber(usage.totalCbm, t.intl, 4)} /{" "}
+                    {formatNumber(container.capacityCbm, t.intl)} m³ ·{" "}
+                    {formatPercent(usage.occupancyPercent, t.intl)}
+                  </span>
+                </div>
+                <Progress percent={usage.occupancyPercent} tone="danger" />
+              </div>
+              <div>
+                <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-medium text-zinc-800">
+                    {t("containers.weight")}
+                  </span>
+                  <span
+                    className={cx(
+                      "tabular-nums",
+                      usage.overWeight
+                        ? "font-semibold text-red-700"
+                        : "text-zinc-700",
+                    )}
+                  >
+                    {usage.totalWeightKg !== null
+                      ? `${formatNumber(usage.totalWeightKg, t.intl, 1)}${
+                          container.maxWeightKg
+                            ? ` / ${formatNumber(container.maxWeightKg, t.intl)}`
+                            : ""
+                        } kg${
+                          usage.weightPercent !== null
+                            ? ` · ${formatPercent(usage.weightPercent, t.intl)}`
+                            : ""
+                        }`
+                      : t("containers.weightUnknown")}
+                  </span>
+                </div>
+                {usage.weightPercent !== null ? (
+                  <Progress percent={usage.weightPercent} tone="danger" />
+                ) : null}
+              </div>
+              <DescriptionList
+                items={[
+                  [t("containers.boxes"), usage.boxes],
+                  [
+                    t("containers.capacity"),
+                    `${formatNumber(container.capacityCbm, t.intl)} m³`,
+                  ],
+                  [t("containers.etd"), formatDate(container.etd, t)],
+                  [t("containers.eta"), formatDate(container.eta, t)],
+                  ...(container.notes
+                    ? ([[t("containers.notes"), container.notes]] as Array<
+                        [string, string]
+                      >)
+                    : []),
+                ]}
+              />
             </div>
-            <DescriptionList
-              items={[
-                [t("containers.boxes"), usage.boxes],
-                [
-                  t("containers.capacity"),
-                  `${formatNumber(container.capacityCbm, t.intl)} m³`,
-                ],
-                [t("containers.etd"), formatDate(container.etd, t)],
-                [t("containers.eta"), formatDate(container.eta, t)],
-                ...(container.notes
-                  ? ([[t("containers.notes"), container.notes]] as Array<
-                      [string, string]
-                    >)
-                  : []),
-              ]}
-            />
-          </div>
-        </Card>
+          </Card>
 
-        <Card className="min-w-0" title={t("containers.commercial")}>
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                {t("containers.soldValue")}
-              </dt>
-              <dd className="mt-0.5 text-2xl font-bold tracking-tight text-zinc-900">
-                {formatMoney(view.soldValue, view.soldCurrency, t)}
-              </dd>
-            </div>
-            <div>
-              <div className="flex items-baseline justify-between gap-3">
+          <Card className="min-w-0" title={t("containers.commercial")}>
+            <dl className="space-y-3 text-sm">
+              <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                  {t("containers.soldPercent")}
+                  {t("containers.soldValue")}
                 </dt>
-                <dd className="font-semibold tabular-nums text-emerald-700">
-                  {formatPercent(split.soldPercent, t.intl)}
+                <dd className="mt-0.5 text-2xl font-bold tracking-tight text-zinc-900">
+                  {formatMoney(view.soldValue, view.soldCurrency, t)}
                 </dd>
               </div>
-              <Progress percent={split.soldPercent} />
-              <p className="mt-1 text-xs text-zinc-500">
-                {formatNumber(split.soldCbm, t.intl, 4)} m³
-              </p>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                {t("containers.availablePercent")}
-              </dt>
-              <dd className="font-semibold tabular-nums text-zinc-800">
-                {formatPercent(split.availablePercent, t.intl)}{" "}
-                <span className="text-xs font-normal text-zinc-500">
-                  ({formatNumber(split.availableCbm, t.intl, 4)} m³)
-                </span>
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
-            {t("containers.commercialHint")}
-          </p>
-        </Card>
-      </div>
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                    {t("containers.soldPercent")}
+                  </dt>
+                  <dd className="font-semibold tabular-nums text-emerald-700">
+                    {formatPercent(split.soldPercent, t.intl)}
+                  </dd>
+                </div>
+                <Progress percent={split.soldPercent} />
+                <p className="mt-1 text-xs text-zinc-500">
+                  {formatNumber(split.soldCbm, t.intl, 4)} m³
+                </p>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  {t("containers.availablePercent")}
+                </dt>
+                <dd className="font-semibold tabular-nums text-zinc-800">
+                  {formatPercent(split.availablePercent, t.intl)}{" "}
+                  <span className="text-xs font-normal text-zinc-500">
+                    ({formatNumber(split.availableCbm, t.intl, 4)} m³)
+                  </span>
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
+              {t("containers.commercialHint")}
+            </p>
+          </Card>
+        </div>
 
-      <Card className="mt-4 min-w-0" title={t("containers.items")}>
-        {items.length === 0 ? (
-          <Empty>{t("containers.items.none")}</Empty>
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th className="w-14">{t("containers.col.photo")}</Th>
-                <Th>{t("common.name")}</Th>
-                <Th>{t("containers.item.order")}</Th>
-                <Th>{t("common.customer")}</Th>
-                <Th className="text-right">{t("common.quantity")}</Th>
-                <Th className="text-right">
-                  {t("containers.item.unitsPerBox")}
-                </Th>
-                <Th className="text-right">{t("containers.item.boxes")}</Th>
-                <Th className="text-right">{t("containers.item.cbmPerBox")}</Th>
-                <Th className="text-right">{t("containers.item.cbmTotal")}</Th>
-                <Th className="text-right">{t("containers.item.weight")}</Th>
-                <Th>{t("containers.soldAvailable")}</Th>
-                <Th className="text-right">{t("containers.col.actions")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className={rowClass}>
-                  <Td className="w-14">
-                    <PhotoGallery
-                      name={item.name}
-                      {...galleryProps(t, photosOf(item.productId))}
-                    />
-                  </Td>
-                  <Td className="font-medium">{item.name}</Td>
-                  <Td className="whitespace-nowrap">
-                    {item.orderId ? (
-                      <TextLink href={`/app/orders/${item.orderId}`}>
-                        #{view.orderNumbers[item.orderId] ?? "?"}
-                      </TextLink>
-                    ) : (
-                      "—"
-                    )}
-                  </Td>
-                  <Td>{customerOf(item.orderId)}</Td>
-                  <Td className="whitespace-nowrap text-right tabular-nums">
-                    {formatNumber(item.quantity, t.intl)} {item.unit}
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {formatNumber(item.unitsPerBox, t.intl)}
-                  </Td>
-                  <Td className="text-right tabular-nums">{item.boxCount}</Td>
-                  <Td className="text-right tabular-nums">
-                    {formatNumber(item.cbmPerBox, t.intl, 4)}
-                  </Td>
-                  <Td className="text-right font-medium tabular-nums">
-                    {formatNumber(item.boxCount * item.cbmPerBox, t.intl, 4)}
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {item.weightPerBoxKg !== null
-                      ? formatNumber(
-                          item.boxCount * item.weightPerBoxKg,
-                          t.intl,
-                          1,
-                        )
-                      : "—"}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    <Badge tone={item.orderId ? "success" : "neutral"}>
-                      {item.orderId
-                        ? t("containers.sold")
-                        : t("containers.available")}
-                    </Badge>
-                  </Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <span className="inline-flex items-center justify-end gap-1.5">
+        <Card className="mt-4 min-w-0" title={t("containers.items")}>
+          {items.length === 0 ? (
+            <Empty>{t("containers.items.none")}</Empty>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th className="w-14">{t("containers.col.photo")}</Th>
+                  <Th>{t("common.name")}</Th>
+                  <Th>{t("containers.item.order")}</Th>
+                  <Th>{t("common.customer")}</Th>
+                  <Th className="text-right">{t("common.quantity")}</Th>
+                  <Th className="text-right">
+                    {t("containers.item.unitsPerBox")}
+                  </Th>
+                  <Th className="text-right">{t("containers.item.boxes")}</Th>
+                  <Th className="text-right">
+                    {t("containers.item.cbmPerBox")}
+                  </Th>
+                  <Th className="text-right">
+                    {t("containers.item.cbmTotal")}
+                  </Th>
+                  <Th className="text-right">{t("containers.item.weight")}</Th>
+                  <Th>{t("containers.soldAvailable")}</Th>
+                  <ActionsTh label={t("containers.col.actions")} />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className={rowClass}>
+                    <Td className="w-14">
+                      <PhotoGallery
+                        name={item.name}
+                        {...galleryProps(t, photosOf(item.productId))}
+                      />
+                    </Td>
+                    <Td>
+                      <ItemName name={item.name} code={skuOf(item.productId)} />
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {item.orderId ? (
+                        <TextLink href={`/app/orders/${item.orderId}`}>
+                          #{view.orderNumbers[item.orderId] ?? "?"}
+                        </TextLink>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td>{customerOf(item.orderId)}</Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {formatNumber(item.quantity, t.intl)} {item.unit}
+                    </Td>
+                    <Td className="text-right tabular-nums">
+                      {formatNumber(item.unitsPerBox, t.intl)}
+                    </Td>
+                    <Td className="text-right tabular-nums">{item.boxCount}</Td>
+                    <Td className="text-right tabular-nums">
+                      {formatNumber(item.cbmPerBox, t.intl, 4)}
+                    </Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {formatNumber(item.boxCount * item.cbmPerBox, t.intl, 4)}
+                    </Td>
+                    <Td className="text-right tabular-nums">
+                      {item.weightPerBoxKg !== null
+                        ? formatNumber(
+                            item.boxCount * item.weightPerBoxKg,
+                            t.intl,
+                            1,
+                          )
+                        : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge tone={item.orderId ? "success" : "neutral"}>
+                        {item.orderId
+                          ? t("containers.sold")
+                          : t("containers.available")}
+                      </Badge>
+                    </Td>
+                    <ActionsTd>
                       {closed ? null : (
                         <form action={removeContainerItemAction}>
                           <input
@@ -399,114 +422,123 @@ export default async function ContainerPage({
                           label={t("chat.open")}
                         />
                       ) : null}
-                    </span>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Card>
+                    </ActionsTd>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
 
-      {closed ? null : (
-        <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <Card
-            className="min-w-0"
-            title={`${t("containers.addItem")} · ${t("containers.addItem.byOrder")}`}
-          >
-            {choices.length === 0 ? (
-              <Empty>{t("containers.addItem.noOrders")}</Empty>
-            ) : (
+        {closed ? null : (
+          <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <Card
+              className="min-w-0"
+              title={`${t("containers.addItem")} · ${t("containers.addItem.byOrder")}`}
+            >
+              {choices.length === 0 ? (
+                <Empty>{t("containers.addItem.noOrders")}</Empty>
+              ) : (
+                <form
+                  action={addContainerItemAction}
+                  className="@container space-y-3"
+                >
+                  <input
+                    type="hidden"
+                    name="containerId"
+                    value={container.id}
+                  />
+                  <input type="hidden" name="mode" value="order" />
+                  {/* Pedido largo e quantidade estreita na mesma linha. */}
+                  <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_9rem]">
+                    <Field
+                      label={t("containers.addItem.order")}
+                      hint={t("containers.addItem.orderHint")}
+                    >
+                      <Select
+                        search
+                        name="orderItemId"
+                        required
+                        className={bigField}
+                      >
+                        {choices.map((c) => (
+                          <option key={c.orderItemId} value={c.orderItemId}>
+                            #{c.orderNumber} · {c.name} · {c.customerName} (
+                            {formatNumber(c.quantity, t.intl)} {c.unit})
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      label={t("common.quantity")}
+                      hint={t("containers.addItem.quantityHint")}
+                    >
+                      <Input
+                        name="quantity"
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        className={bigField}
+                      />
+                    </Field>
+                  </div>
+                  <BoxFields t={t} />
+                  <SubmitButton className="w-full py-2 sm:w-auto sm:py-1.5">
+                    {t("containers.addItem.submit")}
+                  </SubmitButton>
+                </form>
+              )}
+            </Card>
+
+            <Card
+              className="min-w-0"
+              title={`${t("containers.addItem")} · ${t("containers.addItem.byStock")}`}
+            >
               <form
                 action={addContainerItemAction}
                 className="@container space-y-3"
               >
                 <input type="hidden" name="containerId" value={container.id} />
-                <input type="hidden" name="mode" value="order" />
-                {/* Pedido largo e quantidade estreita na mesma linha. */}
+                <input type="hidden" name="mode" value="stock" />
+                {/* Produto largo e quantidade estreita na mesma linha. */}
                 <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_9rem]">
-                  <Field
-                    label={t("containers.addItem.order")}
-                    hint={t("containers.addItem.orderHint")}
-                  >
+                  <Field label={t("containers.addItem.product")}>
                     <Select
                       search
-                      name="orderItemId"
+                      name="productId"
                       required
                       className={bigField}
                     >
-                      {choices.map((c) => (
-                        <option key={c.orderItemId} value={c.orderItemId}>
-                          #{c.orderNumber} · {c.name} · {c.customerName} (
-                          {formatNumber(c.quantity, t.intl)} {c.unit})
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {productNameText(t, p.name)}
+                          {p.sku ? ` (${p.sku})` : ""}
                         </option>
                       ))}
                     </Select>
                   </Field>
-                  <Field
-                    label={t("common.quantity")}
-                    hint={t("containers.addItem.quantityHint")}
-                  >
+                  <Field label={t("common.quantity")}>
                     <Input
                       name="quantity"
                       type="number"
-                      min="0"
+                      min="1"
                       step="1"
+                      required
                       inputMode="numeric"
                       className={bigField}
                     />
                   </Field>
                 </div>
-                <BoxFields t={t} />
+                <BoxFields t={t} open />
                 <SubmitButton className="w-full py-2 sm:w-auto sm:py-1.5">
                   {t("containers.addItem.submit")}
                 </SubmitButton>
               </form>
-            )}
-          </Card>
-
-          <Card
-            className="min-w-0"
-            title={`${t("containers.addItem")} · ${t("containers.addItem.byStock")}`}
-          >
-            <form
-              action={addContainerItemAction}
-              className="@container space-y-3"
-            >
-              <input type="hidden" name="containerId" value={container.id} />
-              <input type="hidden" name="mode" value="stock" />
-              {/* Produto largo e quantidade estreita na mesma linha. */}
-              <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_9rem]">
-                <Field label={t("containers.addItem.product")}>
-                  <Select search name="productId" required className={bigField}>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {productNameText(t, p.name)}
-                        {p.sku ? ` (${p.sku})` : ""}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label={t("common.quantity")}>
-                  <Input
-                    name="quantity"
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    inputMode="numeric"
-                    className={bigField}
-                  />
-                </Field>
-              </div>
-              <BoxFields t={t} open />
-              <SubmitButton className="w-full py-2 sm:w-auto sm:py-1.5">
-                {t("containers.addItem.submit")}
-              </SubmitButton>
-            </form>
-          </Card>
-        </div>
-      )}
+            </Card>
+          </div>
+        )}
+      </ItemLayout>
     </>
   );
 }

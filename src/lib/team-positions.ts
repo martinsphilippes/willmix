@@ -27,6 +27,8 @@ export interface PositionLike {
   name: string;
   active: boolean;
   areaId: string | null;
+  /** Funções padrão do cargo (nulo = a regra pelo nome). */
+  functions?: string[] | null;
 }
 
 /** O cargo cadastrado com o mesmo nome (pela chave), fora o `except`. */

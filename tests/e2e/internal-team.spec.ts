@@ -58,10 +58,12 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
     ["buyer", "designer"],
   );
   await page.goto(`/app/team/${chefeId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("analyst");
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
   await page.goto(`/app/team/${duoId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page
     .locator("[data-team-position]")
     .selectOption({ label: named("Analista") });
@@ -160,7 +162,7 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   await expect(
     screens.locator(`[data-team-screens-user="${duoId}"]`),
   ).toBeVisible();
-  const orders = screens.locator('[data-team-screen-row="orders"]');
+  const orders = screens.locator('[data-team-screen-row="orders/orders"]');
   await expect(orders).toHaveAttribute("data-team-screen-opens", "1");
   await expect(orders.locator("[data-team-screen-origin]")).toContainText(
     "Função:",
@@ -168,7 +170,7 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   // "No menu" da equipe interna acompanha "Abre" (só consulta).
   await expect(orders.locator("[data-team-screen-menu]")).toHaveText("Sim");
   await expect(
-    screens.locator('[data-team-screen-row="finance"]'),
+    screens.locator('[data-team-screen-row="finance/finance"]'),
   ).toHaveAttribute("data-team-screen-opens", "0");
   await expect(screens.locator("[data-team-screens-links]")).toContainText(
     named("Analista"),
@@ -194,9 +196,9 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   ).toBeAttached();
   await screens
     .locator("[data-team-screens-screen-select]")
-    .selectOption("finance");
+    .selectOption("finance/finance");
   await expect(
-    screens.locator('[data-team-screens-screen="finance"]'),
+    screens.locator('[data-team-screens-screen="finance/finance"]'),
   ).toBeVisible();
   await expect(
     screens.locator(`[data-team-screen-person="${duoId}"]`),
@@ -204,11 +206,11 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
 
   // Ajuste individual: Financeiro marcado à mão aparece com a origem e como
   // tela protegida.
-  await grantTeamScreen(page, duoId, named("Duo"), "finance");
+  await grantTeamScreen(page, duoId, named("Duo"), "finance/finance");
   await page.goto(
     `/app/team?q=${tag}&panel=screens&mode=scope&scope=user&id=${duoId}`,
   );
-  const finance = screens.locator('[data-team-screen-row="finance"]');
+  const finance = screens.locator('[data-team-screen-row="finance/finance"]');
   await expect(finance).toHaveAttribute("data-team-screen-opens", "1");
   await expect(finance.locator("[data-team-screen-origin]")).toHaveText(
     "Ajuste individual (marcada)",
@@ -252,10 +254,10 @@ test("Equipe Interna: endereços antigos com # e o painel da pessoa pelo endere�
   await page.goto("about:blank");
   await page.goto(`/app/team#u-${id}`);
   await page.waitForURL(new RegExp(`panel=person&id=${id}`));
-  const drawer = page.locator(`[data-team-drawer-panel="${id}"]`);
+  const drawer = page.locator(`[data-team-drawer="${id}"]`);
   await expect(drawer).toBeVisible();
   // Fechar tira o painel do endereço; a lista fica.
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await expect(drawer).toHaveCount(0);
   await expect(page).toHaveURL(/\/app\/team$/);
 
@@ -263,7 +265,7 @@ test("Equipe Interna: endereços antigos com # e o painel da pessoa pelo endere�
   await page.goto(`/app/team?panel=person&id=${id}`);
   await expect(drawer).toBeVisible();
   // O Voltar do navegador fecha o painel aberto pela lista.
-  await drawer.locator("[data-team-drawer-close]").click();
+  await drawer.locator("[data-side-panel-close]").click();
   await page.locator(`[data-team-edit="${id}"]`).click();
   await expect(drawer).toBeVisible();
   await page.goBack();
@@ -295,6 +297,7 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
 
   // Escolhido o cargo, a sugestão aparece (D13: o cargo não libera nada).
   await page.goto(`/app/team/${id}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-position]").selectOption({ label: position });
   const suggestion = page.locator("[data-team-position-suggestion]");
   await expect(suggestion).toContainText("Analista de compras");
@@ -322,6 +325,58 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
   ).toHaveText("Funções: Analista de compras · Nível: Coordenador");
 });
 
+test("Funções padrão do cargo: editadas em Cargos, sugeridas ao escolher o cargo", async ({
+  page,
+}) => {
+  const tag = Date.now().toString(36).toUpperCase();
+  const position = `Coordenador de Compras ${tag}`;
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/team?tab=positions");
+  const form = page.locator("[data-position-new]");
+  await form.locator('input[name="name"]').fill(position);
+  await form.locator('button[type="submit"]').click();
+  await page.waitForURL(/saved=position_created/);
+  const row = page.locator(`tr[data-position-name="${position}"]`);
+  // Pela regra do nome: Compras → Analista de compras.
+  await expect(row.locator("[data-position-functions-list]")).toHaveText(
+    "Analista de compras",
+  );
+  // Editar: troca pelo Planner e grava.
+  await row.locator("[data-position-functions-edit] summary").click();
+  await row.locator('[data-position-function="buyer"]').uncheck();
+  await row.locator('[data-position-function="planner"]').check();
+  await row.locator("[data-position-functions-save]").click();
+  await page.waitForURL(/saved=position_functions/);
+  const saved = page.locator(`tr[data-position-name="${position}"]`);
+  await expect(saved.locator("[data-position-functions-list]")).toHaveText(
+    "Planner",
+  );
+  // Ao escolher o cargo em Editar acessos, a sugestão é a escolhida.
+  const id = await createTeamLogin(
+    page,
+    `Pad ${tag}`,
+    `pad-${tag.toLowerCase()}@wellmix.com`,
+    [],
+  );
+  await page.goto(`/app/team/${id}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
+  await page.locator("[data-team-position]").selectOption({ label: position });
+  const suggestion = page.locator("[data-team-position-suggestion]");
+  await expect(suggestion).toContainText("Planner");
+  await expect(suggestion).not.toContainText("Analista de compras");
+  // Usar a regra pelo nome.
+  await page.goto("/app/team?tab=positions");
+  const back = page.locator(`tr[data-position-name="${position}"]`);
+  await back.locator("[data-position-functions-edit] summary").click();
+  await back.locator("[data-position-functions-reset]").click();
+  await page.waitForURL(/saved=position_functions/);
+  await expect(
+    page
+      .locator(`tr[data-position-name="${position}"]`)
+      .locator("[data-position-functions-list]"),
+  ).toHaveText("Analista de compras");
+});
+
 test("Painel de SLA: cargo, função e área de cada pessoa; o gestor vê as mudanças da equipe; o administrador, a saúde da árvore", async ({
   page,
 }) => {
@@ -339,11 +394,13 @@ test("Painel de SLA: cargo, função e área de cada pessoa; o gestor vê as mud
     ["designer"],
   );
   await page.goto(`/app/team/${bossId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("analyst");
   await page.locator("[data-team-save]").click();
   await expect(page.locator("[data-team-saved]")).toBeVisible();
   // A Sub responde à Gestora, com nível maior (aviso de nível, D5).
   await page.goto(`/app/team/${subId}`);
+  await expect(page.locator("form[data-ready] [data-team-save]")).toBeVisible();
   await page.locator("[data-team-level]").selectOption("director");
   await page
     .locator("[data-team-manager]")

@@ -1,6 +1,6 @@
 # Série CLI · Cliente
 
-Vídeos para quem compra da Wellmix pelo portal: a Loja do João (`joao@lojista.com`, tela em pt). O cliente vê **a vitrine (Explorar)** e o grupo **Meus pedidos** (Orçamentos, Pedidos, Pendências, Notificações, Mensagens, Histórico, Marketing). Ele nunca vê o fornecedor, o preço FOB, a margem nem as cotações; só a situação delas ("RFQ aberta", "Cotações recebidas") e o preço de venda que a Wellmix define (docs/SCOPE.md, docs/ACCESS.md). Conta de gravação: `joao@lojista.com` (Loja do João Ltda), senha `wellmix123`, tela em pt. Documentos lidos: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/QUOTE_FLOW.md`, `docs/CUSTOMERS.md`, `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/RFQ_STANDBY.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RECEIVING.md`; o código de `src/app/app/{explore,requests,orders,history,marketing,notifications,messages,tasks}` e os testes `tests/e2e/happy-path.spec.ts` e `tests/e2e/booking-supplier-request.spec.ts`.
+Vídeos para quem compra da Wellmix pelo portal: a Loja do João (`joao@lojista.com`, tela em pt). O cliente vê **a vitrine (Explorar)** e o grupo **Meus pedidos** (Orçamentos, Pedidos, Pendências, Notificações, Mensagens, Histórico, Marketing). Ele nunca vê o fornecedor, o preço FOB, a margem nem as cotações; só a situação delas ("RFQ aberta", "Cotações recebidas") e o preço de venda que a Wellmix define (docs/SCOPE.md, docs/ACCESS.md). Conta de gravação: `joao@lojista.com` (Loja do João Ltda), senha `wellmix123`, tela em pt. Documentos lidos: `docs/SCOPE.md`, `docs/WORKFLOW.md`, `docs/ACCESS.md`, `docs/historico/QUOTE_FLOW.md`, `docs/CUSTOMERS.md`, `docs/PRODUCT_VARIANTS.md`, `docs/INVENTORY.md`, `docs/historico/QUOTE_FLOW.md`, `docs/BOOKING.md`, `docs/SUPPLIER_REQUESTS.md`, `docs/RECEIVING.md`; o código de `src/app/app/{explore,requests,orders,history,marketing,notifications,messages,tasks}` e os testes `tests/e2e/happy-path.spec.ts` e `tests/e2e/booking-supplier-request.spec.ts`.
 
 Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela e a lista de qualidade). Os episódios seguem o modelo da seção 5 do guia.
 
@@ -195,12 +195,12 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 - 🔤 Na tela: `[PASSO 1/7] Abra Orçamentos`; `[BOTÃO] "+ Nova solicitação"`; `[DICA]` "Na vitrine, o cartão 'Não encontrou? Peça um produto' leva ao mesmo formulário."
 - ✂️ Edição: `[CORTE]` seco para a nova tela quando ela termina de carregar; clique com onda de destaque.
 
-**Cena 4 · 0:36–0:52 · As duas partes da tela · `/app/requests/new`**
+**Cena 4 · 0:36–0:52 · A tela do pedido · `/app/requests/new`**
 
-- 🎬 Imagem: a tela inteira. O cursor percorre o cartão da esquerda ("Encontrar o produto por foto ou link") e depois o cartão da direita ("Produtos").
-- 🎙 Narração: "A tela tem duas partes. À esquerda, a busca por foto ou link, que está temporariamente pausada. À direita, o formulário do seu pedido."
-- 🔤 Na tela: `[SETA]` "Busca por foto ou link: pausada por enquanto" apontando o aviso âmbar do cartão da esquerda; `[SETA]` "Aqui você preenche o pedido" no cartão "Produtos".
-- ✂️ Edição: apagar o realce da esquerda ao passar para a direita.
+- 🎬 Imagem: a tela inteira. O cursor passa pelos botões "Buscar no catálogo" e "Por foto (produto novo)" do cartão "Produtos".
+- 🎙 Narração: "Cada produto entra de duas formas: pela busca no catálogo ou por uma foto, e o portal mostra os mais parecidos."
+- 🔤 Na tela: `[SETA]` "Por foto: o portal procura os parecidos" apontando o botão; `[SETA]` "Aqui você preenche o pedido" no cartão "Produtos".
+- ✂️ Edição: apagar o realce ao passar para o formulário.
 
 **Cena 5 · 0:52–1:15 · Escolher o produto do catálogo · `/app/requests/new`**
 
@@ -225,9 +225,9 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 **Cena 8 · 2:15–2:50 · Mais de um produto e pedido mínimo · `/app/requests/new`**
 
-- 🎬 Imagem: clicar em **+ Adicionar outro produto**. Aparece "Produto 2" vazio, com a caixa "Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores". Apontar a caixa. Escolher **Piscina inflável 2.000 L** em "Produto": aparece "Pedido mínimo: 300 un". Digitar 100 em "Quantidade" e sair do campo: a quantidade sobe para 300 e o aviso "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo." aparece. Clicar em **Remover** no "Produto 2" para voltar ao pedido da jarra.
+- 🎬 Imagem: clicar em **+ Adicionar outro produto**. Aparece "Produto 2" vazio, com os botões "Buscar no catálogo" e "Por foto (produto novo)". Apontar "Por foto". Escolher **Piscina inflável 2.000 L** em "Produto": aparece "Pedido mínimo: 300 un". Digitar 100 em "Quantidade" e sair do campo: a quantidade sobe para 300 e o aviso "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo." aparece. Clicar em **Remover** no "Produto 2" para voltar ao pedido da jarra.
 - 🎙 Narração: "Precisa de mais de um item? Clique em Adicionar outro produto. Cada produto vira uma solicitação própria, mas todas nascem juntas, num lote. Veja o pedido mínimo: a piscina pede trezentas unidades. Se digitar menos, a quantidade sobe para o mínimo ao sair do campo."
-- 🔤 Na tela: `[PASSO 5/7] Adicione outro produto (opcional)`; `[BOTÃO] "+ Adicionar outro produto"`; `[SETA]` "Não achou? Marque aqui e descreva o que procura" na caixa "Produto ainda não está no catálogo"; `[ERRO COMUM]` "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo."; `[BOTÃO] "Remover"`.
+- 🔤 Na tela: `[PASSO 5/7] Adicione outro produto (opcional)`; `[BOTÃO] "+ Adicionar outro produto"`; `[SETA]` "Não achou? Carregue uma foto e escreva o nome" no botão "Por foto (produto novo)"; `[ERRO COMUM]` "Abaixo do pedido mínimo (300 un). Ao sair do campo, a quantidade sobe para o mínimo."; `[BOTÃO] "Remover"`.
 - ✂️ Edição: `[ZOOM 150 %]` na caixa de pedido mínimo; cortar a espera do campo atualizar; ao remover, voltar à tela da jarra com um `[CORTE]`.
 
 **Cena 9 · 2:50–3:15 · Prazo de resposta e observação · `/app/requests/new`**
@@ -276,7 +276,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 1. No menu, abra **Meus pedidos** e clique em **Orçamentos**.
 2. Clique em **+ Nova solicitação**.
-3. Em **Produto**, escolha o item do catálogo. O nome, a descrição e a especificação vêm da ficha e podem ser editados. Se o produto não está no catálogo, marque **Produto ainda não está no catálogo: quero que a Wellmix encontre fornecedores** e descreva o que procura.
+3. Em **Produto**, escolha o item do catálogo. O nome, a descrição e a especificação vêm da ficha e podem ser editados. Se o produto não está no catálogo, clique em **Por foto (produto novo)**, carregue a foto e, se nenhum dos parecidos servir, escreva o nome.
 4. Preencha a **Descrição** e, no bloco **Programação de compra**, a **Quantidade (peças)**. A **Especificação** é opcional. A quantidade não pode ficar abaixo do pedido mínimo do produto.
 5. Para comprar em mais de uma programação, clique em **+ Programação de compra** (ou em **Gerar programação**, com o total de caixas e o número de datas), escolha o **Intervalo entre programações** (30, 45, 60 dias ou outro) e a **Data da 1ª programação**. O total acompanha as programações; **+ Programação** acrescenta uma data.
 6. Para pedir outro produto, clique em **+ Adicionar outro produto**. Cada produto vira uma solicitação própria, e todas nascem juntas, num lote.
@@ -287,14 +287,13 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 ### Notas de gravação
 
 - Prepare o ponto de salvamento `antes-CLI-02` (guia, seção 7.2) com o cliente sem solicitações.
-- A busca por foto ou link está pausada: o cartão da esquerda mostra um aviso âmbar ("Para a utilização desse recurso, a utilização de tokens por fora aguarda Cartão de Crédito."). Não grave nada dentro dele; mostre-o sem clicar, como na cena 4. Se preferir tirar o aviso da imagem, use um zoom de 130 % no cartão da direita a partir da cena 5.
 - O campo "Fotos do cadastro" mostra "Este produto ainda não tem fotos no cadastro." quando o produto não tem foto; suba fotos antes (guia, seção 7.5).
 - O prazo (SLA) e as datas da programação mudam com o dia da gravação; não os cite na narração, só mostre.
 - Na cena 8, depois de **Remover**, confira que sobrou só o "Produto 1" (a jarra) antes de rolar para o Enviar. Com dois produtos, o resultado vira um lote ("2 solicitações criadas num lote."), outro tema.
 
 ### Pontos a confirmar
 
-- ⚠ Se há aviso no sino da Wellmix no instante em que o cliente envia (na cena 12 só se mostra o sino do cliente; a pendência "Enviar ao fornecedor: produto" da Wellmix é a que está em docs/RFQ_STANDBY.md, seção 3).
+- ⚠ Se há aviso no sino da Wellmix no instante em que o cliente envia (na cena 12 só se mostra o sino do cliente; a pendência "Enviar ao fornecedor: produto" da Wellmix é a que está em docs/historico/QUOTE_FLOW.md, seção 3).
 - ✔ Conferido na tela: o botão se chama "Remover" (o nome acessível é "Remover: Produto N") e só aparece quando há dois ou mais produtos na solicitação.
 - ✔ Conferido na tela: ao escolher o produto, a quantidade já vem com o pedido mínimo (Piscina inflável: 300). Atenção: ao trocar de um produto com mínimo para um sem mínimo (ex.: da piscina para a jarra), a quantidade fica no valor anterior (300); na cena 8, digite a quantidade à mão como o roteiro já faz.
 - ✔ Conferido na tela (cena 3): o grupo do menu é "Meus pedidos" e o item é "Orçamentos" (o mesmo título da tela).
@@ -412,7 +411,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 
 - **Duas tomadas do cartão do sinal:** (a) com a chave Pix cadastrada em Configurações (use uma chave de demonstração; o QR Code e o código aparecem); (b) sem a chave, para mostrar o quadro "A Wellmix vai informar os dados para pagamento…". Escolha uma só para o corte final; a (a) é mais bonita. Nenhuma chave real do dono aparece.
 - **Pagamento manual:** o cliente paga no banco fora do portal. O portal **não** processa o pagamento: diga "a Wellmix confirma o recebimento" e nunca "o portal cobra" (guia, seção 7.5).
-- **Aprovação interna:** antes do aviso, a Wellmix compara, define o valor ao cliente e o sinal e envia a escolha para aprovação (planner e diretoria de compras, `docs/APPROVALS.md`). Isso o cliente não vê; ao dar o ponto de salvamento `antes-sinal`, as duas aprovações já estão feitas.
+- **Aprovação interna:** antes do aviso, a Wellmix compara, define o valor ao cliente e o sinal e envia a escolha para aprovação (planner e diretoria de compras, `docs/historico/QUOTE_FLOW.md`). Isso o cliente não vê; ao dar o ponto de salvamento `antes-sinal`, as duas aprovações já estão feitas.
 - **Confirmar o sinal:** é do administrador (financeiro só do administrador): botão "Confirmar sinal recebido". O campo de comprovante da Wellmix é opcional ("Comprovante (opcional)"), então a Wellmix pode confirmar sem o comprovante do cliente.
 - **Comprovante de exemplo:** use um PNG ou PDF pequeno com um comprovante de teste, sem dados reais.
 - **Pendência e aviso:** a pendência **Aprovar proposta** some depois de aprovar; a **Sinal pendente** (tipo "Pagar sinal") toma o lugar até o comprovante ser enviado ou o sinal confirmado (pelo código de `pendingTasksFor`; não capturei essa tela). O aviso "Proposta pronta" fica na lista como "Sua vez" até o cliente clicar em "Resolver" ou excluí-lo.
@@ -425,7 +424,7 @@ Antes de cada episódio, veja a série [GER · Primeiros passos](01-primeiros-pa
 - ⚠ **Percentual do sinal:** vem das Configurações (30 % por padrão; o exemplo usa 40 %). A narração não cita o percentual.
 - ⚠ **Pendências em formato cru:** a pendência "Aprovar proposta" mostra "BRL 28000.00 · depois de aprovar, o sinal de BRL 11200.00" (sem R$, ponto e vírgula), enquanto o aviso mostra "R$ 28.000,00". Para a cena 4, prefira o enquadramento do aviso.
 - ⚠ **Aviso "Sua vez" que não sai:** depois de aprovar a proposta e pagar, o aviso "Proposta pronta" continua em Precisa de você até ser aberto ("Resolver") ou excluído. Mostrar o clique em "Resolver" na cena 4 e comentar na revisão.
-- ⚠ **"RFQ aberta" para o cliente:** o selo usa o termo RFQ (o nome da etapa no banco; docs/RFQ_STANDBY.md, seção 8, sugere trocar por "Com o fornecedor"). A narração explica "RFQ, o pedido de cotação" na primeira vez; se o dono trocar o rótulo, ajustar a cena 3.
+- ⚠ **"RFQ aberta" para o cliente:** o selo usa o termo RFQ (o nome da etapa no banco; docs/historico/QUOTE_FLOW.md, seção 8, sugere trocar por "Com o fornecedor"). A narração explica "RFQ, o pedido de cotação" na primeira vez; se o dono trocar o rótulo, ajustar a cena 3.
 - ⚠ **Aviso ao cliente em "Cotações recebidas":** no teste, o cliente não recebeu notificação nessa mudança de situação (só em "Proposta pronta"). Confirmar se é o desejado antes de afirmar na narração que "ele é avisado".
 - ⚠ **Quem aprova:** o cartão "Aprovar proposta" aparece para o login que vê a solicitação (o solicitante, ver `docs/ACCESS.md`); outro login da mesma empresa pode não ver.
 

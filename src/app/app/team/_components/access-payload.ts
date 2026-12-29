@@ -6,28 +6,26 @@ import { DIVISIONS, JOB_LEVELS } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
 import { isAdmin } from "@/lib/auth/permissions";
 import type { TeamInviteTexts } from "./team-invite";
+import type { TeamPasswordTexts } from "./team-password";
+import { WELLMIX_BASE, hasCustomScreens } from "@/lib/auth/screens";
 import {
-  ADMIN_ONLY,
-  SCREEN_LABEL,
-  WELLMIX_BASE,
-  hasCustomScreens,
-  screenExceptionsOf,
-  screensFor,
-  type Screen,
-} from "@/lib/auth/screens";
-import {
-  accessFromFunctions,
   functionDescription,
   functionLabel,
   type FunctionDef,
 } from "@/lib/auth/function-access";
 import {
+  MENU_LINK_GROUPS,
+  linkMarksOf,
+  markExceptionsOf,
+} from "@/lib/auth/menu-links";
+import {
   PERMISSION_MODULES,
   isRetiredAction,
 } from "@/lib/auth/permission-modules";
-import { exceptionsOf, inheritedScreens } from "@/lib/auth/screen-picker";
+import { functionMarks, linkAccessOf } from "@/lib/auth/screen-origin";
+import { exceptionsOf } from "@/lib/auth/screen-picker";
 import { descendantsOf } from "@/lib/services/team";
-import { suggestFromPosition } from "@/lib/team-import";
+import { suggestForPosition } from "@/lib/team-import";
 import type { PermissionGroup } from "./permission-list";
 import type {
   EditorFunction,
@@ -43,34 +41,16 @@ import type {
  * portal (src/lib/auth/screens.ts, function-access.ts, permission-modules.ts).
  */
 
-/** Nota curta de telas que abrem mais de um lugar do menu. */
-const SCREEN_NOTE: Partial<Record<Screen, DictionaryKey>> = {
-  booking: "perm.note.booking",
-  quotes: "perm.note.quotes",
-  purchaseStrategy: "perm.note.purchaseStrategy",
-  products: "perm.note.products",
-  finance: "perm.note.finance",
-};
-
+/**
+ * As duas listas de permissão, iguais em Funções e acessos e em cada pessoa:
+ * os links do menu e as ações por módulo.
+ */
 export function permissionGroups(t: Translate): {
   screens: PermissionGroup[];
   actions: PermissionGroup[];
 } {
   return {
-    screens: PERMISSION_MODULES.map((m) => ({
-      key: m.key,
-      label: t(m.label),
-      items: m.screens.map((s) => ({
-        key: s,
-        label: t(SCREEN_LABEL[s]),
-        note: [
-          SCREEN_NOTE[s] ? t(SCREEN_NOTE[s]) : null,
-          ADMIN_ONLY.includes(s) ? t("fn.screens.adminOnly") : null,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      })),
-    })),
+    screens: functionLinkGroups(t),
     actions: PERMISSION_MODULES.map((m) => ({
       key: m.key,
       label: t(m.label),
@@ -85,11 +65,37 @@ export function permissionGroups(t: Translate): {
   };
 }
 
-/** Telas marcadas numa função: as do Início que ela deixa e as outras. */
-export const functionScreenMarks = (def: FunctionDef): string[] => [
-  ...WELLMIX_BASE.filter((s) => !def.baseOff.includes(s)),
-  ...def.screens,
-];
+/**
+ * "Telas e links" de Funções e acessos (dono, 23/12/2026): uma caixa por link
+ * do menu, na ordem e com o nome do menu (src/lib/auth/menu-links.ts).
+ */
+const functionLinkGroups = (t: Translate): PermissionGroup[] =>
+  MENU_LINK_GROUPS.map((g) => ({
+    key: g.key,
+    label: t(g.label),
+    items: g.links.map((l) => ({
+      key: l.key,
+      label: t(l.label),
+      note: l.note ? t(l.note) : null,
+      locked: l.locked,
+    })),
+  }));
+
+/** Caixas marcadas numa função: telas de um link só e links do menu. */
+export const functionScreenMarks = (def: FunctionDef): string[] =>
+  linkMarksOf(def);
+
+/** Funções ativas com as mesmas telas, links e ações desta. */
+export function sameAccessAs(def: FunctionDef, defs: FunctionDef[]): string[] {
+  const sign = (d: FunctionDef) =>
+    [...functionScreenMarks(d), ...d.actions.filter((a) => !isRetiredAction(a))]
+      .sort()
+      .join("|");
+  const mine = sign(def);
+  return defs
+    .filter((d) => d.key !== def.key && !d.archived && sign(d) === mine)
+    .map((d) => d.key);
+}
 
 export function editorFunctions(
   defs: FunctionDef[],
@@ -103,7 +109,10 @@ export function editorFunctions(
       description: d.builtin
         ? functionDescription(d.key, (k) => t(k as DictionaryKey))
         : null,
-      screens: d.screens,
+      // Por link do menu; as telas do Início saem de `baseOff`.
+      screens: functionScreenMarks(d).filter(
+        (k) => !(WELLMIX_BASE as readonly string[]).includes(k),
+      ),
       baseOff: d.baseOff,
       actions: d.actions.filter((a) => !isRetiredAction(a)),
     }));
@@ -120,14 +129,16 @@ export function editorMember(
   defs: FunctionDef[],
 ): EditorMember {
   const custom = hasCustomScreens(member);
-  const saved = screenExceptionsOf(member);
+  const saved = markExceptionsOf(member);
   const active = defs.filter((d) => !d.archived);
   const exceptions =
     saved ??
     (custom
       ? exceptionsOf(
-          screensFor(member, accessFromFunctions(member.functions, defs)),
-          inheritedScreens(member.functions, active, WELLMIX_BASE),
+          linkAccessOf(member, defs)
+            .filter((l) => l.opens)
+            .map((l) => l.link.key),
+          functionMarks(member.functions, defs),
         )
       : { added: [], removed: [] });
   return {
@@ -179,7 +190,7 @@ export function editorOptions(
     // escolhido o cargo, a área vem junto. O desativado só aparece em quem
     // já está nele (o editor filtra).
     positions: positions.map((p) => {
-      const suggestion = suggestFromPosition(p.name);
+      const suggestion = suggestForPosition(p);
       return {
         value: p.id,
         label: p.name,
@@ -272,6 +283,27 @@ export function inviteTexts(t: Translate): TeamInviteTexts {
     hint: t("team.invite.hint"),
     noEmail: t("team.invite.noEmail"),
     suspended: t("team.invite.suspended"),
+    errors: Object.fromEntries(
+      codes.map((c) => [c, t(`team.error.${c}` as DictionaryKey)]),
+    ),
+    fallbackError: t("common.unexpected"),
+  };
+}
+
+/** Textos da senha definida pelo administrador (docs/EQUIPE_ACESSOS.md, seção 16). */
+export function passwordTexts(t: Translate): TeamPasswordTexts {
+  const codes = ["user_password_short", "password_self", "not_found"] as const;
+  return {
+    title: t("team.password.title"),
+    label: t("team.password.label"),
+    show: t("team.password.show"),
+    hide: t("team.password.hide"),
+    mustChange: t("team.password.mustChange"),
+    save: t("team.password.save"),
+    confirm: t("team.password.confirm"),
+    saved: t("team.password.saved"),
+    hint: t("team.password.hint"),
+    self: t("team.password.self"),
     errors: Object.fromEntries(
       codes.map((c) => [c, t(`team.error.${c}` as DictionaryKey)]),
     ),

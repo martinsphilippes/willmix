@@ -480,8 +480,8 @@ export const SHEET_REQUIRED_FIELDS = [
 export type SheetRequiredField = (typeof SHEET_REQUIRED_FIELDS)[number];
 
 /**
- * Fotos da ficha: as 5 fotos do produto, todas obrigatórias (balança, régua,
- * lado, ângulo e original). Foto de referência (prompt) e cartão de visita não
+ * Fotos da ficha: as 5 fotos do produto (balança, régua, lado,
+ * ângulo e original). Na ficha mestre são aviso (`masterSheetMissing`). Foto de referência (prompt) e cartão de visita não
  * fazem parte da ficha: são da Wellmix, depois, na conversa com o fornecedor e
  * com o cliente.
  */
@@ -543,6 +543,19 @@ export function missingForCompletion(
   for (const [kind, field] of Object.entries(REQUIRED_SHEET_PHOTOS))
     if (!photoKinds.includes(kind)) missing.push(field);
   return missing;
+}
+
+/**
+ * O que falta na ficha mestre do produto: só os dados. Lotes e início da
+ * produção são de cada compra, e as fotos são aviso na aba Fotos e
+ * medições, sem segurar o pedido (dono, 23/12/2026; docs/PRODUCT_MEDIA.md).
+ */
+export function masterSheetMissing(
+  sheet: Partial<PurchaseSheet> | null,
+): SheetMissing[] {
+  return missingForCompletion(sheet, Object.keys(REQUIRED_SHEET_PHOTOS)).filter(
+    (m) => !SCHEDULE_MISSING.includes(m),
+  );
 }
 
 /** Limites do atalho "Gerar programação". */

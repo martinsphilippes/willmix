@@ -12,8 +12,10 @@ import {
 } from "@/lib/order-terms";
 import { REQUEST_DRAFT_TOUCH } from "./request-draft-autosave";
 import { saveCustomerContactsAction } from "@/app/app/actions/customer-contacts";
+import { formatDate } from "@/lib/dates";
 
 export interface RequestCustomerContactsLabels {
+  intl: string;
   title: string;
   intro: string;
   pick: string;
@@ -111,7 +113,7 @@ interface Loaded {
 
 /**
  * Bloco do cliente na Nova solicitação (dono, 15/11/2026;
- * docs/ORDER_TERMS.md), no lugar da busca por foto ou link (Wellmix): o
+ * docs/ORDER_TERMS.md) (Wellmix): o
  * representante ou vendedor atualiza os contatos do cliente (sócio,
  * comprador, financeiro e fiscal, logística; telefone e e-mail). Na
  * primeira vez pelo portal, às cegas (nada do cadastro aparece); depois, os
@@ -461,10 +463,7 @@ export function RequestCustomerContacts({
             {known.updatedAt ? (
               <p className="text-xs text-zinc-500">
                 {labels.updated
-                  .replace(
-                    "{date}",
-                    new Date(known.updatedAt).toLocaleDateString(),
-                  )
+                  .replace("{date}", formatDate(known.updatedAt, labels.intl))
                   .replace("{name}", known.updatedByName ?? "—")}
               </p>
             ) : null}

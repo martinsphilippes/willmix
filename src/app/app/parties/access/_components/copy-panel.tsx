@@ -17,12 +17,20 @@ import {
 } from "@/lib/partner-access-view";
 import type { AccessProfileInfo } from "@/lib/services/partner-access";
 import { copyPartnerAccessAction } from "../../../actions/partner-access";
-import { Alert, Field, LinkButton, Select, cx } from "@/components/ui";
+import {
+  Alert,
+  cx,
+  Field,
+  LinkButton,
+  Select,
+  Table,
+  Td,
+  Th,
+} from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AutoApply } from "@/components/auto-apply";
 import { SidePanel } from "@/components/side-panel";
 import { ProfileOptions, kindLabel, profileLabel, screenName } from "./shared";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Painel "Copiar acesso" (dono, 14/11/2026): origem, destino, telas e o modo
@@ -74,9 +82,6 @@ export function CopyPanel({
       ? t("partnerAccess.notApplicable")
       : t(v ? "partnerAccess.yes" : "partnerAccess.no");
   };
-  const th =
-    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
-  const td = "border-b border-zinc-100 px-2 py-2 align-middle text-[13px]";
   const arrow = (before: string, after: string, changed: boolean) => (
     <span
       className={cx(
@@ -275,77 +280,59 @@ export function CopyPanel({
                 </span>
               </div>
             )}
-            <div className="-mx-4 overflow-x-auto border-y border-zinc-200 sm:mx-0 sm:rounded-xl sm:border">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr>
-                    <th className={th}>
-                      <CellText max="">
-                        {t("partnerAccess.col.screen")}
-                      </CellText>
-                    </th>
-                    <th className={th}>
-                      <CellText max="">{t("partnerAccess.col.open")}</CellText>
-                    </th>
-                    <th className={th}>
-                      <CellText max="">{t("partnerAccess.col.menu")}</CellText>
-                    </th>
-                    <th className={cx(th, "hidden sm:table-cell")}>
-                      <CellText max="">
-                        {t("partnerAccess.copy.result")}
-                      </CellText>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.rows.map((r) => {
-                    const change = changes.find((c) => c.screen === r.screen);
-                    return (
-                      <tr
-                        key={r.screen}
-                        className={cx(r.changed && "bg-amber-50/60")}
-                        data-access-copy-row={r.screen}
-                        data-changed={r.changed ? "1" : "0"}
-                      >
-                        <td className={cx(td, "font-medium text-zinc-900")}>
-                          {screenName(t, r.screen)}
-                          <span className="mt-0.5 block text-xs font-normal text-zinc-600 sm:hidden">
-                            {change
-                              ? t(`partnerAccess.change.${change.change}`)
-                              : t("partnerAccess.copy.unchanged")}
-                          </span>
-                        </td>
-                        <td className={td}>
-                          <CellText>
-                            {arrow(
-                              value(r.before, "open"),
-                              value(r.after, "open"),
-                              r.before.open !== r.after.open,
-                            )}
-                          </CellText>
-                        </td>
-                        <td className={td}>
-                          <CellText>
-                            {arrow(
-                              value(r.before, "menu"),
-                              value(r.after, "menu"),
-                              r.before.menu !== r.after.menu,
-                            )}
-                          </CellText>
-                        </td>
-                        <td className={cx(td, "hidden sm:table-cell")}>
-                          <CellText>
-                            {change
-                              ? t(`partnerAccess.change.${change.change}`)
-                              : t("partnerAccess.copy.unchanged")}
-                          </CellText>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <Table dense>
+              <thead>
+                <tr>
+                  <Th>{t("partnerAccess.col.screen")}</Th>
+                  <Th>{t("partnerAccess.col.open")}</Th>
+                  <Th>{t("partnerAccess.col.menu")}</Th>
+                  <Th className="hidden sm:table-cell">
+                    {t("partnerAccess.copy.result")}
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rows.map((r) => {
+                  const change = changes.find((c) => c.screen === r.screen);
+                  return (
+                    <tr
+                      key={r.screen}
+                      className={cx(r.changed && "bg-amber-50/60")}
+                      data-access-copy-row={r.screen}
+                      data-changed={r.changed ? "1" : "0"}
+                    >
+                      <Td className="font-medium">
+                        {screenName(t, r.screen)}
+                        <span className="mt-0.5 block text-xs font-normal text-zinc-600 sm:hidden">
+                          {change
+                            ? t(`partnerAccess.change.${change.change}`)
+                            : t("partnerAccess.copy.unchanged")}
+                        </span>
+                      </Td>
+                      <Td>
+                        {arrow(
+                          value(r.before, "open"),
+                          value(r.after, "open"),
+                          r.before.open !== r.after.open,
+                        )}
+                      </Td>
+                      <Td>
+                        {arrow(
+                          value(r.before, "menu"),
+                          value(r.after, "menu"),
+                          r.before.menu !== r.after.menu,
+                        )}
+                      </Td>
+                      <Td className="hidden sm:table-cell">
+                        {change
+                          ? t(`partnerAccess.change.${change.change}`)
+                          : t("partnerAccess.copy.unchanged")}
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
           </div>
         )}
       </section>

@@ -18,8 +18,9 @@ const ids = (task: Parameters<typeof flowStepsOf>[0]) =>
 
 describe("passos do menu", () => {
   it("tipo da pendência → passo", () => {
-    // Convites de book, Cotação de compra e Negociação são o mesmo passo
-    // (Cotação; dono, 22/11/2026, docs/QUOTATION.md).
+    // O aceite do book do GP (tipo "booking_invite"), Cotação de compra e
+    // Negociação são o mesmo passo (Cotação; dono, 22/11/2026,
+    // docs/QUOTATION.md).
     expect(ids({ kind: "booking_invite" })).toEqual([
       "new-product/negotiations",
     ]);
@@ -141,6 +142,23 @@ describe("passos do menu", () => {
         orderId: "o1",
       }),
     ).toBe("/app/orders/o1/shipping-docs#packing");
+    // Amostra: a tela do pedido no passo; a página do pedido de amostras
+    // antigo só quando a pendência já aponta para ela (a página dá "não
+    // encontrado" nos pedidos sem o item dela).
+    const sample = {
+      kind: "import_step",
+      link: "/app/orders/o1",
+      orderId: "o1",
+    };
+    expect(caseHref(of("production/sample"), sample)).toBe(
+      "/app/flow/production/sample/o1",
+    );
+    expect(
+      caseHref(of("production/sample"), {
+        ...sample,
+        link: "/app/orders/o1/samples",
+      }),
+    ).toBe("/app/orders/o1/samples");
   });
 
   it("todo passo tem nome e explicação nos três idiomas", () => {
@@ -221,9 +239,8 @@ describe("itens com tela própria na tela do passo", () => {
     // quadro Die Cut saiu, dono, 17/12/2026).
     expect(ownScreenOf("moq_confirmed__i1", "o1")).toBeNull();
     expect(ownScreenOf("lead_time_confirmed__i1", "o1")).toBeNull();
-    expect(ownScreenOf("purchase_sheet", "o1")?.href).toBe(
-      "/app/orders/o1/purchase-sheet",
-    );
+    // A ficha de compra do pedido saiu (dono, 21/12/2026, D7b).
+    expect(ownScreenOf("purchase_sheet", "o1")).toBeNull();
     // Arte e medidas seguem com o formulário na própria tela do passo.
     expect(ownScreenOf("art__i1", "o1")).toBeNull();
     expect(ownScreenOf("gross_weight_measured", "o1")).toBeNull();

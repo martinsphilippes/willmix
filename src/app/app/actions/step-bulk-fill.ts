@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import { dieCutHref } from "@/lib/die-cut-step";
-import { BULK_FILL_MAX } from "@/lib/step-bulk-fill";
+import { BULK_FILL_MAX, BULK_FILL_STEPS } from "@/lib/step-bulk-fill";
 import {
   errorCode,
   flowReturnTo,
@@ -44,7 +44,7 @@ export async function bulkFillStepAction(form: FormData) {
     assertScreen(user, "orders");
     const input = z
       .object({
-        stepId: z.enum(["order/art-material"]),
+        stepId: z.enum(BULK_FILL_STEPS),
         orderId: z.string().regex(ID),
         lane: z.string().regex(/^[a-z_]{2,40}$/),
         itemIds: z.array(z.string().regex(ID)).min(1).max(BULK_FILL_MAX),

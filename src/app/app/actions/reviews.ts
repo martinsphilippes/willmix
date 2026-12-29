@@ -29,18 +29,12 @@ export async function decideReviewAction(form: FormData) {
   await run(back, async () => {
     assertWellmix(user);
     assertScreen(user, "reviews");
-    const parsed = decisionSchema.safeParse({
+    const input = decisionSchema.parse({
       id: str(form, "id"),
       decision: str(form, "decision"),
       note: str(form, "note") || null,
       status,
     });
-    if (!parsed.success) throw new Error("invalid");
-    await resolveReviewById(
-      user,
-      parsed.data.id,
-      parsed.data.decision,
-      parsed.data.note,
-    );
+    await resolveReviewById(user, input.id, input.decision, input.note);
   });
 }

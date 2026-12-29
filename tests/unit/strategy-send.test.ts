@@ -21,6 +21,7 @@ import { orderFromRequest } from "./helpers/order";
 withTempStore();
 
 const { approveQuoteSample } = await import("./helpers/sampling");
+const { closeQuoteWith } = await import("./helpers/quote-close");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -123,15 +124,13 @@ beforeAll(async () => {
 });
 
 describe("Enviar para cotação (Encomendas)", () => {
-  it("a encomenda entra direto na fila, sem o envio; enviar à mão não muda nada", async () => {
-    // Dono, 22/11/2026: a encomenda não espera mais o "Enviar para cotação".
+  it("a encomenda entra direto na fila, sem o envio", async () => {
+    // Dono, 22/11/2026: a encomenda não espera mais o "Enviar para cotação"
+    // (o envio à mão saiu do código em 21/12/2026).
     const d = await encomenda("prod-jarra", {}, false);
-    expect(strategy.awaitingStrategySend(d)).toBe(false);
     expect(strategy.inStrategyQueue(d)).toBe(true);
     expect(d.strategySentAt).toBeTruthy();
     expect((await strategy.waitingDemands()).map((r) => r.id)).toContain(d.id);
-    const again = await strategy.sendToStrategy(buyer, [d.id]);
-    expect(again).toMatchObject({ sent: [], skipped: 1 });
     const audit = await getStore().list("audit_log", {
       filter: { entityId: d.id, action: "purchase_strategy.send_request" },
     });
@@ -148,7 +147,6 @@ describe("Enviar para cotação (Encomendas)", () => {
       notes: null,
     });
     expect(strategy.inStrategyQueue(r)).toBe(true);
-    expect(strategy.awaitingStrategySend(r)).toBe(false);
   });
 
   it("ninguém recebe mais a pendência “Enviar para cotação”: a encomenda nova já é de quem escolhe a estratégia", async () => {
@@ -254,7 +252,7 @@ describe("quem recebe a cotação", () => {
   });
 });
 
-describe("Grupo de produto (família) do cadastro (docs/PARTNER_FAMILIES.md)", () => {
+describe("Famílias do cadastro (docs/PARTNER_FAMILIES.md)", () => {
   it("a fila mostra quem marcou a família da linha e sugere quem já forneceu (sem vínculo)", async () => {
     // A família das utilidades domésticas (20000000) na Trading.
     await productFamilies.setPartyFamilies(admin, traderParty, ["20000000"]);
@@ -263,7 +261,7 @@ describe("Grupo de produto (família) do cadastro (docs/PARTNER_FAMILIES.md)", (
     const line = board.lines.find((l) => l.demand.id === d.id)!;
     expect(line.family).toEqual({
       key: "20000000",
-      name: "UTILIDADES DOMESTICAS",
+      name: "UD Diversos",
     });
     expect(line.linkedIds).toEqual([traderParty]);
     expect(line.last?.supplierId).toBe("fornecedor-a");
@@ -294,8 +292,8 @@ describe("por solicitação (dono, 18/11/2026)", () => {
         orderTerms: {
           originCountry: countryKey("CN"),
           originCountryName: "China",
-          productFamily: "fm:UTILIDADES_DOMESTICAS",
-          productFamilyName: "UTILIDADES DOMESTICAS",
+          productFamily: "20000000",
+          productFamilyName: "UD Diversos",
         } as never,
       },
       [
@@ -313,26 +311,22 @@ describe("por solicitação (dono, 18/11/2026)", () => {
     );
     for (const r of lot)
       await store.update("requests", r.id, { status: "REQUESTED" });
-    await strategy.sendToStrategy(
-      admin,
-      lot.map((r) => r.id),
-    );
     const ids = lot.map((r) => r.id);
     const board = await strategy.strategyBoard(t);
     const group = board.groups.find((g) => g.demandIds.includes(ids[0]))!;
     expect([...group.demandIds].sort()).toEqual([...ids].sort());
     expect(group).toMatchObject({
       countryName: "China",
-      familyName: "UTILIDADES DOMESTICAS",
+      familyName: "UD Diversos",
       // A jarra não tem compra anterior: a última compra não vale.
       last: null,
       missingLast: true,
     });
-    // A Trading marcou a família; o A fornece a panela. A Fábrica (sem a
-    // família) e o GP (tipo que não cota) ficam de fora.
-    expect(group.linkedIds).toEqual(
-      expect.arrayContaining([traderParty, "fornecedor-a"]),
-    );
+    // Só quem está cadastrado na família (dono, 29/12/2026): a Trading. O A
+    // fornece a panela e fica na sugestão, sem marcar.
+    expect(group.linkedIds).toContain(traderParty);
+    expect(group.linkedIds).not.toContain("fornecedor-a");
+    expect(group.suggestedIds).toContain("fornecedor-a");
     expect(group.linkedIds).not.toContain(factoryParty);
     expect(group.linkedIds).not.toContain(gpParty);
     // Só uma parte da solicitação: recusado.
@@ -551,15 +545,14 @@ describe("envio da Estratégia de Compra", () => {
     expect(byParty("fornecedor-a").status).toBe("answered");
     // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
     await approveQuoteSample(quote.id, byParty(traderParty).id);
-    const chosen = await quotes.chooseWinner(
+    const chosen = await closeQuoteWith(
       buyer,
       quote.id,
       byParty(traderParty).id,
-      null,
       late,
     );
     expect(chosen).toMatchObject({
-      status: "chosen",
+      status: "approved",
       winnerResponseId: byParty(traderParty).id,
     });
   });
@@ -582,9 +575,9 @@ describe("envio da Estratégia de Compra", () => {
       t,
     );
     expect(strategy.pendingRecipients(send)).toBe(1);
-    // A cotação anda (a vencedora foi escolhida) antes de alguém regularizar.
+    // A cotação anda (o fornecedor foi definido) antes de alguém regularizar.
     await getStore().update("purchase_quotes", send.lines[0].quoteId!, {
-      status: "chosen",
+      status: "approved",
     });
     const pending = async () =>
       (await strategy.strategyTaskDrafts([])).some(

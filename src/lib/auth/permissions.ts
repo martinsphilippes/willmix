@@ -11,7 +11,6 @@ export const isAdmin = (user: Pick<User, "role">) => user.role === "admin";
 export const PARTNER_ROLES: Role[] = [
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "comex",
   "logistics",
@@ -115,7 +114,6 @@ export const ORDER_ACCESS_FIELDS = [
   "supplierId",
   "agencyId",
   "brokerId",
-  "shippingLineId",
   "carrierId",
   "comexId",
   "logisticsId",
@@ -141,8 +139,6 @@ export function canViewOrder(
       return mine(order.agencyId);
     case "broker":
       return mine(order.brokerId);
-    case "shipping_line":
-      return mine(order.shippingLineId);
     case "carrier":
       return mine(order.carrierId);
     case "comex":

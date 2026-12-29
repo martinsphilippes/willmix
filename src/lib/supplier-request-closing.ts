@@ -22,30 +22,31 @@ type Row = Pick<
 
 const FINAL = new Set(["approved", "declined", "cancelled"]);
 
+type Decided = Pick<
+  Row,
+  "status" | "orderId" | "decidedAt" | "updatedAt" | "sampling" | "samplingNeed"
+>;
+
 /**
- * Encerrada: todos os produtos decididos (aprovado, recusado ou cancelado)
- * e, nos aprovados, a amostra aprovada (dono, 24/11/2026): a aprovada com a
- * amostra pendente, enviada ou reprovada continua em "Em andamento", para a
- * amostra não sair de vista. A dispensada conta como aprovada; a aprovada que
- * já está num pedido de compra conta como encerrada.
+ * Decidida: todos os produtos aprovados, recusados ou cancelados e, nos
+ * aprovados, a amostra que não segura mais nada (dono, 24/11 e 10/12/2026).
  */
-export const requestClosed = (
-  products: Pick<
-    Row,
-    | "status"
-    | "orderId"
-    | "decidedAt"
-    | "updatedAt"
-    | "sampling"
-    | "samplingNeed"
-  >[],
-) =>
+export const requestDecided = (products: readonly Decided[]) =>
   products.length > 0 &&
   products.every(
     (p) =>
       FINAL.has(p.status) &&
       (p.status !== "approved" || !!p.orderId || samplingApproved(p)),
   );
+
+/**
+ * Encerrada: decidida e com todos os aprovados já em pedido (dono,
+ * 28/12/2026). A confirmada vira pedido na hora; a que ainda não virou (falta
+ * cadastrar, ou o portal não conseguiu) segue em "Em andamento".
+ */
+export const requestClosed = (products: readonly Decided[]) =>
+  requestDecided(products) &&
+  products.every((p) => p.status !== "approved" || !!p.orderId);
 
 export type RequestOrderState =
   /** Nenhum produto aprovado: não vira pedido. */

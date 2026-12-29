@@ -1,25 +1,17 @@
 import type { Party } from "@/lib/db/schema";
 
-/** Filtros de coluna (texto e modalidade), pelo nome do campo no endereço. */
-export const TEXT_FILTERS = ["name", "taxId", "city", "email"] as const;
-export const COLUMN_FILTERS = [...TEXT_FILTERS, "mode"] as const;
+/**
+ * Filtros de coluna pelo nome do campo no endereço: só a modalidade. Os de
+ * texto (Nome, CNPJ, Cidade e E-mail) saíram (dono, 21/12/2026, padrão P3:
+ * uma busca só por tela): a busca da tela (`q`) acha por todos eles, o CNPJ
+ * também só pelos números, e os endereços antigos viram a busca
+ * (`legacyTextSearch`).
+ */
+export const LEGACY_TEXT_FILTERS = ["name", "taxId", "city", "email"] as const;
+export const COLUMN_FILTERS = ["mode"] as const;
 export type ColumnFilter = (typeof COLUMN_FILTERS)[number];
 /** Modalidade em branco no filtro. */
 export const NO_MODE = "none";
-
-/** Texto para comparar: sem acento, minúsculo. */
-const norm = (v: string | null | undefined) =>
-  (v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
-/** "Contém", sem acento; no CNPJ, também só pelos dígitos. */
-const contains = (
-  value: string | null | undefined,
-  filter: string,
-  byDigits = false,
-) =>
-  !filter ||
-  norm(value).includes(norm(filter)) ||
-  (byDigits && !!digits(filter) && digits(value).includes(digits(filter)));
 
 /** Lê os filtros de coluna do endereço (lista e CSV). */
 export function readColumnFilters(
@@ -33,19 +25,26 @@ export function readColumnFilters(
 export const hasColumnFilters = (filters: Record<ColumnFilter, string>) =>
   COLUMN_FILTERS.some((k) => filters[k]);
 
+/** O antigo filtro de texto do endereço (`?name=` e os outros) vale como a busca. */
+export function legacyTextSearch(
+  get: (key: string) => string | null | undefined,
+): string {
+  for (const key of LEGACY_TEXT_FILTERS) {
+    const value = (get(key) ?? "").trim();
+    if (value) return value.slice(0, 120);
+  }
+  return "";
+}
+
 /** O parceiro passa nos filtros de coluna? */
 export function matchesColumnFilters(
-  party: Pick<Party, "name" | "taxId" | "city" | "email" | "operationMode">,
+  party: Pick<Party, "operationMode">,
   filters: Record<ColumnFilter, string>,
 ): boolean {
   return (
-    contains(party.name, filters.name) &&
-    contains(party.taxId, filters.taxId, true) &&
-    contains(party.city, filters.city) &&
-    contains(party.email, filters.email) &&
-    (!filters.mode ||
-      (filters.mode === NO_MODE
-        ? !party.operationMode
-        : party.operationMode === filters.mode))
+    !filters.mode ||
+    (filters.mode === NO_MODE
+      ? !party.operationMode
+      : party.operationMode === filters.mode)
   );
 }

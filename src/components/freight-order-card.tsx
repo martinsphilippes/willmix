@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { FreightQuote, User } from "@/lib/db";
 import { getStore } from "@/lib/db";
@@ -25,7 +26,7 @@ const FREIGHT_ERRORS = ["no_carriers", "no_cargo"] as const;
 /**
  * Frete marítimo do pedido (só a Wellmix), no padrão das telas de passo
  * (dono, 05/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos"), na ordem do
- * Mapa: R17 (a Wellmix pede o frete às companhias marítimas ativas com a
+ * Mapa: R17 (a Wellmix pede o frete aos agentes de carga ativos com a
  * carga do pedido) e R18 (cada companhia informa o valor; a Wellmix pode
  * registrar no lugar dela pelo pedido de frete). Os pedidos de frete ficam
  * numa tabela embaixo, uma informação por coluna.
@@ -107,7 +108,7 @@ export async function FreightOrderCard({
       key={f.id}
       t={t}
       title={t("freight.order.answer", { carrier: carrierName(f.carrierId) })}
-      by={t("role.shipping_line")}
+      by={t("role.logistics")}
       onBehalf
       facts={
         <dl className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[auto_1fr]">
@@ -216,7 +217,7 @@ export async function FreightOrderCard({
         ) : null}
         {errorKey ? (
           <div className="mb-3">
-            <Alert tone="danger">{t(`freight.error.${errorKey}`)}</Alert>
+            <ActionError t={t}>{t(`freight.error.${errorKey}`)}</ActionError>
           </div>
         ) : null}
         <StepActions

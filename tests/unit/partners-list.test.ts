@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_COUNTRY,
+  PARTNER_FILTERS,
   OTHER_TYPES,
   activeFilterCount,
   applyPartnerFilters,
@@ -75,8 +76,10 @@ describe("Equipe Externa: filtros por coluna", () => {
       logins: "abc",
       country: "China",
     });
+    // A busca vale mais que o antigo filtro do Nome (?name=).
     expect(f.q).toBe("ningbo");
-    expect(f.name).toBe("trad");
+    expect(filtersOf({ name: "trad" }).q).toBe("trad");
+    expect(filtersOf({ email: "santos" }).q).toBe("santos");
     expect(f.status).toBe("");
     expect(f.logins).toBe("");
     expect(f.country).toBe("China");
@@ -86,13 +89,6 @@ describe("Equipe Externa: filtros por coluna", () => {
   });
 
   it("cada coluna filtra sozinha", () => {
-    expect(
-      ids(applyPartnerFilters(rows, filtersOf({ name: "ningbo" }))),
-    ).toEqual(["b"]);
-    // Sem acento nem caixa, como a busca do portal.
-    expect(
-      ids(applyPartnerFilters(rows, filtersOf({ name: "AGENCIA" }))),
-    ).toEqual(["c"]);
     expect(
       ids(applyPartnerFilters(rows, filtersOf({ type: "broker" }))),
     ).toEqual(["d"]);
@@ -115,9 +111,14 @@ describe("Equipe Externa: filtros por coluna", () => {
     expect(
       ids(applyPartnerFilters(rows, filtersOf({ country: NO_COUNTRY }))),
     ).toEqual(["c"]);
+  });
+
+  it("os filtros de texto do Nome e do E-mail saíram (P3: uma busca só)", () => {
+    expect(PARTNER_FILTERS).toEqual(["type", "status", "logins", "country"]);
+    // O endereço antigo vira a busca, e a coluna não filtra mais sozinha.
     expect(
-      ids(applyPartnerFilters(rows, filtersOf({ email: "santos" }))),
-    ).toEqual(["d"]);
+      ids(applyPartnerFilters(rows, filtersOf({ name: "ningbo" }))),
+    ).toEqual(ids(rows));
   });
 
   it("filtros combinados valem juntos", () => {

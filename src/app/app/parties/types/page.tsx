@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -45,6 +46,7 @@ import { RowMenu } from "@/components/row-menu";
 import { SidePanel } from "@/components/side-panel";
 import { PartiesHeader } from "../_components/parties-header";
 import { pinnedColumns } from "@/components/pinned-columns";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Tipos de parceiro (docs/PARTNER_TYPES.md), aba de Cadastros → Parceiros
@@ -230,7 +232,7 @@ export default async function PartnerTypesPage({
       />
       <div className="mb-3 space-y-2">
         {error && !panel ? (
-          <Alert tone="danger">{errorText(error)}</Alert>
+          <ActionError t={t}>{errorText(error)}</ActionError>
         ) : null}
         {saved && savedText[saved] ? (
           <div data-partner-type-saved={saved}>
@@ -282,17 +284,20 @@ export default async function PartnerTypesPage({
                       os logins do tipo usam; o atalho para as telas fica no
                       ícone da coluna de ações. */}
                   <Th>{t("partnerTypes.col.profile")}</Th>
-                  {admin ? (
-                    <Th className="w-20">
-                      <span className="sr-only">{t("common.actions")}</span>
-                    </Th>
-                  ) : null}
+                  {admin ? <ActionsTh label={t("tableParts.actions")} /> : null}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((entry) => {
                   const name = partnerTypeName(entry, t.locale);
                   const used = count.get(entry.value) ?? 0;
+                  // O ícone de abrir da linha (Configurar telas), só do
+                  // administrador e com o perfil do tipo; o nome leva ao
+                  // mesmo lugar, na mesma condição (P16).
+                  const openHref =
+                    admin && entry.profileKey
+                      ? `/app/parties/access?profile=${encodeURIComponent(entry.profileKey)}`
+                      : null;
                   return (
                     <tr
                       key={entry.value}
@@ -305,7 +310,16 @@ export default async function PartnerTypesPage({
                           style={pin.box(0)}
                           className="block whitespace-normal font-semibold text-zinc-900"
                         >
-                          {name}
+                          {openHref ? (
+                            <Link
+                              href={openHref}
+                              className="hover:text-brand-700 hover:underline"
+                            >
+                              {name}
+                            </Link>
+                          ) : (
+                            name
+                          )}
                         </span>
                       </Td>
                       <Td className="text-xs text-zinc-600">{entry.key}</Td>
@@ -340,13 +354,15 @@ export default async function PartnerTypesPage({
                       </Td>
                       {admin ? (
                         <>
-                          <Td className="whitespace-nowrap text-right">
+                          <ActionsTd className="focus-within:z-20">
                             {/* "Configurar telas" (antes um link na coluna
                                 Perfil; dono, 06/12/2026): o ícone de abrir,
-                                já no perfil do tipo em Acessos externos. */}
-                            {entry.profileKey ? (
+                                já no perfil do tipo em Acessos externos. O
+                                menu "⋯" aberto fica por cima das linhas de
+                                baixo (focus-within). */}
+                            {openHref ? (
                               <OpenLink
-                                href={`/app/parties/access?profile=${encodeURIComponent(entry.profileKey)}`}
+                                href={openHref}
                                 label={t("partnerAccess.configure")}
                                 data-partner-type-access={entry.key}
                               />
@@ -402,7 +418,7 @@ export default async function PartnerTypesPage({
                                 </SubmitButton>
                               </form>
                             </RowMenu>
-                          </Td>
+                          </ActionsTd>
                         </>
                       ) : null}
                     </tr>
@@ -448,7 +464,7 @@ export default async function PartnerTypesPage({
         >
           {panelError ? (
             <div className="mb-3">
-              <Alert tone="danger">{panelError}</Alert>
+              <ActionError t={t}>{panelError}</ActionError>
             </div>
           ) : null}
           <form
@@ -497,7 +513,7 @@ export default async function PartnerTypesPage({
         >
           {panelError ? (
             <div className="mb-3">
-              <Alert tone="danger">{panelError}</Alert>
+              <ActionError t={t}>{panelError}</ActionError>
             </div>
           ) : null}
           <form

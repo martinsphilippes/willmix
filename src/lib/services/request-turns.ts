@@ -17,13 +17,18 @@ import {
   negotiationTurn,
   supplierRequestSlaDue,
 } from "@/lib/supplier-requests";
-import { samplingDueAt, samplingTurn } from "@/lib/supplier-request-sampling";
+import {
+  samplingStepDueAt,
+  samplingTurn,
+} from "@/lib/supplier-request-sampling";
+import { activityDueAt } from "@/lib/activity-due";
+import { activityDays } from "./activity-due";
 import {
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type PurchaseProgress,
 } from "./request-list";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * De quem é a vez nas encomendas (dono, 18/11/2026; docs/TURNS.md): o que a
@@ -31,11 +36,22 @@ import {
  * ler das outras tabelas, em lote, para a lista, o CSV, o detalhe e as
  * Pendências usarem a mesma resposta:
  * - a compra da encomenda: a estratégia, a cotação (com a fase pelas
- *   respostas, as mesmas regras das Pendências da cotação) e as
+ *   respostas, a mesma `quoteState` das Pendências da cotação) e as
  *   solicitações ao fornecedor da vencedora;
  * - na venda aguardando o cliente, se há login do cliente que pode
  *   confirmar (a mesma regra de `canConfirm`).
  */
+
+/** A situação da Pre-order de compra → a fase do próximo passo. */
+const QUOTE_PHASE = {
+  open: "answering",
+  proposal: "answering",
+  closed: "choose",
+  empty: "empty",
+  placing: "placing",
+  approved: "choose",
+  cancelled: "choose",
+} as const;
 
 const unique = <T>(list: readonly (T | null | undefined)[]): T[] => [
   ...new Set(list.filter((x): x is T => x !== null && x !== undefined)),
@@ -127,8 +143,10 @@ export async function requestTurnContext(
       ? store.list("supplier_requests", { filter: { id: supplierRequestIds } })
       : Promise.resolve([]),
   ]);
-  const { quoteClosed, quoteEmpty, responseState } =
+  const { quoteState, quoteTurnDueAt, responseState } =
     await import("./purchase-quote");
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = await activityDays();
   /* Prazos das pendências do fornecedor e da Wellmix (dono, 19/11/2026):
      o SLA da negociação e o da amostragem, os mesmos das Pendências. */
   const [slaMinutes, samplingDays] = supplierRequests.length
@@ -161,19 +179,23 @@ export async function requestTurnContext(
         status: d.status,
         choice: d.choice,
         orderId: d.orderId,
+        dueAt: activityDueAt(
+          d.status === "pending"
+            ? "purchase_strategy_approve"
+            : "purchase_strategy_order",
+          d.status === "pending" ? d.chosenAt : (d.approvedAt ?? d.chosenAt),
+          days,
+        ),
       },
       quote: q
         ? {
             id: q.id,
             status: q.status,
-            phase: quoteEmpty(mine, now)
-              ? "empty"
-              : quoteClosed(mine, now)
-                ? "choose"
-                : "answering",
+            phase: QUOTE_PHASE[quoteState(q, mine, now)],
             invites: mine
               .filter((r) => responseState(r, now) === "open")
               .map((r) => ({ supplierId: r.supplierId, dueAt: r.dueAt })),
+            dueAt: quoteTurnDueAt(q, mine, now, days),
           }
         : null,
       supplierRequests: q?.supplierRequestIds?.length
@@ -191,8 +213,13 @@ export async function requestTurnContext(
               negotiationDueAt: supplierRequestSlaDue(s, slaMinutes),
               samplingDueAt:
                 s.status === "approved"
-                  ? samplingDueAt(s.sampling ?? null, samplingDays)
+                  ? samplingStepDueAt(s.sampling ?? null, samplingDays, days)
                   : null,
+              orderDueAt: activityDueAt(
+                "inquiry_order",
+                s.decidedAt ?? s.createdAt,
+                days,
+              ),
             }))
         : [],
     };
@@ -361,8 +388,7 @@ export async function requestStepsWithContext(
 }> {
   const wellmix = isWellmix(user);
   const ctx = wellmix ? await requestTurnContext(requests) : null;
-  const { awaitingStrategySend, inStrategyQueue } =
-    await import("./purchase-strategy");
+  const { inStrategyQueue } = await import("./purchase-strategy");
   const { orderNextInfoOf } = await import("./request-export");
   const info =
     wellmix && orders.length ? await orderNextInfoOf(orders) : new Map();
@@ -381,7 +407,7 @@ export async function requestStepsWithContext(
   const cancelled = new Set(
     orders.filter((o) => o.status === "CANCELLED").map((o) => o.id),
   );
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const out = new Map<string, NextStep>();
   for (const request of requests) {
     const order = request.orderId
@@ -391,13 +417,7 @@ export async function requestStepsWithContext(
     const step = requestNextStep({
       status: request.status,
       display: requestDisplayStatus(request, cancelled),
-      strategy: wellmix
-        ? awaitingStrategySend(request)
-          ? "send"
-          : inStrategyQueue(request)
-            ? "queue"
-            : null
-        : null,
+      strategy: wellmix && inStrategyQueue(request) ? "queue" : null,
       purchase: ctx?.purchaseOf(request) ?? null,
       customerLogin: ctx?.customerLoginOf(request) ?? null,
       order:

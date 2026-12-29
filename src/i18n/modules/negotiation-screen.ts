@@ -46,7 +46,7 @@ export const pt = {
   "negotiationScreen.sheet.itemNumber": "Nº do item",
   "negotiationScreen.sheet.ncm": "NCM",
   "negotiationScreen.sheet.fromBook":
-    "Veio do item do Book (a solicitação não guardava este dado).",
+    "Veio do item do Book (a Pre-order não guardava este dado).",
   "negotiationScreen.sheet.full": "Ver a ficha completa no Book",
   "negotiationScreen.answer.received": "Oferta recebida",
   "negotiationScreen.answer.supplier": "Fornecedor",
@@ -85,12 +85,12 @@ export const pt = {
   "negotiationScreen.supplierLogins": "{company} · {logins}",
   "negotiationScreen.supplierNoLogin":
     "{company} · sem login ativo (ninguém recebe o aviso)",
-  "negotiationScreen.ownerUnknown": "Responsável da solicitação",
+  "negotiationScreen.ownerUnknown": "Responsável da Pre-order",
   "negotiationScreen.chat.title": "Conversa ({n})",
   "negotiationScreen.chat.sendingAs": "Enviando como",
   "negotiationScreen.chat.sendingTo": "Enviando para",
   "negotiationScreen.chat.who":
-    "Quem abre esta solicitação na Wellmix e os logins do fornecedor leem a conversa; o aviso vai para o destinatário.",
+    "Quem abre esta Pre-order na Wellmix e os logins do fornecedor leem a conversa; o aviso vai para o destinatário.",
   "negotiationScreen.chat.send": "Enviar mensagem",
   "negotiationScreen.chat.attach": "Anexar arquivo",
 } as const;
@@ -135,7 +135,7 @@ export const en: Record<NegotiationScreenKey, string> = {
   "negotiationScreen.sheet.itemNumber": "Item no.",
   "negotiationScreen.sheet.ncm": "NCM",
   "negotiationScreen.sheet.fromBook":
-    "Came from the Book item (the request did not keep this data).",
+    "Came from the Book item (the Pre-order did not keep this data).",
   "negotiationScreen.sheet.full": "See the full sheet in the Book",
   "negotiationScreen.answer.received": "Offer received",
   "negotiationScreen.answer.supplier": "Supplier",
@@ -174,12 +174,12 @@ export const en: Record<NegotiationScreenKey, string> = {
   "negotiationScreen.supplierLogins": "{company} · {logins}",
   "negotiationScreen.supplierNoLogin":
     "{company} · no active login (nobody gets the notice)",
-  "negotiationScreen.ownerUnknown": "Person in charge of the request",
+  "negotiationScreen.ownerUnknown": "Person in charge of the Pre-order",
   "negotiationScreen.chat.title": "Conversation ({n})",
   "negotiationScreen.chat.sendingAs": "Sending as",
   "negotiationScreen.chat.sendingTo": "Sending to",
   "negotiationScreen.chat.who":
-    "Whoever opens this request at Wellmix and the supplier's logins read the conversation; the notice goes to the recipient.",
+    "Whoever opens this Pre-order at Wellmix and the supplier's logins read the conversation; the notice goes to the recipient.",
   "negotiationScreen.chat.send": "Send message",
   "negotiationScreen.chat.attach": "Attach a file",
 };
@@ -220,7 +220,7 @@ export const zh: Record<NegotiationScreenKey, string> = {
   "negotiationScreen.sheet.itemNumber": "货号",
   "negotiationScreen.sheet.ncm": "NCM",
   "negotiationScreen.sheet.fromBook":
-    "来自 Book 中的商品（询单未保存此数据）。",
+    "来自 Book 中的商品（Pre-order 未保存此数据）。",
   "negotiationScreen.sheet.full": "在 Book 中查看完整资料",
   "negotiationScreen.answer.received": "收到的报价",
   "negotiationScreen.answer.supplier": "供应商",
@@ -256,12 +256,12 @@ export const zh: Record<NegotiationScreenKey, string> = {
   "negotiationScreen.supplierLogins": "{company} · {logins}",
   "negotiationScreen.supplierNoLogin":
     "{company} · 没有有效登录（无人收到通知）",
-  "negotiationScreen.ownerUnknown": "询单负责人",
+  "negotiationScreen.ownerUnknown": "Pre-order 负责人",
   "negotiationScreen.chat.title": "对话（{n}）",
   "negotiationScreen.chat.sendingAs": "发送身份",
   "negotiationScreen.chat.sendingTo": "发送给",
   "negotiationScreen.chat.who":
-    "在 Wellmix 打开此询单的人和供应商的登录账号可以阅读对话；通知发给收件人。",
+    "在 Wellmix 打开此 Pre-order 的人和供应商的登录账号可以阅读对话；通知发给收件人。",
   "negotiationScreen.chat.send": "发送消息",
   "negotiationScreen.chat.attach": "附加文件",
 };

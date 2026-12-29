@@ -28,9 +28,6 @@ export function baseLang(code: string): string {
   return code.trim().toLowerCase().split(/[-_]/)[0] ?? "";
 }
 
-export const isLocale = (code: string): code is Locale =>
-  (LOCALES as readonly string[]).includes(code);
-
 /** Situação da tradução de uma mensagem para quem a vê. */
 export type MessageTranslationState =
   /** Mensagem do outro lado, mostrada no idioma de quem lê. */

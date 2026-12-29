@@ -55,16 +55,16 @@ const fromBase64 = (asset: {
  * Fotos principais dos produtos da folha, em JPEG pequeno para o PDF
  * (documento → arquivo → sharp). Foto que falha fica de fora (célula vazia).
  */
-export async function loadOrderSheetPhotos(
+export const loadOrderSheetPhotos = (
   sheet: OrderSheet,
+): Promise<Map<string, PdfJpeg>> =>
+  loadSheetPhotos(sheet.items.map((i) => i.photoDocumentId));
+
+/** As fotos pelos documentos (também do packing list da solicitação). */
+export async function loadSheetPhotos(
+  documentIds: ReadonlyArray<string | null | undefined>,
 ): Promise<Map<string, PdfJpeg>> {
-  const ids = [
-    ...new Set(
-      sheet.items
-        .map((i) => i.photoDocumentId)
-        .filter((id): id is string => !!id),
-    ),
-  ];
+  const ids = [...new Set(documentIds.filter((id): id is string => !!id))];
   const photos = new Map<string, PdfJpeg>();
   if (!ids.length) return photos;
   const [{ getStore }, sharp] = await Promise.all([

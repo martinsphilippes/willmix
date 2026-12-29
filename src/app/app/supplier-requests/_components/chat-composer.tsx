@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { CameraButton, addPhotoTo } from "@/components/camera-button";
+import { FileField } from "@/components/file-field";
+import { useId, useRef, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { attachPastedImage } from "@/lib/paste-image";
 import { ClipIcon, SendIcon } from "./icons";
@@ -22,6 +24,7 @@ export function ChatComposer({
 }) {
   const [fileName, setFileName] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const fileId = useId();
   return (
     <>
       {fileName ? (
@@ -32,24 +35,32 @@ export function ChatComposer({
           📎 {fileName}
         </p>
       ) : null}
+      {/* Fora do rótulo: o andamento do arquivo grande aparece por extenso. */}
+      <FileField
+        id={fileId}
+        camera={false}
+        ref={fileInput}
+        name="file"
+        accept={ACCEPT}
+        className="sr-only"
+        onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name ?? "")}
+        data-quote-chat-file
+      />
       <div className="flex items-end gap-1.5">
+        <CameraButton
+          compact
+          className="rounded-full"
+          onPhoto={(photo) => {
+            if (fileInput.current) addPhotoTo(fileInput.current, photo);
+          }}
+        />
         <label
+          htmlFor={fileId}
           className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100"
           title={labels.attach}
         >
           <span className="sr-only">{labels.attach}</span>
           <ClipIcon />
-          <input
-            ref={fileInput}
-            type="file"
-            name="file"
-            accept={ACCEPT}
-            className="sr-only"
-            onChange={(e) =>
-              setFileName(e.currentTarget.files?.[0]?.name ?? "")
-            }
-            data-quote-chat-file
-          />
         </label>
         <textarea
           name="text"

@@ -200,7 +200,8 @@ export const MILESTONES: MilestoneDef[] = [
     ["inspection"],
     ["R12", "R13", "R14", "R15", "R5", "R16"],
   ),
-  // Produção concluída: liberada para carregar depois da inspeção aprovada.
+  // A inspeção concluída vai à Produção e ao Booking ao mesmo tempo (dono,
+  // 23/12/2026); a Produção fecha com a mercadoria carregada no container.
   m(
     "production",
     "production",
@@ -211,8 +212,9 @@ export const MILESTONES: MilestoneDef[] = [
   m(
     "booking",
     "production",
-    ["production/booking", "production/logistics"],
-    ["production"],
+    // O Booking vem primeiro: é o passo do marco (`milestoneHomeStep`).
+    ["production/booking", "production/booking-selection"],
+    ["inspection"],
     ["R8", "R17?", "R17", "R18", "R19"],
   ),
   m(
@@ -295,8 +297,9 @@ const CONTRACT_FIRST_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
 
 /**
  * Amostra emergencial (dono, 18/12/2026): contrato com as duas assinaturas,
- * depois o sinal; com o sinal pago, abrem juntas a etapa Amostras (o envio
- * ao show room ou à agência) e o Booking do agente de carga. Embalagem,
+ * depois o sinal; com o sinal pago, abre a etapa Amostras (o envio ao show
+ * room ou à agência); o Booking, com a amostra validada
+ * (`sampleHoldsBooking`; dono, 24/12/2026). Embalagem,
  * arte, certificação, pré-produção e inspeção nascem concluídas
  * (`startUrgentSample`); a produção conclui com o sinal.
  */
@@ -309,21 +312,41 @@ const URGENT_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
 };
 
 /**
+ * Amostra normal liberada (dono, 23/12/2026): a primeira inspeção aprovada de
+ * uma entrega do mesmo Master control abre o passo Amostra
+ * (`orders.sampleReleasedAt`) e encerra a Pré-produção e a Inspeção da
+ * amostra (`closeReleasedSample`), como na emergencial; o Booking espera a
+ * amostra validada (`sampleHoldsBooking`), sem passar pela Produção
+ * (`passesProduction`).
+ */
+const RELEASED_SAMPLE_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
+  "pre-production": ["down-payment"],
+  inspection: ["down-payment"],
+  production: ["down-payment"],
+  samples: ["down-payment"],
+  booking: ["down-payment"],
+};
+
+/**
  * Ordem das dependências do pedido: `false` a de sempre, `true` a do pedido
  * de compra (contrato antes da Embalagem), `"urgent"` a da amostra
- * emergencial (a do pedido de compra com `URGENT_SAMPLE_DEPS` por cima).
+ * emergencial (a do pedido de compra com `URGENT_SAMPLE_DEPS` por cima),
+ * `"sample"` a da amostra normal liberada (`RELEASED_SAMPLE_DEPS`).
  */
-export type DepsMode = boolean | "urgent";
+export type DepsMode = boolean | "urgent" | "sample";
 
 /** O pedido segue a ordem nova (contrato antes da Embalagem)? Pedido de compra. */
 export const contractFirst = (order: {
   flow?: string | null;
   sampleUrgent?: boolean | null;
+  sampleReleasedAt?: string | null;
 }): DepsMode =>
   order.flow === "supplier_request"
     ? order.sampleUrgent
       ? "urgent"
-      : true
+      : order.sampleReleasedAt
+        ? "sample"
+        : true
     : false;
 
 /** Dependências do marco: as do pedido de compra ou as de sempre. */
@@ -334,10 +357,26 @@ export function depsOf(
   const def = MILESTONES.find((d) => d.key === key)!;
   return (
     (first === "urgent" ? URGENT_SAMPLE_DEPS[key] : undefined) ??
+    (first === "sample" ? RELEASED_SAMPLE_DEPS[key] : undefined) ??
     (first ? CONTRACT_FIRST_DEPS[key] : undefined) ??
     def.deps
   );
 }
+
+/**
+ * O Booking do pedido de amostras espera a amostra validada (dono,
+ * 24/12/2026): o item `samples_picked` do marco Amostras, que fecha com todos
+ * os produtos, os dados e as caixas aprovados. O resto do marco (os
+ * recebimentos, as fotos reais) vem depois do embarque e não segura.
+ */
+const sampleHoldsBooking = (
+  key: MilestoneKey,
+  first: DepsMode,
+  samples: readonly Subtask[] | undefined,
+): boolean =>
+  key === "booking" &&
+  (first === "urgent" || first === "sample") &&
+  !!samples?.some((s) => s.key === "samples_picked" && !s.done);
 
 const BY_STEP = new Map<string, MilestoneKey>();
 for (const def of MILESTONES)
@@ -484,7 +523,11 @@ export function orderMilestones(
       .filter((s) => !s.done && s.dueAt)
       .map((s) => s.dueAt!)
       .sort();
-    const waitingFor = blocker(def.key);
+    const waitingFor =
+      blocker(def.key) ??
+      (sampleHoldsBooking(def.key, first, groups.get("samples"))
+        ? "samples"
+        : null);
     const state: MilestoneState =
       !list.length || status === "CANCELLED"
         ? "na"
@@ -559,8 +602,12 @@ export function activeMilestones(
 /**
  * O marco atual do pedido (a manchete das listas): o primeiro em andamento,
  * na ordem do dono; sem nenhum, o primeiro aguardando; tudo concluído (ou sem
- * aplicação), "Entrega e recebimento" (encerrado). Pedido cancelado, ou sem
+ * aplicação), "Entrega e recebimento" (encerrado) ou, sem esse marco (o
+ * Master control), o último concluído. Pedido cancelado, ou sem
  * nenhum marco que se aplique (e não encerrado): nulo.
+ *
+ * A Produção corre junto com o Booking e o Carregamento (dono, 23/12/2026):
+ * a manchete é a do marco que faz o pedido andar.
  */
 export function currentMilestone(
   views: readonly MilestoneLike[],
@@ -568,13 +615,18 @@ export function currentMilestone(
 ): MilestoneKey | null {
   if (status === "CANCELLED") return null;
   const state = new Map(views.map((v) => [v.key, v.state]));
-  const first = (s: MilestoneState) =>
-    MILESTONE_KEYS.find((k) => state.get(k) === s) ?? null;
+  const first = (s: MilestoneState) => {
+    const found = MILESTONE_KEYS.filter((k) => state.get(k) === s);
+    return found.find((k) => k !== "production") ?? found[0] ?? null;
+  };
   const found = first("active") ?? first("waiting");
   if (found) return found;
-  if (status === "CLOSED" || views.some((v) => v.state === "done"))
-    return "delivery";
-  return null;
+  if (status === "CLOSED") return "delivery";
+  const done = MILESTONE_KEYS.filter((k) => state.get(k) === "done");
+  if (!done.length) return null;
+  // O Master control pronto não tem Entrega e recebimento (é das entregas):
+  // fica no último marco dele.
+  return state.get("delivery") === "na" ? done[done.length - 1] : "delivery";
 }
 
 /**
@@ -875,11 +927,18 @@ export function downPaymentStateOf(
  * situação antiga, da Inspeção em diante.
  */
 export function shipmentStepsOpen(
-  order: { status: string | null | undefined; flow?: string | null },
+  order: {
+    status: string | null | undefined;
+    flow?: string | null;
+    splitOfOrderId?: string | null;
+  },
   milestones: readonly MilestoneProgressLike[] | null | undefined,
   downPayment: DownPaymentState,
 ): boolean {
   if (order.status === "CLOSED" || order.status === "CANCELLED") return false;
+  // A inspeção começa no Booking: o contrato e o sinal são do pedido dela e
+  // já valeram para a Inspeção (dono, 23/12/2026).
+  if (order.splitOfOrderId) return true;
   if (!milestones?.length)
     return milestoneReached(order, milestones, "pre-production");
   const contract = milestones.find((m) => m.key === "contract");
@@ -950,11 +1009,6 @@ const FINANCE_FLOW_KEYS: ReadonlySet<string> = new Set([
 export const isOffFlowItem = (r: StoredItem): boolean =>
   stepOfItem(r) === "finance/finance" &&
   !FINANCE_FLOW_KEYS.has(baseKeyOf(r.key));
-
-/** Mesmo item: mesmo passo e mesma chave (fase 5g). */
-export const sameItem = (a: StoredItem, b: StoredItem): boolean =>
-  a.key === b.key && (stepOfItem(a) ?? "") === (stepOfItem(b) ?? "");
-
 /**
  * Valor antigo de `orders.status` equivalente a cada marco (fase 5g): a
  * coluna continua gravada para relatórios e integrações que ainda a leem,
@@ -1105,8 +1159,8 @@ export function closesOrder(
  * Quem age agora no pedido (fase 5g, no lugar do responsável da etapa em
  * andamento): o papel do primeiro item obrigatório aberto do marco atual, na
  * ordem em que os itens nasceram. Sem item aberto nele: nulo. A arte e a
- * arte final de cada produto são da agência (dono, 17/12/2026;
- * `laneTurnRole`).
+ * arte final de cada produto são da agência (dono, 17/12/2026) ou do
+ * Designer da Wellmix que travou o pedido (D6b, 21/12/2026; `laneTurnRole`).
  */
 export function responsibleOfItems<R extends string>(
   current: MilestoneKey | null,
@@ -1115,7 +1169,7 @@ export function responsibleOfItems<R extends string>(
     status?: string;
     role?: R;
   })[],
-): R | "agency" | null {
+): R | "agency" | "designer" | null {
   if (!current) return null;
   const next = requirements.find(
     (r) =>

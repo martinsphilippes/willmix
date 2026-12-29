@@ -507,7 +507,7 @@ export async function createProductFromRequest(
     "product.create",
     "product",
     product.id,
-    `${name} (solicitação ao fornecedor nº ${request.number}, ${linked} itens de book)`,
+    `${name} (Pre-order nº ${request.number}, ${linked} itens de book)`,
   );
   return product;
 }
@@ -538,25 +538,9 @@ export async function linkRequestToProduct(
     "product.link_booking",
     "product",
     product.id,
-    `Solicitação ao fornecedor nº ${request.number} associada (${linked} itens de book)`,
+    `Pre-order nº ${request.number} associada (${linked} itens de book)`,
   );
   return product;
-}
-
-/** Liga mais itens ao produto da solicitação (depois de criado ou associado). */
-export async function linkMoreItems(
-  user: User,
-  requestId: string,
-  itemIds: string[],
-): Promise<number> {
-  assertCatalog(user);
-  const store = getStore();
-  const request = await approvedRequest(requestId);
-  if (!request.productId)
-    throw new RequestProductError("request_product_missing");
-  const product = await store.get("products", request.productId);
-  if (!product) throw new RequestProductError("request_product_not_found");
-  return linkItems(user, request, product, itemIds);
 }
 
 /** Libera na vitrine o produto criado pela solicitação. */
@@ -579,7 +563,7 @@ export async function releaseRequestProduct(
     "product.showcase_release",
     "product",
     request.productId,
-    `Liberado na vitrine (solicitação ao fornecedor nº ${request.number})`,
+    `Liberado na vitrine (Pre-order nº ${request.number})`,
   );
 }
 
@@ -714,31 +698,4 @@ export interface ErpReadiness {
   value: string | null;
   /** Sem ele o Sankhya recusa ou o portal não acha o CODPROD depois. */
   required: boolean;
-}
-
-/**
- * Puro: o que o produto criado desta solicitação leva ao Sankhya
- * (`productValues` em sankhya-sync.ts). O grupo (CODGRUPOPROD) é o da linha
- * escolhida no formulário (a tela marca as linhas sem grupo).
- */
-export function erpReadiness(
-  request: SupplierRequest,
-  item: BookingItem | null,
-  name: string,
-): ErpReadiness[] {
-  const it = request.item;
-  const n = (v: number | null | undefined) => (v == null ? null : String(v));
-  const size = [it.lengthCm, it.widthCm, it.heightCm];
-  return [
-    { field: "DESCRPROD", value: clip(name, 160), required: true },
-    { field: "REFFORN", value: clip(it.factoryItemCode, 60), required: true },
-    { field: "NCM", value: normalizeNcm(item?.ncm) ?? null, required: true },
-    { field: "PESOBRUTO", value: n(it.grossWeightPcKg), required: false },
-    { field: "PESOLIQ", value: n(it.netWeightPcKg), required: false },
-    {
-      field: "MEDIDAS",
-      value: size.every((v) => v != null) ? size.join(" × ") : null,
-      required: false,
-    },
-  ];
 }

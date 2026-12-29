@@ -18,6 +18,8 @@ import type { User } from "@/lib/db";
 import { requirementLabel } from "@/i18n";
 import {
   milestoneOfItem,
+  isInspection,
+  orderHasMilestone,
   releaseOf,
   requirementReleased,
   ROUNDS_PARENT_MILESTONES,
@@ -203,8 +205,10 @@ export function blockedMilestonesFromStages(
 }
 
 export interface MilestonePlanInput {
-  order: Pick<Order, "id" | "status" | "held" | "closedAt">;
-  views: readonly Pick<MilestoneView, "key" | "state">[];
+  order: Pick<Order, "id" | "status" | "held" | "closedAt"> &
+    Partial<Pick<Order, "purchaseRounds" | "splitOfOrderId" | "splitDoneAt">>;
+  views: readonly (Pick<MilestoneView, "key" | "state"> &
+    Partial<Pick<MilestoneView, "dueAt">>)[];
   existing: readonly OrderMilestone[];
   blocked: ReadonlyMap<MilestoneKey, string | null>;
   dueDays: Record<MilestoneKey, number | null>;
@@ -268,9 +272,15 @@ export function planMilestoneRows(input: MilestonePlanInput): {
           held,
         };
       } else next = { ...next, status, completedAt: null, blockReason };
+      // A Produção vence no ETD do pedido.
+      if (view.key === "production" && view.dueAt)
+        next = { ...next, dueAt: view.dueAt };
     } else if (
       !cancelled &&
-      view.state === "waiting" &&
+      (view.state === "waiting" ||
+        // O marco que não é do Master control, da inspeção ou do pedido
+        // inspecionado em partes (dono, 23/12/2026): a linha aberta sai.
+        (view.state === "na" && !orderHasMilestone(order, view.key))) &&
       row &&
       row.status !== "done"
     ) {
@@ -448,6 +458,9 @@ async function loadSlice(
         "step",
         "milestoneKey",
         "required",
+        // Com quem está e o prazo de cada atividade (step-situation.ts).
+        "role",
+        "submittedAt",
       ],
       { filter },
     ),
@@ -640,23 +653,60 @@ export async function syncMilestones(
   orderId: string,
   options: SyncOptions = {},
 ): Promise<SyncResult | null> {
-  const [src, settings] = await Promise.all([
+  const [first, settings] = await Promise.all([
     loadSlice([orderId]),
     getSettings(),
   ]);
+  let src = first;
   const loaded = src.orders[0];
   if (!loaded) return null;
+  // Amostra liberada pela inspeção da entrega: a Pré-produção e a Inspeção
+  // dela encerram antes da conta dos marcos (dono, 23/12/2026).
+  if (loaded.sampleReleasedAt && !loaded.sampleUrgent) {
+    const { closeReleasedSample } = await import("./sample-release");
+    if (
+      await closeReleasedSample(
+        options.user ?? null,
+        loaded,
+        src.requirements.get(loaded.id) ?? [],
+      )
+    )
+      src = await loadSlice([orderId]);
+  }
   const now = (options.now ?? new Date()).toISOString();
   const roundsParent = isRoundsParent(loaded);
   let input = inputOf(loaded, src);
   // Fase 5g: o pedido encerra pelo último marco (antes, pela última etapa).
-  if (closesOrder(loaded, input.requirements, { roundsParent })) {
+  // A inspeção encerra pelos itens dela; o pedido inspecionado em partes,
+  // com todas as inspeções recebidas (dono, 23/12/2026).
+  const closes = loaded.splitDoneAt
+    ? (await import("./inspection-split")).allInspectionsClosed(loaded)
+    : closesOrder(
+        loaded,
+        isInspection(loaded)
+          ? input.requirements.filter((r) => {
+              const key = milestoneOfItem(r);
+              return !key || orderHasMilestone(loaded, key);
+            })
+          : input.requirements,
+        { roundsParent },
+      );
+  if (await closes) {
     await getStore().update("orders", loaded.id, {
       status: "CLOSED",
       closedAt: now,
       currentStageId: null,
     });
     input = { ...input, order: { ...loaded, status: "CLOSED", closedAt: now } };
+  }
+  // O embarque e a entrega das inspeções contam no pedido delas; recebida a
+  // última, ele encerra também.
+  if (loaded.splitOfOrderId) {
+    await (
+      await import("./inspection-split")
+    ).mirrorInspectionDates(loaded.splitOfOrderId);
+    if (input.order.status === "CLOSED")
+      await syncMilestones(loaded.splitOfOrderId, options);
   }
   const order = input.order;
   const existing = src.milestones.get(order.id) ?? [];
@@ -714,6 +764,25 @@ export async function syncMilestones(
   // envia outro item) não vê a mesma transição de novo.
   if (moved.started.length || moved.closed.length)
     await afterTransitions(order, input, views, moved, options.user ?? null);
+  // A primeira inspeção aprovada abre o passo Amostra dos pedidos de amostras
+  // do mesmo Master control (dono, 23/12/2026). Pelo estado, não pela
+  // transição: vale também para o que já estava inspecionado.
+  if (
+    order.samplesApart &&
+    order.parentOrderId &&
+    !order.sampleUrgent &&
+    !isHeld(order) &&
+    order.status !== "CANCELLED" &&
+    (isInspection(order) ||
+      views.some((v) => v.key === "inspection" && v.state === "done"))
+  )
+    await (
+      await import("./sample-release")
+    )
+      .releaseSampleOrders(order, options)
+      .catch((error) =>
+        console.error("[milestones] liberar amostras", order.id, error),
+      );
   return {
     rows: plan.rows.length,
     milestoneKey: plan.milestoneKey,
@@ -735,20 +804,31 @@ export async function orderRelease(orderId: string): Promise<{
   return { views, release: releaseOf(views) };
 }
 
+/** Os marcos de um pedido e tudo o que foi lido para a conta deles. */
+export interface OrderReleaseInfo {
+  views: MilestoneView[];
+  release: MilestoneRelease;
+  input: MilestoneInput;
+  /** Linhas gravadas dos marcos (prazo e início). */
+  rows: OrderMilestone[];
+}
+
 /** `orderRelease` de vários pedidos numa leitura só (uma consulta por tabela). */
 export async function ordersRelease(
   orderIds: readonly string[],
-): Promise<Map<string, { views: MilestoneView[]; release: MilestoneRelease }>> {
-  const out = new Map<
-    string,
-    { views: MilestoneView[]; release: MilestoneRelease }
-  >();
+): Promise<Map<string, OrderReleaseInfo>> {
+  const out = new Map<string, OrderReleaseInfo>();
   if (!orderIds.length) return out;
   const src = await loadSlice([...orderIds]);
   for (const order of src.orders) {
     const input = inputOf(order, src);
     const views = viewsNow(input);
-    out.set(order.id, { views, release: releaseOf(views) });
+    out.set(order.id, {
+      views,
+      release: releaseOf(views),
+      input,
+      rows: src.milestones.get(order.id) ?? [],
+    });
   }
   return out;
 }
@@ -830,7 +910,8 @@ async function afterTransitions(
     });
   // Pós-venda: com a Entrega e recebimento concluída (inclusive pelo
   // encerramento do pedido, como na conclusão da etapa Entregue).
-  if (moved.closed.includes("delivery"))
+  // De cada inspeção não: uma vez só, com o pedido encerrado.
+  if (moved.closed.includes("delivery") && !isInspection(order))
     await guard("pós-venda", async () => {
       const { openAfterSales } = await import("./after-sales");
       await openAfterSales(user, order);
@@ -973,7 +1054,9 @@ async function notifyReleased(
 /* ------------------------------------------------------------------------ */
 
 const queued = new Set<string>();
-let scheduled = false;
+/** Quando foi agendada (0 = não está); marca velha não segura as seguintes. */
+let scheduledAt = 0;
+const STUCK_SCHEDULE_MS = 10_000;
 
 /**
  * Pede a sincronização do pedido (gravações fora do motor, cancelamento): uma por
@@ -984,18 +1067,18 @@ let scheduled = false;
 export function queueMilestoneSync(orderId: string | null | undefined) {
   if (!orderId) return;
   queued.add(orderId);
-  if (scheduled) return;
-  scheduled = true;
+  if (scheduledAt && Date.now() - scheduledAt < STUCK_SCHEDULE_MS) return;
+  scheduledAt = Date.now();
   try {
     after(() => flushMilestoneSync());
   } catch {
-    scheduled = false;
+    scheduledAt = 0;
   }
 }
 
 /** Sincroniza os pedidos da fila; falha de um pedido só é registrada. */
 export async function flushMilestoneSync(): Promise<number> {
-  scheduled = false;
+  scheduledAt = 0;
   const ids = [...queued];
   queued.clear();
   let done = 0;
@@ -1430,10 +1513,18 @@ export async function milestoneMigrationStatus() {
 const RULES_KEY = "milestones.rulesVersion";
 /**
  * 1: o contrato antes da Embalagem e sem a validação da arte (dono,
- * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * 17/12/2026). 2: o contrato já assinado pela Wellmix (dono, 18/12/2026). 3: a
+ * Pré-produção automática, com a ciência do Supplier (dono, 18/12/2026). 4: o
+ * Master control para nos marcos dele (dono, 23/12/2026). 5: a inspeção anda
+ * sozinha até o recebimento (dono, 23/12/2026). 6: a inspeção concluída vai à
+ * Produção e ao Booking ao mesmo tempo, e a Produção fecha com o container
+ * carregado (dono, 23/12/2026). 7: a entrega não passa pela Amostra, e a
+ * primeira inspeção aprovada abre o passo nos pedidos de amostras (dono,
+ * 23/12/2026). 8: e encerra a Pré-produção e a Inspeção deles (dono,
+ * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 2;
+export const MILESTONE_RULES_VERSION = 8;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

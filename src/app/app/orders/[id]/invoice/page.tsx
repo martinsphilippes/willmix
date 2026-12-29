@@ -1,11 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
+import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { getStore } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
 import { canSeeStep } from "@/lib/services/import-flow";
 import { PageHeader } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Invoice comercial e packing list gerados dos dados do pedido (itens, preço
@@ -23,6 +26,9 @@ export default async function InvoicePage({
   const store = getStore();
   const order = await store.get("orders", id);
   if (!order || !canSeeStep(user, order, "invoice_packing")) notFound();
+  // Pedido de compra: a página traz o preço de compra (dono, 23/12/2026).
+  if (isPurchaseFlow(order) && !canSeeOrderPurchasePrice(user, order))
+    notFound();
   const t = await getT();
   const [items, supplier, [sheet], settings] = await Promise.all([
     store.list("order_items", { filter: { orderId: order.id } }),
@@ -66,7 +72,7 @@ export default async function InvoicePage({
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDate(new Date(), t);
 
   const head = (
     <div className="grid gap-4 text-sm sm:grid-cols-2">

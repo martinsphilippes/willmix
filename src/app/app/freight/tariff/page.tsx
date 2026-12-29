@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -51,6 +51,7 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   SankhyaLines,
@@ -85,10 +86,6 @@ const SANKHYA_WARNINGS = new Set([
   "sankhya_duplicate_ids",
   "destination_fixed_id",
 ]);
-
-/** Dia AAAA-MM-DD na tela (meio-dia UTC: o fuso não muda o dia). */
-const day = (value: string, t: Translate) =>
-  formatDate(`${value}T12:00:00Z`, t);
 
 const brl2 = (n: number, t: Translate) =>
   n.toLocaleString(t.intl, {
@@ -148,7 +145,7 @@ function sourceName(t: Translate, company: string | null) {
 /**
  * Tarifário de frete marítimo. Wellmix: comparativo das planilhas de todas as
  * companhias (menor custo de cada rota, conferência, CSV do Sankhya, frete
- * por m³) e importação em nome de uma companhia. Companhia marítima: envia a
+ * por m³) e importação em nome de uma companhia. Agente de carga: envia a
  * própria planilha e vê só as dela.
  */
 export default async function FreightTariffPage({
@@ -158,10 +155,10 @@ export default async function FreightTariffPage({
   if (!user) redirect("/login?next=/app/freight/tariff");
   const wellmix = isWellmix(user);
   requireScreen(user, "freightTariff");
-  if (user.role === "shipping_line" && !user.partyId) redirect("/app");
-  // Só a Wellmix e a companhia marítima têm tarifário. Outro login que receba
+  if (user.role === "logistics" && !user.partyId) redirect("/app");
+  // Só a Wellmix e a agente de carga têm tarifário. Outro login que receba
   // a tela (Gestão de telas) abre sem dados: nem erro, nem envio de planilha.
-  const hasTariff = wellmix || user.role === "shipping_line";
+  const hasTariff = wellmix || user.role === "logistics";
   const sp = await searchParams;
   const t = await getT();
   const param = (k: string) => (typeof sp[k] === "string" ? sp[k] : null);
@@ -213,12 +210,12 @@ export default async function FreightTariffPage({
         })
       : Promise.resolve([] as User[]),
     wellmix
-      ? store.list("parties", { filter: { type: "shipping_line" } })
+      ? store.list("parties", { filter: { type: "logistics" } })
       : Promise.resolve([] as Party[]),
   ]);
   const userName = (uid: string) =>
     users.find((u) => u.id === uid)?.name ?? "—";
-  // Companhia marítima: a planilha vai sempre para a dela (o formulário diz qual).
+  // Agente de carga: a planilha vai sempre para a dela (o formulário diz qual).
   const ownLine =
     wellmix || !hasTariff || !user.partyId
       ? null
@@ -252,37 +249,14 @@ export default async function FreightTariffPage({
 
   return (
     <>
-      {from ? (
-        <Link
-          href={from}
-          className="mb-2 inline-block text-sm font-medium text-zinc-500 hover:text-brand-700"
-        >
-          {t("tariff.backToOrder")}
-        </Link>
-      ) : null}
-      {wellmix && id ? (
-        <Link
-          href={from ? `?${fromQs}` : "?"}
-          className="mb-2 ml-3 inline-block text-sm font-medium text-zinc-500 hover:text-brand-700"
-          data-tariff-back-compare=""
-        >
-          {t("tariff.backToCompare")}
-        </Link>
-      ) : null}
       <PageHeader
-        t={t}
         title={t(wellmix ? "tariff.title" : "tariff.mine.title")}
         subtitle={t(wellmix ? "tariff.subtitle" : "tariff.mine.subtitle")}
-        help={
-          wellmix
-            ? { body: "tariff.help.body", steps: "tariff.help.steps" }
-            : { body: "tariff.mine.help.body", steps: "tariff.mine.help.steps" }
-        }
       />
       {error ? (
-        <Alert tone="danger">
+        <ActionError t={t}>
           <span data-tariff-error={error}>{errorText(t, error)}</span>
-        </Alert>
+        </ActionError>
       ) : null}
       {loadError && loadError !== error ? (
         <Alert tone="danger">{errorText(t, loadError)}</Alert>
@@ -399,7 +373,7 @@ export default async function FreightTariffPage({
                     {wellmix ? (
                       <Td>{sourceName(t, companyName(h.shippingLineId))}</Td>
                     ) : null}
-                    <Td>{day(h.referenceDate, t)}</Td>
+                    <Td>{formatDate(h.referenceDate, t)}</Td>
                     <Td className="max-w-[16rem] truncate">{h.fileName}</Td>
                     <Td className="tabular-nums">{h.rateCount}</Td>
                     <Td>{userName(h.uploadedByUserId)}</Td>
@@ -434,7 +408,7 @@ export default async function FreightTariffPage({
 /**
  * Importar: a planilha vai inteira para a companhia marcada, com qualquer
  * nome no arquivo. A Wellmix escolhe a companhia (já marcada quando vem do
- * pedido); a companhia marítima vê para qual vai (sempre a dela).
+ * pedido); a agente de carga vê para qual vai (sempre a dela).
  */
 function ImportCard({
   t,
@@ -452,7 +426,7 @@ function ImportCard({
   today: string | undefined;
   /** Companhia já marcada (Wellmix). */
   company: string | null;
-  /** Nome da companhia do usuário (companhia marítima). */
+  /** Nome da companhia do usuário (agente de carga). */
   ownLine: string | null;
 }) {
   const options = [...lines]
@@ -666,27 +640,17 @@ function DestinationNav({
   qs: (extra: Record<string, string>) => string;
 }) {
   return (
-    <nav
-      aria-label={t("tariff.dest.label")}
-      className="-mt-1 mb-3 flex flex-wrap gap-1.5"
-    >
-      {data.destinations.map((d) => (
-        <Link
-          key={d.code}
-          href={qs({ dest: d.code })}
-          aria-current={d.code === dest.code ? "page" : undefined}
-          className={cx(
-            "rounded-full border px-3 py-1 text-xs font-semibold transition",
-            d.code === dest.code
-              ? "border-brand-600 bg-brand-600 text-white"
-              : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-400",
-          )}
-          data-tariff-dest={d.code}
-        >
-          {d.name}
-        </Link>
-      ))}
-    </nav>
+    <LinkTabs
+      label={t("tariff.dest.label")}
+      className="-mt-1 mb-3"
+      tabs={data.destinations.map((d) => ({
+        id: d.code,
+        href: qs({ dest: d.code }),
+        active: d.code === dest.code,
+        label: d.name,
+        data: { "data-tariff-dest": d.code },
+      }))}
+    />
   );
 }
 
@@ -774,7 +738,7 @@ function ComparativeView({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("tariff.stat.updated")}
-          value={day(comparative.referenceDate, t)}
+          value={formatDate(comparative.referenceDate, t)}
         />
         <Stat
           label={t("tariff.stat.fxCompare")}
@@ -788,7 +752,9 @@ function ComparativeView({
               <span className="block text-xs font-normal text-zinc-500">
                 {data.fxSource === "portal"
                   ? t("tariff.stat.fxPortalDetail", {
-                      date: comparative.fxDay ? day(comparative.fxDay, t) : "—",
+                      date: comparative.fxDay
+                        ? formatDate(comparative.fxDay, t)
+                        : "—",
                     })
                   : t("tariff.stat.fxSheetDetail")}
               </span>
@@ -856,7 +822,7 @@ function ComparativeView({
                 <Td className="font-medium text-zinc-900">
                   {sourceName(t, company)}
                 </Td>
-                <Td>{day(row.referenceDate, t)}</Td>
+                <Td>{formatDate(row.referenceDate, t)}</Td>
                 <Td className="tabular-nums">{row.rateCount}</Td>
                 <Td className="tabular-nums">
                   {
@@ -888,7 +854,7 @@ function ComparativeView({
           ...sources.map(({ row, company }) => ({
             title: t("tariff.compare.sourceHeading", {
               source: sourceName(t, company),
-              date: day(row.referenceDate, t),
+              date: formatDate(row.referenceDate, t),
             }),
             warnings: sourceWarnings(row),
           })),
@@ -1052,13 +1018,13 @@ function SourceView({
           <span data-tariff-viewing={row.id}>
             {t("tariff.viewingSource", {
               source: sourceName(t, company),
-              date: day(row.referenceDate, t),
+              date: formatDate(row.referenceDate, t),
             })}
           </span>
         </Alert>
       ) : current && current.id !== row.id ? (
         <Alert tone="info">
-          {t("tariff.viewingOld", { date: day(row.referenceDate, t) })}{" "}
+          {t("tariff.viewingOld", { date: formatDate(row.referenceDate, t) })}{" "}
           <TextLink href={from ? `?from=${encodeURIComponent(from)}` : "?"}>
             {t("tariff.viewCurrent")}
           </TextLink>
@@ -1070,7 +1036,7 @@ function SourceView({
           label={t("tariff.stat.date")}
           value={
             <span className="flex flex-wrap items-center gap-2">
-              {day(row.referenceDate, t)}
+              {formatDate(row.referenceDate, t)}
               <Badge tone={row.status === "active" ? "success" : "neutral"}>
                 {t(`tariff.status.${row.status}` as DictionaryKey)}
               </Badge>
@@ -1170,27 +1136,16 @@ function SourceView({
       />
 
       {dest ? (
-        <nav
-          aria-label={t("tariff.view.sheet")}
-          className="flex flex-wrap gap-1.5"
+        <LinkTabs
+          label={t("tariff.view.sheet")}
           data-tariff-view={view}
-        >
-          {(["sheet", "summary"] as const).map((v) => (
-            <Link
-              key={v}
-              href={qs({ dest: dest.code, view: v })}
-              aria-current={v === view ? "page" : undefined}
-              className={cx(
-                "rounded-xl border px-3 py-1.5 text-sm font-semibold transition",
-                v === view
-                  ? "border-brand-600 bg-brand-600 text-white"
-                  : "border-zinc-300 bg-white text-zinc-700 hover:border-brand-400",
-              )}
-            >
-              {t(`tariff.view.${v}`)}
-            </Link>
-          ))}
-        </nav>
+          tabs={(["sheet", "summary"] as const).map((v) => ({
+            id: v,
+            href: qs({ dest: dest.code, view: v }),
+            active: v === view,
+            label: t(`tariff.view.${v}`),
+          }))}
+        />
       ) : null}
       {dest && view === "sheet" ? (
         <>

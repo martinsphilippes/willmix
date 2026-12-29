@@ -5,11 +5,5 @@ export default function Page({
   params,
   searchParams,
 }: PageProps<"/app/customers/[id]">) {
-  return (
-    <PartyAccountDetail
-      side="customer"
-      params={params}
-      searchParams={searchParams}
-    />
-  );
+  return <PartyAccountDetail params={params} searchParams={searchParams} />;
 }

@@ -1,9 +1,12 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
+import { purchaseQuotesInPhase } from "@/lib/auth/phase";
+import { PhaseLink } from "@/components/phase-link";
 import { isWellmix } from "@/lib/auth/permissions";
 import { listSupplierRequests } from "@/lib/services/supplier-requests";
 import { getT } from "@/i18n/server";
@@ -16,9 +19,12 @@ import {
 } from "@/lib/services/supplier-request-negotiation";
 import { finishedLate, groupRequests } from "@/lib/supplier-requests";
 import {
+  samplingOf,
+  samplingStepDueAt,
   supplierRequestStepHref,
   supplierRequestTurn,
 } from "@/lib/supplier-request-sampling";
+import { activityDays } from "@/lib/services/activity-due";
 import { dictionaries } from "@/i18n/dictionaries";
 import { StatusLink } from "@/components/status-link";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
@@ -31,6 +37,7 @@ import { getSettings } from "@/lib/settings";
 import { referenceContainer } from "@/lib/services/request-occupancy";
 import {
   requestClosed,
+  requestDecided,
   requestOrderState,
 } from "@/lib/supplier-request-closing";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -58,8 +65,9 @@ import {
 } from "@/components/order-standard-cells";
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteRunningDue,
+  quoteTurnDueAt,
+  quoteState,
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
@@ -73,14 +81,15 @@ import {
   ResponsibleTip,
 } from "@/components/request-responsible-tip";
 import { QuoteDeadline } from "../purchase-quotes/_time";
-import { InvitesTable } from "./_components/invites-table";
 import { SupplierInquiries } from "./_components/supplier-inquiries";
-import { CompletionTd } from "./_components/completion";
+import { CompletionTd, SlaText } from "@/components/situation-cells";
 import { pinnedColumns } from "@/components/pinned-columns";
 import type { ReactNode } from "react";
 import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { LinkTabs } from "@/components/link-tabs";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Solicitações ao fornecedor (docs/SUPPLIER_REQUESTS.md): a Wellmix vê todas;
@@ -135,19 +144,25 @@ export default async function SupplierRequestsPage({
   const closedTab = query.tab === "closed";
   // Cotação unificada (dono, 22/11/2026; docs/QUOTATION.md), só da Wellmix:
   // a lista mostra todas as cotações (as solicitações ao fornecedor e as
-  // cotações de compra ainda com os fornecedores) e, numa aba, os convites
-  // de book. A cotação de compra aprovada segue na linha da solicitação que
-  // nasceu dela; a cancelada vai para Encerradas.
-  const invitesTab = wellmix && query.tab === "invites";
+  // cotações de compra ainda com os fornecedores). A cotação de compra
+  // aprovada segue na linha da solicitação que nasceu dela; a cancelada vai
+  // para Encerradas. A aba dos convites de book saiu em 21/12/2026 (D6a).
   if (wellmix) await sweepQuotes(now).catch(() => null);
   const store = getStore();
-  const quotes = wellmix
-    ? (
-        await store
-          .list("purchase_quotes", { orderBy: "createdAt", direction: "desc" })
-          .catch(() => [] as PurchaseQuote[])
-      ).filter((q) => q.status !== "approved")
-    : [];
+  // A cotação de compra é da área "Estratégia e cotação de compra": com ela
+  // fechada na fase do go-live, as linhas dela somem da lista (dono,
+  // 21/12/2026, D13b de docs/LIMPEZA_GO_LIVE.md; o administrador vê tudo).
+  const quotes =
+    wellmix && purchaseQuotesInPhase(user)
+      ? (
+          await store
+            .list("purchase_quotes", {
+              orderBy: "createdAt",
+              direction: "desc",
+            })
+            .catch(() => [] as PurchaseQuote[])
+        ).filter((q) => q.status !== "approved")
+      : [];
   const quoteResponses = quotes.length
     ? await store.list("purchase_quote_responses", {
         filter: { quoteId: quotes.map((q) => q.id) },
@@ -223,6 +238,11 @@ export default async function SupplierRequestsPage({
   const closedRequests = allRequests.filter((list) => requestClosed(list));
   const openRequests = allRequests.filter((list) => !requestClosed(list));
   const requests = closedTab ? closedRequests : openRequests;
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const [samplingDays, days] = await Promise.all([
+    samplingSlaDays(),
+    activityDays(),
+  ]);
   // Vez (dono, 24/11/2026): quem age em cada linha, a mesma peça da tabela
   // da cotação, e o login de quem envia à vista para o administrador. Só a
   // Wellmix; cada fornecedor com o seu tipo (Trading aparece como Trading).
@@ -232,7 +252,7 @@ export default async function SupplierRequestsPage({
   const responsible = wellmix
     ? await supplierRequestResponsibles(user, requests.flat(), {
         slaMinutes,
-        samplingDays: await samplingSlaDays(),
+        samplingDays,
         tradingOf: (id) => supplierType.get(id) === "trading",
         translate: (key) => t(key as DictionaryKey),
       })
@@ -240,7 +260,7 @@ export default async function SupplierRequestsPage({
   // Com quem está a consulta pronta para virar pedido (dono, 16/12/2026):
   // quem cria o pedido, a mesma regra da pendência "Criar o pedido".
   const orderWho =
-    wellmix && closedTab && showPurchase
+    wellmix && showPurchase
       ? await inquiryOrderResponsible(user, (key) =>
           t(key as DictionaryKey),
         ).catch(() => null)
@@ -305,7 +325,7 @@ export default async function SupplierRequestsPage({
   const familyName = new Map(
     (familyCodes.length
       ? await store
-          .list("product_families", { filter: { code: familyCodes } })
+          .list("families", { filter: { code: familyCodes } })
           .catch(() => [])
       : []
     ).map((f) => [f.code, f.name]),
@@ -316,7 +336,7 @@ export default async function SupplierRequestsPage({
   );
   const capacityCbm = container?.capacityCbm ?? null;
   const containerCode = container?.code ?? "";
-  const ymd = (d: string) => formatDate(`${d.slice(0, 10)}T12:00:00`, t);
+  const ymd = (d: string) => formatDate(d.slice(0, 10), t);
   const consultaCells = (s: ConsultaSummary | null, cbmCells?: ReactNode) => (
     <>
       <Td className={numTd} data-consulta-col="items">
@@ -325,7 +345,10 @@ export default async function SupplierRequestsPage({
       <Td className={numTd} data-consulta-col="rounds">
         {s ? s.rounds : "—"}
       </Td>
-      <Td className="whitespace-nowrap tabular-nums" data-consulta-col="etd">
+      <Td
+        className="whitespace-nowrap tabular-nums"
+        data-consulta-col="deadline"
+      >
         {s?.dates.length
           ? s.dates.length === 1
             ? ymd(s.dates[0])
@@ -449,8 +472,8 @@ export default async function SupplierRequestsPage({
         {t("supplierRequests.col.finishedOnTime")}
       </Th>
       {/* Completude (dono, 27/11/2026). */}
-      <Th className="whitespace-nowrap">{t("inquiries.col.completion")}</Th>
-      {closedTab && showPurchase ? (
+      <Th className="whitespace-nowrap">{orderHeadText(t, "completion")}</Th>
+      {showPurchase ? (
         <Th className="whitespace-nowrap">{t("supplierRequests.col.order")}</Th>
       ) : null}
     </>
@@ -459,7 +482,6 @@ export default async function SupplierRequestsPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t(wellmix ? "quotation.list.title" : "customerRequests.title")}
         subtitle={t(
           wellmix ? "quotation.list.subtitle" : "customerRequests.subtitle",
@@ -467,15 +489,13 @@ export default async function SupplierRequestsPage({
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
-      <nav
-        aria-label={t("supplierRequests.tabs.label")}
-        className="mb-4 flex gap-1 border-b border-zinc-200 text-sm"
-        data-supplier-request-tabs
-      >
-        {(
+      <LinkTabs
+        label={t("supplierRequests.tabs.label")}
+        data-supplier-request-tabs=""
+        tabs={(
           [
             [
               "open",
@@ -487,47 +507,24 @@ export default async function SupplierRequestsPage({
               "/app/supplier-requests?tab=closed",
               closedRequests.length + closedQuotes.length,
             ],
-            ...(wellmix
-              ? ([
-                  ["invites", "/app/supplier-requests?tab=invites", null],
-                ] as const)
-              : []),
           ] as const
-        ).map(([id, href, n]) => {
-          const active =
-            id === "invites"
-              ? invitesTab
-              : !invitesTab && (id === "closed") === closedTab;
-          return (
-            <Link
-              key={id}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              data-supplier-request-tab={id}
-              className={`-mb-px border-b-2 px-3 py-2 ${
-                active
-                  ? "border-brand-600 font-semibold text-brand-700"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900"
-              }`}
-            >
-              {t(
-                (wellmix
-                  ? `quotation.tabs.${id}`
-                  : `supplierRequests.tabs.${id}`) as DictionaryKey,
-              )}
-              {n === null ? "" : ` (${n})`}
-            </Link>
-          );
-        })}
-      </nav>
+        ).map(([id, href, count]) => ({
+          id,
+          href,
+          count,
+          active: (id === "closed") === closedTab,
+          label: t(
+            (wellmix
+              ? `quotation.tabs.${id}`
+              : `supplierRequests.tabs.${id}`) as DictionaryKey,
+          ),
+          data: { "data-supplier-request-tab": id },
+        }))}
+      />
       {/* O quadro "Gerar pedido de compra" saiu daqui (dono, 01/12/2026;
           docs/INQUIRY_ORDER.md, seção 8): o pedido só nasce pela tela de
           criação do pedido, aberta pelo botão da linha. */}
-      {invitesTab ? (
-        <div data-quotation-invites>
-          <InvitesTable user={user} t={t} />
-        </div>
-      ) : entries === null ? (
+      {entries === null ? (
         <Alert tone="warning">
           {t("supplierRequests.selection.schemaMissing")}
         </Alert>
@@ -570,7 +567,7 @@ export default async function SupplierRequestsPage({
                   [
                     ["items", "consultaList.hint.items"],
                     ["rounds", "consultaList.hint.rounds"],
-                    ["etd", "consultaList.hint.etd"],
+                    ["deadline", "consultaList.hint.deadline"],
                     ["containers", "consultaList.hint.containers"],
                     ["cbm", null],
                     ...(seesPrice
@@ -599,9 +596,7 @@ export default async function SupplierRequestsPage({
                 </Th>
                 {closedTab ? null : closingHeads}
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -609,22 +604,12 @@ export default async function SupplierRequestsPage({
                 // Cotação de compra ainda com os fornecedores: uma linha,
                 // com quantos responderam e de quem é a vez.
                 const mine = quoteResponses.filter((r) => r.quoteId === q.id);
-                const state =
-                  q.status !== "open"
-                    ? q.status
-                    : quoteEmpty(mine, now)
-                      ? "empty"
-                      : quoteClosed(mine, now)
-                        ? "closed"
-                        : "open";
-                const due =
-                  state === "open"
-                    ? (mine
-                        .filter((r) => r.status === "invited")
-                        .map((r) => r.dueAt)
-                        .sort()
-                        .at(-1) ?? null)
-                    : null;
+                const state = quoteState(q, mine, now);
+                const withSupplier = state === "open" || state === "proposal";
+                const due = withSupplier ? quoteRunningDue(mine, now) : null;
+                const wellmixDue = withSupplier
+                  ? null
+                  : quoteTurnDueAt(q, mine, now, days);
                 const names = mine.map(
                   (r) =>
                     quoteSuppliers.find((p) => p.id === r.supplierId)?.name ??
@@ -658,15 +643,14 @@ export default async function SupplierRequestsPage({
                     <Td>—</Td>
                     <Td>—</Td>
                     <CompletionTd c={quoteCompletion(q, mine)} t={t} />
-                    {closedTab && showPurchase ? <Td>—</Td> : null}
+                    {showPurchase ? <Td>—</Td> : null}
                   </>
                 );
-                const turn =
-                  state === "open"
-                    ? "supplier"
-                    : state === "cancelled"
-                      ? null
-                      : "wellmix";
+                const turn = withSupplier
+                  ? "supplier"
+                  : state === "cancelled" || state === "placing"
+                    ? null
+                    : "wellmix";
                 return (
                   <tr
                     key={q.id}
@@ -721,7 +705,7 @@ export default async function SupplierRequestsPage({
                         tone={
                           state === "empty"
                             ? "danger"
-                            : state === "open"
+                            : withSupplier
                               ? "warning"
                               : "neutral"
                         }
@@ -732,6 +716,8 @@ export default async function SupplierRequestsPage({
                     <Td className="whitespace-nowrap">
                       {due ? (
                         <QuoteDeadline t={t} dueAt={due} now={now} />
+                      ) : turn ? (
+                        <SlaText t={t} dueAt={wellmixDue} now={now} />
                       ) : (
                         "—"
                       )}
@@ -757,13 +743,13 @@ export default async function SupplierRequestsPage({
                     <Td>—</Td>
                     {closedTab ? null : quoteClosing}
                     <StepTouchTds t={t} cells={quoteTouch?.get(q.id)} />
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={href}
                         label={t("tasks.open")}
                         data-quotation-quote-open={q.id}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -788,6 +774,14 @@ export default async function SupplierRequestsPage({
                 // (dono, 24/11/2026): "Validar a amostragem" abre o quadro
                 // da amostragem dele, como a pendência.
                 const turnProduct = turn ? products[steps.indexOf(turn)] : null;
+                // Depois da negociação, o prazo da amostragem.
+                const turnDueAt = turnProduct
+                  ? samplingStepDueAt(
+                      samplingOf(turnProduct),
+                      samplingDays,
+                      days,
+                    )
+                  : null;
                 const turnAction =
                   turn && turnProduct ? (
                     <Link
@@ -841,7 +835,9 @@ export default async function SupplierRequestsPage({
                 const late = products.some((p) => finishedLate(p, slaMinutes));
                 const href = `/app/supplier-requests/${r.id}`;
                 const orderState =
-                  closedTab && showPurchase
+                  // A confirmada que ainda não virou pedido segue em
+                  // andamento, com o que falta (dono, 28/12/2026).
+                  showPurchase && requestDecided(products)
                     ? requestOrderState(products)
                     : null;
                 const answerCell = (
@@ -859,14 +855,15 @@ export default async function SupplierRequestsPage({
                   <Td className="whitespace-nowrap">
                     {orderIds.length
                       ? orderIds.map((orderId) => (
-                          <Link
+                          <PhaseLink
                             key={orderId}
+                            user={user}
                             href={`/app/orders/${orderId}`}
                             className={`${linkClass} block text-xs`}
                             data-supplier-request-order={orderId}
                           >
                             {t("purchaseOrder.list.order")}
-                          </Link>
+                          </PhaseLink>
                         ))
                       : "—"}
                   </Td>
@@ -980,6 +977,8 @@ export default async function SupplierRequestsPage({
                       "—"
                     )}
                   </Td>
+                ) : showPurchase ? (
+                  <Td>—</Td>
                 ) : null;
                 const closingCells = (
                   <>
@@ -990,13 +989,13 @@ export default async function SupplierRequestsPage({
                   </>
                 );
                 const openCell = (
-                  <Td>
+                  <ActionsTd>
                     <OpenLink
                       href={href}
                       label={t("tasks.open")}
                       data-supplier-request-open={r.id}
                     />
-                  </Td>
+                  </ActionsTd>
                 );
                 // A tabela padrão, com as colunas da cotação no fim.
                 return (
@@ -1098,7 +1097,13 @@ export default async function SupplierRequestsPage({
                       </span>
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {sla ? <SlaBadge sla={sla} t={t} /> : "—"}
+                      {sla ? (
+                        <SlaBadge sla={sla} t={t} />
+                      ) : turn ? (
+                        <SlaText t={t} dueAt={turnDueAt} now={now} />
+                      ) : (
+                        "—"
+                      )}
                     </Td>
                     {consultaCells(summary)}
                     <Td className="whitespace-nowrap">{turnAction ?? "—"}</Td>

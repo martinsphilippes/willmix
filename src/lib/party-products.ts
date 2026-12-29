@@ -31,9 +31,6 @@ export function partyQuadros(type: string | null | undefined): PartyQuadros {
   };
 }
 
-/** Produtos por página no quadro da ficha. */
-export const PARTY_PRODUCTS_PAGE = 50;
-
 export interface PartyProductRow {
   product: { name: string; sku: string | null };
   code: string | null;
@@ -46,11 +43,7 @@ export interface PartyProductRow {
  */
 export function pagePartyProducts<R extends PartyProductRow>(
   rows: readonly R[],
-  {
-    q,
-    page,
-    size = PARTY_PRODUCTS_PAGE,
-  }: { q: string; page: number; size?: number },
+  { q, page, size }: { q: string; page: number; size: number },
 ): { rows: R[]; matched: number; page: number; pages: number } {
   const words = searchWords(q);
   const found = words.length

@@ -1,9 +1,10 @@
+import { ActionError } from "@/components/action-error";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { Alert, Card, PageHeader, TextLink } from "@/components/ui";
+import { Alert, Card, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ROLLOUT_AREAS, ROLLOUT_PHASE_ONE } from "@/lib/rollout";
 import { rolloutSetting } from "@/lib/services/rollout";
@@ -34,22 +35,14 @@ export default async function PhasePage({
 
   return (
     <>
-      <PageHeader
-        title={t("rollout.title")}
-        subtitle={t("rollout.subtitle")}
-        actions={
-          <TextLink href="/app/settings" className="text-sm">
-            {t("reset.back")}
-          </TextLink>
-        }
-      />
+      <PageHeader title={t("rollout.title")} subtitle={t("rollout.subtitle")} />
       {saved === "1" ? (
         <Alert tone="success">
           <span data-phase-saved="">{t("rollout.saved")}</span>
         </Alert>
       ) : null}
       {typeof error === "string" && error ? (
-        <Alert tone="danger">{t("rollout.error", { code: error })}</Alert>
+        <ActionError t={t}>{t("rollout.error", { code: error })}</ActionError>
       ) : null}
       <Alert tone={state.active ? "warning" : "info"}>
         <span data-phase-state={state.active ? "on" : "off"}>

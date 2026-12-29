@@ -47,6 +47,26 @@ const kase = (kind: string, link: string, extra: object = {}) => ({
   ...extra,
 });
 
+describe("menuBadgesFor: o que o layout e /api/menu/badges mostram", () => {
+  it("só itens do menu do login, com o número e o texto", async () => {
+    await seedDemo();
+    const { menuBadgesFor, menuLinksFor } =
+      await import("@/lib/services/menu-badges");
+    const { translator } = await import("@/i18n");
+    const admin = (await getStore().list("users")).find(
+      (u) => u.role === "admin",
+    )!;
+    const links = await menuLinksFor(admin);
+    const badges = await menuBadgesFor(admin, translator("pt"), links);
+    const hrefs = [...leaves(links.nav), ...links.footerNav].map((l) => l.href);
+    for (const [href, b] of Object.entries(badges)) {
+      expect(hrefs).toContain(href);
+      expect(b.badge).toBeGreaterThan(0);
+      expect(b.badgeLabel).toContain(String(b.badge));
+    }
+  });
+});
+
 describe("itens do menu com passo", () => {
   it("Consultas e Books do fornecedor contam pelo passo do fluxo", () => {
     const links = flattenNav(
@@ -70,7 +90,7 @@ describe("itens do menu com passo", () => {
   it("o que espera o fornecedor na consulta conta em Consultas", () => {
     const counts = countByStep([
       kase("supplier_request", "/app/supplier-requests/1"),
-      kase("booking_invite", "/app/supplier-requests/invites/2"),
+      kase("booking_invite", "/app/booking/gp/2"),
       kase("sampling", "/app/supplier-requests/3?view=item#amostragem", {
         overdue: true,
       }),
@@ -88,8 +108,8 @@ describe("itens do menu sem passo (pelo lugar onde se resolve)", () => {
     expect(pathOfLink("/app/orders/1?x=1#after-sales")).toBe("/app/orders/1");
   });
 
-  it("companhia marítima: o frete a informar conta em Fretes", () => {
-    const links = leaves(navFor({ role: "shipping_line" }));
+  it("agente de carga: o frete a informar conta em Fretes", () => {
+    const links = leaves(navFor({ role: "logistics" }));
     const counts = looseCounts(links, [
       kase("freight_quote", "/app/freight/f1"),
       kase("freight_quote", "/app/freight/f2", { overdue: true }),
@@ -199,7 +219,9 @@ describe("casos do menu lidos do banco", () => {
     await lot({ status: "draft", number: 503, ownerUserId: "outro-login" });
 
     const partner = await flowBookCasesFor(supplierA);
-    expect(partner.map((c) => c.link)).toEqual([`/app/booking/${mine.id}`]);
+    expect(partner.map((c) => c.link)).toEqual([
+      `/app/booking/lots/${mine.id}`,
+    ]);
     expect(partner[0].kind).toBe("partner_book_preparing");
 
     // O administrador supervisiona: todos os rascunhos, também os de outro
@@ -210,7 +232,9 @@ describe("casos do menu lidos do banco", () => {
       "Book nº 502",
       "Book nº 503",
     ]);
-    expect(wellmix.some((c) => c.link === `/app/booking/${own.id}`)).toBe(true);
+    expect(wellmix.some((c) => c.link === `/app/booking/lots/${own.id}`)).toBe(
+      true,
+    );
   });
 
   it("Consulta: criar o pedido só com todos os itens decididos e cadastrados", async () => {

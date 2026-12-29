@@ -1,4 +1,5 @@
 import "server-only";
+import type { TurnRole } from "@/lib/turn";
 import { isOrderOpen } from "@/lib/order-status";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
@@ -15,7 +16,6 @@ import {
   type RequestStatus,
   type Requirement,
   type ReviewItem,
-  type Role,
   type StageKey,
 } from "@/lib/db";
 import type { BoardOrder } from "./tower-board";
@@ -45,6 +45,11 @@ export interface TowerRow {
   number: string;
   customer: string;
   product: string;
+  /**
+   * Produto da linha que não é de pedido (solicitação, certificação), para o
+   * código em cinza embaixo do nome (P17); no pedido, o do primeiro item.
+   */
+  productId?: string | null;
   stageKey: StageKey | null;
   /**
    * Marco atual do pedido (docs/MILESTONES.md, fase 4a), o que a linha
@@ -53,7 +58,7 @@ export interface TowerRow {
    */
   milestone?: MilestoneKey | null;
   requestStatus: RequestStatus | null;
-  responsible: Role | null;
+  responsible: TurnRole | null;
   dueAt: string | null;
   overdue: boolean;
   blocked: boolean;
@@ -117,7 +122,7 @@ export interface ControlTowerInput {
    * Quem age agora no pedido (fase 5g: o papel do próximo item obrigatório
    * do marco atual, `responsibleOfItems`).
    */
-  responsibleOf: (orderId: string) => Role | null;
+  responsibleOf: (orderId: string) => TurnRole | null;
   requests: Request[];
   penalties: Pick<Penalty, "orderId" | "reason">[];
   rejected: Pick<Requirement, "orderId" | "label">[];
@@ -343,6 +348,7 @@ export function buildControlTower(input: ControlTowerInput): TowerData {
     number: "S",
     customer: partyName(r.customerId),
     product: r.productName,
+    productId: r.productId ?? null,
     stageKey: null,
     requestStatus: r.status,
     responsible:
@@ -476,7 +482,7 @@ export function buildControlTower(input: ControlTowerInput): TowerData {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Totais financeiros e operacionais (docs/EVOLUTION_PLAN.md, itens 27 e 28)  */
+/* Totais financeiros e operacionais (docs/historico/EVOLUTION_PLAN.md, itens 27 e 28)  */
 /* ------------------------------------------------------------------------ */
 
 export interface TowerTotals {
@@ -574,7 +580,10 @@ export async function loadTowerTotals(): Promise<TowerTotals> {
     summary = summarizeFinance(rows);
   } else {
     // Só o que foi lançado (sem estimar pelo câmbio do dia).
-    ({ rows, summary } = await loadFinance({ estimate: false }));
+    ({ rows, summary } = await loadFinance({
+      estimate: false,
+      realOnly: true,
+    }));
   }
   return buildTowerTotals(
     rows,

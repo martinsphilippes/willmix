@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { StatusLink } from "@/components/status-link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { turnTone, turnWaitingKey } from "@/lib/turn";
 import { getStore, type PurchaseQuote } from "@/lib/db";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteTurnDueAt,
+  quoteState,
   supplierInvitations,
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
@@ -30,11 +28,19 @@ import {
 import { QuoteDeadline } from "./_time";
 import {
   OrderStandardHeads,
+  SituationHeads,
   orderHeadText,
 } from "@/components/order-standard-cells";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDays } from "@/lib/services/activity-due";
+import {
+  quoteCompletion,
+  quoteResponseCompletion,
+} from "@/lib/inquiry-completion";
 import { supplierQuotesCbm } from "@/lib/services/supplier-sheets";
 import { stepTouchCells } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -81,7 +87,6 @@ export default async function PurchaseQuotesPage() {
     return (
       <div data-quote-list="supplier">
         <PageHeader
-          t={t}
           title={t("quote.title")}
           subtitle={t("quote.supplier.subtitle")}
         />
@@ -98,9 +103,7 @@ export default async function PurchaseQuotesPage() {
                   <Th>{orderHeadText(t, "number")}</Th>
                   <OrderStandardHeads t={t} seeValue />
                   <StepTouchHeads t={t} />
-                  <Th>
-                    <span className="sr-only">{t("tasks.open")}</span>
-                  </Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -152,19 +155,18 @@ export default async function PurchaseQuotesPage() {
                       ))}
                       <Td data-order-col="customerName">Wellmix</Td>
                       {/* Status: de quem é a vez. */}
-                      <Td className="whitespace-nowrap">
-                        {state === "open" ? (
-                          <Badge tone="warning">
-                            {t("quote.products.waitingYou")}
-                          </Badge>
-                        ) : state === "answered" && quote.status === "open" ? (
-                          <Badge tone="info">
-                            {t("quote.products.waitingWellmix")}
-                          </Badge>
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
+                      <TurnTd
+                        t={t}
+                        party={
+                          state === "open"
+                            ? "supplier"
+                            : state === "answered" && quote.status === "open"
+                              ? "wellmix"
+                              : null
+                        }
+                        viewer="supplier"
+                        href={`/app/purchase-quotes/${quote.id}`}
+                      />
                       {/* Situação: o momento da resposta dele. */}
                       <Td className="whitespace-nowrap">
                         <Badge tone={state === "open" ? "warning" : "neutral"}>
@@ -174,6 +176,10 @@ export default async function PurchaseQuotesPage() {
                       <Td>
                         <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
                       </Td>
+                      <CompletionTd
+                        t={t}
+                        c={quoteResponseCompletion(quote, response)}
+                      />
                       <Td
                         className="text-right tabular-nums"
                         data-quote-products={quote.id}
@@ -199,12 +205,12 @@ export default async function PurchaseQuotesPage() {
                       </Td>
                       <Td data-order-col="supplier">{supplierName}</Td>
                       <StepTouchTds t={t} cells={touches?.get(quote.id)} />
-                      <Td>
+                      <ActionsTd>
                         <OpenLink
                           href={`/app/purchase-quotes/${quote.id}`}
                           label={t("tasks.open")}
                         />
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   );
                 })}
@@ -234,19 +240,14 @@ export default async function PurchaseQuotesPage() {
     subjectIds: quotes.map((q) => q.id),
     stepIds: ["new-product/negotiations"],
   }).catch(() => null);
+  const days = await activityDays();
   const stateOf = (q: PurchaseQuote) => {
     const mine = responses.filter((r) => r.quoteId === q.id);
-    if (q.status !== "open") return q.status;
-    if (quoteEmpty(mine, now)) return "empty";
-    return quoteClosed(mine, now) ? "closed" : "open";
+    return quoteState(q, mine, now);
   };
   return (
     <div data-quote-list="wellmix">
-      <PageHeader
-        t={t}
-        title={t("quote.title")}
-        subtitle={t("quote.subtitle")}
-      />
+      <PageHeader title={t("quote.title")} subtitle={t("quote.subtitle")} />
       <Card>
         {quotes.length ? (
           <Table>
@@ -255,12 +256,9 @@ export default async function PurchaseQuotesPage() {
                 <Th>{t("quote.number")}</Th>
                 <Th>{t("quote.items")}</Th>
                 <Th>{t("quote.answers")}</Th>
-                <Th>{t("quote.deadline")}</Th>
-                <Th>{t("quote.state")}</Th>
+                <SituationHeads t={t} />
                 <StepTouchHeads t={t} />
-                <Th>
-                  <span className="sr-only">{t("tasks.open")}</span>
-                </Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -268,14 +266,8 @@ export default async function PurchaseQuotesPage() {
                 const mine = responses.filter((r) => r.quoteId === q.id);
                 const state = stateOf(q);
                 // Prazo: o último dos fornecedores que ainda podem responder.
-                const due =
-                  state === "open"
-                    ? (mine
-                        .filter((r) => r.status === "invited")
-                        .map((r) => r.dueAt)
-                        .sort()
-                        .at(-1) ?? null)
-                    : null;
+                const withSupplier = state === "open" || state === "proposal";
+                const due = quoteTurnDueAt(q, mine, now, days);
                 return (
                   <tr key={q.id} className={rowClass} data-quote-row={q.id}>
                     <Td>
@@ -293,62 +285,51 @@ export default async function PurchaseQuotesPage() {
                       {mine.filter((r) => r.status === "answered").length}/
                       {mine.length}
                     </Td>
-                    <Td>
-                      {due ? (
-                        <QuoteDeadline t={t} dueAt={due} now={now} />
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
+                    {/* De quem é a vez (docs/TURNS.md): no prazo, os
+                        fornecedores respondem; depois, a Wellmix decide. O
+                        status leva ao quadro da cotação (dono, 24/11/2026),
+                        o mesmo lugar da pendência. */}
+                    <TurnTd
+                      t={t}
+                      party={
+                        withSupplier
+                          ? "supplier"
+                          : state === "closed" || state === "empty"
+                            ? "wellmix"
+                            : null
+                      }
+                      href={`/app/purchase-quotes/${encodeURIComponent(q.id)}`}
+                    />
                     <Td>
                       <Badge
                         tone={
                           state === "empty"
                             ? "danger"
-                            : state === "open"
+                            : withSupplier
                               ? "warning"
                               : "neutral"
                         }
                       >
                         {t(`quote.status.${state}` as DictionaryKey)}
                       </Badge>
-                      {/* De quem é a vez (docs/TURNS.md): no prazo, os
-                          fornecedores respondem; depois, a Wellmix escolhe,
-                          decide ou aprova. */}
-                      {state === "open" ||
-                      state === "closed" ||
-                      state === "empty" ||
-                      state === "chosen" ? (
-                        <span
-                          className="ml-1 inline-block"
-                          data-quote-turn={
-                            state === "open" ? "supplier" : "wellmix"
-                          }
-                        >
-                          {/* O status leva ao quadro da cotação (dono,
-                              24/11/2026), o mesmo lugar da pendência. */}
-                          <StatusLink
-                            tone={turnTone(
-                              state === "open" ? "supplier" : "wellmix",
-                            )}
-                            href={`/app/purchase-quotes/${encodeURIComponent(q.id)}`}
-                          >
-                            {t(
-                              turnWaitingKey(
-                                state === "open" ? "supplier" : "wellmix",
-                              ),
-                            )}
-                          </StatusLink>
-                        </span>
-                      ) : null}
                     </Td>
+                    <SlaTd
+                      t={t}
+                      dueAt={due}
+                      now={now}
+                      exact={withSupplier}
+                      pending={
+                        withSupplier || state === "closed" || state === "empty"
+                      }
+                    />
+                    <CompletionTd t={t} c={quoteCompletion(q, mine)} />
                     <StepTouchTds t={t} cells={touches?.get(q.id)} />
-                    <Td>
+                    <ActionsTd>
                       <OpenLink
                         href={`/app/purchase-quotes/${q.id}`}
                         label={t("tasks.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}

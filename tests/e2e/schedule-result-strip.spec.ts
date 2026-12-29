@@ -99,6 +99,25 @@ async function layout(scope: Locator) {
         gross.left > net.right &&
         gross.left - net.right < 16,
       pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+      // Diagnóstico: o que passa da largura da tela (vazio quando cabe).
+      wide:
+        document.documentElement.scrollWidth > window.innerWidth
+          ? [...document.querySelectorAll("body *")]
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.right > window.innerWidth + 1;
+              })
+              .slice(0, 12)
+              .map(
+                (el) =>
+                  `${el.tagName.toLowerCase()}${[...el.attributes]
+                    .filter((at) => at.name.startsWith("data-"))
+                    .map((at) => `[${at.name}]`)
+                    .join(
+                      "",
+                    )}.${String(el.className).slice(0, 60)} →${Math.round(el.getBoundingClientRect().right)}`,
+              )
+          : [],
     };
   });
 }
@@ -113,6 +132,7 @@ const fits = {
   overlaps: [],
   grossNextToNet: true,
   pageScroll: false,
+  wide: [],
 };
 
 /** Larguras de tela: celular, iPad em pé, iPad deitado e computador. */
@@ -244,6 +264,9 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
   // 3. Celular, iPad em pé e deitado e computador: tudo à vista no quadro,
   // sem rolar para o lado (dono, 16/11/2026), e o bruto ao lado do líquido.
   await fitsEverywhere(page, choice);
+  // O rascunho vai ao servidor a cada 1,5 s: sair antes disso não o grava, e
+  // a limpeza do fim não teria o que cancelar.
+  await expect(page.locator('[data-selection-draft-saved="1"]')).toBeAttached();
 
   // 4. Nova solicitação: a boneca do cadastro (caixa inner 6, 0,28 kg
   // líquido e 0,35 kg bruto por peça) com a mesma entrada dá as mesmas
@@ -284,7 +307,7 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
   // 5. A piscina do cadastro não tem caixa inner: "—"; os pesos (3,1 kg e
   // 3,6 kg) são por peça. Trocar o produto pede gerar de novo.
   await page.goto("/app/requests/new");
-  await chooseOrderOrigin(page, "CHINA", "fm:INFLAVEIS");
+  await chooseOrderOrigin(page);
   await picker.locator("[data-product-picker-input]").fill("piscina");
   await picker.locator('[data-product-picker-option="prod-piscina"]').click();
   await expect(line.locator('[data-generate-item="ok"]')).toBeVisible();
@@ -293,4 +316,10 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
   expect(carton["net-weight"]).toEqual(["Peso líquido por peça", "3,1 kg"]);
   expect(carton["gross-weight"]).toEqual(["Peso bruto por peça", "3,6 kg"]);
   expect(carton["pieces-per-carton"]).toEqual(["Peças por caixa", "6"]);
+
+  // Nada foi gravado na Seleção: cancela a que ficou em andamento, que
+  // travaria os outros testes do mesmo login.
+  await page.goto("/app/booking/selection");
+  await page.locator("[data-selection-draft-cancel]").click();
+  await expect(page.locator("[data-selection-draft-banner]")).toHaveCount(0);
 });

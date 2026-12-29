@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isWellmix } from "@/lib/auth/permissions";
 import { requireScreen } from "@/lib/auth/guard";
+import { linkInPhase, phaseHref } from "@/lib/auth/phase";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -22,8 +23,9 @@ import {
   Th,
   cx,
   formatDate,
-  linkClass,
 } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 
 /*
  * Mesa de trabalho por papel (docs/DESKS.md): o que espera cada área na
@@ -42,7 +44,12 @@ export default async function DeskPage({
   const desk =
     isDeskKey(asked) && desks.includes(asked) ? asked : defaultDesk(user)!;
   const t = await getT();
-  const loaded = await loadDesk(user, desk);
+  // Go-live gradual (dono, 21/12/2026, D13a): o que leva a uma área fechada
+  // na fase não aparece, como nas Pendências (docs/GO_LIVE.md).
+  const loaded = (await loadDesk(user, desk)).map((q) => ({
+    ...q,
+    rows: q.rows.filter((r) => linkInPhase(user, r.link)),
+  }));
   // Filtro do prazo (dono, 04/12/2026: as filas no padrão das tabelas, com
   // busca e filtros): todas, atrasadas ou no prazo.
   const due = askedDue === "late" || askedDue === "onTime" ? askedDue : null;
@@ -64,34 +71,21 @@ export default async function DeskPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("desk.title")}
         subtitle={t(`desk.${desk}.subtitle` as DictionaryKey)}
-        actions={
-          <Link href="/app/tasks" className={linkClass}>
-            {t("desk.back")}
-          </Link>
-        }
       />
       {desks.length > 1 ? (
-        <nav className="mb-4 flex flex-wrap gap-2" data-desk-tabs>
-          {desks.map((d) => (
-            <Link
-              key={d}
-              href={`/app/tasks/desk?desk=${d}`}
-              data-desk-tab={d}
-              aria-current={d === desk ? "page" : undefined}
-              className={cx(
-                "rounded-full border px-3 py-1 text-sm",
-                d === desk
-                  ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
-                  : "border-zinc-200 text-zinc-600 hover:bg-zinc-50",
-              )}
-            >
-              {t(`desk.${d}.name` as DictionaryKey)}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          label={t("desk.title")}
+          data-desk-tabs=""
+          tabs={desks.map((d) => ({
+            id: d,
+            href: `/app/tasks/desk?desk=${d}`,
+            active: d === desk,
+            label: t(`desk.${d}.name` as DictionaryKey),
+            data: { "data-desk-tab": d },
+          }))}
+        />
       ) : null}
       <nav className="mb-4 flex flex-wrap gap-2 text-sm" data-desk-filters>
         {(["all", "late", "onTime"] as const).map((f) => {
@@ -137,7 +131,7 @@ export default async function DeskPage({
                       {wellmix ? <Th>{t("desk.col.supplier")}</Th> : null}
                       <Th>{t("desk.col.situation")}</Th>
                       <Th>{t("desk.col.due")}</Th>
-                      <Th />
+                      <ActionsTh label={t("tableParts.actions")} />
                     </tr>
                   </thead>
                   <tbody>
@@ -150,18 +144,19 @@ export default async function DeskPage({
                             {r.kindKey ? t(r.kindKey as DictionaryKey) : "—"}
                           </Td>
                           <Td>
-                            <TextLink
+                            <ItemName
+                              name={r.title || "—"}
                               href={r.link}
-                              className="font-medium text-zinc-900 no-underline hover:underline"
-                            >
-                              {r.title || "—"}
-                            </TextLink>
+                              code={r.code}
+                            />
                           </Td>
                           <Td className="text-xs text-amber-700">
                             {r.note || <span className="text-zinc-400">—</span>}
                           </Td>
                           <Td>
-                            {r.orderNumber && r.orderId ? (
+                            {r.orderNumber &&
+                            r.orderId &&
+                            phaseHref(user, `/app/orders/${r.orderId}`) ? (
                               <TextLink href={`/app/orders/${r.orderId}`}>
                                 #{r.orderNumber}
                               </TextLink>
@@ -196,9 +191,9 @@ export default async function DeskPage({
                               "—"
                             )}
                           </Td>
-                          <Td className="text-right">
+                          <ActionsTd>
                             <OpenLink href={r.link} label={t("desk.open")} />
-                          </Td>
+                          </ActionsTd>
                         </tr>
                       );
                     })}

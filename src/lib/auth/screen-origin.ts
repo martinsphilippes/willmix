@@ -14,8 +14,20 @@ import {
   type ActionKey,
   type FunctionDef,
 } from "./function-access";
+import {
+  MARKABLE_LINKS,
+  linkMarksOf,
+  markExceptionsOf,
+  personLinksOff,
+  type MenuLink,
+} from "./menu-links";
 import { PERMISSION_MODULES, isRetiredAction } from "./permission-modules";
-import { actionSources, screenSources } from "./screen-picker";
+import {
+  actionSources,
+  inheritedScreens,
+  screenSources,
+  type FunctionScreens,
+} from "./screen-picker";
 
 /*
  * Acesso efetivo de uma pessoa da equipe com a origem de cada tela e ação
@@ -47,6 +59,14 @@ export interface ScreenAccess {
   screen: Screen;
   opens: boolean;
   /** Tela protegida (Financeiro, Configurações, Equipe…): nunca por padrão. */
+  protected: boolean;
+  origin: AccessOrigin;
+}
+
+/** Um link do menu (a caixa de Funções e acessos) para uma pessoa. */
+export interface LinkAccess {
+  link: MenuLink;
+  opens: boolean;
   protected: boolean;
   origin: AccessOrigin;
 }
@@ -90,7 +110,11 @@ export function screenAccessOf(
   return TEAM_SCREENS.map((screen) => {
     let origin: AccessOrigin;
     if (admin) origin = { kind: "admin" };
-    else if (exceptions?.added.includes(screen)) origin = { kind: "added" };
+    else if (
+      exceptions?.added.includes(screen) ||
+      (exceptions?.linkScreens.includes(screen) && !sources.has(screen))
+    )
+      origin = { kind: "added" };
     else if (exceptions?.removed.includes(screen)) origin = { kind: "removed" };
     else if (legacy)
       origin = WELLMIX_BASE.includes(screen)
@@ -111,6 +135,58 @@ export function screenAccessOf(
       screen,
       opens: opens.has(screen),
       protected: ADMIN_ONLY.includes(screen),
+      origin,
+    };
+  });
+}
+
+/** As funções ativas pelas caixas de Telas e links (o Início sai de `baseOff`). */
+const markDefs = (defs: FunctionDef[]): FunctionScreens[] =>
+  defs
+    .filter((d) => !d.archived)
+    .map((d) => ({
+      key: d.key,
+      baseOff: d.baseOff,
+      screens: linkMarksOf(d).filter(
+        (k) => !(WELLMIX_BASE as readonly string[]).includes(k),
+      ),
+    }));
+
+/** As caixas que as funções liberam. */
+export const functionMarks = (
+  functions: readonly string[] | null | undefined,
+  defs: FunctionDef[],
+): Set<string> => inheritedScreens(functions, markDefs(defs), WELLMIX_BASE);
+
+/**
+ * Os links do menu que a pessoa abre e de onde vem cada um (dono,
+ * 29/12/2026): a mesma lista de Funções e acessos → Telas e links.
+ */
+export function linkAccessOf(user: Person, defs: FunctionDef[]): LinkAccess[] {
+  const access = accessFromFunctions(user.functions, defs);
+  const screens = screensFor(user as never, access);
+  const off = personLinksOff(user as never, access);
+  const byScreen = new Map(
+    screenAccessOf(user, defs).map((s) => [s.screen, s]),
+  );
+  const marks = markExceptionsOf(user as never);
+  const sources = screenSources(user.functions, markDefs(defs), WELLMIX_BASE);
+  return MARKABLE_LINKS.map((link) => {
+    const screen = byScreen.get(link.screen)!;
+    const kind = screen.origin.kind;
+    const keys = sources.get(link.key);
+    let origin: AccessOrigin;
+    if (kind === "admin" || kind === "legacy") origin = screen.origin;
+    else if (marks?.added.includes(link.key)) origin = { kind: "added" };
+    else if (marks?.removed.includes(link.key)) origin = { kind: "removed" };
+    // Lista antiga: a função não conta.
+    else if (!marks && Array.isArray(user.screens)) origin = screen.origin;
+    else if (keys?.length) origin = { kind: "functions", keys };
+    else origin = { kind: keys ? "base" : "none" };
+    return {
+      link,
+      opens: screens.has(link.screen) && !off.includes(link.key),
+      protected: screen.protected,
       origin,
     };
   });
@@ -138,11 +214,11 @@ export function actionAccessOf(
   });
 }
 
-/** Quantas telas a pessoa abre (o número da coluna Telas); null = todas. */
+/** Quantos links do menu a pessoa abre (o número da coluna Telas); null = todos. */
 export function screenCountOf(
   user: Person,
   defs: FunctionDef[],
 ): number | null {
   if (isAdmin(user)) return null;
-  return screenAccessOf(user, defs).filter((s) => s.opens).length;
+  return linkAccessOf(user, defs).filter((s) => s.opens).length;
 }

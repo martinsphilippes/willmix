@@ -18,7 +18,7 @@ export const pt = {
     "O fornecedor escolhido não existe mais ou está inativo. Escolha outro.",
   "sheetImport.line": "Grupo do produto",
   "sheetImport.lineHint":
-    "A planilha não diz a linha: todos os produtos desta importação entram nela.",
+    "A planilha não diz o grupo: todos os produtos desta importação entram nele.",
   "sheetImport.currency": "Moeda do preço",
   "sheetImport.currencyHint":
     'Usada só quando o cabeçalho não diz ("PRICE / U$" já diz dólar).',
@@ -40,7 +40,7 @@ export const pt = {
   "sheetImport.how.supplier":
     "Os produtos ficam ligados ao fornecedor escolhido no formulário. Sem escolha, vale o nome da planilha: fornecedor que ainda não existe é cadastrado com nome, nº da loja e telefone.",
   "sheetImport.how.missing":
-    "No fim, cada produto mostra o que ainda falta na ficha mestre (medidas da caixa, as outras fotos da ficha…).",
+    "No fim, cada produto mostra o que ainda falta na ficha mestre (medidas da caixa, pesos…).",
   "sheetImport.previous": "Importações anteriores",
   "sheetImport.previous.empty": "Nenhuma importação de ficha técnica ainda.",
   "sheetImport.previous.line":
@@ -120,12 +120,12 @@ export const pt = {
   "sheetImport.result.variantErrors":
     "{n} variação(ões) com erro: veja o motivo na lista e importe de novo depois de corrigir.",
   "sheetImport.error.schema_outdated":
-    'A tabela de variações ainda não foi publicada no Appwrite (Action "Publicar esquema Appwrite"). O produto ficou cadastrado sem variações; publique o esquema e importe de novo, ou use "Um produto por linha".',
+    'A tabela de variações ainda não foi publicada no banco (docs/SUPABASE.md). O produto ficou cadastrado sem variações; publique o esquema e importe de novo, ou use "Um produto por linha".',
   "sheetImport.error.file_gone":
     "A planilha desta importação não está mais guardada. Importe a planilha de novo.",
   "sheetImport.error.batch_not_found": "Importação não encontrada.",
   "sheetImport.error.line_gone":
-    "A linha de produto desta importação não existe mais. Importe a planilha de novo e escolha a linha.",
+    "O grupo de produto desta importação não existe mais. Importe a planilha de novo e escolha o grupo.",
   "sheetImport.error.forbidden":
     "Seu login não pode fazer isso (o administrador libera em Equipe Acessos e Parceiros).",
 };
@@ -146,7 +146,7 @@ export const en = {
     "The chosen supplier no longer exists or is inactive. Choose another one.",
   "sheetImport.line": "Product group",
   "sheetImport.lineHint":
-    "The sheet does not say the line: every product in this import goes into it.",
+    "The sheet does not say the group: every product in this import goes into it.",
   "sheetImport.currency": "Price currency",
   "sheetImport.currencyHint":
     'Used only when the header does not say it ("PRICE / U$" already means dollars).',
@@ -168,7 +168,7 @@ export const en = {
   "sheetImport.how.supplier":
     "Products are linked to the supplier chosen in the form. With no choice, the spreadsheet name applies: a supplier that does not exist yet is registered with name, store number and phone.",
   "sheetImport.how.missing":
-    "At the end, each product shows what is still missing in the master sheet (carton size, the other sheet photos…).",
+    "At the end, each product shows what is still missing in the master sheet (carton size, weights…).",
   "sheetImport.previous": "Previous imports",
   "sheetImport.previous.empty": "No technical-sheet import yet.",
   "sheetImport.previous.line":
@@ -247,12 +247,12 @@ export const en = {
   "sheetImport.result.variantErrors":
     "{n} variation(s) with errors: see the reason in the list and import again after fixing.",
   "sheetImport.error.schema_outdated":
-    'The variations table has not been published to Appwrite yet ("Publish Appwrite schema" Action). The product was registered without variations; publish the schema and import again, or use "One product per row".',
+    'The variations table has not been published to the database yet (docs/SUPABASE.md). The product was registered without variations; publish the schema and import again, or use "One product per row".',
   "sheetImport.error.file_gone":
     "The spreadsheet of this import is no longer stored. Import the spreadsheet again.",
   "sheetImport.error.batch_not_found": "Import not found.",
   "sheetImport.error.line_gone":
-    "The product line of this import no longer exists. Import the spreadsheet again and choose the line.",
+    "The product group of this import no longer exists. Import the spreadsheet again and choose the group.",
   "sheetImport.error.forbidden":
     "Your login cannot do this (the administrator grants it under Team, Access and Partners).",
 };
@@ -270,8 +270,7 @@ export const zh = {
   "sheetImport.supplierHintOptional": "留空则使用表格中填写的供应商名称。",
   "sheetImport.error.supplier_invalid": "所选供应商已不存在或已停用，请另选。",
   "sheetImport.line": "产品分组",
-  "sheetImport.lineHint":
-    "表格中没有产品线：本次导入的所有产品都归入所选产品线。",
+  "sheetImport.lineHint": "表格中没有分组：本次导入的所有产品都归入所选分组。",
   "sheetImport.currency": "价格币种",
   "sheetImport.currencyHint":
     '仅在表头未注明时使用（"PRICE / U$" 已表示美元）。',
@@ -293,7 +292,7 @@ export const zh = {
   "sheetImport.how.supplier":
     "产品归属表单中选择的供应商。未选择时以表格中的名称为准：尚未建档的供应商将按名称、店铺号和电话自动建档。",
   "sheetImport.how.missing":
-    "最后，每个产品都会显示主表还缺什么（外箱尺寸、主表其他照片等）。",
+    "最后，每个产品都会显示主表还缺什么（外箱尺寸、重量等）。",
   "sheetImport.previous": "历史导入",
   "sheetImport.previous.empty": "尚无技术表导入记录。",
   "sheetImport.previous.line":
@@ -365,11 +364,11 @@ export const zh = {
   "sheetImport.result.variantErrors":
     "{n} 个款式出错：查看列表中的原因，修正后重新导入。",
   "sheetImport.error.schema_outdated":
-    "款式表尚未发布到 Appwrite（“发布 Appwrite 架构”Action）。产品已建档但没有款式；请发布架构后重新导入，或使用“每行一个产品”。",
+    "款式表尚未发布到数据库（docs/SUPABASE.md）。产品已建档但没有款式；请发布架构后重新导入，或使用“每行一个产品”。",
   "sheetImport.error.file_gone": "本次导入的表格已不再保存。请重新导入表格。",
   "sheetImport.error.batch_not_found": "未找到该导入记录。",
   "sheetImport.error.line_gone":
-    "本次导入的产品线已不存在。请重新导入表格并选择产品线。",
+    "本次导入的分组已不存在。请重新导入表格并选择分组。",
   "sheetImport.error.forbidden":
     "您的账号无法执行此操作（由管理员在“团队、权限与合作伙伴”中开通）。",
 };

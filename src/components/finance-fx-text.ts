@@ -6,6 +6,7 @@ import type {
   PaymentWithoutFx,
 } from "@/lib/services/finance";
 import { formatMoney } from "./ui";
+import { DAY_MONTH, formatDate } from "@/lib/dates";
 
 /*
  * Textos do câmbio no financeiro (tela Financeiro e card do pedido): cada
@@ -25,13 +26,7 @@ const rate = (t: Translate, n: number) =>
   });
 
 const shortDay = (t: Translate, day: string | null) =>
-  day
-    ? new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString(t.intl, {
-        day: "2-digit",
-        month: "2-digit",
-        timeZone: "UTC",
-      })
-    : "—";
+  formatDate(day?.slice(0, 10), t, DAY_MONTH);
 
 /** Valor estimado com "~" na frente ("~ -R$ 200,00" quando negativo, para ler melhor). */
 export function approx(text: string, estimated: boolean): string {

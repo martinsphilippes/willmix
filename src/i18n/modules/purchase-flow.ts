@@ -4,20 +4,7 @@
  * Preparação e compra para estoque): mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "purchaseFlow.dumping.title": "Dumping",
-  "purchaseFlow.dumping.held":
-    "Dumping marcado pelo despachante: a escolha do fornecedor espera a liberação do gerente de produto ou do comprador.",
-  "purchaseFlow.dumping.released": "Dumping liberado: a escolha pode seguir.",
-  "purchaseFlow.dumping.releasedAt": "Dumping liberado por {name} em {date}.",
-  "purchaseFlow.dumping.release": "Liberar dumping",
-  "purchaseFlow.dumping.done": "Dumping liberado.",
   "purchaseFlow.certificationNote.ph": "Qual certificação, órgão, observações",
-  "purchaseFlow.notify.dumping.subject": "Dumping em {product}: liberar",
-  "purchaseFlow.notify.dumping.body":
-    "O despachante marcou dumping na ficha da cotação. A escolha do fornecedor espera a sua liberação. Observação: {note}",
-  "purchaseFlow.notify.average.subject": "Média alterada em {product}",
-  "purchaseFlow.notify.average.body":
-    "Na recompra, a média passou de {before} para {after}. Peça ao despachante para esclarecer.",
   "purchaseFlow.error.dumping_release_required":
     "Dumping marcado: o gerente de produto ou o comprador precisa liberar antes de escolher o fornecedor.",
   "purchaseFlow.error.no_dumping": "Esta ficha não tem dumping marcado.",
@@ -40,20 +27,7 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
-  "purchaseFlow.dumping.title": "Dumping",
-  "purchaseFlow.dumping.held":
-    "Dumping flagged by the customs broker: supplier selection waits for the product manager or buyer to release it.",
-  "purchaseFlow.dumping.released": "Dumping released: selection can proceed.",
-  "purchaseFlow.dumping.releasedAt": "Dumping released by {name} on {date}.",
-  "purchaseFlow.dumping.release": "Release dumping",
-  "purchaseFlow.dumping.done": "Dumping released.",
   "purchaseFlow.certificationNote.ph": "Which certification, body, notes",
-  "purchaseFlow.notify.dumping.subject": "Dumping on {product}: release",
-  "purchaseFlow.notify.dumping.body":
-    "The customs broker flagged dumping on the quote sheet. Supplier selection waits for your release. Note: {note}",
-  "purchaseFlow.notify.average.subject": "Average changed on {product}",
-  "purchaseFlow.notify.average.body":
-    "On this repurchase the average went from {before} to {after}. Ask the customs broker to clarify.",
   "purchaseFlow.error.dumping_release_required":
     "Dumping flagged: the product manager or buyer must release it before choosing the supplier.",
   "purchaseFlow.error.no_dumping": "This sheet has no dumping flag.",
@@ -74,20 +48,7 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "purchaseFlow.dumping.title": "反倾销",
-  "purchaseFlow.dumping.held":
-    "报关行已标记反倾销：选择供应商需等待产品经理或采购员放行。",
-  "purchaseFlow.dumping.released": "反倾销已放行，可以继续选择。",
-  "purchaseFlow.dumping.releasedAt": "{name} 于 {date} 放行反倾销。",
-  "purchaseFlow.dumping.release": "放行反倾销",
-  "purchaseFlow.dumping.done": "反倾销已放行。",
   "purchaseFlow.certificationNote.ph": "认证类型、机构、备注",
-  "purchaseFlow.notify.dumping.subject": "{product} 反倾销：待放行",
-  "purchaseFlow.notify.dumping.body":
-    "报关行在报价单上标记了反倾销，选择供应商需等待您放行。备注：{note}",
-  "purchaseFlow.notify.average.subject": "{product} 均价已变更",
-  "purchaseFlow.notify.average.body":
-    "本次复购均价由 {before} 变为 {after}，请报关行说明。",
   "purchaseFlow.error.dumping_release_required":
     "已标记反倾销：选择供应商前需产品经理或采购员放行。",
   "purchaseFlow.error.no_dumping": "该采购单未标记反倾销。",

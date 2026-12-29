@@ -57,9 +57,6 @@ export const ORDERS_STATE_RANK: Record<OrdersRowState, number> = {
   cancelled: 3,
 };
 
-/** Linhas por página da tela Pedidos (o servidor manda uma página por vez). */
-export const ORDERS_PAGE_SIZE = 50;
-
 /** O que o filtro e a ordem leem de cada linha. */
 export interface OrdersFilterRow {
   number: string;
@@ -202,10 +199,15 @@ export function ordersPhaseFilter(raw: string | undefined): string {
 }
 
 /** Página pedida (1, 2, ...) dentro do total; fora dele, a última que existe. */
-export function ordersPage(raw: string | undefined, matched: number) {
-  const pages = Math.max(1, Math.ceil(matched / ORDERS_PAGE_SIZE));
+export function ordersPage(
+  raw: string | undefined,
+  matched: number,
+  /** Linhas por página escolhidas no aparelho (`currentPageSize`). */
+  size: number,
+) {
+  const pages = Math.max(1, Math.ceil(matched / size));
   const asked = Math.floor(Number(raw));
   const page =
     Number.isFinite(asked) && asked >= 1 ? Math.min(asked, pages) : 1;
-  return { page, pages, start: (page - 1) * ORDERS_PAGE_SIZE };
+  return { page, pages, start: (page - 1) * size };
 }

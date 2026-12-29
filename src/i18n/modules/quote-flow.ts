@@ -33,14 +33,6 @@ export const pt = {
     "Não há proposta de embalagem esperando resposta.",
   "purchaseFlow.error.proposal_closed":
     "Esta cotação já foi encerrada: a proposta não muda mais.",
-  "notif.quoteReturned.subject": "Cotação devolvida: {product}",
-  "notif.quoteReturned.body":
-    "A Wellmix devolveu a sua cotação: {comment} Abra a cotação e responda.",
-  "notif.quoteReturned.bodyTarget":
-    "A Wellmix devolveu a sua cotação: {comment} Preço proposto: {target}. Abra a cotação e responda.",
-  "notif.packagingProposal.subject": "Proposta de embalagem: {product}",
-  "notif.packagingProposal.body":
-    "A Wellmix enviou a embalagem proposta para este produto. Abra a cotação, veja a imagem e responda OK ou Não.",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -73,14 +65,6 @@ export const en: Record<keyof typeof pt, string> = {
     "There is no packaging proposal waiting for an answer.",
   "purchaseFlow.error.proposal_closed":
     "This quote is already closed: the proposal no longer changes.",
-  "notif.quoteReturned.subject": "Quote returned: {product}",
-  "notif.quoteReturned.body":
-    "Wellmix returned your quote: {comment} Open the quote and answer.",
-  "notif.quoteReturned.bodyTarget":
-    "Wellmix returned your quote: {comment} Proposed price: {target}. Open the quote and answer.",
-  "notif.packagingProposal.subject": "Packaging proposal: {product}",
-  "notif.packagingProposal.body":
-    "Wellmix sent the proposed packaging for this product. Open the quote, see the image and answer OK or No.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -107,12 +91,4 @@ export const zh: Record<keyof typeof pt, string> = {
     "请附上方案图片（JPG、PNG 或 WebP）。",
   "purchaseFlow.error.proposal_not_waiting": "没有等待回复的包装方案。",
   "purchaseFlow.error.proposal_closed": "该报价已结束，方案不能再更改。",
-  "notif.quoteReturned.subject": "报价被退回：{product}",
-  "notif.quoteReturned.body":
-    "Wellmix 退回了您的报价：{comment} 请打开报价单并回复。",
-  "notif.quoteReturned.bodyTarget":
-    "Wellmix 退回了您的报价：{comment} 提出的价格：{target}。请打开报价单并回复。",
-  "notif.packagingProposal.subject": "包装方案：{product}",
-  "notif.packagingProposal.body":
-    "Wellmix 发来了该产品的拟定包装。请打开报价单查看图片，并回复“可以”或“不可以”。",
 };

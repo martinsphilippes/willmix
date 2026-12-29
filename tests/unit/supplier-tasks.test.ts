@@ -84,7 +84,7 @@ describe("pendências do fornecedor por etapa", () => {
       ),
     ).toEqual([
       "Assinar o pedido",
-      "Die Cut",
+      "Embalagem",
       "Confirmar sinal",
       "Inspeção",
       "Amostra",

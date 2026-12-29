@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
-import { files, requireUser, run, str } from "./helpers";
+import { requireUser, run, str, oneFile } from "./helpers";
 
 /*
  * Documento do pedido (docs/ORDER_SIGNATURE.md): assinar. Aqui só o formato;
@@ -33,7 +33,7 @@ export async function signOrderDocumentAction(form: FormData) {
         .parse(str(form, "hash")),
       onBehalfOfSupplier: str(form, "onBehalf") === "1",
       // PDF baixado, assinado e anexado de volta (opcional: sem ele, aceite).
-      signedFile: files(form, "signedFile")[0] ?? null,
+      signedFile: await oneFile(form, "signedFile"),
       // Arquivo grande: já subiu direto ao armazenamento; vem só o id.
       signedFileKey: /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(
         str(form, "uploadedFileId"),
@@ -119,7 +119,7 @@ export async function uploadSignedContractAction(form: FormData) {
     const supplierName = onBehalf
       ? ((await getStore().get("parties", order.supplierId))?.name ?? "")
       : "";
-    const file = files(form, "signedFile")[0] ?? null;
+    const file = await oneFile(form, "signedFile");
     if (!file || !file.size) throw new Error("signature_file_required");
     await signOrderDocument(user, id, {
       name: (onBehalf ? supplierName : user.name) || user.name,

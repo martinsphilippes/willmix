@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
  * com a tela Cadastros; os valores só saem para quem abre Finanças.
  */
 export function GET(request: NextRequest) {
-  return exportAccounts(request, "customer");
+  return exportAccounts(request);
 }

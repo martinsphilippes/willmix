@@ -15,10 +15,20 @@ import {
   saveManualChargeAction,
   syncOrderChargesAction,
 } from "@/app/app/actions/customer-payment";
-import { Alert, Badge, Field, Input, Select, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Field,
+  Input,
+  Select,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AsideFold } from "./aside-fold";
-import { CellText } from "@/components/cell-text";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Pagamento do cliente no pedido (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
@@ -78,14 +88,7 @@ export async function CustomerPaymentGate({
           style: "currency",
           currency: view.currency,
         });
-  const day = (iso: string | null) =>
-    iso
-      ? new Date(`${iso}T12:00:00`).toLocaleDateString(t.intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })
-      : "—";
+  const day = (iso: string | null) => formatDate(iso, t);
   const eventLabel = (event: string, days: number) => {
     const name = t(`customerPayment.event.${event}` as DictionaryKey);
     return days > 0
@@ -160,7 +163,7 @@ export async function CustomerPaymentGate({
           {plan.decidedAt
             ? ` · ${t("customerPayment.decided", {
                 name: nameOf(plan.decidedByUserId),
-                date: day(plan.decidedAt.slice(0, 10)),
+                date: day(plan.decidedAt),
               })}`
             : ""}
           {plan.decisionNote ? ` · “${plan.decisionNote}”` : ""}
@@ -204,32 +207,23 @@ export async function CustomerPaymentGate({
               {t("customerPayment.noSale")}
             </p>
           ) : null}
-          <table
-            className="w-full min-w-[40rem] text-sm"
+          <Table
+            dense
+            tableClassName="min-w-[40rem]"
             data-customer-payment-installments
           >
             <thead>
-              <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                <th className="py-1.5 pr-2 font-medium">
-                  <CellText max="">
-                    {t("customerPayment.col.installment")}
-                  </CellText>
-                </th>
-                <th className="py-1.5 pr-2 font-medium">
-                  <CellText max="">{t("customerPayment.col.when")}</CellText>
-                </th>
-                <th className="py-1.5 pr-2 text-right font-medium">
-                  <CellText max="">{t("customerPayment.col.amount")}</CellText>
-                </th>
-                <th className="py-1.5 pr-2 font-medium">
-                  <CellText max="">{t("customerPayment.col.due")}</CellText>
-                </th>
-                <th className="py-1.5 font-medium">
-                  <CellText max="">{t("customerPayment.col.boleto")}</CellText>
-                </th>
+              <tr>
+                <Th>{t("customerPayment.col.installment")}</Th>
+                <Th>{t("customerPayment.col.when")}</Th>
+                <Th className="text-right">
+                  {t("customerPayment.col.amount")}
+                </Th>
+                <Th>{t("customerPayment.col.due")}</Th>
+                <Th>{t("customerPayment.col.boleto")}</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody>
               {view.installments.map((row) => (
                 <tr
                   key={row.index}
@@ -237,15 +231,15 @@ export async function CustomerPaymentGate({
                   data-state={row.state}
                   className="align-top"
                 >
-                  <td className="py-2 pr-2">
+                  <Td>
                     <span className="font-medium text-zinc-900">
                       {row.index}
                     </span>{" "}
                     <span className="text-zinc-500">
                       ({row.percent.toLocaleString(t.intl)}%)
                     </span>
-                  </td>
-                  <td className="py-2 pr-2">
+                  </Td>
+                  <Td>
                     {eventLabel(row.event, row.days)}
                     <span className="block text-xs text-zinc-500">
                       {row.eventDate
@@ -254,8 +248,8 @@ export async function CustomerPaymentGate({
                           })
                         : t("customerPayment.eventPending")}
                     </span>
-                  </td>
-                  <td className="py-2 pr-2 text-right tabular-nums">
+                  </Td>
+                  <Td className="text-right tabular-nums">
                     {row.percent > 0 ? money(row.amount) : "—"}
                     {row.interest ? (
                       <span
@@ -270,11 +264,9 @@ export async function CustomerPaymentGate({
                         })}
                       </span>
                     ) : null}
-                  </td>
-                  <td className="py-2 pr-2">
-                    <CellText>{day(row.dueDate)}</CellText>
-                  </td>
-                  <td className="py-2">
+                  </Td>
+                  <Td>{day(row.dueDate)}</Td>
+                  <Td>
                     <span
                       className="text-xs font-medium"
                       data-customer-installment-state
@@ -287,9 +279,7 @@ export async function CustomerPaymentGate({
                         data-customer-installment-released
                       >
                         {t("customerPayment.released", {
-                          date: day(
-                            plan.releases[String(row.index)].at.slice(0, 10),
-                          ),
+                          date: day(plan.releases[String(row.index)].at),
                         })}
                       </span>
                     ) : null}
@@ -340,7 +330,7 @@ export async function CustomerPaymentGate({
                         {wellmix && row.charge.chargedAt ? (
                           <p className="text-zinc-500">
                             {t("customerPayment.chargedOn", {
-                              date: day(row.charge.chargedAt.slice(0, 10)),
+                              date: day(row.charge.chargedAt),
                             })}
                           </p>
                         ) : null}
@@ -431,11 +421,11 @@ export async function CustomerPaymentGate({
                         </form>
                       </details>
                     ) : null}
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
       ) : null}
 

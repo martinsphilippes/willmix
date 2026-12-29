@@ -1,5 +1,11 @@
 # Tradução automática da tela (dono, 02/12/2026)
 
+## A regra que vale hoje
+
+- Tradução automática da tela (dono, 02/12/2026): todo texto digitado aparece no idioma de quem vê; o `AutoTranslate` (layout do portal) junta os textos da tela e pede a `/api/translate`, que traduz pela IA (só modo api) e guarda em `text_translations` pelo molde (números trocados por marcas; `src/lib/auto-translate.ts`, `src/lib/services/text-translation.ts`); texto da interface (`isUiText`) e o chat (`data-no-translate`, tradução própria) ficam de fora; caixa de texto guarda o valor e mostra a tradução no balão; "Ver original" no canto; chave `autoTranslateScreens` nas Configurações; modelo próprio da tradução (`aiTranslationModel`, padrão Haiku 5.5) e credencial opcional da IA cifrada nas Configurações (seção "Credencial e modelo da IA", `ai.credentials`, só escrita; sem ela, o AI Gateway da Vercel do projeto). Texto que não deve ser traduzido: `data-no-translate`.
+
+<!-- fim da regra -->
+
 Pedido do dono para o go-live: todo texto digitado no portal (mensagens, nome
 e descrição de produto, observações, respostas, textos das planilhas dos
 books) aparece no idioma de quem vê. O fornecedor que troca o idioma para
@@ -91,6 +97,54 @@ em uso" mostra qual vale.
   os textos aparecem no original e trocam quando a tradução chega.
 - Nomes próprios, marcas e códigos ficam como estão (regra do prompt).
 
+## Nunca para o idioma de quem escreveu (dono, 21/12/2026)
+
+Regra do dono: nenhum texto inserido por uma pessoa é traduzido para o idioma
+dela mesma, e nada que vem do Sankhya em qualquer cadastro é traduzido para o
+português. Ex.: o usuário da Wellmix cadastra um produto com o nome em
+inglês; o nome fica em inglês para quem vê em português (o fornecedor que vê
+em chinês recebe a tradução).
+
+- **O idioma de quem escreve** é o da empresa do login pelo país (o de saída
+  de `allowedLocales`, docs/ARQUITETURA.md, "Idioma pelo país"): a equipe da
+  Wellmix e o administrador, português; empresa da China, chinês (também
+  quando ela escreve em inglês); empresa de outro país, inglês.
+- **A marca**: cada texto gravado por uma pessoa (ação da tela com login, em
+  qualquer tabela que não seja interna; `SKIP_TABLES`) ganha, depois da
+  resposta, uma linha em `text_translations` com `model = "own"`,
+  `same = true` e a chave `ownTextKey(idioma, texto)`
+  (`src/lib/services/own-language.ts`, chamada pela `CachedStore` em
+  `create`, `update` e `upsertMany`). Também dentro dos campos JSON (até 200
+  textos por gravação). A palavra solta no formato de situação ou chave
+  interna ("CANCELLED", "approved", "in_progress", `isInternalWord`) não
+  ganha a marca: é o sistema que grava, não uma pessoa (21/12/2026). O ideograma não ganha a marca de quem escreve em
+  português ou inglês: é o texto do fornecedor copiado pela Wellmix, que ela
+  precisa ver traduzido.
+- **Os cadastros do Sankhya** (parceiros, produtos, grupos, famílias,
+  materiais, locais e condições de pagamento vindos do Sankhya) ganham a
+  marca do português pela função do banco `own_language_refresh()`
+  (`supabase/own-language-fn.sql`), todo dia às 08:23 UTC pelo pg_cron
+  `wellmix-own-language`, depois da rodada diária.
+- **Na tradução da tela**, a marca do idioma de quem vê é conferida antes de
+  tudo: com ela, o texto fica como está, por cima de uma tradução já
+  guardada. Os outros idiomas seguem traduzindo.
+- A regra vale por texto, não por pessoa: o mesmo texto escrito por outra
+  pessoa também fica sem tradução naquele idioma. A marca só pega o texto
+  igual ao gravado (um nó da tela que junta o nome com outro texto vai à
+  tradução como antes). A memória da aba mudou de chave (`wm-auto-tr3:`).
+
+## Desempenho (21/12/2026)
+
+- Os nomes dos cadastros (proteção dos nomes, abaixo) ficam guardados prontos
+  em `settings`, chave `translation.partyNames`, com a contagem dos cadastros:
+  a instância nova lê uma linha em vez dos ~33 mil cadastros (2 a 4 s); um
+  cadastro novo muda a contagem e refaz a lista; refeita também a cada 6 h.
+  Uma leitura por vez em cada instância.
+- Queda de conexão no meio da leitura dos nomes ("terminated", visto em
+  22/12/2026): até 3 tentativas; sem nenhuma e sem nomes guardados na
+  instância, nenhum texto é traduzido naquela chamada (todos voltam como
+  pendentes e a tela pede de novo), para nenhum nome ser traduzido.
+
 ## Nomes de pessoas e logins (dono, 10/12/2026)
 
 O login "Well" aparecia como "Bem". Agora nome de pessoa e login nunca são
@@ -116,6 +170,7 @@ palavra de cada nome (aguenta os ~26 mil cadastros): nome de uma palavra só
 compara com as maiúsculas como estão ("Well" não pega o "well" de um texto em
 inglês); nome de duas palavras ou mais, sem diferenciar. A parte do e-mail
 antes do @ só vale quando o texto é só ela.
+
 - A memória da aba mudou de chave (`wm-auto-tr2:`), para esquecer as
   traduções antigas de nomes.
 - Documentos gerados (PDF, planilha exportada) não passam por esta tradução.
@@ -123,7 +178,7 @@ antes do @ só vale quando o texto é só ela.
 
 ## Testes
 
-`tests/unit/auto-translate.test.ts` (regras, molde, palpite do idioma, cache,
+`tests/unit/own-language.test.ts` (a marca do idioma de quem escreveu), `tests/unit/auto-translate.test.ts` (regras, molde, palpite do idioma, cache,
 uma chamada à IA por texto e idioma, texto da interface) e
 `tests/e2e/auto-translate.spec.ts` (inglês na tela, sem o balão do canto, caixa de
 texto com o valor original e o balão).

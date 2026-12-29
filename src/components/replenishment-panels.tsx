@@ -21,7 +21,7 @@ import { ReplenishmentLoginFix } from "./replenishment-login-fix";
 
 /** Dia AAAA-MM-DD na tela, sem o fuso mudar o dia. */
 const day = (value: string | null | undefined, t: Translate) =>
-  value ? formatDate(`${value.slice(0, 10)}T12:00:00.000Z`, t) : "—";
+  formatDate(value?.slice(0, 10), t);
 
 /** Moeda de origem do texto do Sankhya ("RMB PARA US$" → RMB). */
 function originCurrency(text: string | null) {

@@ -32,10 +32,16 @@ import { ActionError } from "@/components/action-error";
 import {
   addQuoteScalePhotoAction,
   answerQuoteAction,
+  answerQuoteProposalAction,
   saveQuoteDraftAction,
 } from "../../actions/purchase-demand";
 import { loadQuoteDraft } from "@/lib/services/quote-draft";
 import { QuoteDeadline, dueTimes } from "../_time";
+import {
+  QuoteProposalForm,
+  type ProposalLine,
+} from "../_components/quote-proposal-form";
+import { proposalEditable } from "@/lib/services/quote-round";
 import { QuoteAnswerSummary } from "../_components/quote-answer-summary";
 import {
   QuoteAnswerForm,
@@ -80,6 +86,7 @@ import { bookPhotoList } from "@/lib/purchase-demand";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 
 /*
  * Uma cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md).
@@ -87,8 +94,12 @@ import { StepTouchHistoryCard } from "@/components/step-touch-history";
  *   condição de envio, ou recusa). Nada de outros convidados, outras
  *   respostas, demandas nem cliente.
  * - Wellmix: o quadro comparativo com a última compra como referência, a
- *   escolha da vencedora, a aprovação e o que fazer sem resposta.
+ *   rodada do preço campeão e o que fazer sem resposta.
  */
+// O último a responder a contraproposta dispara a criação do pedido, que segue
+// depois da resposta da tela.
+export const maxDuration = 300;
+
 export default async function PurchaseQuotePage({
   params,
   searchParams,
@@ -132,7 +143,10 @@ export default async function PurchaseQuotePage({
         .list("product_photos", { filter: { productId: quoteProductIds } })
         .catch(() => []),
     ]);
-    const samplingOpen = quote.status === "open" || quote.status === "chosen";
+    // O código em cinza embaixo do nome do produto (P17).
+    const codeOf = (productId: string) =>
+      sampleProducts.find((p) => p.id === productId)?.sku ?? null;
+    const samplingOpen = quote.status === "open";
     // Só com "Necessita amostragem" marcada pela Wellmix (dono, 27/11/2026);
     // sem ela, ficam só as fotos do produto.
     const needsSampling = quoteNeedsSampling(quote, response);
@@ -145,7 +159,7 @@ export default async function PurchaseQuotePage({
     const sampleStarted = Object.values(response.sampling ?? {}).some(
       (x) => x.files.length > 0,
     );
-    const counters = pendingQuoteProposals(response);
+    const counters = quote.round ? [] : pendingQuoteProposals(response);
     const chat = quoteProductMessages(response, null);
     // Ficha técnica de cada produto (dono, 20/11/2026): pedida na primeira
     // vez do par; quem já vendeu confere o que temos (o aviso de revalidação).
@@ -532,15 +546,141 @@ export default async function PurchaseQuotePage({
       <QuoteAnswerSummary
         t={t}
         items={quote.items}
+        codeOf={codeOf}
         response={response}
-        reason={quote.status === "open" ? "deadline" : "closed"}
+        reason={quote.status === "open" && !quote.round ? "deadline" : "closed"}
         times={times}
         materials={catalog}
       />
     );
+    // A contraproposta com os preços da Wellmix (dono, 23/12/2026): na moeda e
+    // no Incoterm dele, para aceitar, recusar ou pôr um novo preço.
+    const proposal = response.proposal ?? null;
+    const canAnswerProposal = proposalEditable(quote, response, now);
+    const offerText = (value: number) =>
+      `${response.incoterm ?? ""} ${response.currency ?? ""} ${value.toLocaleString(
+        t.intl,
+        { minimumFractionDigits: 2, maximumFractionDigits: 4 },
+      )}`.trim();
+    const proposalLines: ProposalLine[] = (proposal?.items ?? []).flatMap(
+      (p) => {
+        const item = quote.items.find((i) => i.productId === p.productId);
+        return item
+          ? [
+              {
+                productId: p.productId,
+                name: productNameText(t, item.name),
+                code: codeOf(p.productId),
+                quantityText: `${item.quantity.toLocaleString(t.intl)} ${item.unit}`,
+                offeredText: offerText(p.offered),
+                proposedText:
+                  p.unitPrice !== null ? offerText(p.unitPrice) : null,
+                own: !!p.own,
+                decision: p.decision,
+                counterPrice: p.counterPrice,
+              },
+            ]
+          : [];
+      },
+    );
+    const proposalCard =
+      proposal && proposalLines.some((l) => !l.own) ? (
+        <div id="contraproposta" className="mb-4 scroll-mt-20">
+          <Card title={t("quote.proposal.title")}>
+            <div
+              data-quote-proposal={
+                canAnswerProposal
+                  ? proposal.answeredAt
+                    ? "answered"
+                    : "open"
+                  : "closed"
+              }
+            >
+              <p className="mb-3 text-sm text-zinc-600">
+                {canAnswerProposal
+                  ? t("quote.proposal.hint", times)
+                  : proposal.answeredAt
+                    ? t("quote.proposal.sent")
+                    : t("quote.proposal.expired")}
+              </p>
+              {canAnswerProposal ? (
+                <QuoteProposalForm
+                  key={proposal.answeredAt ?? "new"}
+                  quoteId={quote.id}
+                  currency={response.currency ?? "USD"}
+                  lines={proposalLines}
+                  intl={t.intl}
+                  action={answerQuoteProposalAction}
+                  labels={{
+                    product: t("common.product"),
+                    quantity: t("common.quantity"),
+                    offered: t("quote.proposal.offered"),
+                    proposed: t("quote.proposal.proposed"),
+                    answer: t("quote.products.answer"),
+                    accept: t("quote.proposal.accept"),
+                    counter: t("quote.proposal.counter"),
+                    reject: t("quote.proposal.reject"),
+                    kept: t("quote.proposal.kept"),
+                    noPrice: t("quote.proposal.noPrice"),
+                    acceptAll: t("quote.proposal.acceptAll"),
+                    newPrice: t("quote.proposal.newPrice"),
+                    rejectHint: t("quote.proposal.rejectHint"),
+                    submit: t("quote.proposal.submit"),
+                    note: t("quote.proposal.note"),
+                  }}
+                />
+              ) : (
+                <Table tools={false}>
+                  <thead>
+                    <tr>
+                      <Th>{t("common.product")}</Th>
+                      <Th>{t("quote.proposal.offered")}</Th>
+                      <Th>{t("quote.proposal.proposed")}</Th>
+                      <Th>{t("quote.products.answer")}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {proposalLines.map((l) => (
+                      <tr key={l.productId} className={rowClass}>
+                        <Td>
+                          {l.name}
+                          <ItemCode code={l.code} />
+                        </Td>
+                        <Td className="tabular-nums">{l.offeredText}</Td>
+                        <Td className="tabular-nums">
+                          {l.own ? "—" : (l.proposedText ?? "—")}
+                        </Td>
+                        <Td>
+                          {l.own
+                            ? t("quote.proposal.kept")
+                            : l.decision === "counter" &&
+                                l.counterPrice !== null
+                              ? `${t("quote.proposal.counter")}: ${offerText(l.counterPrice)}`
+                              : l.decision
+                                ? t(
+                                    l.decision === "accept"
+                                      ? "quote.proposal.accept"
+                                      : "quote.proposal.reject",
+                                  )
+                                : "—"}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </div>
+          </Card>
+        </div>
+      ) : null;
     const notices = (
       <>
-        <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+        <ActionError t={t}>{errorText}</ActionError>
+        {typeof sp.proposal === "string" ? (
+          <div className="mb-3" role="status" data-quote-proposal-sent>
+            <Alert tone="success">{t("quote.proposal.sentNotice")}</Alert>
+          </div>
+        ) : null}
         {typeof sp.answered === "string" && editable ? (
           <div className="mb-3" role="status" data-quote-answered>
             <Alert tone="success">
@@ -563,7 +703,6 @@ export default async function PurchaseQuotePage({
       return (
         <div data-quote-supplier={quote.id} data-quote-supplier-item={focus}>
           <PageHeader
-            t={t}
             title={productNameText(t, item.name)}
             subtitle={`${t("quote.one", { n: quote.number })} · ${t(
               "quote.products.of",
@@ -571,11 +710,12 @@ export default async function PurchaseQuotePage({
             )}`}
             actions={
               <TextLink href={listHref} data-quote-products-back>
-                ← {t("quote.products.back")}
+                {t("quote.products.back")}
               </TextLink>
             }
           />
           {notices}
+          {proposalCard}
           {/* Duas colunas (dono, 23/11/2026): à esquerda, o formulário e a
               amostra; à direita, fixa na rolagem, a conversa deste produto
               já aberta (em tela estreita, ela vai para baixo). */}
@@ -676,11 +816,11 @@ export default async function PurchaseQuotePage({
     return (
       <div data-quote-supplier={quote.id}>
         <PageHeader
-          t={t}
           title={t("quote.one", { n: quote.number })}
           subtitle={t("quote.supplier.hint", { hours: quote.hours })}
         />
         {notices}
+        {proposalCard}
         {/* Negociação dentro da cotação (dono, 22/11/2026;
             docs/QUOTATION.md): a contraproposta da Wellmix por produto e a
             conversa geral com ela. A de cada produto fica na tela dele. */}
@@ -735,9 +875,7 @@ export default async function PurchaseQuotePage({
                   <Th className="text-right">{itemHead("cbm")}</Th>
                   <Th>{t("quote.products.answer")}</Th>
                   <StepTouchHeads t={t} />
-                  <Th>
-                    <span className="sr-only">{t("quote.products.open")}</span>
-                  </Th>
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -763,7 +901,7 @@ export default async function PurchaseQuotePage({
                       {t(`quote.response.${state}` as DictionaryKey)}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {editable &&
+                      {(editable || canAnswerProposal) &&
                       (!row.filled || row.counter || state === "open") ? (
                         <Badge tone="warning">
                           {t("quote.products.waitingYou")}
@@ -777,14 +915,24 @@ export default async function PurchaseQuotePage({
                       )}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {editable ? (
+                      {editable || canAnswerProposal ? (
                         <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
                       ) : (
                         "—"
                       )}
                     </Td>
                     <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                      {row.product?.sku ?? "—"}
+                      {/* O código também abre o produto na cotação (P16). */}
+                      {row.product?.sku ? (
+                        <TextLink
+                          href={itemHref(row.item.productId)}
+                          className="text-zinc-700 no-underline hover:underline"
+                        >
+                          {row.product.sku}
+                        </TextLink>
+                      ) : (
+                        "—"
+                      )}
                     </Td>
                     <Td className="min-w-44 font-medium">
                       <TextLink
@@ -835,12 +983,12 @@ export default async function PurchaseQuotePage({
                       t={t}
                       cells={productTouches?.get(row.item.productId)}
                     />
-                    <Td className="text-right">
+                    <ActionsTd>
                       <OpenLink
                         href={itemHref(row.item.productId)}
                         label={`${t("quote.products.open")}: ${row.name}`}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>

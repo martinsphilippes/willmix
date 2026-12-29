@@ -510,7 +510,6 @@ async function linkedOrder(nunota: string | null) {
     sankhyaSyncedAt: new Date(Date.now() - 500).toISOString(),
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,

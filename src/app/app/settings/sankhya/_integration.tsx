@@ -30,6 +30,7 @@ import {
   testSankhyaAuthAction,
 } from "../../actions/sankhya-integration";
 import { Outcome as OutcomeView, ResultTable, attempt, one } from "./_shared";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Aba Integração Sankhya (só o administrador; docs/SANKHYA.md):
@@ -175,10 +176,7 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
   const missingErp = [
     ...new Set([...erpMissing(erp, "order"), ...erpMissing(erp, "quote")]),
   ];
-  const fmt = (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleString(t.intl, { timeZone: "America/Sao_Paulo" })
-      : "—";
+  const fmt = (iso: string | null) => formatDateTime(iso, t);
   const codeValue = (v: number | null) => (v == null ? "" : String(v));
 
   return (

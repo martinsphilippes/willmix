@@ -6,6 +6,18 @@
 
 export const PAGE_SIZES = [15, 25, 50] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
+/** Sem escolha neste aparelho. */
+export const DEFAULT_PAGE_SIZE: PageSize = PAGE_SIZES[0];
+/** Cookie com a escolha de linhas por página, uma só para todas as tabelas. */
+export const PAGE_SIZE_COOKIE = "wm_page_size";
+/** Com menos linhas que isso, a tabela não tem busca, ordem nem rodapé. */
+export const MIN_PAGED_ROWS = 6;
+
+/** Escolha gravada (15, 25 ou 50); outro valor: o padrão. */
+export function parsePageSize(raw: string | null | undefined): PageSize {
+  const n = Number(raw);
+  return PAGE_SIZES.find((size) => size === n) ?? DEFAULT_PAGE_SIZE;
+}
 
 /**
  * Evento (disparado numa linha da tabela, borbulha) que pede para mostrar a

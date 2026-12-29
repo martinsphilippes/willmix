@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
+import { brasiliaDay } from "@/lib/dates";
 
 withTempStore();
 const { approveSample } = await import("./helpers/sampling");
@@ -19,7 +20,7 @@ const signature = await import("@/lib/services/order-signature");
 const { uploadDocument } = await import("@/lib/services/documents");
 const rounds = await import("@/lib/services/purchase-rounds");
 const groups = await import("@/lib/services/selection-groups");
-const { buildSchedule, todayIso, addDaysIso } =
+const { buildSchedule, addDaysIso } =
   await import("@/lib/workflow/request-schedule");
 type User = import("@/lib/db").User;
 
@@ -243,7 +244,7 @@ async function approvedFromGroup(
 describe("variações de cor do vencedor até o pedido", () => {
   it("várias cores e datas, com uma cor retirada: pai, rodadas, filhos e contrato", async () => {
     const store = getStore();
-    const today = todayIso();
+    const today = brasiliaDay();
     const items = await closedLot([
       row("CL-1", "Color jar", "BEGE / CARVALHO / MARROM"),
       row("CL-2", "Color jar b"),
@@ -252,7 +253,7 @@ describe("variações de cor do vencedor até o pedido", () => {
     expect(colored.colorAssortment).toBe("BEGE / CARVALHO / MARROM");
     const schedule = buildSchedule({
       intervalDays: 30,
-      firstDate: today,
+      firstDate: addDaysIso(today, 88),
       // 31 + 30 caixas de 48.
       quantities: [1488, 1440],
     });
@@ -302,6 +303,9 @@ describe("variações de cor do vencedor até o pedido", () => {
       ],
     ]);
 
+    // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+    // A agência assume o pedido antes de fazer a arte.
+    await agencyTakesOrder(parent.id);
     await finishLanes(parent.id);
     const first = (await store.get("orders", parent.id))!.purchaseRounds![0];
     const [childItem] = await store.list("order_items", {

@@ -21,7 +21,7 @@ import {
   holdersOf,
 } from "@/lib/auth/function-access";
 import { translator } from "@/i18n";
-import { canViewRequest, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   AUTO_ACTOR_ID,
@@ -43,7 +43,10 @@ import { notify } from "./notifications";
 import { isStockCustomer } from "./stock-party";
 import { countryKey } from "@/lib/order-terms";
 import { servesFamilies } from "@/lib/party-families";
+import { familyIndex, listFamilies } from "./families";
 import { getSettings } from "@/lib/settings";
+import { forEachInChunks } from "@/lib/in-chunks";
+import { isBlockDemand } from "@/lib/strategy-blocks";
 
 /*
  * Estratégia de compra (mapa B10?, dono 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -124,7 +127,12 @@ export async function lastPurchases(
 
 type QueueFields = Pick<
   Request,
-  "status" | "purchaseDecisionId" | "origin" | "customerId" | "strategySentAt"
+  | "status"
+  | "purchaseDecisionId"
+  | "origin"
+  | "customerId"
+  | "strategySentAt"
+  | "wantedPhotoId"
 >;
 
 /**
@@ -138,19 +146,11 @@ type QueueFields = Pick<
  */
 export function inStrategyQueue(r: QueueFields): boolean {
   if (r.status !== "REQUESTED" || r.purchaseDecisionId) return false;
+  // Produto novo da TS (docs/WANTED_PRODUCTS.md): a compra segue pelo book.
+  if (r.wantedPhotoId) return false;
   const kind = demandKind(r);
   if (kind === "replenishment") return true;
   return kind === "order" && !isStockCustomer(r.customerId);
-}
-
-/**
- * Encomenda esperando o "Enviar para cotação": nenhuma desde 22/11/2026 (a
- * encomenda segue direto para a Estratégia). A função fica para as telas e
- * pendências que ainda perguntam; o envio manual não aparece mais.
- */
-export function awaitingStrategySend(r: QueueFields): boolean {
-  void r;
-  return false;
 }
 
 /** Demandas que esperam a estratégia (a fila da Estratégia de Compra). */
@@ -217,7 +217,7 @@ export interface StrategyOrigin {
   /** País de origem (chave de `countryKey`); "" = não informado. */
   country: string;
   countryName: string;
-  /** Família ("fm:<NOME>" ou "ln:<linha>"); nula = sem família. */
+  /** Código da Família ou "ln:<linha>"; nula = sem família. */
   family: string | null;
   familyName: string | null;
   /** Parceiros do País × Família, por nome. */
@@ -227,11 +227,11 @@ export interface StrategyOrigin {
 /**
  * Os fornecedores do País × Família da solicitação (dono, 18/11/2026), a
  * lista que a tela mostra marcada para "cotar com outros fornecedores",
- * cada um uma vez só:
- * - quem marcou a família no cadastro ("Grupo de produto (família)",
- *   `party_families`; docs/PARTNER_FAMILIES.md);
- * - o fornecedor principal dos produtos ativos da família e os ligados aos
- *   produtos da solicitação (`product_suppliers`).
+ * cada um uma vez só: quem está cadastrado na Família (Cadastros → Famílias
+ * ou a aba Famílias da ficha, `party_families`; docs/PARTNER_FAMILIES.md).
+ * Ter vendido produto da família não põe ninguém na lista (dono,
+ * 29/12/2026). Só o produto sem Família, que não tem cadastro a seguir, usa
+ * o fornecedor dos produtos da linha e os ligados aos da solicitação.
  * Só os ativos dos quatro tipos (Fornecedor, Trading, Supplier e Factory) e
  * do país de origem. País e família vêm das condições do pedido
  * (`orderTerms`); sem elas (reposição, antigas), do produto do catálogo.
@@ -274,25 +274,20 @@ export async function strategySuppliers(
   const ids = new Set<string>();
   const { familyCodesForLines } = await import("./product-families");
   const codes = new Set(await familyCodesForLines(lineIds).catch(() => []));
-  if (family?.startsWith("fm:")) {
-    const named = await store
-      .list("product_families", { filter: { nameKey: family } })
-      .catch(() => []);
-    for (const f of named) codes.add(f.code);
-  }
+  if (family && !family.startsWith("ln:")) codes.add(family);
   if (codes.size) {
     const links = await store
       .list("party_families", { filter: { familyCode: [...codes] } })
       .catch(() => []);
     for (const l of links) ids.add(l.partyId);
   }
-  if (lineIds.length) {
+  if (!codes.size && lineIds.length) {
     const ofFamily = await listColumns(store, "products", ["supplierId"], {
       filter: { lineId: lineIds, active: true },
     }).catch(() => []);
     for (const p of ofFamily) if (p.supplierId) ids.add(p.supplierId);
   }
-  if (productIds.length) {
+  if (!codes.size && productIds.length) {
     const links = await store
       .list("product_suppliers", { filter: { productId: productIds } })
       .catch(() => []);
@@ -343,12 +338,9 @@ export async function chooseStrategy(
   const demands = await store.list("requests", { filter: { id: ids } });
   if (demands.length !== ids.length)
     throw new PurchaseStrategyError("not_found");
-  for (const d of demands) {
-    if (awaitingStrategySend(d))
-      throw new PurchaseStrategyError("strategy_demand_not_sent");
+  for (const d of demands)
     if (!inStrategyQueue(d))
       throw new PurchaseStrategyError("strategy_demand_taken");
-  }
   if (demands.some((d) => !d.productId))
     throw new PurchaseStrategyError("strategy_product_missing");
   const productIds = [...new Set(demands.map((d) => d.productId!))];
@@ -458,7 +450,7 @@ export async function decideStrategy(
       body: input.approve
         ? decision.choice === "last_supplier"
           ? "Gere o pedido de compra com as condições da última compra."
-          : "A cotação de compra entre fornecedores pode seguir."
+          : "A Pre-order de compra entre fornecedores pode seguir."
         : `Motivo: ${input.note}`,
     },
   );
@@ -695,14 +687,14 @@ export async function linkDemandsToOrder(
     filter: { id: [...demandIds] },
   });
   await store.update("orders", order.id, { demandIds: [...demandIds] });
-  for (const d of demands) {
+  await forEachInChunks(demands, async (d) => {
     await store.update("requests", d.id, {
       status: "ORDERED",
       orderId: order.id,
     });
     if (demandKind(d) === "order" && !isStockCustomer(d.customerId))
       await reserveOnArrival(user, d, order);
-  }
+  });
 }
 
 async function reserveOnArrival(user: User, demand: Request, order: Order) {
@@ -753,6 +745,11 @@ export const canChooseStrategy = (user: User) =>
 export const canApproveStrategy = (user: User) =>
   isWellmix(user) && can(user, "purchaseStrategy.approve");
 
+/** Desde quando a demanda espera a estratégia: a entrada na fila. */
+export const demandSinceAt = (
+  r: Pick<Request, "strategySentAt" | "createdAt">,
+): string => r.strategySentAt ?? r.createdAt;
+
 /**
  * Pendências da estratégia de compra (passo Estratégia de compra do menu):
  * cada demanda esperando a escolha (Comprador), cada estratégia esperando a
@@ -776,6 +773,8 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
     text: TaskText;
     link: string;
     dueAt: string | null;
+    /** Desde quando espera: de onde conta o prazo das Configurações. */
+    sinceAt: string | null;
     customerId?: string | null;
     ownerUserId?: string | null;
   };
@@ -790,24 +789,49 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
       detail: ptText(d.text.detail, values),
     };
   };
-  const drafts: Draft[] = waiting.map((r) =>
+  // A reposição tem uma pendência por bloco (fornecedor e família; dono,
+  // 23/12/2026), que abre o bloco; a encomenda, uma por demanda.
+  const { blocksOf, blockHref } = await import("./strategy-blocks");
+  const blocks = await blocksOf(waiting.filter(isBlockDemand));
+  const drafts: Draft[] = blocks.map((b) =>
     draft({
       kind: "purchase_strategy",
       text: {
-        title: "strategy.task.choose.title",
-        detail:
-          demandKind(r) === "replenishment"
-            ? "strategy.task.choose.detail.replenishment"
-            : "strategy.task.choose.detail.order",
-        values: { product: r.productName, unit: r.unit },
-        numbers: { quantity: r.quantity },
+        title: "strategy.task.block.title",
+        detail: "strategy.task.block.detail",
+        values: {
+          supplier: b.supplierName ?? "—",
+          family: b.family?.name ?? "—",
+          products: new Set(b.demands.map((d) => d.productId)).size,
+          demands: b.demands.length,
+        },
       },
-      link: "/app/purchase-strategy",
+      link: blockHref(b.key),
       dueAt: null,
-      customerId: r.customerId,
-      ownerUserId: r.ownerUserId ?? null,
+      // O bloco espera desde a demanda mais antiga dele.
+      sinceAt: b.demands.map(demandSinceAt).sort()[0] ?? null,
     }),
   );
+  for (const r of waiting.filter((d) => !isBlockDemand(d)))
+    drafts.push(
+      draft({
+        kind: "purchase_strategy",
+        text: {
+          title: "strategy.task.choose.title",
+          detail:
+            demandKind(r) === "replenishment"
+              ? "strategy.task.choose.detail.replenishment"
+              : "strategy.task.choose.detail.order",
+          values: { product: r.productName, unit: r.unit },
+          numbers: { quantity: r.quantity },
+        },
+        link: "/app/purchase-strategy",
+        dueAt: null,
+        sinceAt: demandSinceAt(r),
+        customerId: r.customerId,
+        ownerUserId: r.ownerUserId ?? null,
+      }),
+    );
   // Estratégia com encomenda cancelada ou já em outro pedido (dono,
   // 18/11/2026): não gera o pedido, então a pendência "Gerar pedido" some.
   const toOrder = decisions.filter(
@@ -841,6 +865,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
           },
           link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
+          sinceAt: d.chosenAt,
         }),
       );
     else if (d.choice === "last_supplier" && !d.orderId)
@@ -854,6 +879,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
           },
           link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
+          sinceAt: d.approvedAt ?? d.chosenAt,
         }),
       );
   }
@@ -870,6 +896,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
         },
         link: `/app/purchase-strategy/sends/${send.id}`,
         dueAt: null,
+        sinceAt: send.lastRunAt,
         // Envio automático (cliente confirmou): de quem escolhe a estratégia.
         ownerUserId:
           send.createdByUserId === AUTO_ACTOR_ID ? null : send.createdByUserId,
@@ -886,76 +913,6 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
 const unique = <T>(list: readonly (T | null | undefined)[]): T[] => [
   ...new Set(list.filter((x): x is T => x !== null && x !== undefined)),
 ];
-
-/**
- * Encomendas → "Enviar para cotação": as encomendas marcadas que podem ir
- * (situação Solicitado, ainda não enviadas, visíveis para quem envia) entram
- * na fila da Estratégia de Compra, com os outros produtos da mesma
- * solicitação (dono, 18/11/2026). As outras são contadas e ficam como estão.
- */
-export async function sendToStrategy(
-  user: User,
-  ids: readonly string[],
-): Promise<{ sent: Request[]; skipped: number }> {
-  if (!isWellmix(user)) throw new PurchaseStrategyError("forbidden");
-  assertScreen(user, "requests");
-  const store = getStore();
-  const wanted = unique(ids);
-  const picked = wanted.length
-    ? await store.list("requests", { filter: { id: wanted } })
-    : [];
-  // A solicitação vai inteira (dono, 18/11/2026): um produto marcado leva
-  // os outros do mesmo lote que ainda esperam o envio.
-  const groupIds = unique(picked.map((r) => r.groupId));
-  const siblings = groupIds.length
-    ? await store.list("requests", { filter: { groupId: groupIds } })
-    : [];
-  const rows = [
-    ...picked,
-    ...siblings.filter((r) => !picked.some((p) => p.id === r.id)),
-  ];
-  const now = new Date().toISOString();
-  const sent: Request[] = [];
-  for (const r of rows) {
-    if (!canViewRequest(user, r) || !awaitingStrategySend(r)) continue;
-    const updated = await store.update("requests", r.id, {
-      strategySentAt: now,
-      strategySentByUserId: user.id,
-    });
-    await audit(
-      user,
-      "purchase_strategy.send_request",
-      "request",
-      r.id,
-      `Encomenda nº ${r.number ?? "—"} (${r.productName}) enviada para cotação: entrou na Estratégia de Compra`,
-      { strategySentAt: null },
-      { strategySentAt: now },
-    );
-    sent.push(updated);
-  }
-  if (sent.length) {
-    const strategists = (await teamHolders("purchaseStrategy.choose")).filter(
-      (u) => u.id !== user.id,
-    );
-    if (strategists.length)
-      await notify(
-        { userIds: strategists.map((u) => u.id) },
-        {
-          kind: "action",
-          link: "/app/purchase-strategy",
-          subject: `${sent.length} produto(s) enviado(s) para a Estratégia de Compra`,
-          body: sent
-            .map((r) => `nº ${r.number ?? "—"} ${r.productName}`)
-            .join(", ")
-            .slice(0, 500),
-        },
-      );
-  }
-  return {
-    sent,
-    skipped: picked.filter((r) => !sent.some((x) => x.id === r.id)).length,
-  };
-}
 
 /**
  * Pedido confirmado pelo cliente (venda pela Wellmix): entra na fila da
@@ -1076,7 +1033,7 @@ export interface StrategyLine {
   /** A família da linha do produto, pelo código do Sankhya (docs/PARTNER_FAMILIES.md). */
   family: { key: string; name: string } | null;
   last: LastPurchase | null;
-  /** Parceiros que marcaram a família no cadastro ("Grupo de produto (família)"). */
+  /** Parceiros que marcaram a família no cadastro (aba Famílias). */
   linkedIds: string[];
   /** Sugeridos pelo histórico (sem vínculo): a última compra, o fornecedor do produto e quem mais forneceu a família. */
   suggestedIds: string[];
@@ -1107,13 +1064,43 @@ export const MAX_RECIPIENTS = 200;
 /** Quantos sugeridos do histórico da família cada linha mostra (o resto, pela busca). */
 const FAMILY_SUGGESTIONS = 8;
 
+/** A família de cada linha e o cadastro das famílias de onde ela saiu. */
+async function lineFamilies(ids: string[]) {
+  const store = getStore();
+  const { familyCodesForLines } = await import("./product-families");
+  // Linha ainda sem a família gravada: calculada e gravada (autocorreção).
+  await familyCodesForLines(ids).catch(() => [] as string[]);
+  const [lines, registry] = await Promise.all([
+    listByIds(store, "product_lines", ids),
+    familyIndex(),
+  ]);
+  const ofLine = new Map<string, { key: string; name: string }>();
+  for (const l of lines) {
+    const key = registry.familyOf(l.familyCode);
+    if (key) ofLine.set(l.id, { key, name: registry.nameOf(key) });
+  }
+  return { ofLine, registry };
+}
+
 /**
- * A família de cada linha (o "Grupo de produto (família)" do cadastro,
- * docs/PARTNER_FAMILIES.md): o código gravado na linha (calculado pela árvore
- * do Sankhya quando falta), o nome do cadastro de famílias, quem marcou a
+ * Só a família de cada linha, sem os parceiros dela. É o que o bloco de
+ * reposição usa: o balão do menu e as Pendências montam os blocos a cada
+ * conferência, e os parceiros da família leem todos os produtos dela.
+ */
+export async function familyOfLines(
+  lineIds: readonly string[],
+): Promise<Map<string, { key: string; name: string }>> {
+  const ids = unique(lineIds);
+  return ids.length ? (await lineFamilies(ids)).ofLine : new Map();
+}
+
+/**
+ * A família de cada linha (a do cadastro,
+ * docs/PARTNER_FAMILIES.md): a que agrega a Categoria do grupo da linha
+ * (calculada pela árvore do Sankhya quando falta), o nome, quem marcou a
  * família e quem mais forneceu produtos das linhas dela.
  */
-async function familiesForLines(lineIds: readonly string[]): Promise<{
+export async function familiesForLines(lineIds: readonly string[]): Promise<{
   ofLine: Map<string, { key: string; name: string }>;
   linked: Map<string, string[]>;
   history: Map<string, string[]>;
@@ -1126,21 +1113,8 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
     history: new Map<string, string[]>(),
   };
   if (!ids.length) return out;
-  const { familyCodesForLines, listProductFamilies } =
-    await import("./product-families");
-  // Linha ainda sem a família gravada: calculada e gravada (autocorreção).
-  await familyCodesForLines(ids).catch(() => [] as string[]);
-  const [lines, registry] = await Promise.all([
-    listByIds(store, "product_lines", ids),
-    listProductFamilies({ includeInactive: true }).catch(() => []),
-  ]);
-  for (const l of lines)
-    if (l.familyCode)
-      out.ofLine.set(l.id, {
-        key: l.familyCode,
-        name:
-          registry.find((f) => f.code === l.familyCode)?.name ?? l.familyCode,
-      });
+  const { ofLine, registry } = await lineFamilies(ids);
+  out.ofLine = ofLine;
   const codes = unique([...out.ofLine.values()].map((f) => f.key));
   if (!codes.length) return out;
   const [links, familyLines] = await Promise.all([
@@ -1148,7 +1122,11 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
       .list("party_families", { filter: { familyCode: codes } })
       .catch(() => []),
     listColumns(store, "product_lines", ["familyCode"], {
-      filter: { familyCode: codes },
+      filter: {
+        familyCode: codes.flatMap((f) =>
+          registry.categoriesOf(f).map((c) => c.code),
+        ),
+      },
     }).catch(() => [] as Array<{ id: string; familyCode?: string | null }>),
   ]);
   for (const l of links)
@@ -1158,7 +1136,7 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
     );
   // Quem mais forneceu a família: o fornecedor dos produtos ativos das linhas dela.
   const lineFamily = new Map(
-    familyLines.map((l) => [l.id, l.familyCode ?? null] as const),
+    familyLines.map((l) => [l.id, registry.familyOf(l.familyCode)] as const),
   );
   const products = lineFamily.size
     ? await listColumns(store, "products", ["supplierId", "lineId"], {
@@ -1187,21 +1165,22 @@ async function familiesForLines(lineIds: readonly string[]): Promise<{
  * A fila da Estratégia de Compra por produto: cada demanda com o produto, o
  * cliente, a família, a última compra e os parceiros candidatos, mais a
  * conferência de cada candidato (quem recebe e responde; o que falta a quem
- * não pode). `toSend`: encomendas ainda não enviadas para cotação.
+ * não pode).
  */
 export async function strategyBoard(t: Translate): Promise<{
   lines: StrategyLine[];
   groups: StrategyGroup[];
   checks: Map<string, RecipientCheck>;
-  toSend: number;
 }> {
   const store = getStore();
   const requested = await store.list("requests", {
     filter: { status: "REQUESTED" },
     orderBy: "createdAt",
   });
-  const waiting = requested.filter(inStrategyQueue);
-  const toSend = requested.filter(awaitingStrategySend).length;
+  // A reposição vai por bloco (src/lib/services/strategy-blocks.ts).
+  const waiting = requested.filter(
+    (r) => inStrategyQueue(r) && !isBlockDemand(r),
+  );
   const productIds = unique(waiting.map((d) => d.productId));
   const [products, customers, references, productLinks] = await Promise.all([
     listByIds(store, "products", productIds),
@@ -1263,9 +1242,7 @@ export async function strategyBoard(t: Translate): Promise<{
   const bookFamilyCodes = unique(bookLots.map((l) => l.familyCode ?? null));
   const [bookFamilies, bookFamilyLinks] = bookFamilyCodes.length
     ? await Promise.all([
-        store
-          .list("product_families", { filter: { code: bookFamilyCodes } })
-          .catch(() => []),
+        listFamilies(),
         store
           .list("party_families", { filter: { familyCode: bookFamilyCodes } })
           .catch(() => []),
@@ -1302,13 +1279,7 @@ export async function strategyBoard(t: Translate): Promise<{
       const bookPartners = unique(
         demands.map((d) => d.bookingSource?.partnerId ?? null),
       );
-      // Reposição do Sankhya (dono, 11/12/2026): o fornecedor da Pre-order
-      // 1100 é o principal e já vem marcado.
-      const preOrderSuppliers = unique(
-        demands.map((d) => d.preOrder?.supplierId ?? null),
-      );
       const linkedIds = unique([
-        ...preOrderSuppliers,
         ...bookPartners,
         ...(origin?.supplierIds ?? []),
       ]);
@@ -1323,9 +1294,7 @@ export async function strategyBoard(t: Translate): Promise<{
         familyName:
           origin?.familyName ??
           members.find((m) => m.family)?.family?.name ??
-          (bookFamily
-            ? `${bookFamily.name} · ${t("partyFamilies.code", { code: bookFamily.code })}`
-            : null),
+          (bookFamily ? bookFamily.name : null),
         last: same ? (references.get(productIdsHere[0]) ?? null) : null,
         // Item de book (sem produto): não há compra anterior.
         missingLast:
@@ -1357,7 +1326,7 @@ export async function strategyBoard(t: Translate): Promise<{
     group.suggestedIds = group.suggestedIds.filter((id) =>
       receivesQuote(checks.get(id)?.type),
     );
-  return { lines, groups, checks, toSend };
+  return { lines, groups, checks };
 }
 
 export interface StrategySendInput {
@@ -1474,7 +1443,9 @@ async function runLine(
     productId: productIds.length === 1 ? productIds[0] : null,
     lineId: lineIds.length === 1 ? lineIds[0] : null,
     demandIds: demands.map((d) => d.id),
-    quantity: demands.reduce((sum, d) => sum + d.quantity, 0),
+    quantity: line.plan
+      ? line.plan.items.reduce((sum, i) => sum + i.quantity, 0)
+      : demands.reduce((sum, d) => sum + d.quantity, 0),
     choice: line.choice,
     reference,
     note,
@@ -1493,16 +1464,15 @@ async function runLine(
     recipientIds: quotes ? line.recipientIds : null,
     sendId,
   });
-  for (const d of demands)
-    await store.update("requests", d.id, {
-      purchaseDecisionId: decision.id,
-    });
+  await forEachInChunks(demands, (d) =>
+    store.update("requests", d.id, { purchaseDecisionId: decision.id }),
+  );
   await audit(
     actor,
     "purchase_strategy.choose",
     "purchase_decision",
     decision.id,
-    `Estratégia nº ${decision.number}: ${choiceLabel(line.choice)} para a solicitação nº ${first.number ?? first.id}, ${demands.length} produto(s) (envio nº ${sendNumber})`,
+    `Estratégia nº ${decision.number}: ${line.plan ? `cotar o bloco ${line.plan.supplierName ?? "sem fornecedor"} · ${line.plan.familyName ?? "sem família"}, ${line.plan.items.length} produto(s) de ${demands.length} reposição(ões)` : `${choiceLabel(line.choice)} para a solicitação nº ${first.number ?? first.id}, ${demands.length} produto(s)`} (envio nº ${sendNumber})`,
   );
   if (!quotes) {
     const approvers = await teamHolders("purchaseStrategy.approve");
@@ -1526,6 +1496,7 @@ async function runLine(
     // (`notifyAutoQuote`), com o motivo; o "sem resposta" genérico fica.
     opened = await openQuoteWithRecipients(actor, decision, okIds, now, {
       quietEmpty: !actor,
+      plan: line.plan,
     });
   } catch (error) {
     // A estratégia ficou gravada; a cotação, não: o "Tentar de novo" retoma.
@@ -1597,8 +1568,6 @@ export async function sendStrategy(
   if (demands.length !== demandIds.length)
     throw new PurchaseStrategyError("not_found");
   for (const d of demands) {
-    if (awaitingStrategySend(d))
-      throw new PurchaseStrategyError("strategy_demand_not_sent");
     if (!inStrategyQueue(d))
       throw new PurchaseStrategyError("strategy_demand_taken");
     // Sem produto, só o item de book enviado pelo parceiro (dono,
@@ -1674,7 +1643,7 @@ export async function sendStrategy(
  * (o Comprador) ou pela cotação da confirmação do cliente (o portal sozinho,
  * `actor` nulo).
  */
-async function executeSend(
+export async function executeSend(
   actor: User | null,
   lines: StrategySendLine[],
   demands: readonly Request[],
@@ -1731,7 +1700,8 @@ async function executeSend(
     0,
   );
   const products = done.reduce(
-    (sum, l) => sum + (l.demandIds ?? [l.demandId]).length,
+    (sum, l) =>
+      sum + (l.plan?.items.length ?? (l.demandIds ?? [l.demandId]).length),
     0,
   );
   await audit(
@@ -1739,7 +1709,7 @@ async function executeSend(
     "purchase_strategy.send",
     "purchase_strategy_send",
     send.id,
-    `Envio nº ${send.number} da Estratégia de Compra${actor ? "" : " (automático: a encomenda virou cotação sozinha)"}: ${done.length} solicitação(ões), ${products} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
+    `Envio nº ${send.number} da Estratégia de Compra${actor ? "" : " (automático: a encomenda virou cotação sozinha)"}: ${done.length} ${done.some((l) => l.plan) ? "bloco(s)" : "solicitação(ões)"}, ${products} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
   );
   return saved;
 }
@@ -1809,6 +1779,7 @@ export async function autoQuoteConfirmed(
     (r) =>
       r.status === "REQUESTED" &&
       !r.purchaseDecisionId &&
+      !r.wantedPhotoId &&
       demandKind(r) === "order" &&
       !isStockCustomer(r.customerId),
   );
@@ -2212,7 +2183,7 @@ export async function retryStrategySend(
     if (!quote && !line.quoteId && line.decisionId) {
       const decision = await store.get("purchase_decisions", line.decisionId);
       if (decision?.status === "approved")
-        quote = await createQuoteForDecision(user, decision)
+        quote = await createQuoteForDecision(user, decision, line.plan)
           .then((r) => r.quote)
           .catch(() => null);
     }

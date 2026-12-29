@@ -1,3 +1,4 @@
+import { activityDays } from "@/lib/services/activity-due";
 import { listByIds } from "@/lib/db/lookup";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -13,17 +14,13 @@ import {
 } from "@/lib/services/request-list-data";
 import { inRequestsStage, requestsStageOf } from "@/lib/request-stage";
 import { demandKind, type DemandKind } from "@/lib/purchase-demand";
-import {
-  awaitingStrategySend,
-  inStrategyQueue,
-} from "@/lib/services/purchase-strategy";
+import { inStrategyQueue } from "@/lib/services/purchase-strategy";
 import {
   LISTED_SITUATIONS,
   SALES_TS_SITUATIONS,
   nextStepText,
   nextStepWho,
   requestNextStep,
-  todayBrazil,
   type NextStep,
   type RequestSituation,
 } from "@/lib/services/request-list";
@@ -53,6 +50,7 @@ import {
   type StepDue,
 } from "@/lib/request-responsible";
 import { peopleDirectory } from "@/lib/services/request-responsible";
+import { brasiliaDay, brasiliaStamp } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -108,18 +106,16 @@ export async function GET(request: NextRequest) {
   ).filter((p) => p.type === "customer");
   // Nenhuma da etapa tem pedido: o selo é a situação gravada.
   const cancelled = new Set<string>();
-  const today = todayBrazil();
+  const today = brasiliaDay();
   const now = new Date();
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const dueDays = await activityDays();
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const name = (id: string) => partyById.get(id)?.name ?? "";
   // De quem é a vez (docs/TURNS.md): a mesma regra e o mesmo filtro da tela.
   const turnCtx = await requestTurnContext(visible);
   const strategyOf = (r: Request) =>
-    awaitingStrategySend(r)
-      ? ("send" as const)
-      : inStrategyQueue(r)
-        ? ("queue" as const)
-        : null;
+    inStrategyQueue(r) ? ("queue" as const) : null;
   const turnFilter = turnFilterOf(sp.get("vez"));
   const orderIds = visible.map((r) => r.orderId).filter(Boolean) as string[];
   const orders = orderIds.length
@@ -138,8 +134,8 @@ export async function GET(request: NextRequest) {
     const step = requestNextStep({
       status: r.status,
       display: requestDisplayStatus(r, cancelled),
-      // Como na tela: a enviar para cotação ou já na Estratégia de Compra,
-      // a compra da encomenda e o login que confirma.
+      // Como na tela: na fila da Estratégia de Compra, a compra da
+      // encomenda e o login que confirma.
       strategy: strategyOf(r),
       purchase: turnCtx.purchaseOf(r),
       customerLogin: turnCtx.customerLoginOf(r),
@@ -155,7 +151,8 @@ export async function GET(request: NextRequest) {
     steps.set(r.id, step);
     return step;
   };
-  const dueOf = (r: Request) => stepDue(stepOf(r), r, turnCtx.purchaseOf(r));
+  const dueOf = (r: Request) =>
+    stepDue(stepOf(r), r, turnCtx.purchaseOf(r), dueDays);
   // Por solicitação, como os cards e os filtros da tela.
   const entries = groupRequestRows(visible);
   const rowsOf = (e: (typeof entries)[number]) =>
@@ -245,18 +242,7 @@ export async function GET(request: NextRequest) {
           .filter(Boolean)
           .join(", ");
   const dueText = (due: StepDue | null) =>
-    !due
-      ? ""
-      : due.day
-        ? due.at
-        : new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "America/Sao_Paulo",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          }).format(new Date(due.at));
+    !due ? "" : due.day ? due.at : brasiliaStamp(due.at);
   const cell = (v: string | number | null | undefined) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

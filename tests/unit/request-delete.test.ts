@@ -73,4 +73,19 @@ describe("excluir solicitações", () => {
     });
     expect((await store.get("requests", r.id))!.status).toBe("ORDERED");
   });
+
+  it("venda que espera o cliente confirmar: a Wellmix exclui, o cliente não", async () => {
+    const store = getStore();
+    const r = await newRequest(joao);
+    await store.update("requests", r.id, { status: "AWAITING_CUSTOMER" });
+    expect(await deleteRequests(joao, [r.id])).toEqual({
+      deleted: 0,
+      skipped: 1,
+    });
+    expect(await deleteRequests(admin, [r.id])).toEqual({
+      deleted: 1,
+      skipped: 0,
+    });
+    expect((await store.get("requests", r.id))!.status).toBe("CANCELLED");
+  });
 });

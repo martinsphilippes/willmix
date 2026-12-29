@@ -9,6 +9,7 @@ import type { QuickCustomerOption } from "@/lib/services/quick-customer";
 import { cnpjDigits, formatCnpj, validCnpj } from "@/lib/order-terms";
 import { inputClass } from "./ui";
 import type { SearchOption } from "./search-picker";
+import { DialogBox } from "./dialog-box";
 
 /*
  * Cadastro rápido de cliente pelo "+" ao lado do campo Cliente da Nova
@@ -90,7 +91,7 @@ export function QuickCustomerButton({
   /** O cliente cadastrado (ou o que já existia) para escolher no pedido. */
   onChosen: (option: SearchOption, created: boolean) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
   const [cnpj, setCnpj] = useState("");
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [lookup, setLookup] = useState<Lookup>("idle");
@@ -109,9 +110,9 @@ export function QuickCustomerButton({
     setExisting(null);
     setError(null);
     latest.current = "";
-    dialog.current?.showModal();
+    setOpen(true);
   };
-  const close = () => dialog.current?.close();
+  const close = () => setOpen(false);
   const set = (key: keyof Fields, value: string) =>
     setFields((f) => ({ ...f, [key]: value }));
 
@@ -246,10 +247,12 @@ export function QuickCustomerButton({
       >
         +
       </button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="quick-customer-title"
-        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-zinc-900/40"
+      <DialogBox
+        open={isOpen}
+        onClose={close}
+        title={labels.title}
+        hint={labels.hint}
+        size="md"
         onKeyDown={(e) => {
           // Enter salva aqui (nunca envia a solicitação).
           if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
@@ -258,21 +261,9 @@ export function QuickCustomerButton({
             save();
           }
         }}
-        data-quick-customer
+        data-quick-customer=""
       >
-        <div className="space-y-3 p-5">
-          <div>
-            <h3
-              id="quick-customer-title"
-              className="text-base font-semibold text-zinc-900"
-            >
-              {labels.title}
-            </h3>
-            <p className="text-xs leading-relaxed text-zinc-500">
-              {labels.hint}
-            </p>
-          </div>
-
+        <div className="space-y-3">
           <label className="block">
             <span className={label}>{labels.cnpj}</span>
             <input
@@ -373,7 +364,7 @@ export function QuickCustomerButton({
             )}
           </div>
         </div>
-      </dialog>
+      </DialogBox>
     </>
   );
 }

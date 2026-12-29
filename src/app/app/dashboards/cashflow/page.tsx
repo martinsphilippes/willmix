@@ -7,6 +7,7 @@ import { addDays } from "@/lib/supplier-terms";
 import { loadCashflow, type CashBucket } from "@/lib/services/cashflow";
 import { ServerPager } from "@/components/server-table";
 import { parseServerPage } from "@/lib/server-table";
+import { currentPageSize } from "@/lib/page-size";
 import { pageRange } from "@/lib/table-tools";
 import {
   Alert,
@@ -21,6 +22,7 @@ import {
   formatMoney,
   rowClass,
 } from "@/components/ui";
+import { DAY_MONTH, formatDate } from "@/lib/dates";
 
 /**
  * Fluxo de caixa previsto: semana a semana, o que entra dos clientes e o que
@@ -32,8 +34,11 @@ export default async function CashflowPage({
 }: PageProps<"/app/dashboards/cashflow">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  requireScreen(user, "dashboards");
-  if (!canOpen(user, "finance")) redirect("/app/dashboards");
+  // É do Financeiro (o menu já o mostrava com essa tela); antes pedia também
+  // a de Painéis, e o link do menu não abria para quem não a tinha.
+  if (!canOpen(user, "finance") && canOpen(user, "dashboards"))
+    redirect("/app/dashboards");
+  requireScreen(user, "finance");
   const t = await getT();
   const d = await loadCashflow();
   // Detalhe de cada período em páginas de 50 (auditoria de performance,
@@ -45,28 +50,23 @@ export default async function CashflowPage({
   const detailPage = parseServerPage(
     typeof sp.page === "string" ? sp.page : undefined,
   );
-  const DETAIL_PAGE = 50;
+  const pageSize = await currentPageSize();
   const detailOf = (b: CashBucket) => {
     const range = pageRange(
       b.key === openBucket ? detailPage : 0,
-      DETAIL_PAGE,
+      pageSize,
       b.items.length,
     );
     return {
       range,
       items: b.items.slice(
-        range.current * DETAIL_PAGE,
-        (range.current + 1) * DETAIL_PAGE,
+        range.current * pageSize,
+        (range.current + 1) * pageSize,
       ),
     };
   };
 
-  const day = (s: string) =>
-    new Date(`${s}T12:00:00Z`).toLocaleDateString(t.intl, {
-      day: "2-digit",
-      month: "2-digit",
-      timeZone: "UTC",
-    });
+  const day = (s: string) => formatDate(s, t, DAY_MONTH);
   const label = (b: CashBucket) => {
     if (b.key === "overdue") return t("cash.bucket.overdue");
     if (b.key === "nodate") return t("cash.bucket.nodate");
@@ -92,7 +92,6 @@ export default async function CashflowPage({
   return (
     <div className="space-y-4">
       <PageHeader
-        t={t}
         title={t("cash.title")}
         subtitle={t("cash.subtitle")}
         actions={
@@ -177,19 +176,18 @@ export default async function CashflowPage({
                             </li>
                           ))}
                         </ul>
-                        {b.items.length > DETAIL_PAGE ? (
-                          <ServerPager
-                            page={{
-                              ...detailOf(b).range,
-                              page: detailOf(b).range.current,
-                              matched: b.items.length,
-                            }}
-                            href={(page) =>
-                              `/app/dashboards/cashflow?open=${encodeURIComponent(b.key)}${page ? `&page=${page + 1}` : ""}#cash-${b.key}`
-                            }
-                            t={t}
-                          />
-                        ) : null}
+                        <ServerPager
+                          page={{
+                            ...detailOf(b).range,
+                            page: detailOf(b).range.current,
+                            matched: b.items.length,
+                            size: pageSize,
+                          }}
+                          href={(page) =>
+                            `/app/dashboards/cashflow?open=${encodeURIComponent(b.key)}${page ? `&page=${page + 1}` : ""}#cash-${b.key}`
+                          }
+                          t={t}
+                        />
                       </details>
                     ) : null}
                   </div>

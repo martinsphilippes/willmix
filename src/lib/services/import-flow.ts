@@ -9,7 +9,7 @@ import {
   type DownPaymentState,
   type MilestoneProgressLike,
 } from "@/lib/milestones";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { can, holdersOf, type ActionKey } from "@/lib/auth/function-access";
 import { loadFunctionDefs } from "./team-functions";
 
@@ -30,7 +30,7 @@ import {
   isWellmix,
 } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
-import { artRole, isPurchaseFlow } from "@/lib/workflow/templates";
+import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
 import { notify, type NotifyTarget } from "./notifications";
@@ -42,9 +42,9 @@ import {
   certifierRoute,
   internalRoute,
   loadRoutingContext,
+  makesArt,
   notifyTargetOf,
   ocpRoute,
-  orderDesigner,
   reaches,
   routeLabel,
   routeOwnerUserId,
@@ -54,6 +54,8 @@ import {
   type RouteVia,
   type RoutingContext,
 } from "./cert-art-routing";
+import { brasiliaDay } from "@/lib/dates";
+import type { TurnParty } from "@/lib/turn";
 
 /*
  * Embarque e desembaraço (Fase D, docs/IMPORT_FLOW.md): passos do processo de
@@ -160,6 +162,8 @@ export const IMPORT_STEPS: StepTemplate[] = [
     key: "booking",
     actor: "logistics",
     validator: "wellmix",
+    // Só o número (dono, 24/12/2026): o Packing List, a Invoice e o BL vão na
+    // Solicitação de Container.
     input: "text",
     visibleTo: ["logistics", "comex", "supplier"],
   },
@@ -688,11 +692,6 @@ const auditLabel = (tpl: StepTemplate) =>
         : groupOf(tpl) === "divergence"
           ? "Divergência no recebimento"
           : "Embarque/desembaraço";
-
-/** Comex interno: permissão "Rastrear o container" (padrão: função Comex interno) ou admin. */
-export const isComexInternal = (user: User) =>
-  isAdmin(user) || (isWellmix(user) && can(user, "container.tracking"));
-
 /** Financeiro do pedido: permissão "Numerário" (padrão: função financeiro) ou admin. */
 export const isFinance = (user: User) =>
   isAdmin(user) || (isWellmix(user) && can(user, "numerario.manage"));
@@ -780,20 +779,11 @@ export async function canSubmitStep(
   if (key === "samples_brazil_received") return false;
   // Memorial e selo: só a certificadora (OCP) do pedido (dono, 14/11/2026).
   if (isOcpOnlyStep(key)) return isOrderOcp(user, order);
-  // Arte com o selo: o designer do pedido (login da agência escolhido em
-  // Artes → Designer do pedido) envia, mesmo com a arte feita pela Wellmix.
-  if (tpl.actor === "agency" && (await isOrderDesigner(user, order)))
-    return true;
-  if (!doesStep(user, order, key)) return false;
-  if (tpl.actor === "agency" && !isWellmix(user)) return agencyDoesArt(order);
-  return true;
-}
-
-/** O login é o designer do pedido (ainda válido: Wellmix ou da agência do pedido). */
-async function isOrderDesigner(user: User, order: Order): Promise<boolean> {
-  if (!order.designerUserId || !ownsUser(user, order.designerUserId))
-    return false;
-  return ownsUser(user, orderDesigner(order, await loadRoutingContext())?.id);
+  // Arte com o selo: só quem travou o pedido no bolsão das agências (a
+  // agência ou o Designer da Wellmix; o administrador sempre; D6b).
+  if (tpl.actor === "agency")
+    return makesArt(user, order, await loadRoutingContext());
+  return doesStep(user, order, key);
 }
 
 /** Vê o passo: Wellmix sempre; o parceiro, se o passo é visível ao papel dele. */
@@ -849,11 +839,48 @@ const EXW_STEPS: readonly ImportStepKey[] = [
 function afterOf(key: ImportStepKey, order?: Order): ImportStepKey | undefined {
   if (key === "container_at_factory" && order && isExwOrder(order))
     return "origin_costs";
-  return stepTemplate(key).after;
+  const after = stepTemplate(key).after;
+  // Pedido de amostras sem o envio com rastreio (dono, 18/12/2026): o
+  // recebimento vem logo depois da retirada.
+  if (
+    after &&
+    order &&
+    after.startsWith("samples_") &&
+    !sampleStepApplies(order, after)
+  )
+    return stepTemplate(after).after;
+  return after;
 }
 
 /** O passo já pode ser feito (o anterior, ou os dois anteriores, concluídos)? */
+/*
+ * Solicitação de Container (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): no
+ * pedido de compra, o agente de carga só faz o booking com o pedido numa
+ * solicitação enviada pela Wellmix (a amostra emergencial vai direto, por
+ * aéreo). `primeBookingGate` lê isso antes das contas de cada entrada
+ * (envio, tela e Pendências); o pedido não lido segue como antes.
+ */
+const bookingGate = new Map<string, boolean>();
+
+async function primeBookingGate(orders: readonly Order[]) {
+  try {
+    const { bookingReleasedIds, followsFreightBooking } =
+      await import("./freight-booking");
+    const watched = orders.filter(followsFreightBooking);
+    if (!watched.length) return;
+    const released = await bookingReleasedIds(watched);
+    for (const o of watched) bookingGate.set(o.id, released.has(o.id));
+  } catch (error) {
+    console.error("[import-flow] solicitação de container", error);
+  }
+}
+
+/** O booking do pedido espera a Solicitação de Container da Wellmix. */
+const bookingHeld = (key: ImportStepKey, order?: Order) =>
+  key === "booking" && !!order && bookingGate.get(order.id) === false;
+
 function ready(key: ImportStepKey, steps: ImportStep[], order?: Order) {
+  if (bookingHeld(key, order)) return false;
   const after = afterOf(key, order);
   const also = stepTemplate(key).alsoAfter;
   return (
@@ -875,6 +902,51 @@ function pendingAfterOf(
   return after;
 }
 
+/**
+ * De quem é a vez num passo aberto (docs/TURNS.md): quem valida o que foi
+ * enviado; senão, quem faz. O passo que espera o anterior está com quem faz
+ * o anterior, e o booking sem a solicitação enviada (`held`), com a Wellmix.
+ * As funções da Wellmix (financeiro, comex interno, qualidade…) e o parceiro
+ * que o pedido não tem são com a Wellmix; a arte sem agência é do bolsão.
+ */
+export function importStepTurn(
+  order: Order,
+  key: ImportStepKey,
+  steps: ImportStep[],
+  options: { trading?: boolean; held?: boolean } = {},
+): { party: TurnParty; waiting: boolean; key: ImportStepKey } {
+  const partyOf = (actor: StepActor): TurnParty => {
+    if (actor === "wellmix" || isFunctionActor(actor)) return "wellmix";
+    if (actor === "agency")
+      return !order.agencyId && order.designerUserId ? "designer" : "agency";
+    if (actor === "supplier" && options.trading) return "trading";
+    if (actor === "ocp") {
+      if (hasOcp(order)) return "ocp";
+      return hasCertifier(order) ? "broker" : "wellmix";
+    }
+    return partnerAssigned(order, actor) ? actor : "wellmix";
+  };
+  const tpl = stepTemplate(key);
+  const step = steps.find((s) => s.key === key);
+  if (tpl.validator && step?.status === "submitted")
+    return { party: partyOf(tpl.validator), waiting: false, key };
+  if (key === "booking" && options.held)
+    return { party: "wellmix", waiting: true, key };
+  if (!ready(key, steps, order)) {
+    const before = pendingAfterOf(key, steps, order);
+    if (
+      before &&
+      before !== key &&
+      !isDone(steps.find((s) => s.key === before))
+    )
+      return {
+        ...importStepTurn(order, before, steps, options),
+        waiting: true,
+      };
+  }
+  return { party: partyOf(tpl.actor), waiting: false, key };
+}
+
 async function loadOrder(orderId: string) {
   const order = await getStore().get("orders", orderId);
   if (!order) throw new ImportFlowError("order_not_found");
@@ -883,24 +955,14 @@ async function loadOrder(orderId: string) {
   return order;
 }
 
-/**
- * O passo da agência é de quem faz a arte da embalagem: a agência do pedido
- * ou, sem agência (ou com a arte feita pela Wellmix nas configurações), a
- * Wellmix. É a mesma regra do item "Arte" da etapa Arte e embalagem.
- */
-async function agencyDoesArt(order: Order): Promise<boolean> {
-  const settings = await getSettings();
-  return artRole(order, settings.agencyValidationEnabled) === "agency";
-}
-
 /** Destino dos avisos para um papel do passo neste pedido. */
 async function targetFor(
   order: Order,
   actor: StepActor,
 ): Promise<NotifyTarget> {
-  // Quem faz a arte (o designer do pedido, a agência quando é ela quem faz a
-  // arte ou a Wellmix) e quem certifica (o despachante): o mesmo destino das
-  // pendências.
+  // Quem faz a arte (quem travou o pedido no bolsão: a agência ou o Designer
+  // da Wellmix; no bolsão, ninguém) e quem certifica (o despachante): o mesmo
+  // destino das pendências.
   if (actor === "agency")
     return notifyTargetOf(artMakerRoute(order, await loadRoutingContext()));
   if (actor === "ocp")
@@ -969,6 +1031,12 @@ function certValidateRoute(
 
 export interface SubmitInput {
   value?: string | null;
+  /**
+   * Booking (dono, 21/12/2026): a data do agendamento e quantos containers,
+   * com o número do booking.
+   */
+  bookingDate?: string | null;
+  containerCount?: number | null;
   amount?: number | null;
   currency?: string | null;
   documentId?: string | null;
@@ -1007,6 +1075,9 @@ async function assertSampleGates(
       throw new ImportFlowError("real_media_required");
     return;
   }
+  // A emergencial que vai ao show room no Brasil não tem a devolução da
+  // agência (dono, 23/12/2026): o carregamento não a espera.
+  if (!sampleStepApplies(order, "samples_returned")) return;
   if (!(await flow.samplesOrdered(order))) return;
   const returned = steps.find((s) => s.key === "samples_returned");
   if (returned?.status !== "validated")
@@ -1027,6 +1098,14 @@ export async function submitStep(
   (await import("./delivery")).assertNotPaused(order);
   const store = getStore();
   const steps = await stepsOf(orderId);
+  if (key === "booking") {
+    await primeBookingGate([order]);
+    if (bookingHeld(key, order))
+      throw new ImportFlowError("freight_booking_required");
+    const { bookingLacksDocuments } = await import("./freight-booking");
+    if (await bookingLacksDocuments(order.id))
+      throw new ImportFlowError("freight_booking_document_required");
+  }
   if (!ready(key, steps, order)) throw new ImportFlowError("previous_step");
   await assertSampleGates(order, key, steps);
   // Pedido de compra de antes, sem incoterm: o booking decide pelos produtos.
@@ -1096,6 +1175,13 @@ export async function submitStep(
     validatedByUserId: null,
     validatedAt: null,
     rejectReason: null,
+    ...(key === "booking" &&
+    (input.bookingDate !== undefined || input.containerCount !== undefined)
+      ? {
+          bookingDate: input.bookingDate ?? null,
+          containerCount: input.containerCount ?? null,
+        }
+      : {}),
   };
   let step: ImportStep;
   try {
@@ -1103,7 +1189,7 @@ export async function submitStep(
       ? await store.update("import_steps", current.id, data)
       : await store.create("import_steps", { orderId, key, ...data });
   } catch (error) {
-    // Passo novo cujo valor ainda não foi publicado no Appwrite (enum da
+    // Passo novo cujo valor ainda não foi publicado no banco (enum da
     // coluna "key", gravada só na criação da linha): a tela explica, em vez
     // de "erro inesperado".
     if (!current && isEnumPending(error))
@@ -1288,7 +1374,7 @@ async function validatorTarget(
   return others.length ? { userIds: others.map((u) => u.id) } : target;
 }
 
-/** Valor novo de enum ainda não publicado no Appwrite (esquema desatualizado). */
+/** Valor novo de enum ainda não publicado no banco (esquema desatualizado). */
 function isEnumPending(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (
@@ -1399,14 +1485,14 @@ export async function notifySealRequested(order: Order): Promise<void> {
 }
 
 /**
- * Parceiro trocado no pedido já criado (em "Parceiros" ou pelo dono do
- * briefing de embalagem). OCP novo: é avisado do selo ainda não enviado.
- * Agência nova (ou retirada): quem passa a fazer a arte é avisado do selo
- * que já chegou e ainda não foi aplicado.
+ * Parceiro trocado no pedido já criado (em "Parceiros" ou pela trava do
+ * bolsão das agências). OCP novo: é avisado do selo ainda não enviado.
+ * Agência ou Designer da Wellmix que travou (ou saiu): quem passa a fazer a
+ * arte é avisado do selo que já chegou e ainda não foi aplicado.
  */
 export async function notifySealPartner(
   order: Order,
-  field: "ocpId" | "brokerId" | "agencyId",
+  field: "ocpId" | "brokerId" | "agencyId" | "designerUserId",
   /** Quem estava no campo antes da troca (para não avisar de novo quem já fazia a arte). */
   previousPartyId?: string | null,
 ): Promise<void> {
@@ -1421,18 +1507,16 @@ export async function notifySealPartner(
     return;
   }
   if (previousPartyId !== undefined) {
-    // Quem faz a arte não mudou (ex.: arte feita pela Wellmix nas
-    // configurações, ou o designer do pedido continua o mesmo, e só a
-    // agência do pedido trocou): nada a avisar.
+    // Quem faz a arte não mudou: nada a avisar.
     const ctx = await loadRoutingContext();
-    const maker = (agencyId: string | null) => {
-      const route = artMakerRoute({ ...order, agencyId }, ctx);
+    const maker = (o: Order) => {
+      const route = artMakerRoute(o, ctx);
       return JSON.stringify([
         route.party?.partyId ?? null,
         route.userIds ?? [],
       ]);
     };
-    if (maker(previousPartyId) === maker(order.agencyId ?? null)) return;
+    if (maker({ ...order, [field]: previousPartyId }) === maker(order)) return;
   }
   const art = steps.find((s) => s.key === "cert_seal_art");
   const artOpen = !art || art.status === "pending" || art.status === "rejected";
@@ -1466,13 +1550,8 @@ export async function sealStateFor(
   // Pedido cancelado ou encerrado: os passos não aceitam mais envio.
   if (order.status === "CANCELLED" || order.status === "CLOSED") return null;
   if (!canSeeStep(user, order, "cert_seal")) return null;
-  // Agência do pedido com a arte feita pela Wellmix: não é ela quem aplica
-  // (a não ser o login dela escolhido como designer do pedido).
-  if (
-    !isWellmix(user) &&
-    !(await agencyDoesArt(order)) &&
-    !(await isOrderDesigner(user, order))
-  )
+  // De fora da Wellmix, só quem travou o pedido aplica o selo (D6b).
+  if (!isWellmix(user) && !makesArt(user, order, await loadRoutingContext()))
     return null;
   const steps = await stepsOf(order.id);
   if (!isDone(steps.find((s) => s.key === "cert_seal"))) return "pending";
@@ -1528,9 +1607,14 @@ export async function validateStep(
     orderId,
     `${auditLabel(tpl)}: ${key} ${decision === "validated" ? "validado" : `recusado (${reason})`}`,
   );
+  // Booking pedido numa solicitação: o prazo recomeça e o agente refaz nela.
+  const request =
+    key === "booking" && decision === "rejected"
+      ? await (await import("./freight-booking")).restartAnswer(orderId)
+      : null;
   if (decision === "rejected")
     await notify(await targetFor(order, tpl.actor), {
-      link: stepLink(orderId, tpl, "do"),
+      link: request ?? stepLink(orderId, tpl, "do"),
       kind: "action",
       text: (t) => ({
         subject: t("importFlow.notify.rejected.subject", {
@@ -1575,6 +1659,11 @@ export interface StepView {
    * para quem é de fora.
    */
   assignee?: StepAssignee | null;
+  /**
+   * Data já preenchida no formulário: a do container vazio no local de carga é
+   * a data de carregamento que o agente de carga informou (dono, 28/12/2026).
+   */
+  suggested?: string | null;
 }
 
 export interface StepAssignee {
@@ -1599,6 +1688,7 @@ export async function importFlowView(
     if (!(await samplesApply(order))) return [];
   }
   const steps = await stepsOf(order.id);
+  if (group === "import") await primeBookingGate([order]);
   // Divergência no recebimento: só no pedido em que a contagem a achou.
   if (group === "divergence" && !hasDivergence(steps)) return [];
   // Pedido encerrado: só leitura.
@@ -1614,13 +1704,11 @@ export async function importFlowView(
       stepApplies(order, tpl.key, lpco, steps, sealArt) &&
       canSeeStep(user, order, tpl.key),
   );
-  // Passo da agência: só de quem faz a arte (a Wellmix sempre pode agir;
-  // o designer do pedido também, mesmo login da agência).
+  // Passo da agência: só de quem travou o pedido no bolsão (a agência ou o
+  // Designer da Wellmix; o administrador sempre; D6b).
   const agencyActs =
-    isWellmix(user) ||
     !shown.some((tpl) => tpl.actor === "agency") ||
-    (await agencyDoesArt(order)) ||
-    (await isOrderDesigner(user, order));
+    makesArt(user, order, await loadRoutingContext());
   // Visão interna da Wellmix: com quem está cada passo aberto, pela mesma
   // regra das pendências (só onde há pendência).
   const ctx =
@@ -1649,6 +1737,15 @@ export async function importFlowView(
     };
   };
   const artValidator = can(user, "art.validate");
+  // O agente responde o booking na solicitação, por todos os pedidos dela.
+  const inRequest =
+    group === "import" &&
+    user.role === "logistics" &&
+    (
+      await (
+        await import("./freight-booking")
+      ).answeredInBooking(user, [order.id])
+    ).has(order.id);
   return Promise.all(
     shown.map(async (tpl) => {
       const step = steps.find((s) => s.key === tpl.key) ?? null;
@@ -1667,6 +1764,7 @@ export async function importFlowView(
         canSubmit:
           open &&
           !purchaseBl &&
+          !(tpl.key === "booking" && inRequest) &&
           tpl.key !== "samples_brazil_received" &&
           isReady &&
           !(tpl.validator && step?.status === "validated") &&
@@ -1683,6 +1781,12 @@ export async function importFlowView(
           (tpl.key !== "cert_seal_art" || artValidator) &&
           (!ownsUser(user, step.submittedByUserId) || isAdmin(user)),
         assignee: await assigneeOf(tpl, step),
+        suggested:
+          tpl.key === "container_at_factory"
+            ? (steps
+                .find((s) => s.key === "booking")
+                ?.bookingDate?.slice(0, 10) ?? null)
+            : null,
       };
     }),
   );
@@ -1821,15 +1925,6 @@ export async function purchaseNeedsCertification(
  * exige certificação (P6), e o memorial desde que o pedido nasce.
  */
 
-/** Hoje em Brasília (AAAA-MM-DD). */
-const todayInBrazil = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
 export async function importTasks(
   user: User,
   orders: Order[],
@@ -1837,6 +1932,7 @@ export async function importTasks(
 ): Promise<ImportTaskDraft[]> {
   const open = orders.filter((o) => isOrderOpen(o.status));
   if (!open.length) return [];
+  await primeBookingGate(open);
   let rows: ImportStep[] = [];
   try {
     rows = await getStore().list("import_steps", {
@@ -1849,7 +1945,6 @@ export async function importTasks(
   // Fase 5g: onde cada pedido está pelos marcos gravados e pelo sinal.
   const phaseOf = await importPhases(open);
   const out: ImportTaskDraft[] = [];
-  let agencyArt: boolean | null = null;
   // Certificação: quem recebe cada passo, lido uma vez para a lista toda.
   const ctx = await loadRoutingContext();
   const certPurchase = await purchaseOrdersNeedingCert(open);
@@ -1857,7 +1952,7 @@ export async function importTasks(
   // Wellmix: a mesma regra que o resumo do pedido guarda (docs/RESUMOS.md),
   // em duas partes: o que não depende de quem vê e, na hora, para quem é.
   if (isWellmix(user)) {
-    const today = todayInBrazil();
+    const today = brasiliaDay();
     for (const order of open) {
       const steps = rows.filter((r) => r.orderId === order.id);
       out.push(
@@ -1942,17 +2037,14 @@ export async function importTasks(
         step.status === "rejected" ||
         (tpl.key === "container_tracking" &&
           phase.tracking &&
-          (step.submittedAt ?? "").slice(0, 10) < todayInBrazil());
+          brasiliaDay(step.submittedAt ?? "") < brasiliaDay());
       if (!todo || !ready(tpl.key, steps, order)) continue;
       // Pedido de compra: o BL vem conferido dos documentos do embarque.
       if (tpl.key === "bl" && isPurchaseFlow(order)) continue;
       // Quem faz (e o fornecedor que responde a divergência pelo portal).
       if (!doesStep(user, order, tpl.key)) continue;
-      if (tpl.actor === "agency") {
-        // Passo de quem faz a arte: a agência do pedido ou, sem ela, a Wellmix.
-        agencyArt ??= (await getSettings()).agencyValidationEnabled;
-        if (artRole(order, agencyArt) !== "agency") continue;
-      }
+      // Passo de quem faz a arte: só de quem travou o pedido (D6b).
+      if (tpl.actor === "agency" && !makesArt(user, order, ctx)) continue;
       out.push({
         kind: "import_step",
         order,
@@ -2199,9 +2291,9 @@ export function routeImportCandidates(
     // Rastreio do container: de novo quando o último registro não é de hoje.
     if (d.tracking !== undefined && !(d.tracking < today)) continue;
     if (!actsAs(user, order, d.actor)) continue;
-    // Passo de quem faz a arte: com a agência fazendo a arte, não é da Wellmix.
-    if (d.actor === "agency" && artRole(order, ctx.agencyDoesArt) === "agency")
-      continue;
+    // Passo de quem faz a arte: só de quem travou o pedido (o Designer da
+    // Wellmix; a agência e o bolsão não são da Wellmix; D6b).
+    if (d.actor === "agency" && !mine(artMakerRoute(order, ctx))) continue;
     out.push({
       kind: "import_step",
       order,
@@ -2488,7 +2580,7 @@ export async function readyImportTasks(
 ): Promise<ImportTaskDraft[]> {
   if (!entries.length) return [];
   const ctx = await loadRoutingContext();
-  const today = todayInBrazil();
+  const today = brasiliaDay();
   return entries.flatMap(({ order, candidates }) =>
     routeImportCandidates(user, order, candidates, ctx, today, options),
   );
@@ -2516,6 +2608,12 @@ export function openImportStepKeys(
     downPayment?: DownPaymentState;
     /** A arte com o selo vale (`sealArtApplies`). */
     sealArt?: boolean;
+    /**
+     * As listas da Wellmix contam o booking aberto também antes da
+     * solicitação enviada (o pedido fica na Solicitação de Container); a trava é
+     * de quem responde.
+     */
+    listed?: boolean;
   },
 ): ImportStepKey[] {
   if (order.status === "CANCELLED" || order.status === "CLOSED") return [];
@@ -2543,7 +2641,8 @@ export function openImportStepKeys(
       return false;
     if (tpl.key === "bl" && isPurchaseFlow(order)) return false;
     return (
-      ready(tpl.key, steps, order) &&
+      (ready(tpl.key, steps, order) ||
+        (!!options.listed && tpl.key === "booking")) &&
       !isDone(steps.find((s) => s.key === tpl.key))
     );
   }).map((tpl) => tpl.key);

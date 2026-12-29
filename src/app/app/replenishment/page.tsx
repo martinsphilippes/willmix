@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
-import { StatusLink } from "@/components/status-link";
 import { can, canSeeMoney } from "@/lib/auth/function-access";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
@@ -12,7 +11,10 @@ import {
   OrderTotalsTds,
   orderHeadText,
 } from "@/components/order-standard-cells";
-import { turnTone, turnWaitingKey } from "@/lib/turn";
+import { CompletionTd, SlaTd, TurnTd } from "@/components/situation-cells";
+import { activityDaysOf, activityDueAt } from "@/lib/activity-due";
+import { demandSinceAt } from "@/lib/services/purchase-strategy";
+import { completion } from "@/lib/completion";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -68,6 +70,8 @@ export default async function ReplenishmentPage({
     getSettings(),
     listDraftsForList(user, "replenishment"),
   ]);
+  // Prazo de cada atividade, pelas Configurações (dono, 24/12/2026).
+  const days = activityDaysOf(settings);
   // "+ Adicionar": a compra para estoque (ação "Abrir reposição") ou, sem ela,
   // a tela Venda - Encomenda de sempre para quem a abre.
   const addHref = can(user, "replenishment.open")
@@ -115,7 +119,6 @@ export default async function ReplenishmentPage({
   return (
     <div data-replenishment-page={open.length}>
       <PageHeader
-        t={t}
         title={t("demand.replenishment.title")}
         subtitle={t("demand.replenishment.subtitle")}
         actions={
@@ -126,7 +129,7 @@ export default async function ReplenishmentPage({
           ) : undefined
         }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {typeof opened === "string" ? (
         <div className="mb-3" role="status" data-replenishment-opened>
           <Alert tone="success">{t("demand.replenishment.opened")}</Alert>
@@ -166,14 +169,22 @@ export default async function ReplenishmentPage({
                   </Td>
                   {/* Condições e cliente: o rascunho ainda não tem. */}
                   {dashes(8)}
-                  <Td>—</Td>
+                  <TurnTd t={t} party="wellmix" viewer="wellmix" href={href} />
                   <Td>
                     <Badge tone="neutral">{t("requestDraft.status")}</Badge>
                     <span className="block text-xs text-zinc-500">
                       {draft.title}
                     </span>
                   </Td>
-                  <Td>—</Td>
+                  <SlaTd
+                    t={t}
+                    dueAt={activityDueAt(
+                      "request_draft",
+                      draft.updatedAt,
+                      days,
+                    )}
+                  />
+                  <CompletionTd t={t} c={completion(0, 1)} />
                   <Td className="whitespace-nowrap text-right tabular-nums">
                     {draft.itemCount}
                   </Td>
@@ -231,18 +242,11 @@ export default async function ReplenishmentPage({
                     </Td>
                     <OrderTermsTds t={t} cells={cell} createdAt={r.createdAt} />
                     {/* Status: de quem é a vez. */}
-                    <Td className="whitespace-nowrap">
-                      {anyOpen ? (
-                        <StatusLink
-                          tone={turnTone("wellmix")}
-                          href={statusHref}
-                        >
-                          {t(turnWaitingKey("wellmix"))}
-                        </StatusLink>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
+                    <TurnTd
+                      t={t}
+                      party={anyOpen ? "wellmix" : null}
+                      href={statusHref}
+                    />
                     {/* Situação: o momento da reposição. */}
                     <Td className="whitespace-nowrap">
                       <Badge tone={anyOpen ? "warning" : "success"}>
@@ -253,9 +257,26 @@ export default async function ReplenishmentPage({
                         )}
                       </Badge>
                     </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {anyOpen && r.deadline ? formatDate(r.deadline, t) : "—"}
-                    </Td>
+                    <SlaTd
+                      t={t}
+                      dueAt={activityDueAt(
+                        "purchase_strategy",
+                        members
+                          .filter(isOpenDemand)
+                          .map(demandSinceAt)
+                          .sort()[0],
+                        days,
+                      )}
+                      pending={anyOpen}
+                    />
+                    {/* Completude: os produtos que já viraram pedido. */}
+                    <CompletionTd
+                      t={t}
+                      c={completion(
+                        members.filter((m) => !isOpenDemand(m)).length,
+                        members.length,
+                      )}
+                    />
                     <Td
                       className="whitespace-nowrap text-right tabular-nums"
                       data-replenishment-products={members.length}

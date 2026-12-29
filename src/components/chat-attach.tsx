@@ -1,5 +1,6 @@
 "use client";
 
+import { CameraButton } from "./camera-button";
 import type { ChatUploadLabels } from "./chat-upload";
 import { cx } from "./ui";
 
@@ -58,6 +59,11 @@ export function ChatAttachButtons({
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {button(true)}
+      <CameraButton
+        className="min-h-10"
+        disabled={disabled}
+        onPhoto={(photo) => onFiles([photo], true)}
+      />
       {button(false)}
     </span>
   );

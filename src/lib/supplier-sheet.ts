@@ -20,20 +20,6 @@ import type {
  *   sabe; o número digitado continua no rascunho.
  * - O CBM das medidas vai sem arredondar (como na ficha e nos totais).
  */
-
-export const SUPPLIER_SHEET_FIELDS: readonly SupplierSheetField[] = [
-  "masterBoxQty",
-  "innerBoxQty",
-  "boxLengthCm",
-  "boxWidthCm",
-  "boxHeightCm",
-  "cbm",
-  "netWeightKg",
-  "grossWeightBoxKg",
-  "material",
-  "factoryItemCode",
-];
-
 /** O que falta, como a tela mostra ("box" = medidas ou CBM da caixa master). */
 export const SHEET_REQUIREMENTS = [
   "masterBoxQty",

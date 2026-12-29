@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { SupplierRequest, SupplierRequestEvent } from "@/lib/db/schema";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { cx, linkClass } from "@/components/ui";
+import { cx, linkClass, Table, Td, Th } from "@/components/ui";
 import type { RequestItemSpecs } from "@/lib/supplier-request-specs";
 import { pendingProposal } from "@/lib/supplier-requests";
 import type {
@@ -13,7 +13,6 @@ import type {
 } from "@/lib/services/supplier-request-people";
 import { answerText } from "./status";
 import { dateTime } from "./negotiation";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Pedaços da tela da negociação reorganizada (docs/SUPPLIER_REQUESTS.md,
@@ -572,105 +571,77 @@ export function SupplierResponseStrip({
               <path d="m5 8 5 5 5-5" />
             </svg>
           </summary>
-          <div className="mt-1 overflow-x-auto rounded-md border border-zinc-200">
-            <table className="w-full min-w-[36rem] text-left text-xs">
-              <thead className="bg-zinc-50 text-[11px] text-zinc-500">
-                <tr>
-                  <th className="px-2 py-1 font-medium">
-                    <CellText max="">{k("rounds.n")}</CellText>
-                  </th>
-                  <th className="px-2 py-1 font-medium">
-                    <CellText max="">{k("rounds.what")}</CellText>
-                  </th>
-                  <th className="px-2 py-1 font-medium">
-                    <CellText max="">{k("rounds.who")}</CellText>
-                  </th>
-                  <th className="px-2 py-1 font-medium">
-                    <CellText max="">{k("f.incoterm")}</CellText>
-                  </th>
-                  {seesPrice ? (
-                    <>
-                      <th className="px-2 py-1 font-medium">
-                        <CellText max="">{k("f.currency")}</CellText>
-                      </th>
-                      <th className="px-2 py-1 text-right font-medium">
-                        <CellText max="">{k("f.price")}</CellText>
-                      </th>
-                    </>
-                  ) : null}
-                  <th className="px-2 py-1 text-right font-medium">
-                    <CellText max="">{k("f.moq")}</CellText>
-                  </th>
-                  <th className="px-2 py-1 text-right font-medium">
-                    <CellText max="">{k("f.leadTime")}</CellText>
-                  </th>
-                  <th className="px-2 py-1 font-medium">
-                    <CellText max="">{k("answer.at")}</CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {rounds.map(({ e, i }, at) => {
-                  const v = e.kind === "reject" ? null : stepValues(events, i);
-                  const kind =
-                    e.kind === "answer" && e.canDo !== "yes"
-                      ? "answerNo"
-                      : e.kind;
-                  const last = at === rounds.length - 1;
-                  return (
-                    <tr
-                      key={e.id}
-                      className={cx(last && "bg-brand-50/40")}
-                      data-negotiation-round={e.kind}
-                    >
-                      <td className="px-2 py-1 tabular-nums">
-                        <CellText>{at + 1}</CellText>
-                      </td>
-                      <td className="px-2 py-1">
-                        {k(`rounds.kind.${kind}`)}
-                        {last ? (
-                          <span className="ml-1 rounded bg-brand-100 px-1 text-[10px] font-semibold text-brand-800">
-                            {k("rounds.current")}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-2 py-1">
-                        {t(`supplierRequests.negotiation.side.${e.side}`)}
-                        {people.byId[e.byUserId] ? (
-                          <span className="text-zinc-500">
-                            {" "}
-                            · {people.byId[e.byUserId].name}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-2 py-1">
-                        <CellText>{text(v?.incoterm)}</CellText>
-                      </td>
-                      {seesPrice ? (
-                        <>
-                          <td className="px-2 py-1">
-                            <CellText>{text(v?.currency)}</CellText>
-                          </td>
-                          <td className="px-2 py-1 text-right tabular-nums">
-                            <CellText>{n(v?.price)}</CellText>
-                          </td>
-                        </>
+          <Table dense className="mt-1" tableClassName="min-w-[36rem]">
+            <thead>
+              <tr>
+                <Th>{k("rounds.n")}</Th>
+                <Th>{k("rounds.what")}</Th>
+                <Th>{k("rounds.who")}</Th>
+                <Th>{k("f.incoterm")}</Th>
+                {seesPrice ? (
+                  <>
+                    <Th>{k("f.currency")}</Th>
+                    <Th className="text-right">{k("f.price")}</Th>
+                  </>
+                ) : null}
+                <Th className="text-right">{k("f.moq")}</Th>
+                <Th className="text-right">{k("f.leadTime")}</Th>
+                <Th>{k("answer.at")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rounds.map(({ e, i }, at) => {
+                const v = e.kind === "reject" ? null : stepValues(events, i);
+                const kind =
+                  e.kind === "answer" && e.canDo !== "yes"
+                    ? "answerNo"
+                    : e.kind;
+                const last = at === rounds.length - 1;
+                return (
+                  <tr
+                    key={e.id}
+                    className={cx(last && "bg-brand-50/40")}
+                    data-negotiation-round={e.kind}
+                  >
+                    <Td className="tabular-nums">{at + 1}</Td>
+                    <Td>
+                      {k(`rounds.kind.${kind}`)}
+                      {last ? (
+                        <span className="ml-1 rounded bg-brand-100 px-1 text-[10px] font-semibold text-brand-800">
+                          {k("rounds.current")}
+                        </span>
                       ) : null}
-                      <td className="px-2 py-1 text-right tabular-nums">
-                        <CellText>{n(v?.moq, 0)}</CellText>
-                      </td>
-                      <td className="px-2 py-1 text-right tabular-nums">
-                        <CellText>{n(v?.leadTimeDays, 0)}</CellText>
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-1 tabular-nums text-zinc-600">
-                        <CellText>{dateTime(e.at, t)}</CellText>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    </Td>
+                    <Td>
+                      {t(`supplierRequests.negotiation.side.${e.side}`)}
+                      {people.byId[e.byUserId] ? (
+                        <span className="text-zinc-500">
+                          {" "}
+                          · {people.byId[e.byUserId].name}
+                        </span>
+                      ) : null}
+                    </Td>
+                    <Td>{text(v?.incoterm)}</Td>
+                    {seesPrice ? (
+                      <>
+                        <Td>{text(v?.currency)}</Td>
+                        <Td className="text-right tabular-nums">
+                          {n(v?.price)}
+                        </Td>
+                      </>
+                    ) : null}
+                    <Td className="text-right tabular-nums">{n(v?.moq, 0)}</Td>
+                    <Td className="text-right tabular-nums">
+                      {n(v?.leadTimeDays, 0)}
+                    </Td>
+                    <Td className="whitespace-nowrap tabular-nums text-zinc-600">
+                      {dateTime(e.at, t)}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
         </details>
       ) : null}
     </div>

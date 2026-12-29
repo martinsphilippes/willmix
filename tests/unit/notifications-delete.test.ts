@@ -3,7 +3,8 @@ import { withTempStore } from "./setup";
 
 /*
  * Excluir avisos da lista de notificações: cada um só exclui os próprios
- * (in-app); os registros de e-mail e WhatsApp do mesmo aviso ficam.
+ * (in-app); as cópias simuladas antigas de e-mail e WhatsApp (até
+ * 21/12/2026, D11) ficam.
  */
 withTempStore();
 
@@ -42,12 +43,27 @@ describe("excluir notificações", () => {
     expect(after.some((n) => n.id === mineOne.id)).toBe(false);
   });
 
-  it("exclui todas as do usuário; e-mail/WhatsApp e avisos dos outros ficam", async () => {
+  it("exclui todas as do usuário; as cópias antigas de e-mail/WhatsApp e avisos dos outros ficam", async () => {
     await notify({ userIds: [admin.id, joao.id] }, { subject: "B", body: "b" });
+    // Cópia simulada de antes de 21/12/2026 (D11): fica no banco.
+    await getStore().create("notifications", {
+      userId: admin.id,
+      partyId: null,
+      role: admin.role,
+      channel: "email",
+      subject: "B",
+      body: "b",
+      link: null,
+      status: "mock",
+      readAt: null,
+      kind: "info",
+      actor: null,
+    });
     const joaoBefore = (await inapp(joao.id)).length;
     const otherChannels = await getStore().list("notifications", {
       filter: { userId: admin.id, channel: ["email", "whatsapp"] },
     });
+    expect(otherChannels.length).toBeGreaterThan(0);
     const removed = await deleteInAppNotifications(admin);
     expect(removed).toBeGreaterThan(0);
     expect(await inapp(admin.id)).toHaveLength(0);

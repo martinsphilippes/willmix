@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import { loginLabel } from "@/lib/auth/login-id";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -9,14 +10,7 @@ import { listTeamAreas } from "@/lib/services/team-areas";
 import { listTeamPositions } from "@/lib/services/team-positions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import {
-  Alert,
-  Badge,
-  Button,
-  Input,
-  PageHeader,
-  TextLink,
-} from "@/components/ui";
+import { Alert, Badge, Button, Input, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { setTeamLoginActiveAction } from "../../actions/access-state";
 import { inviteBlock } from "@/lib/services/team-invite";
@@ -31,9 +25,12 @@ import {
   editorOptions,
   editorTexts,
   inviteTexts,
+  passwordTexts,
   permissionGroups,
 } from "../_components/access-payload";
 import { TeamInvite } from "../_components/team-invite";
+import { TeamPassword } from "../_components/team-password";
+import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
 
 /*
  * Acessos de uma pessoa da equipe (só o administrador), na página própria: o
@@ -96,7 +93,6 @@ export default async function TeamMemberPage({
   return (
     <>
       <PageHeader
-        t={t}
         title={t("team.person.title", { name: member.name })}
         subtitle={`${t(`role.${member.role}` as DictionaryKey)} · ${loginLabel(member.email)}`}
         actions={
@@ -212,13 +208,12 @@ export default async function TeamMemberPage({
                 ) : null}
               </span>
             ) : null}
-            <TextLink href="/app/team">{t("team.person.back")}</TextLink>
           </>
         }
       />
       {errorText ? (
         <div className="mb-3">
-          <Alert tone="danger">{errorText}</Alert>
+          <ActionError t={t}>{errorText}</ActionError>
         </div>
       ) : null}
       {saved === "login_off" || saved === "login_on" ? (
@@ -302,6 +297,19 @@ export default async function TeamMemberPage({
             login={loginLabel(member.email)}
             block={inviteBlock(member)}
             texts={inviteTexts(t)}
+          />
+        </div>
+      ) : null}
+      {/* Senha definida pelo administrador (dono, 21/12/2026;
+          docs/EQUIPE_ACESSOS.md, seção 16): escrita aqui, já vale. */}
+      {isAdmin(user) ? (
+        <div className="mb-3">
+          <TeamPassword
+            userId={member.id}
+            login={loginLabel(member.email)}
+            self={member.id === user.id}
+            minLength={PORTAL_MIN_PASSWORD}
+            texts={passwordTexts(t)}
           />
         </div>
       ) : null}

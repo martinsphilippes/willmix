@@ -4,7 +4,6 @@ import { getStore, type User } from "@/lib/db";
 import { getSettings, setSetting, type FiscalTableMeta } from "@/lib/settings";
 import {
   findSheetLink,
-  formatNcm,
   looksLikeHtml,
   normalizeNcm,
   parseFiscalFile,
@@ -12,6 +11,7 @@ import {
 } from "@/lib/fiscal";
 import { audit } from "./audit";
 import { notifyWellmix } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Tabela fiscal da Wellmix: alíquota do II (TEC) e do IPI (TIPI) por NCM.
@@ -166,7 +166,7 @@ export async function importFiscalFile(
   const table: StoredTable = { version: 1, rows };
   const file = await getStore().putFile(
     new TextEncoder().encode(JSON.stringify(table)),
-    `tabela-fiscal-${new Date().toISOString().slice(0, 10)}.json`,
+    `tabela-fiscal-${brasiliaDay()}.json`,
     "application/json",
   );
   const meta: FiscalTableMeta = {
@@ -306,11 +306,4 @@ export async function syncFiscalTables(
       link: "/app/settings#fiscal",
     });
   return { results, lastError };
-}
-
-/** Texto curto do NCM para telas: "8517.13.00 · descrição". */
-export function ncmLabel(rates: Pick<NcmRates, "ncm" | "description">) {
-  return rates.description
-    ? `${formatNcm(rates.ncm)} · ${rates.description}`
-    : formatNcm(rates.ncm);
 }

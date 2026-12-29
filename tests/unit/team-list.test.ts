@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  TEAM_FILTERS,
   TEAM_NONE,
   activeTeamFilterCount,
   applyTeamFilters,
@@ -92,9 +93,6 @@ describe("filtros da Equipe Interna", () => {
     const base = parseTeamFilters({});
     const names = (patch: Record<string, string>) =>
       applyTeamFilters(rows, { ...base, ...patch }).map((r) => r.id);
-    expect(names({ name: "paula" })).toEqual(["paula"]);
-    // O nome acha também pelo login.
-    expect(names({ name: "camila@" })).toEqual(["camila"]);
     expect(names({ position: "p-designer" })).toEqual(["paula"]);
     expect(names({ position: TEAM_NONE })).toEqual(["marcos"]);
     expect(names({ area: "a-compras" })).toEqual(["camila"]);
@@ -128,6 +126,12 @@ describe("filtros da Equipe Interna", () => {
       true,
     ]);
     expect(teamFilterOptions(rows.slice(0, 2)).noManager).toBe(false);
+  });
+
+  it("o filtro de texto do Nome saiu: o endereço antigo vira a busca (P3)", () => {
+    expect(parseTeamFilters({ name: "paula" }).q).toBe("paula");
+    expect(parseTeamFilters({ q: "ana", name: "paula" }).q).toBe("ana");
+    expect(TEAM_FILTERS).not.toContain("name");
   });
 
   it("o endereço guarda os filtros e o painel aberto", () => {

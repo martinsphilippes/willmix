@@ -19,6 +19,8 @@ import { galleryProps } from "./photo-gallery-props";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ProductChatButton, type ProductChatLabels } from "./product-chat";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh } from "./table-parts";
 import {
   Badge,
   Card,
@@ -140,6 +142,7 @@ function bulkLabels(t: Translate): BulkFillLabels {
 /** Textos da conversa do produto, no idioma de quem vê. */
 function productChatLabels(t: Translate, name: string): ProductChatLabels {
   return {
+    intl: t.intl,
     open: t("productChat.open"),
     title: t("productChat.title", { name }),
     hint: t("productChat.hint"),
@@ -162,6 +165,56 @@ function productChatLabels(t: Translate, name: string): ProductChatLabels {
   };
 }
 
+/** As peças de um produto (e variação) do pedido de amostras nas caixas. */
+export interface BoxedUnit {
+  variation: string | null;
+  ordered: number;
+  boxed: number;
+  remaining: number;
+}
+
+const BOXED_COLUMNS = ["ordered", "boxed", "remaining"] as const;
+
+/** Pedido, Nas caixas ou Falta: o total do produto e, abaixo, por variação. */
+function BoxedCell({
+  column,
+  units,
+}: {
+  column: (typeof BOXED_COLUMNS)[number];
+  units: readonly BoxedUnit[];
+}) {
+  const total = units.reduce((n, u) => n + u[column], 0);
+  return (
+    <Td
+      className="whitespace-nowrap tabular-nums"
+      data-step-product-box={`${column}:${total}`}
+    >
+      <span
+        className={cx(
+          "font-medium",
+          column === "remaining"
+            ? total > 0
+              ? "text-amber-700"
+              : "text-emerald-700"
+            : "text-zinc-900",
+        )}
+      >
+        {units.length ? total : "—"}
+      </span>
+      {units.length > 1
+        ? units.map((u) => (
+            <span
+              key={u.variation ?? ""}
+              className="block text-xs text-zinc-500"
+            >
+              {u.variation}: {u[column]}
+            </span>
+          ))
+        : null}
+    </Td>
+  );
+}
+
 export function StepProductsTable({
   t,
   rows,
@@ -169,10 +222,25 @@ export function StepProductsTable({
   current = null,
   bulk = null,
   touches = null,
+  orderId,
   chat = null,
   firstFills = null,
+  boxes = null,
+  title = null,
 }: {
   t: Translate;
+  /**
+   * O pedido dos produtos da tabela: sem a conversa do produto (`chat`), o
+   * ícone abre a conversa do item do pedido na linha (dono, 21/12/2026, P7).
+   */
+  orderId: string;
+  /**
+   * Pedido de amostras (dono, 22/12/2026): as peças do pedido, as que já
+   * estão nas caixas e as que faltam, pelo item do pedido.
+   */
+  boxes?: ReadonlyMap<string, readonly BoxedUnit[]> | null;
+  /** Título do quadro, quando a tela numera os blocos. */
+  title?: string | null;
   /**
    * Conversa do produto entre a Agência e o Supplier (dono, 17/12/2026,
    * passo Embalagem): o ícone de mensagem ao lado do "Abrir o produto".
@@ -296,6 +364,13 @@ export function StepProductsTable({
                 </Th>
               );
             })}
+            {boxes
+              ? BOXED_COLUMNS.map((c) => (
+                  <Th key={c} className={nowrap} data-step-product-box-head={c}>
+                    {t(`orderShipping.col.${c}` as DictionaryKey)}
+                  </Th>
+                ))
+              : null}
             <Th className={nowrap}>{t("stepProducts.col.progress")}</Th>
             {firstFills ? (
               <Th className={nowrap} data-step-product-first-fill-head>
@@ -305,9 +380,7 @@ export function StepProductsTable({
               </Th>
             ) : null}
             <StepTouchHeads t={t} />
-            <Th>
-              <span className="sr-only">{t("stepProducts.open")}</span>
-            </Th>
+            <ActionsTh label={t("tableParts.actions")} />
           </tr>
         </thead>
         <tbody>
@@ -438,6 +511,15 @@ export function StepProductsTable({
                     </Td>
                   );
                 })}
+                {boxes
+                  ? BOXED_COLUMNS.map((c) => (
+                      <BoxedCell
+                        key={c}
+                        column={c}
+                        units={boxes.get(r.itemId) ?? []}
+                      />
+                    ))
+                  : null}
                 <Td className={cx(nowrap, "tabular-nums")}>
                   {t("stepProducts.progress", {
                     done: String(r.done),
@@ -455,23 +537,29 @@ export function StepProductsTable({
                   </Td>
                 ) : null}
                 <StepTouchTds t={t} cells={touches?.get(r.itemId)} />
-                <Td className="text-right">
-                  <div className="inline-flex items-center gap-1">
-                    {chat ? (
-                      <ProductChatButton
-                        orderId={chat.orderId}
-                        orderItemId={r.itemId}
-                        stepId={chat.stepId}
-                        labels={productChatLabels(t, r.name)}
-                      />
-                    ) : null}
-                    <OpenLink
-                      href={r.href}
-                      label={t("stepProducts.open")}
-                      data-step-product-open
+                <ActionsTd>
+                  {/* P7: a conversa de cada produto na linha. Nos passos da
+                      arte, a conversa do produto entre a Agência e o
+                      Supplier; nos outros, a do item do pedido. */}
+                  {chat ? (
+                    <ProductChatButton
+                      orderId={chat.orderId}
+                      orderItemId={r.itemId}
+                      stepId={chat.stepId}
+                      labels={productChatLabels(t, r.name)}
                     />
-                  </div>
-                </Td>
+                  ) : (
+                    <ChatOpenButton
+                      target={{ orderId, orderItemId: r.itemId }}
+                      label={`${t("chat.openItem")}: ${r.name}`}
+                    />
+                  )}
+                  <OpenLink
+                    href={r.href}
+                    label={t("stepProducts.open")}
+                    data-step-product-open
+                  />
+                </ActionsTd>
               </tr>
             );
           })}
@@ -480,7 +568,7 @@ export function StepProductsTable({
     </div>
   );
   return (
-    <Card title={t("stepProducts.title")}>
+    <Card title={title ?? t("stepProducts.title")}>
       <p className="mb-2 text-sm text-zinc-600">{t("stepProducts.hint")}</p>
       {bulkOn ? <BulkFillScope>{table}</BulkFillScope> : table}
     </Card>

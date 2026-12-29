@@ -109,10 +109,6 @@ export function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
-export function rgbText(hex: string): string {
-  return hexToRgb(hex).join(", ");
-}
-
 /** Rótulo como se escreve na ficha: "PANTONE 185 C". */
 export function pantoneLabel(ref: { code: string }): string {
   return `PANTONE ${ref.code}`;

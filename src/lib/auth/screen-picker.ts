@@ -63,8 +63,6 @@ export interface ScreenExceptions {
   removed: string[];
 }
 
-export const NO_EXCEPTIONS: ScreenExceptions = { added: [], removed: [] };
-
 /**
  * Exceções de uma lista gravada no Personalizado: o que ela tem a mais e a
  * menos que o padrão das funções.

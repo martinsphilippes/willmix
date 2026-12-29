@@ -1,5 +1,11 @@
 # Nova solicitação por tipo de operação: TS - Trading Sales e Venda - Encomenda
 
+## A regra que vale hoje
+
+- Telas TS - Trading Sales e Venda - Encomenda, fora do menu (dono, 16/11/2026): o "+ Adicionar" de Encomendas abre TS e o de Reposição abre Venda como compra para estoque com origem reposição (`?from=replenishment`); a Nova solicitação da Wellmix com o tipo de operação fixo pela tela (`/app/new-request/ts` e `/app/new-request/sale`), telas `requestTs`/`requestSale` no controle de acesso (Comprador só TS; Gerente de produto e diretorias as duas), `knownScreens` para as funções já gravadas; a Nova solicitação de Encomendas não muda.
+
+<!-- fim da regra -->
+
 Pedido do dono (16/11/2026): duas telas de nova solicitação, iguais à Nova solicitação da Wellmix (docs/ORDER_TERMS.md), com regras de negócio separadas pelo tipo de operação. **Desde a segunda decisão do dono (16/11/2026) elas não estão mais no menu**: abrem pelos botões "+ Adicionar" de Encomendas (TS) e de Reposição (Venda); ver as seções 2 e 7. A Nova solicitação que fica em **Encomendas** (`/app/requests/new`) não muda: mesma rota, mesmo funcionamento, mesmos dados e regras. O que fazer com ela, o dono decide depois.
 
 ## 1. As duas telas

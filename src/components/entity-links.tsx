@@ -6,7 +6,7 @@ import { getStore } from "@/lib/db";
 import type { Order } from "@/lib/db/schema";
 import { listColumns } from "@/lib/db/lookup";
 import { isWellmix } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpenLink } from "@/lib/auth/phase";
 import { TextLink, cx } from "@/components/ui";
 import {
   entityLinkAccess,
@@ -21,87 +21,6 @@ import {
  * docs/MILESTONES.md): links só de leitura para as telas que o login abre
  * (`entityLinkAccess`, só a Wellmix). Quem não abre a tela não vê o link.
  */
-
-export type EntityLinkKind =
-  "book" | "selection" | "supplierRequests" | "products" | "orders";
-
-/** Os links de cada tipo pedido, na ordem do mapa (book → … → pedido). */
-export function entityLinkNodes({
-  t,
-  links,
-  access,
-  kinds,
-}: {
-  t: Translate;
-  links: Pick<
-    EntityLinks,
-    "selections" | "supplierRequests" | "products" | "orders"
-  > &
-    Partial<Pick<EntityLinks, "lots">>;
-  access: EntityLinkAccess;
-  kinds: readonly EntityLinkKind[];
-}): ReactNode[] {
-  const out: ReactNode[] = [];
-  const want = new Set(kinds);
-  if (want.has("book") && access.book)
-    for (const lot of links.lots ?? [])
-      out.push(
-        <TextLink
-          key={`lot-${lot.id}`}
-          href={`/app/booking/lots/${lot.id}`}
-          title={lot.fileName}
-          data-entity-link="book"
-        >
-          {t("entityLinks.book", { n: lot.number })}
-        </TextLink>,
-      );
-  if (want.has("selection") && access.book)
-    for (const s of links.selections)
-      out.push(
-        <TextLink
-          key={`sel-${s.id}`}
-          href={selectionHref(s)}
-          data-entity-link="selection"
-        >
-          {t("entityLinks.selection")}
-        </TextLink>,
-      );
-  if (want.has("supplierRequests") && access.supplierRequests)
-    for (const r of links.supplierRequests)
-      out.push(
-        <TextLink
-          key={`sr-${r.id}`}
-          href={`/app/supplier-requests/${r.id}`}
-          data-entity-link="supplier-request"
-        >
-          {t("entityLinks.supplierRequest", { n: r.number })}
-        </TextLink>,
-      );
-  if (want.has("products") && access.products)
-    for (const p of links.products)
-      out.push(
-        <TextLink
-          key={`p-${p.id}`}
-          href={`/app/products/${p.id}`}
-          title={p.sku ?? undefined}
-          data-entity-link="product"
-        >
-          {p.name}
-        </TextLink>,
-      );
-  if (want.has("orders") && access.orders)
-    for (const o of links.orders)
-      out.push(
-        <TextLink
-          key={`o-${o.id}`}
-          href={`/app/orders/${o.id}`}
-          data-entity-link="order"
-        >
-          {t("orders.number", { number: o.number })}
-        </TextLink>,
-      );
-  return out;
-}
 
 /**
  * A linhagem de um item do book numa linha, um elo por passo (dono,
@@ -258,7 +177,15 @@ export async function OrderOriginLinks({
     listColumns(
       store,
       "orders",
-      ["number", "roundIndex", "sampleOrder", "sampleIndex", "sampleUrgent"],
+      [
+        "number",
+        "roundIndex",
+        "sampleOrder",
+        "sampleIndex",
+        "sampleUrgent",
+        "inspectionPart",
+        "inspectionLabel",
+      ],
       {
         filter: { parentOrderId: rootId },
       },
@@ -323,7 +250,7 @@ export async function OrderOriginLinks({
   );
   const seesConsulta = wellmix
     ? access.supplierRequests
-    : canOpen(user, "quotes");
+    : canOpenLink(user, "quotes", "/app/supplier-requests");
   if (consultas.length)
     steps.push(
       <EntityLinkList
@@ -349,7 +276,8 @@ export async function OrderOriginLinks({
     );
   // O pedido pai e as entregas (filhos).
   const rootNumber = parent?.number ?? order.number;
-  const rootLabel = children.length
+  // Só com inspeções embaixo, o pedido não é um Master control.
+  const rootLabel = children.some((c) => !c.inspectionPart)
     ? t("entityLinks.parentOrder", { n: rootNumber })
     : t("orders.number", { number: rootNumber });
   steps.push(

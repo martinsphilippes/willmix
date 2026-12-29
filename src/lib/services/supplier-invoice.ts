@@ -10,6 +10,7 @@ import { isFinance } from "./import-flow";
 import { notify } from "./notifications";
 import { loadFunctionDefs } from "./team-functions";
 import { servesFamilies } from "@/lib/party-families";
+import { brasiliaDay, formatDate } from "@/lib/dates";
 
 /*
  * Fatura ativa em N dias (mapa R24; docs/SHIPPING_DOCS.md). Decisão do dono
@@ -83,7 +84,7 @@ export async function invoiceDueOf(order: Order): Promise<InvoiceDue | null> {
     activeAt: bl.submittedAt,
     days,
     dueAt,
-    late: dueAt.slice(0, 10) < new Date().toISOString().slice(0, 10),
+    late: brasiliaDay(dueAt) < brasiliaDay(),
   };
 }
 
@@ -102,7 +103,6 @@ async function financeTarget() {
 export async function activateInvoice(order: Order) {
   const due = await invoiceDueOf(order);
   if (!due || order.invoicedAt) return;
-  const date = due.dueAt.slice(0, 10).split("-").reverse().join("/");
   await notify(await financeTarget(), {
     kind: "action",
     link: `/app/orders/${order.id}`,
@@ -112,7 +112,7 @@ export async function activateInvoice(order: Order) {
       }),
       body: t("supplierInvoice.notify.body", {
         days: String(due.days),
-        date,
+        date: formatDate(due.dueAt.slice(0, 10), t),
       }),
     }),
   });

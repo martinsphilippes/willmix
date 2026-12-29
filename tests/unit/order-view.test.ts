@@ -23,14 +23,14 @@ const states = (entries: Record<string, string>) =>
 
 describe("itens visíveis por papel", () => {
   it("Wellmix vê tudo; cliente e fornecedor veem o que já começou", () => {
-    const shipping = item("shipping_line", "production/shipment", "vessel");
+    const shipping = item("logistics", "production/shipment", "vessel");
     for (const role of ["admin", "operator"])
       expect(
         requirementVisibleTo(
           user(role),
           shipping,
           group("SHIPPING", "pending"),
-          reqs("shipping_line"),
+          reqs("logistics"),
           states({ shipment: "waiting" }),
         ),
       ).toBe(true);
@@ -40,7 +40,7 @@ describe("itens visíveis por papel", () => {
           user(role),
           shipping,
           group("SHIPPING", "pending"),
-          reqs("shipping_line"),
+          reqs("logistics"),
           states({ shipment: "waiting" }),
         ),
       ).toBe(false);
@@ -49,7 +49,7 @@ describe("itens visíveis por papel", () => {
           user(role),
           shipping,
           group("SHIPPING", "active"),
-          reqs("shipping_line"),
+          reqs("logistics"),
           states({ shipment: "active" }),
         ),
       ).toBe(true);
@@ -102,13 +102,13 @@ describe("itens visíveis por papel", () => {
         states({ customs: "waiting" }),
       ),
     ).toBe(true);
-    const vessel = item("shipping_line", "production/shipment", "vessel");
+    const vessel = item("logistics", "production/shipment", "vessel");
     expect(
       requirementVisibleTo(
         broker,
         vessel,
-        group("SHIPPING", "pending", "shipping_line"),
-        reqs("shipping_line"),
+        group("SHIPPING", "pending", "logistics"),
+        reqs("logistics"),
         states({ shipment: "waiting" }),
       ),
     ).toBe(false);
@@ -116,8 +116,8 @@ describe("itens visíveis por papel", () => {
       requirementVisibleTo(
         broker,
         vessel,
-        group("SHIPPING", "active", "shipping_line"),
-        reqs("shipping_line"),
+        group("SHIPPING", "active", "logistics"),
+        reqs("logistics"),
         states({ shipment: "active" }),
       ),
     ).toBe(true);
@@ -178,7 +178,6 @@ describe("partes do pedido por login", () => {
   it("fornecedor e parceiros: só as partes em que atuam", () => {
     const supplier = user("supplier");
     expect(partRowFor(supplier, "document")).toBe(true);
-    expect(partRowFor(supplier, "sheet")).toBe(true);
     expect(partRowFor(supplier, "production")).toBe(true);
     expect(partRowFor(supplier, "supplier_payment")).toBe(false);
     expect(partRowFor(supplier, "import")).toBe(false);

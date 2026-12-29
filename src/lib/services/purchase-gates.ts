@@ -98,8 +98,8 @@ async function agreedVerdict(
           value: String(value),
           note:
             field === "moq"
-              ? `MOQ ${value} peças combinado na consulta`
-              : `Prazo de ${value} dias combinado na consulta`,
+              ? `MOQ ${value} peças combinado na Pre-order`
+              : `Prazo de ${value} dias combinado na Pre-order`,
         };
     }
   }
@@ -117,7 +117,7 @@ async function moqVerdict(order: Order, productId: string): Promise<Verdict> {
     : { done: true, value: "book", note: "Pedido mínimo informado no Book" };
 }
 
-/** Ficha mestre do produto sem nada faltando. */
+/** Ficha mestre do produto com todos os dados (a foto que falta só avisa). */
 async function sheetVerdict(productId: string): Promise<Verdict> {
   const { productMasterMissing } = await import("./product-sheet");
   const missing = await productMasterMissing(productId);
@@ -236,15 +236,22 @@ async function inspectionSheetVerdict(
 ): Promise<Verdict> {
   const { inspectionSheetProgress } = await import("./inspection-sheet");
   const progress = await inspectionSheetProgress(order.id);
+  // Dados do pedido para o booking (dono, 21/12/2026, resposta 5): a
+  // inspeção do pedido de compra só conclui com eles também.
+  const { orderShippingStatus } = await import("./order-shipping");
+  const shipping =
+    order.sampleOrder || order.flow !== "supplier_request"
+      ? "approved"
+      : await orderShippingStatus(order.id);
   if (approved)
-    return progress.approvedAll
+    return progress.approvedAll && shipping === "approved"
       ? {
           done: true,
           value: "approved",
           note: "Relatório de inspeção validado pela Wellmix",
         }
       : { done: false };
-  return progress.sent
+  return progress.sent && (shipping === "submitted" || shipping === "approved")
     ? {
         done: true,
         value: "sent",
@@ -338,6 +345,7 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
     : [];
   if (!gates.length) return 0;
   let done = 0;
+  let inspectionDone = false;
   for (const r of gates) {
     const base = baseKeyOf(r.key);
     let verdict: Verdict;
@@ -366,6 +374,7 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
                 : await certificateVerdict(productId);
     }
     if (!verdict.done) continue;
+    if (base === INSPECTION_SHEET_APPROVED_KEY) inspectionDone = true;
     await store.update("requirements", r.id, {
       status: "done",
       value: verdict.value,
@@ -404,6 +413,15 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
   if (done) {
     const { syncMilestones } = await import("./order-milestones");
     await syncMilestones(order.id, { user });
+  }
+  // Inspeção parcial (dono, 21/12/2026; docs/FREIGHT_BOOKING.md): com a
+  // Inspeção concluída (os produtos e os dados do pedido para o booking
+  // aprovados, a parcial autorizada junto), a parte inspecionada vira um
+  // pedido que segue para o Booking e o original volta para a inspeção do
+  // que falta.
+  if (inspectionDone) {
+    const { applyInspectionSplit } = await import("./inspection-split");
+    await applyInspectionSplit(user, order.id);
   }
   return done;
 }

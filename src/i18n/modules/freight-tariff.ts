@@ -1,27 +1,22 @@
 /**
  * Dicionário do módulo "freight-tariff" (tarifário de frete marítimo
- * importado da planilha das companhias marítimas, CSV do Sankhya e frete por
+ * importado da planilha dos agentes de carga, CSV do Sankhya e frete por
  * m³): mesmas chaves em pt, en e zh.
  */
 export const pt = {
   "nav.freightTariff": "Tarifário de frete",
   "tariff.title": "Tarifário de frete",
   "tariff.subtitle":
-    "Tabelas de frete das companhias marítimas lado a lado: frete por rota, taxas, PTAX/IOF e prazo de pagamento. Só a Wellmix vê o comparativo.",
-  "tariff.help.body":
-    "Cada companhia marítima envia a própria planilha de estimativa de frete (abas COMPARATIVO - NVT, ITJ e IOA) pelo portal; a Wellmix também pode importar em nome de uma companhia ou a planilha consolidada. O portal junta as tabelas vigentes num comparativo com o mesmo câmbio para todas (dólar do dia), refaz cada total em R$ com as taxas, o PTAX e o IOF da própria companhia (frete e taxas em US$ × câmbio × (1 + PTAX) × (1 + IOF) + frete até o CD + taxas em R$), mostra o menor custo de cada porto, avisa o que estiver estranho nas planilhas, gera o CSV do Sankhya (AD_FREINT) sem macro e atualiza o frete por m³ do preço.",
-  "tariff.help.steps":
-    "Peça a cada companhia para enviar a tabela dela pelo portal (menu Minha tabela de frete ou o botão no Embarque do pedido).\nSe a tabela chegou por e-mail, importe aqui escolhendo a companhia; a planilha consolidada vale para quem ainda não mandou a própria.\nLeia a conferência: ela aponta fórmulas e taxas que não batem.\nBaixe o CSV do Sankhya e importe no ERP.\nO frete por m³ atualiza sozinho a cada tabela; variação grande espera o admin conferir.",
-  "tariff.import.title": "Importar planilha da companhia marítima",
+    "Tabelas de frete dos agentes de carga lado a lado: frete por rota, taxas, PTAX/IOF e prazo de pagamento. Só a Wellmix vê o comparativo.",
+  "tariff.import.title": "Importar planilha do agente de carga",
   "tariff.import.hint":
-    "Planilha de estimativa de frete (.xlsx ou .xlsm) no modelo com as abas COMPARATIVO - NVT, ITJ e IOA (e FORNECEDORES e PORTOS, se tiver). A planilha de uma companhia substitui só a anterior dela. Macros não são executadas.",
+    "Planilha de estimativa de frete (.xlsx ou .xlsm) no modelo com as abas COMPARATIVO - NVT, ITJ e IOA (e FORNECEDORES e PORTOS, se tiver). A planilha de um agente substitui só a anterior dele. Macros não são executadas.",
   "tariff.import.file": "Planilha (.xlsx ou .xlsm)",
   "tariff.import.date": "Data de referência",
   "tariff.import.dateHint": "Vai para a DTREFERENCIA do Sankhya.",
   "tariff.import.submit": "Importar planilha",
   "tariff.imported":
     "Planilha importada ({source}): {rates} tarifas de {forwarders} companhias. O comparativo já usa ela.",
-  "tariff.backToOrder": "← Voltar ao pedido",
   "tariff.empty": "Nenhum tarifário importado ainda. Importe a planilha acima.",
   "tariff.status.active": "Vigente",
   "tariff.status.replaced": "Substituído",
@@ -87,7 +82,7 @@ export const pt = {
   "tariff.perCbm.none": "não informado",
   "tariff.perCbm.apply": "Usar R$ {perCbm}/m³ ({dest}) no preço",
   "tariff.perCbm.applyHint":
-    "Vale quando a companhia ainda não informou o frete do produto (vitrine e valor ao cliente). Aplicar à mão é do admin; o destino escolhido passa a valer nas próximas atualizações automáticas.",
+    "Vale quando o agente ainda não informou o frete do produto (vitrine e valor ao cliente). Aplicar à mão é do admin; o destino escolhido passa a valer nas próximas atualizações automáticas.",
   "tariff.perCbm.applied": "Frete por m³ atualizado nas Configurações.",
   "tariff.perCbm.noCapacity":
     "Cadastre o container 40HC nas Configurações para calcular o frete por m³.",
@@ -117,18 +112,18 @@ export const pt = {
   "tariff.error.forbidden":
     "Sem permissão. Mudar o frete por m³ das Configurações é só do admin.",
   "tariff.error.schema_outdated":
-    "A tabela do tarifário ainda não foi publicada no banco. Publique o esquema do Appwrite e tente de novo.",
+    "A tabela do tarifário ainda não foi publicada no banco. Publique o esquema no Supabase e tente de novo.",
   "tariff.error.invalid_input": "Dados inválidos.",
   "tariff.order.title": "Frete pelo tarifário",
-  "tariff.order.import": "Importar planilha da companhia marítima",
+  "tariff.order.import": "Importar planilha do agente de carga",
   "tariff.order.viewAll": "Ver tarifário completo",
   "tariff.order.none":
-    "Nenhuma tabela de frete ainda. Cada companhia envia a dela pelo portal; você também pode importar.",
+    "Nenhuma tabela de frete ainda. Cada agente de carga envia a dele pelo portal; você também pode importar.",
   "tariff.order.from": "Tabelas até {date} · origem {origin}",
   "tariff.order.noLocation":
     "A ficha de compra ainda não tem o local do fornecedor. Escolha abaixo o porto de embarque.",
   "tariff.order.noRates": "Sem tarifas para {origin} nas tabelas vigentes.",
-  "tariff.order.assigned": "companhia do pedido",
+  "tariff.order.assigned": "agente do pedido",
   "tariff.order.hint":
     "Só a Wellmix vê. Data de embarque, chegada, navio e BL abaixo são opcionais: confirme o embarque para avançar.",
   "tariff.order.unavailable":
@@ -158,11 +153,7 @@ export const pt = {
   "tariff.range": "{min} a {max}",
   "tariff.mine.title": "Minha tabela de frete",
   "tariff.mine.subtitle":
-    "Envie sua planilha de fretes para a Wellmix. Só você e a Wellmix veem; as outras companhias, não.",
-  "tariff.mine.help.body":
-    "Use a planilha de estimativa de frete da Wellmix (abas COMPARATIVO - NVT, ITJ e IOA) com os seus preços: frete por container 40HQ de cada porto de origem, rota direta ou longa, taxas em US$ e R$, PTAX, IOF e prazo de pagamento. O portal confere a planilha e mostra o que estiver estranho.",
-  "tariff.mine.help.steps":
-    "Preencha a planilha com os seus preços.\nEnvie aqui (a nova substitui a anterior).\nLeia a conferência e, se apontar algo, corrija e envie de novo.",
+    "Envie sua planilha de fretes para a Wellmix. Só você e a Wellmix veem; os outros agentes, não.",
   "tariff.mine.importTitle": "Enviar minha planilha de fretes",
   "tariff.mine.importHint":
     "Planilha de estimativa de frete (.xlsx ou .xlsm) no modelo da Wellmix, com os seus preços. Tudo o que estiver nela entra como seu; a nova substitui a anterior. Macros não são executadas.",
@@ -174,14 +165,13 @@ export const pt = {
     "Planilha enviada: {rates} tarifas. A Wellmix já recebeu.",
   "tariff.import.company": "De quem é a planilha",
   "tariff.import.companyPick": "Escolha…",
-  "tariff.import.consolidated": "Várias companhias (planilha consolidada)",
+  "tariff.import.consolidated": "Vários agentes (planilha consolidada)",
   "tariff.import.companyHint":
-    "A planilha inteira entra como preços da companhia escolhida (o nome no arquivo não importa) e substitui só a anterior dela.",
+    "A planilha inteira entra como preços do agente escolhido (o nome no arquivo não importa) e substitui só a anterior dele.",
   "tariff.error.tariff_company_required":
-    "Escolha de quem é a planilha: a companhia ou a consolidada.",
+    "Escolha de quem é a planilha: o agente ou a consolidada.",
   "tariff.error.tariff_company_invalid":
-    "Companhia marítima não encontrada no cadastro.",
-  "tariff.backToCompare": "← Voltar ao comparativo",
+    "Agente de carga não encontrado no cadastro.",
   "tariff.viewingSource":
     "Você está vendo só a planilha de {source} (referência {date}), com o câmbio dela.",
   "tariff.compare.consolidated": "Planilha consolidada",
@@ -214,7 +204,7 @@ export const pt = {
   "tariff.perCbm.autoSkipped.no_rates":
     "Última atualização automática ({date}): sem cálculo (nenhuma tarifa no destino).",
   "tariff.perCbm.applyHintOperator":
-    "Vale quando a companhia ainda não informou o frete do produto (vitrine e valor ao cliente). Aplicar à mão é só do admin.",
+    "Vale quando o agente ainda não informou o frete do produto (vitrine e valor ao cliente). Aplicar à mão é só do admin.",
   "tariff.upload.title": "Sua tabela de frete",
   "tariff.upload.button": "Importar planilha",
   "tariff.upload.last": "Última enviada: referência {date}, {rates} tarifas.",
@@ -223,7 +213,7 @@ export const pt = {
   "tariff.upload.hint":
     "Data de embarque, chegada, navio e BL abaixo são opcionais: confirme o embarque para avançar.",
   "tariff.error.tariff_other_companies":
-    "Envie a planilha de novo: ela entra inteira para a companhia escolhida, com qualquer nome no arquivo.",
+    "Envie a planilha de novo: ela entra inteira para o agente escolhido, com qualquer nome no arquivo.",
   "tariff.warning.other_blocks_ignored":
     "Entraram só os preços de {kept}; os blocos de outras companhias ({ignored}) ficaram de fora.",
   "tariff.sheet.fxDetail": "dólar {base} + spread {spread}",
@@ -272,7 +262,7 @@ export const pt = {
     "A planilha tem {n} blocos ({blocks}) e todos entraram como preços de {company}. Se algum não for dela, apague-o da planilha e envie de novo.",
   "tariff.mine.goesTo": "Esta planilha vai para",
   "tariff.mine.goesToHint":
-    "Sua companhia; o nome dos blocos na planilha não importa.",
+    "Sua empresa; o nome dos blocos na planilha não importa.",
   "tariff.warning.line_no_code":
     "{company} não tem código do Sankhya: nenhum bloco das planilhas da Wellmix é dela (cadastre a companhia com o nome do bloco dela na planilha consolidada). Os preços dela ficam fora do CSV.",
   "tariff.warning.block_owner_ambiguous":
@@ -283,12 +273,8 @@ export const en: Record<keyof typeof pt, string> = {
   "nav.freightTariff": "Freight tariff",
   "tariff.title": "Freight tariff",
   "tariff.subtitle":
-    "Shipping lines' freight tables side by side: freight per route, fees, PTAX/IOF and payment terms. Only Wellmix sees the comparison.",
-  "tariff.help.body":
-    "Each shipping line sends its own freight estimate spreadsheet (COMPARATIVO - NVT, ITJ and IOA tabs) through the portal; Wellmix can also import one on a line's behalf, or the consolidated spreadsheet. The portal joins the current tables into one comparison with the same FX for all (today's dollar), recomputes each BRL total with the line's own fees, PTAX and IOF (USD freight and fees × FX × (1 + PTAX) × (1 + IOF) + road freight to the DC + BRL fees), shows the cheapest cost per port, flags anything odd in the spreadsheets, builds the Sankhya CSV (AD_FREINT) without a macro and updates the freight per m³ used in prices.",
-  "tariff.help.steps":
-    "Ask each shipping line to send its table through the portal (My freight table menu or the button in the order's Shipping stage).\nIf a table came by e-mail, import it here choosing the line; the consolidated spreadsheet covers lines that have not sent their own yet.\nRead the check: it points out formulas and fees that do not add up.\nDownload the Sankhya CSV and import it into the ERP.\nThe freight per m³ updates by itself with each table; a big change waits for the admin to check.",
-  "tariff.import.title": "Import the shipping line spreadsheet",
+    "Freight forwarders' freight tables side by side: freight per route, fees, PTAX/IOF and payment terms. Only Wellmix sees the comparison.",
+  "tariff.import.title": "Import the freight forwarder spreadsheet",
   "tariff.import.hint":
     "Freight estimate spreadsheet (.xlsx or .xlsm) in the template with the COMPARATIVO - NVT, ITJ and IOA tabs (and FORNECEDORES and PORTOS, if present). A line's spreadsheet only replaces that line's previous one. Macros are never run.",
   "tariff.import.file": "Spreadsheet (.xlsx or .xlsm)",
@@ -297,7 +283,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.import.submit": "Import spreadsheet",
   "tariff.imported":
     "Spreadsheet imported ({source}): {rates} rates from {forwarders} lines. The comparison already uses it.",
-  "tariff.backToOrder": "← Back to the order",
   "tariff.empty": "No tariff imported yet. Import the spreadsheet above.",
   "tariff.status.active": "Current",
   "tariff.status.replaced": "Replaced",
@@ -310,7 +295,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.stat.roadDetail": "per container · {dest}",
   "tariff.stat.rates": "Rates",
   "tariff.stat.ratesDetail":
-    "{forwarders} shipping lines · {destinations} destinations",
+    "{forwarders} freight forwarders · {destinations} destinations",
   "tariff.download": "Download Sankhya CSV (AD_FREINT)",
   "tariff.downloadHint":
     "One rate per line, port and destination (direct route; without it, the long one), in the macro's format, with the destination in AD_IDEXTERNO so Sankhya keeps every destination of the same route.",
@@ -323,7 +308,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.warning.total_mismatch":
     "{sheet}: {n} totals in BRL for {forwarder} in the spreadsheet do not match the calculation (freight × FX + freight to the DC + fees). The portal uses the calculation.",
   "tariff.warning.fees_copied":
-    "{sheet}: the fees are identical, column by column, to the {otherSheet} tab, but the shipping lines changed places ({pairs}). Check whether they were copied without adjusting.",
+    "{sheet}: the fees are identical, column by column, to the {otherSheet} tab, but the freight forwarders changed places ({pairs}). Check whether they were copied without adjusting.",
   "tariff.warning.ptax_iof_unused":
     "PTAX ({ptax}%) and IOF ({iof}%) are in the spreadsheet but are not part of any total (neither there nor here).",
   "tariff.warning.forwarder_no_code":
@@ -350,7 +335,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.table.noRates": "No rates for this destination.",
   "tariff.route.direct": "direct",
   "tariff.route.long": "long",
-  "tariff.fees.title": "Fees per shipping line",
+  "tariff.fees.title": "Fees per freight forwarder",
   "tariff.fees.fee": "Fee",
   "tariff.fees.total": "Fees total (spreadsheet)",
   "tariff.fees.totalBrl": "Fees in BRL per shipment",
@@ -392,10 +377,10 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.error.forbidden":
     "Not allowed. Only the admin can change the freight per m³ in Settings.",
   "tariff.error.schema_outdated":
-    "The tariff table is not published in the database yet. Publish the Appwrite schema and try again.",
+    "The tariff table is not published in the database yet. Publish the schema on Supabase and try again.",
   "tariff.error.invalid_input": "Invalid data.",
   "tariff.order.title": "Freight from the tariff",
-  "tariff.order.import": "Import the shipping line spreadsheet",
+  "tariff.order.import": "Import the freight forwarder spreadsheet",
   "tariff.order.viewAll": "View the full tariff",
   "tariff.order.none":
     "No freight table yet. Each line sends its own through the portal; you can also import one.",
@@ -403,7 +388,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.order.noLocation":
     "The purchase sheet has no supplier location yet. Choose the loading port below.",
   "tariff.order.noRates": "No rates for {origin} in the current tables.",
-  "tariff.order.assigned": "order's shipping line",
+  "tariff.order.assigned": "order's freight forwarder",
   "tariff.order.hint":
     "Only Wellmix sees this. Shipping date, arrival, vessel and BL below are optional: confirm the shipment to move on.",
   "tariff.order.unavailable":
@@ -434,10 +419,6 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.mine.title": "My freight table",
   "tariff.mine.subtitle":
     "Send your freight spreadsheet to Wellmix. Only you and Wellmix see it; other lines do not.",
-  "tariff.mine.help.body":
-    "Use Wellmix's freight estimate spreadsheet (COMPARATIVO - NVT, ITJ and IOA tabs) with your prices: freight per 40HQ container from each origin port, direct or long route, fees in USD and BRL, PTAX, IOF and payment terms. The portal checks the spreadsheet and shows anything odd.",
-  "tariff.mine.help.steps":
-    "Fill in the spreadsheet with your prices.\nSend it here (the new one replaces the previous one).\nRead the check and, if it points something out, fix it and send again.",
   "tariff.mine.importTitle": "Send my freight spreadsheet",
   "tariff.mine.importHint":
     "Freight estimate spreadsheet (.xlsx or .xlsm) in the Wellmix template, with your prices. Everything in it comes in as yours; the new one replaces the previous one. Macros are not run.",
@@ -455,8 +436,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.error.tariff_company_required":
     "Choose whose spreadsheet it is: the line or the consolidated one.",
   "tariff.error.tariff_company_invalid":
-    "Shipping line not found in the registry.",
-  "tariff.backToCompare": "← Back to the comparison",
+    "Freight forwarder not found in the registry.",
   "tariff.viewingSource":
     "You are viewing only {source}'s spreadsheet (reference {date}), with its own FX.",
   "tariff.compare.consolidated": "Consolidated spreadsheet",
@@ -558,21 +538,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.freightTariff": "运价表",
   "tariff.title": "海运运价表",
   "tariff.subtitle":
-    "各船公司的运价表并排对比：各航线运费、费用、PTAX/IOF 和付款期限。只有 Wellmix 能看到对比。",
-  "tariff.help.body":
-    "每家船公司通过门户上传自己的运费估算表（COMPARATIVO - NVT、ITJ、IOA 工作表）；Wellmix 也可以代某家船公司导入，或导入汇总表。门户把现行的表合并成一个对比，所有船公司使用同一汇率（当日美元），用船公司自己的费用、PTAX 和 IOF 重新计算每个雷亚尔总额（美元运费和费用 × 汇率 × (1 + PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用），显示每个港口的最低成本，提示表中的异常，无需宏即可生成 Sankhya CSV（AD_FREINT），并更新报价用的每立方米运费。",
-  "tariff.help.steps":
-    "请每家船公司通过门户上传自己的运价表（“我的运价表”菜单或订单装运阶段的按钮）。\n如果运价表是通过邮件收到的，在这里选择船公司后导入；汇总表用于还没上传自己运价表的船公司。\n查看核对结果：它会指出对不上的公式和费用。\n下载 Sankhya CSV 并导入 ERP。\n每立方米运费随每张表自动更新；变化太大时等管理员核对。",
-  "tariff.import.title": "导入船公司表格",
+    "各货代的运价表并排对比：各航线运费、费用、PTAX/IOF 和付款期限。只有 Wellmix 能看到对比。",
+  "tariff.import.title": "导入货代表格",
   "tariff.import.hint":
-    "模板格式的运费估算表（.xlsx 或 .xlsm），含 COMPARATIVO - NVT、ITJ、IOA 工作表（如有，还有 FORNECEDORES 和 PORTOS）。某家船公司的表只替换它自己的上一张。不会运行宏。",
+    "模板格式的运费估算表（.xlsx 或 .xlsm），含 COMPARATIVO - NVT、ITJ、IOA 工作表（如有，还有 FORNECEDORES 和 PORTOS）。某家货代的表只替换它自己的上一张。不会运行宏。",
   "tariff.import.file": "表格（.xlsx 或 .xlsm）",
   "tariff.import.date": "参考日期",
   "tariff.import.dateHint": "写入 Sankhya 的 DTREFERENCIA。",
   "tariff.import.submit": "导入表格",
   "tariff.imported":
-    "已导入（{source}）：{forwarders} 家船公司的 {rates} 条运价。对比已使用这张表。",
-  "tariff.backToOrder": "← 返回订单",
+    "已导入（{source}）：{forwarders} 家货代的 {rates} 条运价。对比已使用这张表。",
   "tariff.empty": "尚未导入运价表。请在上方导入表格。",
   "tariff.status.active": "当前",
   "tariff.status.replaced": "已替换",
@@ -584,10 +559,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.stat.road": "到配送中心的陆运",
   "tariff.stat.roadDetail": "每柜 · {dest}",
   "tariff.stat.rates": "运价",
-  "tariff.stat.ratesDetail": "{forwarders} 家船公司 · {destinations} 个目的港",
+  "tariff.stat.ratesDetail": "{forwarders} 家货代 · {destinations} 个目的港",
   "tariff.download": "下载 Sankhya CSV（AD_FREINT）",
   "tariff.downloadHint":
-    "每家船公司、每个港口和目的港一条运价（直达航线；没有时用长航线），格式与宏相同，AD_IDEXTERNO 包含目的港，Sankhya 会保留同一航线的所有目的港。",
+    "每家货代、每个港口和目的港一条运价（直达航线；没有时用长航线），格式与宏相同，AD_IDEXTERNO 包含目的港，Sankhya 会保留同一航线的所有目的港。",
   "tariff.original": "原始表格",
   "tariff.warnings.title": "表格核对（{n}）",
   "tariff.warnings.ok": "核对无提示：表格总额与计算一致。",
@@ -596,7 +571,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.warning.total_mismatch":
     "{sheet}：表格中 {forwarder} 有 {n} 个雷亚尔总额与计算不符（运费 × 汇率 + 陆运 + 附加费）。系统采用计算结果。",
   "tariff.warning.fees_copied":
-    "{sheet}：附加费与 {otherSheet} 工作表逐列相同，但船公司位置不同（{pairs}）。请确认是否复制后未调整。",
+    "{sheet}：附加费与 {otherSheet} 工作表逐列相同，但货代位置不同（{pairs}）。请确认是否复制后未调整。",
   "tariff.warning.ptax_iof_unused":
     "表格中有 PTAX（{ptax}%）和 IOF（{iof}%），但未计入任何总额（表格和系统都没有）。",
   "tariff.warning.forwarder_no_code":
@@ -614,12 +589,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.warning.sankhya_tab_outdated":
     "表格的 AD_FREINT 工作表与比较表不一致（{n} 行）。请使用此处生成的 CSV。",
   "tariff.warning.sankhya_duplicate_ids":
-    "Sankhya CSV 中有 {n} 个 AD_IDEXTERNO 重复（同一船公司、港口和目的港出现两次）。请核对代码（CODPARC）和港口 ID。",
+    "Sankhya CSV 中有 {n} 个 AD_IDEXTERNO 重复（同一货代、港口和目的港出现两次）。请核对代码（CODPARC）和港口 ID。",
   "tariff.warning.cell_error":
     "{sheet}：单元格 {cell} 有错误（#REF!/#VALUE!），该值已忽略。",
   "tariff.dest.label": "目的港",
   "tariff.table.caption":
-    "每个 {type} 集装箱的雷亚尔总成本：美元运费和费用 × 汇率 × (1 + 船公司的 PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用。绿色为每个港口的最低成本。",
+    "每个 {type} 集装箱的雷亚尔总成本：美元运费和费用 × 汇率 × (1 + 货代的 PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用。绿色为每个港口的最低成本。",
   "tariff.table.origin": "起运港",
   "tariff.table.best": "最低成本",
   "tariff.table.term": "账期 {n} 天",
@@ -627,7 +602,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.table.noRates": "该目的港没有运价。",
   "tariff.route.direct": "直航",
   "tariff.route.long": "中转",
-  "tariff.fees.title": "各船公司附加费",
+  "tariff.fees.title": "各货代附加费",
   "tariff.fees.fee": "费用",
   "tariff.fees.total": "附加费合计（表格）",
   "tariff.fees.totalBrl": "每票附加费（雷亚尔）",
@@ -639,7 +614,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.perCbm.none": "未设置",
   "tariff.perCbm.apply": "在报价中使用 R$ {perCbm}/m³（{dest}）",
   "tariff.perCbm.applyHint":
-    "船公司还没报该产品运费时使用（商品展示和客户报价）。手动应用仅限管理员；所选目的港用于之后的自动更新。",
+    "货代还没报该产品运费时使用（商品展示和客户报价）。手动应用仅限管理员；所选目的港用于之后的自动更新。",
   "tariff.perCbm.applied": "已在设置中更新每立方米运费。",
   "tariff.perCbm.noCapacity": "请在设置中添加 40HC 柜型以计算每立方米运费。",
   "tariff.history.title": "导入记录",
@@ -665,19 +640,19 @@ export const zh: Record<keyof typeof pt, string> = {
     "该目的港没有可用于计算每立方米运费的运价。",
   "tariff.error.forbidden": "无权限。只有管理员可以修改设置中的每立方米运费。",
   "tariff.error.schema_outdated":
-    "运价表数据表尚未发布到数据库。请发布 Appwrite 架构后重试。",
+    "运价表数据表尚未发布到数据库。请在 Supabase 发布架构后重试。",
   "tariff.error.invalid_input": "数据无效。",
   "tariff.order.title": "运价表运费",
-  "tariff.order.import": "导入船公司表格",
+  "tariff.order.import": "导入货代表格",
   "tariff.order.viewAll": "查看完整运价表",
   "tariff.order.none":
-    "还没有运价表。每家船公司通过门户上传自己的表；你也可以导入。",
+    "还没有运价表。每家货代通过门户上传自己的表；你也可以导入。",
   "tariff.order.from": "截至 {date} 的运价表 · 起运港 {origin}",
   "tariff.order.noLocation": "采购单尚未填写供应商所在地。请在下方选择起运港。",
   "tariff.order.noOrigin":
     "采购单上的供应商所在地（“{location}”）不是运价表中的港口。请在下方选择起运港。",
   "tariff.order.noRates": "现行运价表中没有 {origin} 的运价。",
-  "tariff.order.assigned": "本订单的船公司",
+  "tariff.order.assigned": "本订单的货代",
   "tariff.order.hint":
     "仅 Wellmix 可见。下面的装运日期、到达、船名和提单都是可选的：确认已装运即可继续。",
   "tariff.order.unavailable": "暂时无法读取运价表，请稍后重新打开。",
@@ -687,7 +662,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.error.tariff_encrypted":
     "表格设有打开密码。请在 Excel 中取消打开密码（文件 → 信息 → 保护工作簿）后重新上传。",
   "tariff.table.captionShipment":
-    "整批货（{type}）的雷亚尔总成本：美元运费和费用 × 汇率 × (1 + 船公司的 PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用。绿色为每个港口的最低成本。",
+    "整批货（{type}）的雷亚尔总成本：美元运费和费用 × 汇率 × (1 + 货代的 PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用。绿色为每个港口的最低成本。",
   "tariff.notes.title": "提示（{n}）",
   "tariff.warning.fx_missing":
     "{sheet}：汇率为空或有错误；总额使用 R$ {fx}（来自其他工作表）。请检查美元单元格。",
@@ -700,11 +675,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.range": "{min} 至 {max}",
   "tariff.mine.title": "我的运价表",
   "tariff.mine.subtitle":
-    "把你的运费表发给 Wellmix。只有你和 Wellmix 能看到，其他船公司看不到。",
-  "tariff.mine.help.body":
-    "使用 Wellmix 的运费估算表（COMPARATIVO - NVT、ITJ、IOA 工作表）填写你的价格：各起运港每个 40HQ 集装箱的运费、直达或长航线、美元和雷亚尔费用、PTAX、IOF 和付款期限。门户会核对表格并显示异常。",
-  "tariff.mine.help.steps":
-    "在表中填写你的价格。\n在这里上传（新表替换旧表）。\n查看核对结果，如有问题，修改后重新上传。",
+    "把你的运费表发给 Wellmix。只有你和 Wellmix 能看到，其他货代看不到。",
   "tariff.mine.importTitle": "上传我的运费表",
   "tariff.mine.importHint":
     "Wellmix 模板的运费估算表（.xlsx 或 .xlsm），填入你的价格。表中所有内容都作为你的价格导入；新表替换旧表。不会执行宏。",
@@ -714,13 +685,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.mine.imported": "已上传：{rates} 条运价。Wellmix 已收到。",
   "tariff.import.company": "这张表属于",
   "tariff.import.companyPick": "请选择…",
-  "tariff.import.consolidated": "多家船公司（汇总表）",
+  "tariff.import.consolidated": "多家货代（汇总表）",
   "tariff.import.companyHint":
-    "整张表作为所选船公司的价格导入（文件中的名称无关紧要），只替换该公司的上一张。",
+    "整张表作为所选货代的价格导入（文件中的名称无关紧要），只替换该公司的上一张。",
   "tariff.error.tariff_company_required":
-    "请选择这张表属于哪家船公司，或选择汇总表。",
-  "tariff.error.tariff_company_invalid": "登记中找不到该船公司。",
-  "tariff.backToCompare": "← 返回对比",
+    "请选择这张表属于哪家货代，或选择汇总表。",
+  "tariff.error.tariff_company_invalid": "登记中找不到该货代。",
   "tariff.viewingSource":
     "你正在查看 {source} 的单张表（参考日期 {date}），使用该表自己的汇率。",
   "tariff.compare.consolidated": "汇总表",
@@ -730,15 +700,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.compare.missing": "还没上传自己运价表的：{names}。",
   "tariff.compare.sourceHeading": "{source} · {date}",
   "tariff.compare.downloadHint":
-    "每家船公司、每个港口和目的港一条运价（直达航线；没有时用长航线），每家船公司使用自己表的日期，AD_IDEXTERNO 包含目的港，Sankhya 会保留同一航线的所有目的港。",
+    "每家货代、每个港口和目的港一条运价（直达航线；没有时用长航线），每家货代使用自己表的日期，AD_IDEXTERNO 包含目的港，Sankhya 会保留同一航线的所有目的港。",
   "tariff.stat.updated": "最新的表",
   "tariff.stat.fxCompare": "对比汇率",
   "tariff.stat.fxPortalDetail":
-    "当日美元（{date} 的 PTAX）+ Wellmix 表中的点差，所有船公司相同",
+    "当日美元（{date} 的 PTAX）+ Wellmix 表中的点差，所有货代相同",
   "tariff.stat.fxSheetDetail": "来自表格（门户没有当日美元）",
-  "tariff.history.company": "船公司",
+  "tariff.history.company": "货代",
   "tariff.warning.ptax_iof_added":
-    "各船公司的 PTAX（{ptax}%）和 IOF（{iof}%）计入总额：以美元支付的部分（运费和费用）按 美元 × 汇率 × (1 + PTAX) × (1 + IOF) 计算。表格本身不加这两项，所以这里的总额比表中的高。",
+    "各货代的 PTAX（{ptax}%）和 IOF（{iof}%）计入总额：以美元支付的部分（运费和费用）按 美元 × 汇率 × (1 + PTAX) × (1 + IOF) 计算。表格本身不加这两项，所以这里的总额比表中的高。",
   "tariff.warning.ptax_iof_missing":
     "{sheet}：{forwarder} 在表中没有 {missing}；其总额不含这项加价。",
   "tariff.fees.ptaxIof": "PTAX / IOF",
@@ -753,7 +723,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.perCbm.autoSkipped.no_rates":
     "最近一次自动更新（{date}）：未计算（该目的港没有运价）。",
   "tariff.perCbm.applyHintOperator":
-    "船公司还没报该产品运费时使用（商品展示和客户报价）。只有管理员能手动应用。",
+    "货代还没报该产品运费时使用（商品展示和客户报价）。只有管理员能手动应用。",
   "tariff.upload.title": "你的运价表",
   "tariff.upload.button": "导入表格",
   "tariff.upload.last": "最近上传：参考日期 {date}，{rates} 条运价。",
@@ -761,9 +731,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.upload.hint":
     "下面的装运日期、到达、船名和提单都是可选的：确认已装运即可继续。",
   "tariff.error.tariff_other_companies":
-    "请重新上传表格：整张表会导入所选船公司，文件中的名称无关紧要。",
+    "请重新上传表格：整张表会导入所选货代，文件中的名称无关紧要。",
   "tariff.warning.other_blocks_ignored":
-    "只导入了 {kept} 的价格；其他船公司的区块（{ignored}）未导入。",
+    "只导入了 {kept} 的价格；其他货代的区块（{ignored}）未导入。",
   "tariff.sheet.fxDetail": "美元 {base} + 点差 {spread}",
   "tariff.sheet.formulaTitle": "按表格自己的公式：{value}",
   "tariff.sheet.formulaShort": "公式：{value}",
@@ -783,7 +753,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.sheet.date": "参考日期",
   "tariff.sheet.ratesTitle": "{dest} 对比（与表格相同）",
   "tariff.sheet.ratesHint":
-    "数值与表格中一致，包含所有港口和船公司。雷亚尔总额为表格中的数值（不含 PTAX 和 IOF）；“摘要”显示门户计算的含 PTAX 和 IOF 的总额。",
+    "数值与表格中一致，包含所有港口和货代。雷亚尔总额为表格中的数值（不含 PTAX 和 IOF）；“摘要”显示门户计算的含 PTAX 和 IOF 的总额。",
   "tariff.sheet.legendBestDirect": "最低成本：直达航线",
   "tariff.sheet.legendBestLong": "最低成本：长航线",
   "tariff.sheet.legendWorst": "最高成本：两种航线",
@@ -792,7 +762,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "表格中有 {n} 个总额与其公式不符（运费 × 汇率 + 到配送中心的陆运费 + 费用）：公式计算的值以黄色显示在下方。",
   "tariff.sheet.feesTitle": "{dest} 费用（与表格相同）",
   "tariff.sheet.codesTitle": "Sankhya 代码（FORNECEDORES 和 PORTOS 工作表）",
-  "tariff.sheet.company": "船公司",
+  "tariff.sheet.company": "货代",
   "tariff.sheet.noCode": "无代码",
   "tariff.sheet.port": "港口",
   "tariff.sheet.destination": "目的港",
@@ -809,9 +779,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.warning.several_blocks":
     "表中有 {n} 个区块（{blocks}），全部作为 {company} 的价格导入。如有不属于该公司的区块，请从表中删除后重新上传。",
   "tariff.mine.goesTo": "此表上传至",
-  "tariff.mine.goesToHint": "你的船公司；表中区块的名称无关紧要。",
+  "tariff.mine.goesToHint": "你的货代；表中区块的名称无关紧要。",
   "tariff.warning.line_no_code":
-    "{company} 没有 Sankhya 代码：Wellmix 的表中没有属于它的区块（请按汇总表中的区块名称登记该船公司）。它的价格不会进入 CSV。",
+    "{company} 没有 Sankhya 代码：Wellmix 的表中没有属于它的区块（请按汇总表中的区块名称登记该货代）。它的价格不会进入 CSV。",
   "tariff.warning.block_owner_ambiguous":
-    "汇总表中的区块 {block} 与多家登记的船公司匹配（{companies}）：它作为汇总表数据保留在比较和 CSV 中，不归属任何一家。请只保留一个使用该名称的有效登记。",
+    "汇总表中的区块 {block} 与多家登记的货代匹配（{companies}）：它作为汇总表数据保留在比较和 CSV 中，不归属任何一家。请只保留一个使用该名称的有效登记。",
 };

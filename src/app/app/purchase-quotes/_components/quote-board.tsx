@@ -1,4 +1,5 @@
 import { quoteProductTerms } from "@/lib/quote-negotiation";
+import { activityDays } from "@/lib/services/activity-due";
 import Link from "next/link";
 import {
   can,
@@ -12,21 +13,18 @@ import { productNameText } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { lastPurchases } from "@/lib/services/purchase-strategy";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteTurnDueAt,
+  quoteState,
   responseState,
 } from "@/lib/services/purchase-quote";
 import {
   Alert,
   Badge,
   Card,
-  Field,
-  LinkButton,
   OpenLink,
   PageHeader,
   Table,
   Td,
-  Textarea,
   Th,
   cx,
   formatDate,
@@ -38,12 +36,12 @@ import { ActionError } from "@/components/action-error";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
 import {
-  chooseQuoteWinnerAction,
-  decideQuoteWinnerAction,
   quoteNoAnswerAction,
   setQuoteInnerAction,
 } from "../../actions/purchase-demand";
 import { QuoteDeadline } from "../_time";
+import { QuoteRoundPanel } from "./quote-round";
+import { closingPrice } from "@/lib/services/quote-round";
 import { boardSheetCells } from "@/lib/services/supplier-sheets";
 import { boxesForSheet, type CatalogAlert } from "@/lib/supplier-sheet";
 import { isPieceUnit } from "@/lib/moq";
@@ -56,7 +54,6 @@ import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
 import { bookPhotoList } from "@/lib/purchase-demand";
 import { itemLogistics } from "@/lib/services/item-logistics";
-import { canOpen } from "@/lib/auth/screens";
 import type {
   Product,
   PurchaseQuote,
@@ -74,6 +71,7 @@ import { soldBeforeProducts } from "@/lib/services/supplier-sheets";
 import { stepTouchCells, stepTouchHistory } from "@/lib/services/step-touch";
 import { StepTouchHeads, StepTouchTds } from "@/components/step-touch-cells";
 import { StepTouchHistoryCard } from "@/components/step-touch-history";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
 /*
  * Ficha técnica das respostas (dono, 21/11/2026): linha fina e minimalista,
@@ -109,8 +107,8 @@ function boxCells(
 /*
  * Quadro da cotação de compra para a Wellmix (mapa B13;
  * docs/PURCHASE_DEMAND.md): os produtos, o quadro comparativo com a última
- * compra como referência, a ficha técnica das respostas, a escolha da
- * vencedora, a aprovação e o que fazer sem resposta. Usado nos dois
+ * compra como referência, a ficha técnica das respostas, a rodada do preço
+ * campeão (./quote-round.tsx) e o que fazer sem resposta. Usado nos dois
  * endereços: a Cotação unificada (/app/supplier-requests/<cotação>, dono,
  * 22/11/2026; docs/QUOTATION.md) e a tela de sempre (/app/purchase-quotes).
  */
@@ -192,13 +190,9 @@ export async function QuoteBoard({
     }).catch(() => []),
   ]);
   const productOf = (pid: string) => products.find((p) => p.id === pid) ?? null;
-  const canOpenProducts = canOpen(user, "products");
   const supplierName = (sid: string) =>
     suppliers.find((p) => p.id === sid)?.name ?? sid;
-  const closed = quoteClosed(responses, now);
-  const empty = quoteEmpty(responses, now);
   const canChoose = can(user, "purchaseQuote.choose");
-  const canApprove = can(user, "purchaseQuote.approve");
   // Preços, total e última compra: só com "Ver preço de compra" (dono,
   // 15/11/2026; docs/LINHA_DE_VISAO.md, seção 7). Sem ela, o quadro mostra
   // os fornecedores, a situação e as condições.
@@ -215,7 +209,7 @@ export async function QuoteBoard({
         )
       : null;
   const notice = (
-    ["opened", "chosen", "decided", "reopened", "invited", "inner"] as const
+    ["opened", "placing", "reopened", "invited", "inner"] as const
   ).find((k) => typeof sp[k] === "string");
   // Caixa inner a definir (dono, 21/11/2026): pedida sem o número ou
   // diferente entre as encomendas; o Comprador define aqui.
@@ -226,32 +220,29 @@ export async function QuoteBoard({
     t(`orderItems.head.${key}` as DictionaryKey);
   const seesSale = canSeeMoney(user);
   // Compra (dono, 09/12/2026): Incoterm, moeda e preço do vencedor da
-  // cotação; sem vencedor, "—".
-  const winner = quote.winnerResponseId
-    ? (responses.find((r) => r.id === quote.winnerResponseId) ?? null)
-    : null;
-  const stdState =
-    quote.status !== "open"
-      ? quote.status
-      : empty
-        ? "empty"
-        : closed
-          ? "closed"
-          : "open";
-  const stdTurn =
-    stdState === "open"
-      ? ("supplier" as const)
-      : stdState === "cancelled" || stdState === "approved"
-        ? null
-        : ("wellmix" as const);
-  const stdDue =
-    stdState === "open"
-      ? (responses
-          .filter((r) => r.status === "invited")
-          .map((r) => r.dueAt)
-          .sort()
-          .at(-1) ?? null)
+  // cotação; sem vencedor, "—":
+  // cada produto fica com o fornecedor que o levou (dono, 23/12/2026).
+  // Esperando a confirmação do Comprador, ninguém levou ainda.
+  const awards =
+    quote.round?.stage === "placing" || quote.round?.stage === "done"
+      ? (quote.round.awards ?? [])
+      : [];
+  const winnerOf = (productId: string) => {
+    const award = awards.find((a) =>
+      a.items.some((i) => i.productId === productId),
+    );
+    return award
+      ? (responses.find((r) => r.id === award.responseId) ?? null)
       : null;
+  };
+  const stdState = quoteState(quote, responses, now);
+  const stdTurn =
+    stdState === "open" || stdState === "proposal"
+      ? ("supplier" as const)
+      : stdState === "closed" || stdState === "empty"
+        ? ("wellmix" as const)
+        : null;
+  const stdDue = quoteTurnDueAt(quote, responses, now, await activityDays());
   const salePrice = (
     demand: (typeof demands)[number] | undefined,
     key: "ipi" | "ipiFreight",
@@ -323,16 +314,10 @@ export async function QuoteBoard({
   return (
     <div data-quote-board={quote.id} data-quote-status={quote.status}>
       <PageHeader
-        t={t}
         title={t("quote.one", { n: quote.number })}
         subtitle={t("quote.subtitle")}
-        actions={
-          <LinkButton href="/app/supplier-requests">
-            {t("quotation.detail.back")}
-          </LinkButton>
-        }
       />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      <ActionError t={t}>{errorText}</ActionError>
       {notice ? (
         <div className="mb-3" role="status" data-quote-notice={notice}>
           <Alert tone="success">{t(`quote.notice.${notice}`)}</Alert>
@@ -346,8 +331,7 @@ export async function QuoteBoard({
           <SamplingNeedForm
             need={quote.samplingNeed === "yes"}
             canChange={
-              can(user, "purchaseQuote.choose") &&
-              (quote.status === "open" || quote.status === "chosen")
+              can(user, "purchaseQuote.choose") && quote.status === "open"
             }
             action={setQuoteSamplingAction}
             fields={
@@ -395,9 +379,7 @@ export async function QuoteBoard({
               <Th>{itemHead("cbm")}</Th>
               <Th>{t("quote.inner.col")}</Th>
               <StepTouchHeads t={t} />
-              <Th>
-                <span className="sr-only">{t("chat.open")}</span>
-              </Th>
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -407,6 +389,10 @@ export async function QuoteBoard({
               const demand = demands.find(
                 (d) => d.productId === item.productId,
               );
+              // O produto na cotação (P16): o código e o nome levam ao mesmo
+              // lugar do ícone de abrir.
+              const itemHref = quoteItemHref(quote.id, item.productId);
+              const winner = winnerOf(item.productId);
               return (
                 <tr
                   key={item.productId}
@@ -441,19 +427,21 @@ export async function QuoteBoard({
                     {stdDue ? formatDate(stdDue, t) : "—"}
                   </Td>
                   <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                    {product?.sku ?? "—"}
-                  </Td>
-                  <Td>
-                    {product && canOpenProducts ? (
+                    {product?.sku ? (
                       <Link
-                        href={`/app/products/${product.id}`}
-                        className={linkClass}
+                        href={itemHref}
+                        className="hover:text-brand-700 hover:underline"
                       >
-                        {name}
+                        {product.sku}
                       </Link>
                     ) : (
-                      name
+                      "—"
                     )}
+                  </Td>
+                  <Td>
+                    <Link href={itemHref} className={linkClass}>
+                      {name}
+                    </Link>
                   </Td>
                   {seesPrice ? (
                     <>
@@ -468,9 +456,9 @@ export async function QuoteBoard({
                         data-quote-item-purchase-price={item.productId}
                       >
                         {(() => {
-                          const price = winner?.prices?.find(
-                            (x) => x.productId === item.productId,
-                          )?.unitPrice;
+                          const price = winner
+                            ? closingPrice(winner, item.productId)
+                            : null;
                           return typeof price === "number"
                             ? purchaseNumber(price, t.intl)
                             : "—";
@@ -512,24 +500,22 @@ export async function QuoteBoard({
                     t={t}
                     cells={productTouches?.get(item.productId)}
                   />
-                  <Td>
-                    <span className="flex items-center justify-end gap-1">
-                      {demand ? (
-                        <ChatOpenButton
-                          target={{ requestId: demand.id }}
-                          label={t("chat.open")}
-                        />
-                      ) : null}
-                      {/* O produto na cotação: o quadro comparativo dele,
-                          com a conversa e a contraproposta por fornecedor
-                          (dono, 22/11/2026; docs/QUOTATION.md). */}
-                      <OpenLink
-                        href={quoteItemHref(quote.id, item.productId)}
-                        label={t("quotation.item.open")}
-                        data-quote-item-open={item.productId}
+                  <ActionsTd>
+                    {demand ? (
+                      <ChatOpenButton
+                        target={{ requestId: demand.id }}
+                        label={t("chat.open")}
                       />
-                    </span>
-                  </Td>
+                    ) : null}
+                    {/* O produto na cotação: o quadro comparativo dele,
+                        com a conversa e a contraproposta por fornecedor
+                        (dono, 22/11/2026; docs/QUOTATION.md). */}
+                    <OpenLink
+                      href={itemHref}
+                      label={t("quotation.item.open")}
+                      data-quote-item-open={item.productId}
+                    />
+                  </ActionsTd>
                 </tr>
               );
             })}
@@ -667,7 +653,7 @@ export async function QuoteBoard({
                 >
                   <Td className="font-medium">
                     {supplierName(r.supplierId)}
-                    {quote.winnerResponseId === r.id ? (
+                    {awards.some((a) => a.responseId === r.id) ? (
                       <Badge tone="success">{t("quote.winner")}</Badge>
                     ) : null}
                   </Td>
@@ -682,7 +668,7 @@ export async function QuoteBoard({
                   <Td className="whitespace-nowrap text-xs text-zinc-600">
                     {r.status === "answered" && r.incoterm
                       ? r.incoterm === "EXW" && r.incotermValue != null
-                        ? `EXW (${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })})`
+                        ? `EXW (${t("quote.plusCharge.short", { value: `${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })}` })})`
                         : r.incoterm
                       : "—"}
                   </Td>
@@ -812,6 +798,11 @@ export async function QuoteBoard({
                           less={t("reqList.less")}
                           className="max-w-[11rem]"
                         />
+                        {productOf(item.productId)?.sku ? (
+                          <span className="block font-mono text-[10px] text-zinc-500">
+                            {productOf(item.productId)!.sku}
+                          </span>
+                        ) : null}
                       </Td>
                       {sheet ? (
                         <>
@@ -990,123 +981,21 @@ export async function QuoteBoard({
         </Card>
       ) : null}
 
-      {quote.status === "open" && closed && !empty && canChoose ? (
-        <Card title={t("quote.choose")}>
-          <form
-            action={chooseQuoteWinnerAction}
-            className="space-y-2"
-            data-quote-choose-form
-          >
-            <input type="hidden" name="quoteId" value={quote.id} />
-            {homeField}
-            <p
-              className="text-xs text-zinc-500"
-              data-quote-choose-sampling-hint
-            >
-              {t("quoteSampling.choose.hint")}
-            </p>
-            {answered.map((r) => {
-              const ready = sampleReady.get(r.id) ?? false;
-              return (
-                <label
-                  key={r.id}
-                  className={cx(
-                    "flex items-center gap-2 text-sm",
-                    !ready && "text-zinc-400",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="responseId"
-                    value={r.id}
-                    required
-                    disabled={!ready}
-                    data-quote-winner-option={r.supplierId}
-                    data-quote-winner-ready={ready ? "1" : "0"}
-                  />
-                  {supplierName(r.supplierId)}
-                  {ready ? null : (
-                    <span className="text-xs text-amber-800">
-                      ({t("quoteSampling.choose.blocked")})
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-            <Field label={t("demand.notes")}>
-              <Textarea name="note" rows={2} />
-            </Field>
-            <SubmitButton data-quote-choose>
-              {t("quote.chooseSubmit")}
-            </SubmitButton>
-          </form>
-        </Card>
-      ) : null}
-      {quote.status === "open" && !closed ? (
-        <p className="mb-3 text-sm text-zinc-600" data-quote-waiting>
-          {t("quote.waitingAnswers")}
-        </p>
-      ) : null}
+      <QuoteRoundPanel
+        user={user}
+        quote={quote}
+        responses={responses}
+        requests={requests}
+        state={stdState}
+        supplierName={supplierName}
+        codeOf={(id) => productOf(id)?.sku ?? null}
+        sampleReady={sampleReady}
+        homeField={homeField}
+        t={t}
+        now={now}
+      />
 
-      {quote.status === "chosen" ? (
-        <Card title={t("quote.approval")}>
-          {canApprove ? (
-            <form
-              action={decideQuoteWinnerAction}
-              className="space-y-2"
-              data-quote-approve-form
-            >
-              <input type="hidden" name="quoteId" value={quote.id} />
-              {homeField}
-              <Field label={t("strategy.approvalNote")}>
-                <Textarea name="note" rows={2} />
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <SubmitButton
-                  name="decision"
-                  value="approve"
-                  data-quote-approve
-                >
-                  {t("strategy.approve")}
-                </SubmitButton>
-                <SubmitButton
-                  name="decision"
-                  value="reject"
-                  variant="secondary"
-                  data-quote-reject
-                >
-                  {t("strategy.reject")}
-                </SubmitButton>
-              </div>
-            </form>
-          ) : (
-            <p className="text-sm text-zinc-600">
-              {t("strategy.waitingApproval")}
-            </p>
-          )}
-        </Card>
-      ) : null}
-
-      {quote.status === "approved" ? (
-        <Card title={t("quote.approvedTitle")}>
-          <ul className="space-y-1 text-sm" data-quote-supplier-requests>
-            {requests.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/app/supplier-requests/${r.id}`}
-                  className={linkClass}
-                  data-quote-supplier-request={r.id}
-                >
-                  {t("quote.supplierRequest", { n: r.number })}
-                </Link>{" "}
-                · {productNameText(t, r.item.productName ?? "")}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {quote.status === "open" && empty && canChoose ? (
+      {stdState === "empty" && canChoose ? (
         <Card title={t("quote.noAnswer")}>
           <p className="mb-3 text-sm text-zinc-600">
             {t("quote.noAnswerHint")}

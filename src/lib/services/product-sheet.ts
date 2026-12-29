@@ -31,7 +31,7 @@ import {
   type SheetInput,
 } from "./purchase-sheet";
 import {
-  missingForCompletion,
+  masterSheetMissing,
   normalizeLots,
   withBoxCbm,
   type SheetMissing,
@@ -371,7 +371,7 @@ function productPatchFromSheet(
   if (has("heightCm")) patch.boxHeightCm = sheet.heightCm ?? null;
   if (has("widthCm")) patch.boxWidthCm = sheet.widthCm ?? null;
   if (has("lengthCm")) patch.boxLengthCm = sheet.lengthCm ?? null;
-  // Colunas de texto do produto têm tamanho fixo no Appwrite: corta no limite.
+  // Colunas de texto do produto têm tamanho fixo no esquema: corta no limite.
   const cut = (v: string | null | undefined, max: number) =>
     v ? v.slice(0, max) : null;
   // Cor da ficha (até 200) no produto (até 60): corta entre trechos, sem partir
@@ -554,7 +554,7 @@ async function writeProductSheet(
   // Pedido de compra aberto com o produto: a ficha completa libera o item.
   const { refreshGatesForProduct } = await import("./purchase-gates");
   await refreshGatesForProduct(productId, user);
-  return { sheet, missing: await productSheetMissing(productId, sheet) };
+  return { sheet, missing: masterSheetMissing(sheet) };
 }
 
 /**
@@ -665,19 +665,6 @@ export async function productSheetPhotoKinds(
   return [...new Set(photos.map((p) => p.kind as string))];
 }
 
-/** O que falta na ficha mestre (sem lote: lotes são de cada compra). */
-export async function productSheetMissing(
-  productId: string,
-  sheet: Partial<PurchaseSheet> | null,
-): Promise<SheetMissing[]> {
-  // Lotes e início da produção são de cada compra. As 5 fotos da ficha
-  // contam: vêm do card Fotos do produto (lista do que falta lá).
-  return missingForCompletion(
-    sheet,
-    await productSheetPhotoKinds(productId),
-  ).filter((m) => m !== "lot1" && m !== "productionStartAt");
-}
-
 /**
  * O que falta na ficha mestre do produto, como a tela do produto mostra (a
  * ficha gravada, com o que as colunas do produto já têm). Usado pelo item
@@ -695,7 +682,7 @@ export async function productMasterMissing(
   ]);
   const draft = productSheetDraft(product, supplier);
   const view = masterSheet ? withProductColumns(masterSheet, draft) : draft;
-  return productSheetMissing(productId, view as Partial<PurchaseSheet>);
+  return masterSheetMissing(view as Partial<PurchaseSheet>);
 }
 
 /**

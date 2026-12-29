@@ -26,57 +26,7 @@ import {
  */
 
 const ID = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
-const DAY = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((v) => !Number.isNaN(Date.parse(`${v}T12:00:00.000Z`)));
-
-/** Reposição aberta à mão pelo Planner: produto, quantidade e data desejada. */
-export async function openReplenishmentAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/replenishment", async () => {
-    assertScreen(user, "requests");
-    const productId = ID.parse(str(form, "productId"));
-    const quantity = z
-      .number()
-      .positive()
-      .max(10_000_000)
-      .parse(parseNumberInput(str(form, "quantity")));
-    const day = str(form, "desiredAt");
-    const desiredAt = day ? `${DAY.parse(day)}T12:00:00.000Z` : null;
-    const notes = field(form, "notes", z.string().trim().max(2000)) || null;
-    const { openReplenishment } =
-      await import("@/lib/services/purchase-demand");
-    const request = await openReplenishment(user, {
-      productId,
-      quantity,
-      desiredAt,
-      notes,
-    });
-    return `/app/replenishment?opened=${encodeURIComponent(request.id)}`;
-  });
-}
-
 // O pedido direto ("last_supplier") saiu (dono, 01/12/2026).
-const CHOICE = z.enum(["quote"]);
-
-/** Estratégia de compra (mapa B10?): o Comprador escolhe para as demandas marcadas. */
-export async function chooseStrategyAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/purchase-strategy", async () => {
-    assertScreen(user, "purchaseStrategy");
-    const demandIds = z
-      .array(ID)
-      .min(1)
-      .max(200)
-      .parse(form.getAll("demandIds").map(String));
-    const choice = CHOICE.parse(str(form, "choice"));
-    const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { chooseStrategy } = await import("@/lib/services/purchase-strategy");
-    const decision = await chooseStrategy(user, { demandIds, choice, note });
-    return `/app/purchase-strategy?tab=open&chosen=${decision.number}#decision-${decision.id}`;
-  });
-}
 
 /**
  * Encerrar a estratégia aprovada que parou (encomenda cancelada ou já em
@@ -101,7 +51,7 @@ export async function decideStrategyAction(form: FormData) {
   await run("/app/purchase-strategy", async () => {
     assertScreen(user, "purchaseStrategy");
     const id = ID.parse(str(form, "id"));
-    const approve = z.enum(["approve", "reject"]).parse(str(form, "decision"));
+    const approve = field(form, "decision", z.enum(["approve", "reject"]));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
     const { decideStrategy } = await import("@/lib/services/purchase-strategy");
     const decision = await decideStrategy(user, id, {
@@ -275,7 +225,10 @@ export async function addQuoteScalePhotoAction(form: FormData) {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
     const productId = ID.parse(str(form, "productId"));
-    const [photo] = [...files(form, "photos"), ...uploadedPhotoKeys(form)];
+    const [photo] = [
+      ...(await files(form, "photos")),
+      ...uploadedPhotoKeys(form),
+    ];
     if (!photo) throw new Error("photo_required");
     const { addQuoteScalePhoto } =
       await import("@/lib/services/purchase-quote");
@@ -309,8 +262,8 @@ export async function setQuoteInnerAction(form: FormData) {
   });
 }
 
-/** O Comprador escolhe a vencedora. */
-export async function chooseQuoteWinnerAction(form: FormData) {
+/** O Comprador segue com um fornecedor para a Pre-order inteira. */
+export async function chooseQuoteSupplierAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "quoteId");
   await run(quoteHome(form, id), async () => {
@@ -318,27 +271,67 @@ export async function chooseQuoteWinnerAction(form: FormData) {
     const quoteId = ID.parse(id);
     const responseId = ID.parse(str(form, "responseId"));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { chooseWinner } = await import("@/lib/services/purchase-quote");
-    await chooseWinner(user, quoteId, responseId, note);
-    return `${quoteHome(form, quoteId)}?chosen=1`;
+    const { chooseQuoteSupplier, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await chooseQuoteSupplier(user, quoteId, responseId, {
+      shortConfirmed: form.get("shortConfirmed") === "on",
+      note,
+    });
+    await placeAfterResponse(quoteId);
+    return `${quoteHome(form, quoteId)}?placing=1`;
   });
 }
 
-/** A Diretoria de compras aprova ou recusa a vencedora. */
-export async function decideQuoteWinnerAction(form: FormData) {
+/** O Comprador confirma o pedido (ou o desmembramento) que o portal montou. */
+export async function confirmQuoteAwardsAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "quoteId");
   await run(quoteHome(form, id), async () => {
     assertScreen(user, "quotes");
     const quoteId = ID.parse(id);
-    const approve = z.enum(["approve", "reject"]).parse(str(form, "decision"));
     const note = field(form, "note", z.string().trim().max(2000)) || null;
-    const { decideWinner } = await import("@/lib/services/purchase-quote");
-    await decideWinner(user, quoteId, {
-      approve: approve === "approve",
+    const { confirmQuoteAwards, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await confirmQuoteAwards(user, quoteId, {
+      shortConfirmed: form.get("shortConfirmed") === "on",
       note,
     });
-    return `${quoteHome(form, quoteId)}?decided=${approve}`;
+    await placeAfterResponse(quoteId);
+    return `${quoteHome(form, quoteId)}?placing=1`;
+  });
+}
+
+/** O fornecedor responde a contraproposta, produto a produto. */
+export async function answerQuoteProposalAction(form: FormData) {
+  const user = await requireUser();
+  const id = str(form, "quoteId");
+  await run(quoteBack(id), async () => {
+    assertScreen(user, "quotes");
+    const quoteId = ID.parse(id);
+    const productIds = z
+      .array(ID)
+      .min(1)
+      .max(200)
+      .parse(form.getAll("productIds").map(String));
+    const answers = productIds.map((productId) => {
+      const decision = z
+        .enum(["accept", "reject", "counter"])
+        .safeParse(str(form, `decision.${productId}`));
+      if (!decision.success) throw new Error("quote_proposal_incomplete");
+      return {
+        productId,
+        decision: decision.data,
+        price:
+          decision.data === "counter"
+            ? parseNumberInput(str(form, `price.${productId}`))
+            : null,
+      };
+    });
+    const { answerQuoteProposal, placeAfterResponse } =
+      await import("@/lib/services/quote-round");
+    await answerQuoteProposal(user, quoteId, answers);
+    await placeAfterResponse(quoteId);
+    return `${quoteBack(quoteId)}?proposal=1`;
   });
 }
 
@@ -371,32 +364,7 @@ export async function quoteNoAnswerAction(form: FormData) {
   });
 }
 
-
 /* Estratégia de Compra por produto (dono, 18/11/2026; docs/PURCHASE_DEMAND.md). */
-
-/**
- * Encomendas → "Enviar para cotação" (dono, 18/11/2026): as encomendas
- * marcadas (produtos soltos ou o lote) entram na Estratégia de Compra.
- */
-export async function sendToStrategyAction(form: FormData) {
-  const user = await requireUser();
-  const group = str(form, "groupId");
-  const back = ID.safeParse(group).success
-    ? `/app/requests/batch/${encodeURIComponent(group)}`
-    : "/app/requests";
-  await run(back, async () => {
-    assertScreen(user, "requests");
-    const ids = z
-      .array(ID)
-      .min(1)
-      .max(500)
-      .parse(form.getAll("ids").map(String));
-    const { sendToStrategy } = await import("@/lib/services/purchase-strategy");
-    const { sent, skipped } = await sendToStrategy(user, ids);
-    if (!sent.length) throw new Error("nothing_sent");
-    return `${back}?strategySent=${sent.length}${skipped ? `&strategySkipped=${skipped}` : ""}`;
-  });
-}
 
 /** Resposta da confirmação do envio (a tela guarda as escolhas se der erro). */
 export interface StrategySendState {
@@ -456,6 +424,68 @@ export async function sendStrategyAction(
       ok: false,
       error: code,
       message: errorTextFor(await getT(), code, ["strategy.error"]),
+      at: new Date().toISOString(),
+    };
+  }
+  revalidatePath("/app", "layout");
+  redirect(target);
+}
+
+/** AAAA-MM-DD, ou vazia (a reposição sem data). */
+const BLOCK_DATE = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+const BLOCK_PAYLOAD = z.object({
+  key: z.string().min(1).max(160),
+  demandIds: z.array(ID).min(1).max(1000),
+  columns: z
+    .array(z.object({ from: BLOCK_DATE, to: BLOCK_DATE }))
+    .min(1)
+    .max(120),
+  rows: z
+    .array(
+      z.object({
+        productId: ID,
+        pieces: z.array(z.number().int().min(0).max(1e9)).max(120),
+      }),
+    )
+    .min(1)
+    .max(1000),
+  recipientIds: z.array(ID).min(1).max(200),
+  note: z.string().trim().max(2000).nullable(),
+});
+
+/**
+ * Bloco da Estratégia de compra (fornecedor e família; dono, 23/12/2026) →
+ * "Abrir a cotação". Deu certo: o resultado por destinatário.
+ */
+export async function sendStrategyBlockAction(
+  _prev: StrategySendState,
+  form: FormData,
+): Promise<StrategySendState> {
+  const user = await requireUser();
+  let target: string;
+  try {
+    assertScreen(user, "purchaseStrategy");
+    const payload = BLOCK_PAYLOAD.parse(JSON.parse(str(form, "payload")));
+    const { sendStrategyBlock } =
+      await import("@/lib/services/strategy-blocks");
+    const send = await sendStrategyBlock(
+      user,
+      { ...payload, note: payload.note || null },
+      await getT(),
+    );
+    target = `/app/purchase-strategy/sends/${send.id}?done=1`;
+  } catch (error) {
+    const code =
+      error instanceof SyntaxError
+        ? "invalid_input"
+        : errorCode("/app/purchase-strategy", error);
+    return {
+      ok: false,
+      error: code,
+      message: errorTextFor(await getT(), code, [
+        "strategy.error",
+        "reqBatch.error",
+      ]),
       at: new Date().toISOString(),
     };
   }

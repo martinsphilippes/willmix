@@ -5,6 +5,7 @@ import { orderLinePhotos } from "./order-line-photos";
 import { partyOfRole, type TurnParty } from "@/lib/turn";
 import { laneTurnRole } from "@/lib/purchase-lanes";
 import {
+  isOptionalLane,
   laneRequirements,
   laneState,
   productNow,
@@ -134,7 +135,8 @@ export async function stepProductRows(input: {
       const isMine = !!r && input.mine(r);
       const isWaiting = !!r && input.waiting(r);
       states[lane] = laneState(r, { mine: isMine, waiting: isWaiting });
-      if (!r) continue;
+      // A foto opcional em branco não conta nem segura o produto.
+      if (!r || isOptionalLane(r)) continue;
       total++;
       if (r.status === "done") {
         values[lane] = input.cellValueOf?.(r) ?? null;

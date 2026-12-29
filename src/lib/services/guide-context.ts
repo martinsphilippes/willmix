@@ -5,6 +5,7 @@ import { canOpen } from "@/lib/auth/screens";
 import { flattenNav, navFooterFor, navFor } from "@/lib/nav";
 import { flowTasksFor } from "@/lib/services/flow";
 import type { Task } from "@/lib/services/tasks";
+import { formatDate } from "@/lib/dates";
 
 /*
  * O que o chat do Guia sabe de quem pergunta (docs/GUIDE.md, "Chat do
@@ -41,8 +42,7 @@ export function currentScreen(
   return best;
 }
 
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR") : "sem prazo";
+const fmtDate = (iso: string | null) => (iso ? formatDate(iso) : "sem prazo");
 
 /** Uma linha por pendência, as atrasadas e as mais urgentes primeiro. */
 export function taskLines(tasks: Task[], max = 12): string[] {
@@ -89,7 +89,7 @@ export async function guideContextFor(
   const text = `Contexto de quem pergunta (dados reais do portal, lidos agora):
 - Nome: ${user.name || "não informado"}; papel: ${ROLE_LABEL[user.role] ?? user.role}.
 - Tela aberta agora: ${here ? `${here.label} (${page.path})` : page.path || "não informada"}${page.title ? `; título da aba: "${page.title}"` : ""}.
-- Hoje: ${new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.
+- Hoje: ${formatDate(new Date())}.
 - Itens do menu que este login vê (nome → endereço):
 ${uniqueMenu.map((m) => `  - ${m.label} → ${m.href}`).join("\n") || "  (nenhum)"}
 - Pendências do login: ${tasksText}`;

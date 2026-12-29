@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
- * Histórico do Sankhya em espera até o go-live (docs/SANKHYA.md): etapas e
- * pendências com `held` saem das listas gerais (Pendências, lembretes), mas
- * a leitura do próprio pedido continua vendo tudo.
+ * Pedido em espera (`held`: a entrega que espera o dia dela, o original
+ * parado da inspeção parcial): etapas e pendências com `held` saem das
+ * listas gerais (Pendências, lembretes), mas a leitura do próprio pedido
+ * continua vendo tudo. A liberação do histórico do Sankhya pela tela
+ * "Go-live" saiu em 21/12/2026 (decisão D2 do dono, docs/LIMPEZA_GO_LIVE.md).
  */
 withTempStore();
 
@@ -14,8 +16,6 @@ const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
 const { runReminders } = await import("@/lib/services/reminders");
 const { hidesHeld } = await import("@/lib/db/store");
-const { pendingTasksFor } = await import("@/lib/services/tasks");
-const goLive = await import("@/lib/services/go-live");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -105,39 +105,5 @@ describe("histórico em espera", () => {
         .filter((n) => !before.some((b) => b.id === n.id))
         .some((n) => n.link === `/app/orders/${order.id}`),
     ).toBe(false);
-  });
-});
-
-describe("go-live", () => {
-  it("pedido em espera não gera pendência; o go-live libera tudo e desliga a marca", async () => {
-    const { order } = await heldOrder();
-    const mine = async () =>
-      (await pendingTasksFor(admin)).filter(
-        (t) => t.orderNumber === order.number,
-      );
-    expect(await mine()).toHaveLength(0);
-    expect(await goLive.historyHoldActive()).toBe(true);
-    const before = await goLive.goLiveStatus();
-    expect(before.orders).toBeGreaterThan(0);
-    expect(before.stages + before.requirements).toBeGreaterThan(0);
-
-    let step = await goLive.releaseHistoryStep({
-      budgetMs: 10_000,
-      userId: admin.id,
-    });
-    for (let i = 0; step.state === "running" && i < 20; i++)
-      step = await goLive.releaseHistoryStep({
-        budgetMs: 10_000,
-        userId: admin.id,
-      });
-    expect(step.state).toBe("done");
-    const after = await goLive.goLiveStatus();
-    expect(after.orders + after.stages + after.requirements).toBe(0);
-    expect(after.released).toBe(true);
-    expect(after.doneAt).toBeTruthy();
-    // A carga seguinte não marca mais.
-    expect(await goLive.historyHoldActive()).toBe(false);
-    // As pendências do pedido voltam.
-    expect((await mine()).length).toBeGreaterThan(0);
   });
 });

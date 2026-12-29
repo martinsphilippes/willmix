@@ -68,7 +68,55 @@ export const LANE_KEYS = {
   artDownloaded: "art_downloaded",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
+  /**
+   * Data da retirada por produto (18/12/2026). Aposentada (dono,
+   * 22/12/2026): a data é uma por pedido, nos dados do pedido para o booking
+   * (`order_shipping.pickupDate`). Fica só para ler o que já foi gravado.
+   */
+  samplePickup: "sample_pickup",
+  /**
+   * Fotos da amostra de cada produto e a aprovação (dono, 20/12/2026;
+   * docs/SAMPLE_FLOW.md, "Fotos da amostra e aprovação"): no pedido de
+   * amostras, o fornecedor carrega a foto da caixa (obrigatória) e, se
+   * quiser, a do produto fora da caixa; na amostra emergencial, a foto do
+   * produto na balança, a foto na balança com água (se houver, para validar
+   * os ml) e o vídeo do produto. A Wellmix (ou o GP do book) aprova a
+   * amostra, ou reprova com o motivo e a foto volta para o fornecedor. Sem
+   * a aprovação de todos os produtos, o passo seguinte não abre.
+   * Ajuste do dono (20/12/2026, "Fotos pedidas na amostra"): a emergencial
+   * de sempre pede as mesmas da emergencial e a foto da embalagem. A foto da
+   * caixa, a de fora da caixa e (dono, 22/12/2026) a das caixas numeradas
+   * não são mais pedidas: a de cada caixa vem da Montagem de caixas.
+   */
+  samplePhotoBox: "sample_photo_box",
+  samplePhotoOut: "sample_photo_out",
+  samplePhotoScale: "sample_photo_scale",
+  samplePhotoWater: "sample_photo_water",
+  samplePhotoNumbered: "sample_photo_numbered",
+  samplePhotoPackage: "sample_photo_package",
+  sampleVideo: "sample_video",
+  sampleReview: "sample_review",
 } as const;
+
+/** O que o fornecedor envia de cada produto da amostra, para a aprovação. */
+export const SAMPLE_MEDIA_KEYS = [
+  LANE_KEYS.samplePhotoBox,
+  LANE_KEYS.samplePhotoOut,
+  LANE_KEYS.samplePhotoScale,
+  LANE_KEYS.samplePhotoWater,
+  LANE_KEYS.samplePhotoNumbered,
+  LANE_KEYS.samplePhotoPackage,
+  LANE_KEYS.sampleVideo,
+] as const;
+/** O que a aprovação espera (o obrigatório de cada tipo de amostra). */
+const SAMPLE_REQUIRED_MEDIA: readonly string[] = [
+  LANE_KEYS.samplePhotoScale,
+  LANE_KEYS.samplePhotoPackage,
+  LANE_KEYS.sampleVideo,
+];
+export const isSampleMediaKey = (key: string) =>
+  !!itemIdOf(key) &&
+  (SAMPLE_MEDIA_KEYS as readonly string[]).includes(baseKeyOf(key));
 
 /**
  * Sinal pago ao fornecedor ou conta corrente (passos P12?/P12 do mapa): item
@@ -141,6 +189,9 @@ export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   "material_found",
   "color_found",
   SKU_APPROVED_KEY,
+  // O vídeo do produto no relatório os substitui (dono, 20/12/2026).
+  PRODUCTION_VIDEO_KEY,
+  SUPPLIER_CONFORMITY_KEY,
 ];
 
 /**
@@ -169,13 +220,50 @@ export const isRetiredArtReview = (r: {
   status?: string | null;
 }) => baseKeyOf(r.key) === "art_review" && r.status !== "done";
 
-/** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
+/**
+ * A aprovação da Pré-produção pelo Planner saiu (dono, 18/12/2026: "nesta
+ * etapa não tem ação a ser feita do lado da Wellmix"): o início e o ETD são
+ * automáticos e o passo conclui com a ciência do Supplier. Não nasce mais
+ * nos pedidos novos (21/12/2026); nos antigos, a que ficou pendente não
+ * segura nada e some das telas (a ciência a fecha), e a feita fica como
+ * histórico.
+ */
+export const isRetiredPreProductionApproval = (r: {
+  key: string;
+  status?: string | null;
+}) => r.key === "approval_pre_production" && r.status !== "done";
+
+/**
+ * O que a amostra não pede mais por produto: a foto da caixa e a de fora da
+ * caixa (dono, 21/12/2026), a foto das caixas numeradas (a de cada caixa vem
+ * da Montagem de caixas) e a data da retirada (uma por pedido, nos dados do
+ * pedido para o booking; dono, 22/12/2026). A não enviada some da tela e não
+ * segura nada; a foto enviada fica à vista na aprovação.
+ */
+export const RETIRED_SAMPLE_KEYS: readonly string[] = [
+  "sample_photo_box",
+  "sample_photo_out",
+  "sample_photo_numbered",
+  "sample_pickup",
+];
+export const isRetiredSampleItem = (r: {
+  key: string;
+  required?: boolean | null;
+  status?: string | null;
+}) =>
+  r.status !== "done" &&
+  !!itemIdOf(r.key) &&
+  RETIRED_SAMPLE_KEYS.includes(baseKeyOf(r.key));
+
+/** Item antigo aposentado (Inspeção, arte ou amostra). */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
   status?: string | null;
 }) =>
   isRetiredArtReview(r) ||
+  isRetiredPreProductionApproval(r) ||
+  isRetiredSampleItem(r) ||
   (r.required === false &&
     r.status !== "done" &&
     (RETIRED_INSPECTION_KEYS.includes(r.key) ||
@@ -221,18 +309,20 @@ export const isRoutedLaneKey = (key: string) =>
  * Quem faz o item para o "Com quem está" (dono, 17/12/2026: "aparece que
  * agora é para fazer a arte, mas isso é o papel de uma agência e não da
  * Wellmix"): a arte e a arte final com o selo de cada produto são da
- * agência, também no pedido ainda sem agência (gravadas com a etiqueta
- * `operator`; a Wellmix designa a agência em Parceiros do pedido). Quem pode
- * enviar continua pela regra de sempre (`laneRoute`); o resto, o papel
- * gravado.
+ * agência, também no pedido ainda no bolsão das agências. A exceção é o
+ * pedido travado pelo Designer da Wellmix (dono, 21/12/2026, D6b): a arte
+ * dele vai gravada com o papel da Wellmix (`laneRoleFor`, `artRole`) e o
+ * "Com quem está" diz "Designer Wellmix". Quem pode enviar continua pela
+ * regra de sempre (`laneRoute`); o resto, o papel gravado.
  */
 export function laneTurnRole<R extends string>(r: {
   key: string;
   role?: R | null;
-}): R | "agency" | null {
+}): R | "agency" | "designer" | null {
   if (!itemIdOf(r.key)) return r.role ?? null;
   const base = baseKeyOf(r.key);
-  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal) return "agency";
+  if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal)
+    return r.role === "operator" || r.role === "admin" ? "designer" : "agency";
   // O download do artwork é do Supplier.
   if (base === LANE_KEYS.artDownloaded) return "supplier" as R;
   return r.role ?? null;
@@ -292,6 +382,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.certificate],
     label: "Certificação aprovada pelo GP",
   },
+  // Só para ler os pedidos antigos: não nasce desde 05/12/2026
+  // (`RETIRED_ART_KEYS`; a ação `approve.buyer` está em RETIRED_ACTIONS).
   artMaterial: {
     key: "approval_art_material",
     action: "approve.buyer",
@@ -299,6 +391,8 @@ export const MILESTONE_APPROVALS = {
     requires: [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.leadTime],
     label: "Embalagem aprovada pelo Comprador",
   },
+  // Só para ler os pedidos antigos: não nasce mais (21/12/2026,
+  // `isRetiredPreProductionApproval`).
   preProduction: {
     key: "approval_pre_production",
     action: "approve.planner",
@@ -330,19 +424,14 @@ const approvalTemplate = (a: MilestoneApproval): RequirementTemplate => ({
 });
 
 /**
- * Aprovações do fim da Preparação: cadastro, material de arte (só com a
- * faca entre os itens: sem arte, o marco não existe) e (se houver)
- * certificação.
+ * Aprovações do fim da Preparação: cadastro e (se houver) certificação. A do
+ * material de arte pelo Comprador saiu (dono, 05/12/2026: não existe no
+ * processo; o material enviado já libera a arte).
  */
 export function preparationApprovals(
   lanes: RequirementTemplate[],
 ): RequirementTemplate[] {
   const cert = lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.certificate);
-  const artMaterial =
-    !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
-  // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
-  // não existe no processo; o material enviado já libera a arte).
-  void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
     ...(cert ? [approvalTemplate(MILESTONE_APPROVALS.certification)] : []),
@@ -351,9 +440,6 @@ export function preparationApprovals(
 
 export const DOWN_PAYMENT_APPROVAL = approvalTemplate(
   MILESTONE_APPROVALS.downPayment,
-);
-export const PRE_PRODUCTION_APPROVAL = approvalTemplate(
-  MILESTONE_APPROVALS.preProduction,
 );
 
 /** O que precisa estar concluído antes (mesmo item): a ordem dentro das raias. */
@@ -394,6 +480,12 @@ export function prerequisitesOf(key: string): string[] {
       laneKey(LANE_KEYS.leadTime, item),
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
+  // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
+  // balança, o vídeo e, na de sempre, a embalagem; as fotos das caixas
+  // saíram, dono, 21 e 22/12/2026). `blockedBy` conta
+  // só o que existe no pedido.
+  if (base === LANE_KEYS.sampleReview)
+    return SAMPLE_REQUIRED_MEDIA.map((m) => laneKey(m, item));
   // O certificado espera o memorial de certificação da Wellmix (dono,
   // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
   // sem o memorial não prende o certificado (`blockedBy` conta só o que existe).
@@ -420,6 +512,17 @@ export function approvalSourceOf(key: string): string | null {
   if (item && baseKeyOf(key) === LANE_KEYS.artReview)
     return laneKey(LANE_KEYS.art, item);
   return null;
+}
+
+/**
+ * A aprovação da amostra de um produto e o que ela confere: o que o
+ * fornecedor enviou (fotos e vídeo). Reprovada, tudo o que foi enviado volta
+ * para ele com o motivo.
+ */
+export function sampleReviewSources(key: string): string[] {
+  const item = itemIdOf(key);
+  if (!item || baseKeyOf(key) !== LANE_KEYS.sampleReview) return [];
+  return SAMPLE_MEDIA_KEYS.map((m) => laneKey(m, item));
 }
 
 /**
@@ -836,12 +939,29 @@ export function laneInputKeys(
   key: string,
   requirements: readonly Pick<Requirement, "key" | "status" | "documentId">[],
 ): {
-  label: "lane.input.art" | "lane.input.review" | "lane.input.certificate";
+  label:
+    | "lane.input.art"
+    | "lane.input.review"
+    | "lane.input.certificate"
+    | `lane.input.${(typeof SAMPLE_MEDIA_KEYS)[number]}`;
   documentId: string;
 }[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
+  // A aprovação da amostra mostra as fotos e o vídeo enviados.
+  if (base === LANE_KEYS.sampleReview)
+    return SAMPLE_MEDIA_KEYS.flatMap((m) => {
+      const src = requirements.find((x) => x.key === laneKey(m, item));
+      return src?.status === "done" && src.documentId
+        ? [
+            {
+              label: `lane.input.${m}` as const,
+              documentId: src.documentId,
+            },
+          ]
+        : [];
+    });
   if (base !== LANE_KEYS.artReview && base !== LANE_KEYS.artFinal) return [];
   const sibling = (source: string) =>
     requirements.find((x) => x.key === laneKey(source, item));

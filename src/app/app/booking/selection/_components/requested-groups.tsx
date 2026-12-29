@@ -9,6 +9,7 @@ import type { SelectionGroupEntry } from "@/lib/services/selection-groups";
 import { ExpandRow } from "@/components/expand-row";
 import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { Badge, LinkButton, cx, linkClass } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 /*
  * Seleção de itens → "Com solicitação aberta" (docs/SUPPLIER_REQUESTS.md,
@@ -114,9 +115,6 @@ const STAT_COLS = [
   "@6xl:col-start-8",
 ] as const;
 
-const dateBr = (iso: string | null) =>
-  iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—";
-
 export function RequestedGroups({
   t,
   cards,
@@ -126,6 +124,7 @@ export function RequestedGroups({
   rmbPerUsd,
   hrefOf,
   canOpenOrders = false,
+  canOpenStrategy = false,
   showPrice = true,
 }: {
   t: Translate;
@@ -140,8 +139,13 @@ export function RequestedGroups({
   rmbPerUsd: number | null;
   /** Endereço de "Rever a escolha" (o grupo aberto para comparar). */
   hrefOf: (ids: string[]) => string;
-  /** Quem abre Pedidos vê o link do pedido de compra da solicitação (fase 4b). */
+  /**
+   * Quem abre Pedidos vê o link do pedido de compra da solicitação (fase 4b),
+   * com a área liberada na fase do go-live (D13a, `canOpenLink`).
+   */
   canOpenOrders?: boolean;
+  /** O mesmo para o link da Estratégia de compra (book do parceiro). */
+  canOpenStrategy?: boolean;
   /** Preço do Book: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md). */
   showPrice?: boolean;
 }) {
@@ -173,7 +177,7 @@ export function RequestedGroups({
     {
       key: "firstDate",
       label: t("consultaDesk.col.firstDate"),
-      value: dateBr(st?.firstDate ?? null),
+      value: formatDate(st?.firstDate, t),
     },
     {
       key: "rounds",
@@ -368,14 +372,20 @@ export function RequestedGroups({
                   </Link>
                 ) : g.demandIds?.length ? (
                   // Book do parceiro (dono, 26/11/2026): as demandas estão
-                  // na Estratégia de compra.
-                  <Link
-                    href="/app/purchase-strategy"
-                    className={cx(linkClass, "whitespace-nowrap")}
-                    data-selection-strategy-link
-                  >
-                    {t("supplierRequests.selection.inStrategy")}
-                  </Link>
+                  // na Estratégia de compra (o link só com a área liberada).
+                  canOpenStrategy ? (
+                    <Link
+                      href="/app/purchase-strategy"
+                      className={cx(linkClass, "whitespace-nowrap")}
+                      data-selection-strategy-link
+                    >
+                      {t("supplierRequests.selection.inStrategy")}
+                    </Link>
+                  ) : (
+                    <Badge tone="success">
+                      {t("supplierRequests.selection.inStrategy")}
+                    </Badge>
+                  )
                 ) : (
                   <Badge tone="success">
                     {t("supplierRequests.selection.requestedNoLink")}

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { withTempStore } from "./setup";
+import { agencyTakesOrder, withTempStore } from "./setup";
 
 /*
  * Fase 5c (docs/MILESTONES.md): a tela do pedido de cliente, fornecedor e
@@ -24,7 +24,6 @@ const ROLES = [
   "supplier",
   "agency",
   "broker",
-  "shipping_line",
   "carrier",
   "comex",
   "logistics",
@@ -73,7 +72,6 @@ async function purchaseOrder() {
     erpNumber: null,
     agencyId: null,
     brokerId: null,
-    shippingLineId: null,
     carrierId: null,
     closedAt: null,
     notes: null,
@@ -124,7 +122,9 @@ beforeAll(async () => {
   const { users } = await seedDemo();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
-  orders.push(await classicOrder("Novo"));
+  // Bolsão das agências (dono, 18/12/2026): o pedido nasce sem agência.
+  // A agência assume o pedido clássico.
+  orders.push(await agencyTakesOrder((await classicOrder("Novo")).id));
   orders.push(await purchaseOrder());
 });
 

@@ -6,8 +6,11 @@ import {
   type BookingLotStatus,
   type Party,
 } from "@/lib/db/schema";
+import type { ReactNode } from "react";
 import { parseNumberInput } from "@/lib/number-input";
 import type { StepTouchPlain } from "@/components/step-touch-plain";
+import type { Completion } from "@/lib/completion";
+import type { TurnParty } from "@/lib/turn";
 
 /*
  * Booking por planilha (docs/BOOKING.md, "Booking por planilha"): regras
@@ -714,10 +717,19 @@ export interface BookingLotRow {
   /** Tipo de item (já no idioma da tela). */
   itemType: string;
   /** Itens trabalhados na Seleção de itens: percentual e "3 de 10". */
+  /** Completude da linha (docs/ORDER_TABLES.md); nula, "—". */
+  completion: Completion | null;
   workedPct: number;
   workedText: string;
   /** Com quem está o book (trava); vazio = livre. */
   holder: string;
+  /** Na lista do fornecedor: de quem é a vez, já no idioma dele. */
+  turn?: { party: TurnParty; you: boolean; text: string } | null;
+  /**
+   * O prazo da atividade do book sem trava (`bookDueAt`; dono, 24/12/2026),
+   * já desenhado no servidor; travado, vale o relógio da trava.
+   */
+  due?: { state: string; node: ReactNode } | null;
   /** A trava: id, se é de quem vê, se é do tipo de item, há quanto tempo e o prazo. */
   lockId: string | null;
   lockMine: boolean;

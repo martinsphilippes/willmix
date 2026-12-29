@@ -313,7 +313,7 @@ export async function closeStockCount(user: User, countId: string) {
   );
 }
 
-/** Lista que devolve vazio enquanto a tabela nova não foi publicada no Appwrite. */
+/** Lista que devolve vazio enquanto a tabela nova não foi publicada no banco. */
 export async function safeList<T extends "stock_counts" | "stock_count_items">(
   table: T,
   options?: ListOptions<Tables[T]>,

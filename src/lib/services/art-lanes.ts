@@ -1,7 +1,6 @@
 import "server-only";
 import { getStore, type Order } from "@/lib/db";
 import { isOrderOpen } from "@/lib/order-status";
-import { getSettings } from "@/lib/settings";
 import {
   artLaneRequirements,
   itemIdOf,
@@ -54,11 +53,10 @@ export async function adoptArtLanes(order: Order): Promise<boolean> {
         (r) => itemIdOf(r.key) && baseKeyOf(r.key) === LANE_KEYS.art,
       );
       if (!hasLanes) {
-        const settings = await getSettings();
         const { artRole } = await import("@/lib/workflow/templates");
         const { requirementFlowFields } = await import("@/lib/milestones");
-        // A agência do pedido; sem ela, a Wellmix (dono, 05/12/2026).
-        const role = artRole(order, settings.agencyValidationEnabled);
+        // Quem travou o pedido no bolsão (a agência ou o Designer da Wellmix).
+        const role = artRole(order);
         for (const t of artLaneRequirements(
           items.map((i) => ({ id: i.id, name: i.name })),
           role,

@@ -1,18 +1,25 @@
 import { PARTY_TYPES, type PartyType } from "@/lib/db/schema";
 
 /*
- * Tela "Outros parceiros" (/app/parties): clientes e fornecedores têm telas
- * próprias em Cadastros (Clientes, Fornecedores), com a conta de cada um.
- * Aqui ficam só os demais tipos (agência, despachante, armador,
- * transportadora, jurídico, comex, logística, OCP) e os tipos criados no
- * painel (docs/PARTNER_TYPES.md). Decisão do dono, 11/11/2026.
+ * Tela "Outros parceiros" (/app/parties): os clientes têm tela própria em
+ * Cadastros (Clientes), com a conta de cada um. Aqui ficam só os demais
+ * tipos (agência, despachante, armador, transportadora, jurídico, comex,
+ * logística, OCP) e os tipos criados no painel (docs/PARTNER_TYPES.md).
+ * Decisão do dono, 11/11/2026. A tela própria dos fornecedores
+ * (/app/suppliers) saiu em 21/12/2026 (D7a de docs/LIMPEZA_GO_LIVE.md): o
+ * fornecedor abre na ficha de Parceiros.
  */
 
 /** Tipos com tela própria, e o endereço dela. */
 export const PARTY_TYPE_SCREEN: Partial<Record<PartyType, string>> = {
   customer: "/app/customers",
-  supplier: "/app/suppliers",
 };
+
+/**
+ * Tipos fora de "Outros parceiros" (o catálogo de tipos): o cliente, com a
+ * tela própria, e o Fornecedor do Sankhya, na aba Fornecedor de Parceiros.
+ */
+const APART_PARTY_TYPES: readonly PartyType[] = ["customer", "supplier"];
 
 /**
  * Chaves antigas que valem como outro tipo. Supplier e Trading são o mesmo
@@ -48,7 +55,7 @@ export const OTHER_PARTY_TYPES: readonly PartyType[] = [
   ...FEATURED_PARTY_TYPES,
   ...PARTY_TYPES.filter(
     (t) =>
-      !(t in PARTY_TYPE_SCREEN) &&
+      !APART_PARTY_TYPES.includes(t) &&
       t !== "partner" &&
       !(t in LEGACY_PARTY_TYPES) &&
       !FEATURED_PARTY_TYPES.includes(t),

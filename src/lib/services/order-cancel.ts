@@ -21,6 +21,7 @@ import {
   requesterTarget,
   type NotifyText,
 } from "./notifications";
+import { brasiliaDay } from "@/lib/dates";
 
 /*
  * Cancelamento de pedido.
@@ -51,13 +52,6 @@ const OPEN_FOR_REQUEST: StageKey[] = [
   "SUPPLIER_PAYMENT",
   "PACKAGING",
 ];
-
-/** Dia de hoje em Brasília (AAAA-MM-DD). */
-function todayBr(now: Date) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(now);
-}
 
 /**
  * O cliente ainda pode pedir o cancelamento? Até o produto entrar em produção:
@@ -93,7 +87,7 @@ export async function customerCanRequestCancel(
   ]);
   if (paid.length || receivedInOldFlow.length) return false;
   const start = sheet?.productionStartAt?.slice(0, 10);
-  return !start || todayBr(now) < start;
+  return !start || brasiliaDay(now) < start;
 }
 
 /** Quem acompanha o pedido e deve saber do cancelamento. */
@@ -109,7 +103,6 @@ async function notifyEveryone(
       [order.supplierId, "supplier"],
       [order.agencyId, "agency"],
       [order.brokerId, "broker"],
-      [order.shippingLineId, "shipping_line"],
       [order.carrierId, "carrier"],
       [order.comexId ?? null, "comex"],
       [order.logisticsId ?? null, "logistics"],
@@ -195,6 +188,14 @@ export async function cancelOrder(
   for (const ps of schedules)
     if (ps.status !== "cancelled")
       await store.update("purchase_schedules", ps.id, { status: "cancelled" });
+
+  // As inspeções do pedido vão junto (dono, 23/12/2026).
+  const inspections = order.splitOfOrderId
+    ? []
+    : await store.list("orders", { filter: { splitOfOrderId: orderId } });
+  for (const i of inspections)
+    if (i.status !== "CANCELLED" && i.status !== "CLOSED")
+      await cancelOrder(user, i.id, input);
 
   await store.update("orders", orderId, {
     status: "CANCELLED",

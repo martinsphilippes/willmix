@@ -544,14 +544,14 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
     });
     const [row] = (await sheetOf(admin, r)).rows;
     expect(shown(row.main.purchase!)).toMatchObject({
-      source: `Negociação nº ${neg.number}`,
+      source: `Pre-order nº ${neg.number}`,
     });
     expect(row.main.purchase!.source?.href).toBe(
       `/app/supplier-requests/${neg.id}`,
     );
     expect(fieldOf(row, "values", "negotiated").value).toMatch(/0,075/);
     expect(fieldOf(row, "values", "negotiated").note).toBe(
-      "Negociação aprovada",
+      "Pre-order aprovada",
     );
     expect(shown(fieldOf(row, "values", "quote"))).toMatchObject({
       source: "Book nº 77",
@@ -614,7 +614,7 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
     const [mine] = (await sheetOf(joao, r)).rows;
     expect(fieldOf(mine, "values", "saleTotal").value).toMatch(/1\.000,00/);
     expect(JSON.stringify(mine)).not.toMatch(
-      /0,075|0,08\b|Shenzhen|Negociação/,
+      /0,075|0,08\b|Shenzhen|Negociação|Pre-order/,
     );
   });
 });

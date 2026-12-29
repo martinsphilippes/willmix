@@ -241,6 +241,55 @@ export async function setTeamPositionArea(
   return { position: row, moved };
 }
 
+/**
+ * Funções padrão do cargo (dono, 21/12/2026): o administrador escolhe as
+ * funções que o cargo sugere; `null` volta à regra pelo nome. Só sugere:
+ * ninguém com o cargo ganha ou perde acesso por aqui (a pessoa recebe pelo
+ * "Aplicar sugestão" do Editar acessos ou pela Importar da planilha).
+ */
+export async function setTeamPositionFunctions(
+  user: User,
+  id: string,
+  functions: string[] | null,
+): Promise<TeamPosition> {
+  assertAdmin(user);
+  const position = await positionOrFail(id);
+  let next: string[] | null = null;
+  if (functions) {
+    const { loadFunctionDefs } = await import("./team-functions");
+    const active = new Set(
+      (await loadFunctionDefs()).filter((d) => !d.archived).map((d) => d.key),
+    );
+    if (functions.some((f) => !active.has(f)))
+      throw new TeamPositionError("position_function");
+    next = [...new Set(functions)];
+  }
+  const before = position.functions ?? null;
+  const same =
+    before === next ||
+    (!!before &&
+      !!next &&
+      before.length === next.length &&
+      before.every((f) => next.includes(f)));
+  if (same) return position;
+  const row = await getStore().update("team_positions", position.id, {
+    functions: next,
+    updatedByUserId: user.id,
+  });
+  await audit(
+    user,
+    "team.position_functions",
+    "team_position",
+    position.id,
+    `Cargo ${position.name}: funções padrão ${
+      next ? next.join(", ") || "(nenhuma)" : "pela regra do nome"
+    }`,
+    { functions: before },
+    { functions: next },
+  );
+  return row;
+}
+
 /** Desativa (sai das escolhas, fica em quem já está nele) ou reativa. */
 export async function setTeamPositionActive(
   user: User,

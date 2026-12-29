@@ -10,7 +10,6 @@ interface Labels {
   pending: string;
   invalid: string;
   unavailable: string;
-  paused: string;
   /** Senha certa, mas o acesso está bloqueado (docs/EQUIPE_ACESSOS.md, R7). */
   blocked: Record<"login_inactive" | "party_inactive" | "blocked_both", string>;
   demoTitle: string;
@@ -54,7 +53,6 @@ export function LoginForm({
       return;
     }
     // 401: e-mail ou senha; 503 ou sem resposta: o portal está fora, não a senha.
-    // Banco pausado não volta sozinho: a mensagem diz como reativar.
     const code: unknown = await response
       ?.json()
       .then((body: { code?: unknown }) => body?.code)
@@ -66,9 +64,7 @@ export function LoginForm({
         ? labels.blocked[code as keyof Labels["blocked"]]
         : response && response.status !== 503 && response.status < 500
           ? labels.invalid
-          : code === "paused"
-            ? labels.paused
-            : labels.unavailable,
+          : labels.unavailable,
     );
     setPending(false);
   }

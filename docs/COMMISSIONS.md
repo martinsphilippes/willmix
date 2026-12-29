@@ -4,7 +4,7 @@ Pedido do dono (11/11/2026): configurar remunerações pelo painel, negociar exc
 
 ## O que existia e o que foi reaproveitado
 
-- **Pedido**: venda (`sellPrice`, moeda), custo (`fobTotal`, moeda), linha do pedido, itens com quantidade e preço unitário (a linha de cada item vem do produto), e os parceiros ligados (cliente, fornecedor, agência, despachante, companhia marítima, transportador, comex, agente de carga, OCP).
+- **Pedido**: venda (`sellPrice`, moeda), custo (`fobTotal`, moeda), linha do pedido, itens com quantidade e preço unitário (a linha de cada item vem do produto), e os parceiros ligados (cliente, fornecedor, agência, despachante, transportador, comex, agente de carga, OCP).
 - **Fatos com data**: etapas concluídas (inspeção, embarque, entrega), pedido encerrado, faturado, cancelado; recebimentos do cliente confirmados (`payments`, parciais).
 - **Não existia**: comissão, devolução por item, nota de crédito, retorno de baixa do Sankhya. Por isso a liquidação é **registro manual auditado** e a devolução é tratada só como **cancelamento do pedido**.
 

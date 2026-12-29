@@ -1,5 +1,5 @@
-import { cache } from "react";
-import { getStore, type Party, type User } from "@/lib/db";
+import { cache } from "@/lib/request-cache";
+import { getStore, ROLES, type Party, type User } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { ForbiddenError, isAdmin } from "@/lib/auth/permissions";
 import { loginLabel, loginToEmail } from "@/lib/auth/login-id";
@@ -33,8 +33,11 @@ export const loadAccessRules = cache(async (): Promise<AccessRules> => {
 
 /** Por que este login não entra agora (nulo: entra, se as permissões deixarem). */
 export async function accessBlockFor(
-  user: Pick<User, "active" | "partyId" | "loginSuspended">,
+  user: Pick<User, "active" | "partyId" | "loginSuspended" | "role">,
 ): Promise<AccessBlock | null> {
+  // Login de um papel que saiu do portal (a companhia marítima; dono,
+  // 28/12/2026) não entra.
+  if (!ROLES.includes(user.role)) return "login_inactive";
   const rules = await loadAccessRules();
   const party =
     rules.requireActiveParty && user.partyId
@@ -95,11 +98,6 @@ export async function setRequireActiveParty(
   if (row) await store.update("settings", row.id, { value });
   else await store.create("settings", { key: ACCESS_RULES_KEY, value });
   const blockedLogins = affected.reduce((n, a) => n + a.logins.length, 0);
-  if (on) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    for (const a of affected)
-      for (const l of a.logins) forgetUserSessions(l.id);
-  }
   await audit(
     user,
     on ? "access.rule_on" : "access.rule_off",
@@ -121,8 +119,22 @@ export async function setRequireActiveParty(
 }
 
 /**
- * Desativa ou reativa um login de parceiro ou de cliente (só o
- * administrador). O login da equipe Wellmix segue em Equipe Interna.
+ * Quem gerencia o login de um parceiro: o administrador e, desde 19/12/2026
+ * (docs/EQUIPE_ACESSOS.md, seção 15), o usuário master da empresa, só para
+ * os outros logins do cadastro dele (nunca o próprio, para não se trancar
+ * fora nem trocar o próprio login por aqui).
+ */
+async function assertManagesLogin(user: User, target: User | null) {
+  if (isAdmin(user)) return;
+  const { masterParty } = await import("./company-team");
+  const party = await masterParty(user);
+  if (!party || !target || target.partyId !== party.id || target.id === user.id)
+    throw new ForbiddenError();
+}
+
+/**
+ * Desativa ou reativa um login de parceiro ou de cliente (o administrador
+ * ou o master da empresa, `assertManagesLogin`). O login da equipe Wellmix segue em Equipe Interna.
  * Desativado, não entra mais e a sessão aberta cai na próxima página; nada é
  * apagado (o histórico e a autoria continuam).
  */
@@ -131,9 +143,9 @@ export async function setPartnerLoginActive(
   userId: string,
   active: boolean,
 ): Promise<User> {
-  if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
   const target = await store.get("users", userId);
+  await assertManagesLogin(user, target);
   if (
     !target ||
     !target.partyId ||
@@ -143,10 +155,6 @@ export async function setPartnerLoginActive(
     throw new AccessStateError("not_found");
   if (target.active === active) return target;
   const updated = await store.update("users", target.id, { active });
-  if (!active) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    forgetUserSessions(target.id);
-  }
   await audit(
     user,
     active ? "user.activate" : "user.deactivate",
@@ -172,9 +180,9 @@ export async function changeLoginEmail(
   userId: string,
   login: string,
 ): Promise<User> {
-  if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
   const target = await store.get("users", userId);
+  await assertManagesLogin(user, target);
   if (
     !target ||
     !target.partyId ||
@@ -189,9 +197,6 @@ export async function changeLoginEmail(
   const taken = await store.list("users", { filter: { email }, limit: 1 });
   if (taken.some((u) => u.id !== target.id))
     throw new AccessStateError("user_email_taken");
-  // O Appwrite está parado desde 11/11/2026 (docs/SUPABASE.md).
-  if (store.mode === "appwrite")
-    throw new AccessStateError("login_email_unsupported");
   let authChanged = false;
   if (store.mode === "supabase") {
     const auth = await import("@/lib/auth/supabase-auth");
@@ -255,10 +260,6 @@ export async function setTeamLoginActive(
   const updated = await store.update("users", target.id, {
     loginSuspended: suspended,
   });
-  if (suspended) {
-    const { forgetUserSessions } = await import("@/lib/auth/session");
-    forgetUserSessions(target.id);
-  }
   await audit(
     user,
     active ? "team.login_on" : "team.login_off",

@@ -53,9 +53,13 @@ import {
   blockedBy,
   isAutoGateKey,
   isRoutedLaneKey,
+  isRetiredSampleItem,
+  isSampleMediaKey,
+  laneKey,
   isSampleOrderKey,
   itemIdOf,
   prerequisitesOf,
+  sampleReviewSources,
   type LaneItem,
   milestoneApprovalOf,
 } from "@/lib/purchase-lanes";
@@ -254,9 +258,7 @@ export async function createOrderRequirements(
   const ctx = {
     order,
     line,
-    agencyValidationEnabled: settings.agencyValidationEnabled,
     deliveryConfirmationMode: settings.deliveryConfirmationMode,
-    inspectionExtendedChecks: settings.inspectionExtendedChecks,
     items,
     withoutArt,
   };
@@ -414,7 +416,7 @@ async function assertReleased(order: Order, requirement: Requirement) {
     throw new WorkflowError("stage_not_active");
 }
 
-/** Quem pode preencher: Wellmix sempre; o papel do requisito quando vinculado ao parceiro certo. */
+/** Quem pode preencher: Wellmix (menos as evidências da amostra); o papel do requisito quando vinculado ao parceiro certo. */
 export function canSubmitRequirement(
   user: User,
   order: Order,
@@ -427,6 +429,8 @@ export function canSubmitRequirement(
     // Ações que dependem de permissão (Equipe → Funções e acessos): validar
     // a arte do pedido de compra e assinar o contrato pela Wellmix.
     const key = requirement.key ?? "";
+    // As fotos e o vídeo da amostra são do Supplier (dono, 23/12/2026).
+    if (isSampleMediaKey(key)) return false;
     if (baseKeyOf(key) === LANE_KEYS.artReview)
       return can(user, "art.validate");
     if (key === ORDER_SIGNED_WELLMIX) return can(user, "contract.sign");
@@ -477,13 +481,8 @@ export async function submitRequirement(
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
   await assertLaneAssignee(user, order, requirement);
-  // Validação da ficha pelo comprador: antes, a programação de compra
-  // (que é da Wellmix) tem de estar feita.
-  if (requirement.key === "sheet_validated") {
-    const { scheduleDone } = await import("@/lib/services/purchase-sheet");
-    if (!(await scheduleDone(order.id)))
-      throw new WorkflowError("schedule_required");
-  }
+  // A validação do comprador esperava a programação de compra, que ficava
+  // na ficha de compra do pedido; a ficha saiu em 21/12/2026 (D7b).
   // Assinatura do documento do pedido: só pela página do documento.
   if (isOrderSignatureKey(requirement.key) && !input.signature)
     throw new WorkflowError("signature_required");
@@ -626,6 +625,22 @@ export async function submitRequirement(
     await compareInspection(user, order);
   }
 
+  // Amostra: foto ou vídeo reenviado volta para a aprovação (dono,
+  // 20/12/2026).
+  if (isSampleMediaKey(requirement.key)) {
+    const [review] = await store.list("requirements", {
+      filter: {
+        orderId: order.id,
+        key: laneKey(LANE_KEYS.sampleReview, itemIdOf(requirement.key)!),
+      },
+      limit: 1,
+    });
+    if (review && review.status !== "pending")
+      await store.update("requirements", review.id, {
+        status: "pending",
+        value: null,
+      });
+  }
   // Pedido de compra: a arte reenviada volta para a validação da Wellmix.
   if (itemIdOf(requirement.key) && baseKeyOf(requirement.key) === "art") {
     const reviewKey = requirement.key.replace(/^art__/, "art_review__");
@@ -842,7 +857,18 @@ export async function decideRequirement(
   const step = stepOfItem(requirement) ?? "";
   // Pedido pausado (canal cinza ou vermelho): só depois de o admin retomar.
   if (order.pausedAt) throw new WorkflowError("order_paused");
-  if (!canSubmitRequirement(user, order, requirement))
+  // A amostra do pedido de um book do GP: o GP também aprova (dono,
+  // 20/12/2026; docs/SAMPLE_FLOW.md, "Fotos da amostra e aprovação").
+  const sampleReview = baseKeyOf(requirement.key) === LANE_KEYS.sampleReview;
+  if (
+    !canSubmitRequirement(user, order, requirement) &&
+    !(
+      sampleReview &&
+      (await (
+        await import("@/lib/services/gp-book")
+      ).userIsGpOfOrder(user, order))
+    )
+  )
     throw new ForbiddenError();
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
@@ -867,6 +893,22 @@ export async function decideRequirement(
     : [];
   if (sourceKey && (!source || source.status !== "done"))
     throw new WorkflowError("art_missing");
+  // Amostra: o que o fornecedor enviou de cada produto (fotos e vídeo).
+  const sampleSources = sampleReview
+    ? (
+        await store.list("requirements", { filter: { orderId: order.id } })
+      ).filter(
+        (r) =>
+          sampleReviewSources(requirement.key).includes(r.key) &&
+          !isRetiredSampleItem(r),
+      )
+    : [];
+  if (
+    sampleReview &&
+    (!sampleSources.some((r) => r.status === "done") ||
+      sampleSources.some((r) => r.required !== false && r.status !== "done"))
+  )
+    throw new WorkflowError("sample_media_missing");
 
   const now = new Date().toISOString();
   if (decision === "approve") {
@@ -897,7 +939,22 @@ export async function decideRequirement(
       const { afterLaneStep } = await import("@/lib/services/purchase-order");
       await afterLaneStep(order, requirement.key);
     }
+    // A amostra aprovada: com todos os produtos, os dados do pedido e as
+    // caixas aprovados, o passo "Retirada das amostras" fecha.
+    if (sampleReview) {
+      const { closeSamplePickupIfReady } =
+        await import("@/lib/services/sample-pickup");
+      await closeSamplePickupIfReady(user, order);
+    }
   } else {
+    // Amostra reprovada: as fotos (e o vídeo) voltam para o fornecedor com
+    // o motivo; ele envia de novo e a aprovação volta a esperar.
+    for (const r of sampleSources)
+      if (r.status === "done")
+        await store.update("requirements", r.id, {
+          status: "rejected",
+          note: note ?? null,
+        });
     await store.update("requirements", requirement.id, {
       status: "rejected",
       value: "rejected",
@@ -909,10 +966,10 @@ export async function decideRequirement(
     if (requirement.key === "inspection_review")
       await reopenInspectionMeasures(user, order.id, note ?? null);
     // O requisito que originou a aprovação volta para quem o refaz: a arte,
-    // para quem faz a arte hoje (a agência do pedido ou, sem ela, a Wellmix).
+    // para quem faz a arte hoje (quem travou o pedido no bolsão, `artRole`).
     const redoRoleNow: Role | null =
       source?.key === "art" || (source && baseKeyOf(source.key) === "art")
-        ? artRole(order, (await getSettings()).agencyValidationEnabled)
+        ? artRole(order)
         : (source?.role ?? null);
     if (source)
       await store.update("requirements", source.id, {

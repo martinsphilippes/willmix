@@ -41,6 +41,8 @@ import {
 } from "@/components/supplier-terms-text";
 import { CertificationsSection } from "../products/_components/certifications-section";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { formatDateTime } from "@/lib/dates";
 
 /** Conta corrente do fornecedor: pedidos, valores, pagamentos, saldo. */
 export default async function AccountPage({
@@ -62,7 +64,7 @@ export default async function AccountPage({
   const wellmix = isWellmix(user);
   const [orders, payments, party, payables] = await Promise.all([
     store.list("orders", {
-      filter: { supplierId },
+      filter: { supplierId, splitOfOrderId: null },
       orderBy: "number",
       direction: "desc",
     }),
@@ -143,12 +145,7 @@ export default async function AccountPage({
 
   return (
     <>
-      <PageHeader
-        help={{ body: "help.account.body" }}
-        t={t}
-        title={t("account.title")}
-        subtitle={party?.name}
-      />
+      <PageHeader title={t("account.title")} subtitle={party?.name} />
       {error ? (
         <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {fallbackError(t, String(error))}
@@ -208,7 +205,7 @@ export default async function AccountPage({
                     {t("supplierTerms.col.amount")}
                   </Th>
                   <Th>{t("supplierTerms.col.status")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -270,12 +267,12 @@ export default async function AccountPage({
                         {t(`supplierTerms.status.${i.status}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td className="whitespace-nowrap text-right">
+                    <ActionsTd>
                       <ChatOpenButton
                         target={{ orderId: payable.order.id }}
                         label={t("chat.open")}
                       />
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 ))}
               </tbody>
@@ -297,7 +294,7 @@ export default async function AccountPage({
                 <Th>{t("common.status")}</Th>
                 <Th>{t("orders.account.proof")}</Th>
                 <Th>{t("orders.account.trail")}</Th>
-                <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -330,12 +327,13 @@ export default async function AccountPage({
                   </Td>
                   <Td />
                   <Td />
-                  <Td className="whitespace-nowrap text-right">
+                  {/* Fundo da linha do pedido também na coluna presa. */}
+                  <ActionsTd className="bg-zinc-50">
                     <ChatOpenButton
                       target={{ orderId: o.id }}
                       label={t("chat.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               ))}
               {mine.map((p) => {
@@ -392,7 +390,7 @@ export default async function AccountPage({
                         showNames={wellmix}
                       />
                     </Td>
-                    <Td>
+                    <ActionsTd>
                       <span className="flex items-center gap-2">
                         {p.status !== "received" ? (
                           <form action={acknowledgePaymentAction}>
@@ -418,7 +416,7 @@ export default async function AccountPage({
                           />
                         ) : null}
                       </span>
-                    </Td>
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -442,7 +440,7 @@ export default async function AccountPage({
                     {t("orders.account.pendingConfirm")}
                   </Th>
                   <Th className="text-right">{t("account.balance")}</Th>
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -488,12 +486,12 @@ export default async function AccountPage({
                       >
                         {formatMoney(balance, o.fobCurrency, t)}
                       </Td>
-                      <Td className="whitespace-nowrap text-right">
+                      <ActionsTd>
                         <ChatOpenButton
                           target={{ orderId: o.id }}
                           label={t("chat.open")}
                         />
-                      </Td>
+                      </ActionsTd>
                     </tr>
                   );
                 })}
@@ -562,19 +560,6 @@ export default async function AccountPage({
       ) : null}
     </>
   );
-}
-
-function formatDateTime(value: string | null | undefined, intl = "pt-BR") {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(intl, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 /** Visualizado / confirmado, um por linha (nomes só para a Wellmix). */

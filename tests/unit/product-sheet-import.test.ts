@@ -763,15 +763,8 @@ describe("importação (um produto por linha, o modo anterior)", () => {
     // não é a evidência da equipe); o que veio não falta. A planilha traz o CBM
     // da caixa, então as medidas da caixa não são exigidas.
     const missing = result.results[0].missing;
-    expect(missing).toEqual(
-      expect.arrayContaining([
-        "scalePhoto",
-        "rulerPhoto",
-        "sidePhoto",
-        "anglePhoto",
-        "originalPhoto",
-      ]),
-    );
+    // A foto que falta só avisa: não conta como falta da ficha.
+    expect(missing.filter((k) => k.endsWith("Photo"))).toEqual([]);
     for (const k of [
       "price",
       "moq",
@@ -1248,7 +1241,7 @@ describe("importação com variações (um produto por planilha, o modo padrão)
       "lengthCm",
     ])
       expect(row.missing).not.toContain(k);
-    expect(row.missing).toEqual(expect.arrayContaining(["originalPhoto"]));
+    expect(row.missing.filter((k) => k.endsWith("Photo"))).toEqual([]);
 
     // Lote: produto uma vez, uma decisão por variação; as variações não contam como produto.
     const batch = (await store.get("import_batches", result.batchId))!;

@@ -19,12 +19,13 @@ const TEXT = {
 } as const;
 type Lang = keyof typeof TEXT;
 
-/** O idioma em que o login vê o portal (o seletor da barra marca o atual). */
+/**
+ * O idioma em que o login vê o portal (o `lang` da página). O seletor da
+ * barra só aparece para quem pode trocar (regra do país, dono, 19/12/2026).
+ */
 async function langOf(page: Page): Promise<Lang> {
-  const value = await page
-    .locator("[data-app-header] [data-locale-switcher]")
-    .first()
-    .getAttribute("data-locale-switcher");
+  const tag = await page.locator("html").getAttribute("lang");
+  const value = tag?.slice(0, 2);
   expect(value && value in TEXT, `idioma ${value}`).toBeTruthy();
   return value as Lang;
 }
@@ -32,7 +33,7 @@ async function langOf(page: Page): Promise<Lang> {
 /**
  * Todas as contas de demonstração: a equipe Wellmix e cada tipo de parceiro,
  * cada uma no idioma do próprio login (fornecedores e a agência da China em
- * chinês, o fornecedor B e o armador em inglês, os demais em português).
+ * chinês, o fornecedor B em inglês, os demais em português).
  */
 const ACCOUNTS = [
   { email: "admin@wellmix.com", who: "administrador" },
@@ -45,7 +46,6 @@ const ACCOUNTS = [
   { email: "supplier.b@china.com", who: "fornecedor (inglês)" },
   { email: "agencia@design.com", who: "agência de design" },
   { email: "despachante@comex.com", who: "despachante" },
-  { email: "armador@maritima.com", who: "armador" },
   { email: "transportadora@rodo.com", who: "transportadora" },
   { email: "comex@assessoria.com", who: "assessoria de comex" },
   { email: "agente@cargo.com", who: "agente de carga" },
@@ -69,7 +69,7 @@ async function expectTrainingPage(page: Page, title = TITLE, email = "") {
   await expect(page).toHaveURL(/\/app\/training$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   if (PREVIEW.has(email))
-    await expect(page.locator("[data-training-course]")).toHaveCount(5);
+    await expect(page.locator("[data-training-course]")).toHaveCount(6);
   else await expect(page.locator("[data-training-content]")).toBeEmpty();
 }
 
@@ -77,6 +77,17 @@ async function expectTrainingPage(page: Page, title = TITLE, email = "") {
 async function setTrainingReleased(page: Page, on: boolean) {
   await openSettingsTab(page, "acesso");
   const select = page.locator("[data-setting-training-released]");
+  await select.selectOption(on ? "true" : "false");
+  await select.evaluate((el) =>
+    (el as HTMLSelectElement).form!.requestSubmit(),
+  );
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+}
+
+/** Configurações → Acesso e manutenção: "Telas liberadas pelo treinamento" (seção 8). */
+async function setTrainingGate(page: Page, on: boolean) {
+  await openSettingsTab(page, "acesso");
+  const select = page.locator("[data-setting-training-gate]");
   await select.selectOption(on ? "true" : "false");
   await select.evaluate((el) =>
     (el as HTMLSelectElement).form!.requestSubmit(),
@@ -134,8 +145,16 @@ test.describe("Treinamento do Portal", () => {
         await expect(icon(page)).toHaveAttribute("aria-label", text);
         // Entre o seletor de idiomas e as mensagens.
         const bar = await header(page);
-        expect(bar.locale, account.who).not.toBeNull();
-        expect(bar.training!.left).toBeGreaterThanOrEqual(bar.locale!.right);
+        // O seletor só existe para quem pode trocar de idioma: o
+        // administrador (os três) e a empresa da China (chinês e inglês).
+        const choices = await page
+          .locator("[data-app-header] [data-locale-switcher] button")
+          .count();
+        expect(choices, account.who).toBe(
+          account.email === "admin@wellmix.com" ? 3 : lang === "pt" ? 0 : 2,
+        );
+        if (bar.locale)
+          expect(bar.training!.left).toBeGreaterThanOrEqual(bar.locale.right);
         if (bar.messages)
           expect(bar.training!.right).toBeLessThanOrEqual(bar.messages.left);
         // O clique abre a tela dentro do layout do portal (barra e menu).
@@ -165,7 +184,7 @@ test.describe("Treinamento do Portal", () => {
     await page.goto("/app/training?lang=pt");
     const preview = page.locator("[data-training-preview='inicio']");
     await expect(preview).toBeVisible();
-    await expect(page.locator("[data-training-course]")).toHaveCount(5);
+    await expect(page.locator("[data-training-course]")).toHaveCount(6);
     await expect(page.locator("[data-training-panel-link]")).toBeVisible();
     await expect(page.locator("[data-training-player]")).toHaveAttribute(
       "src",
@@ -203,13 +222,23 @@ test.describe("Treinamento do Portal", () => {
   });
 
   test("PT, EN e ZH: o título e o texto do ícone", async ({ page }) => {
-    // O fornecedor da China entra em chinês; a troca pelo seletor termina no
-    // idioma dele, para não mudar o login dos outros testes.
+    // O fornecedor da China entra em chinês e só troca para o inglês (regra
+    // do país); a troca termina no idioma dele, para não mudar o login dos
+    // outros testes. O português, pelo administrador (os três idiomas).
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
     await expectTrainingPage(page, TEXT.zh);
     const switcher = page.locator("[data-app-header] [data-locale-switcher]");
-    for (const lang of ["pt", "en", "zh"] as const) {
+    await expect(switcher.locator('button[data-locale="pt"]')).toHaveCount(0);
+    for (const lang of ["en", "zh"] as const) {
+      await switcher.locator(`button[data-locale="${lang}"]`).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        TEXT[lang],
+      );
+    }
+    await login(page, "admin@wellmix.com");
+    await page.goto("/app/training");
+    for (const lang of ["en", "zh", "pt"] as const) {
       await switcher.locator(`button[data-locale="${lang}"]`).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         TEXT[lang],
@@ -281,7 +310,9 @@ test.describe("Treinamento do Portal", () => {
           expect(bell!.right, where).toBeLessThanOrEqual(bar.viewport - 15);
           // Do celular (abaixo de 768 px) o idioma fica no menu; do iPad
           // para cima, na barra, logo antes do capelo.
-          if (size.width < 768) expect(locale, where).toBeNull();
+          // O cliente do Brasil só vê português: sem seletor (regra do país).
+          if (size.width < 768 || email !== "admin@wellmix.com")
+            expect(locale, where).toBeNull();
           else {
             expect(locale, where).not.toBeNull();
             expect(locale!.right, where).toBeLessThanOrEqual(training!.left);
@@ -292,6 +323,63 @@ test.describe("Treinamento do Portal", () => {
         });
       }
     }
+  });
+
+  test("telas pelo treinamento: o menu mostra o cadeado e o endereço leva ao curso que falta", async ({
+    page,
+  }) => {
+    // docs/TRAINING.md, seção 8 (dono, 20/12/2026).
+    test.setTimeout(180_000);
+    await login(page, "admin@wellmix.com");
+    await setTrainingReleased(page, true);
+    await setTrainingGate(page, true);
+    try {
+      // O administrador nunca é travado.
+      await page.goto("/app/ncm-items");
+      await expect(page).toHaveURL(/\/app\/ncm-items/);
+      await expect(page.locator("[data-nav-locked]")).toHaveCount(0);
+
+      await login(page, "despachante@comex.com");
+      // O grupo com a Mesa do NCM abre pelo nome (fechado por padrão).
+      const ncm = page.locator(
+        '[data-sidebar] [data-nav-link="/app/ncm-items"]',
+      );
+      if (!(await ncm.count()))
+        await page
+          .locator("[data-sidebar] [data-nav-group]", {
+            has: page.locator("button"),
+          })
+          .filter({ hasText: /Meus|pedidos|books/i })
+          .first()
+          .locator("button")
+          .first()
+          .click();
+      await expect(ncm).toHaveAttribute("data-nav-locked", "1");
+      await expect(ncm.locator("[data-nav-lock]")).toBeVisible();
+      await expect(ncm).toHaveAttribute("href", /\/app\/training\?locked=/);
+      // Os passos soltos do menu (fora dos grupos) também.
+      await expect(
+        page.locator(
+          '[data-sidebar] [data-nav-link="/app/flow/delivery/cargo-presence"]',
+        ),
+      ).toHaveAttribute("data-nav-locked", "1");
+      // O início (as Pendências do parceiro) fica sempre aberto.
+      await expect(
+        page.locator('[data-sidebar] [data-nav-link="/app"]'),
+      ).not.toHaveAttribute("data-nav-locked", "1");
+      // Endereço direto: o Treinamento explica e abre o curso (as boas-vindas primeiro).
+      await page.goto("/app/ncm-items");
+      await expect(page).toHaveURL(/\/app\/training\?locked=boas-vindas/);
+      await expect(page.locator("[data-training-locked]")).toBeVisible();
+    } finally {
+      await login(page, "admin@wellmix.com");
+      await setTrainingGate(page, false);
+      await setTrainingReleased(page, false);
+    }
+    // Desligada a chave, o despachante volta a abrir a tela.
+    await login(page, "despachante@comex.com");
+    await page.goto("/app/ncm-items");
+    await expect(page).toHaveURL(/\/app\/ncm-items/);
   });
 
   test("liberado: cada login vê só o curso dele, o painel acompanha e o administrador libera a mais", async ({
@@ -307,15 +395,21 @@ test.describe("Treinamento do Portal", () => {
     );
     await setTrainingReleased(page, true);
 
-    // Fornecedor: as boas-vindas e o curso do Fornecedor, sem painel.
+    // Fornecedor (master da empresa): as boas-vindas, Usuários da empresa e
+    // o curso do Fornecedor.
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(2);
+    await expect(page.locator("[data-training-course]")).toHaveCount(3);
     await expect(
       page.locator("[data-training-course]").first(),
     ).toHaveAttribute("data-training-course", "boas-vindas");
     await expect(
       page.locator("[data-training-course='fornecedor']"),
+    ).toBeVisible();
+    // Ele é o usuário master da empresa (o primeiro login): vê também o
+    // curso "Usuários da empresa" (dono, 19/12/2026; seção 7.13).
+    await expect(
+      page.locator("[data-training-course='usuarios-empresa']"),
     ).toBeVisible();
     // O fornecedor acompanha o time da empresa dele (dono, 18/12/2026): o painel
     // abre só com os logins da empresa e sem liberar cursos.
@@ -371,10 +465,11 @@ test.describe("Treinamento do Portal", () => {
       (await page.request.get("/app/training/panel/export")).status(),
     ).toBe(200);
 
-    // Despachante: as boas-vindas e o curso dele; cliente: só as boas-vindas.
+    // Despachante (master da empresa): as boas-vindas, Usuários da empresa e
+    // o curso dele; cliente: só as boas-vindas.
     await login(page, "despachante@comex.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(2);
+    await expect(page.locator("[data-training-course]")).toHaveCount(3);
     await expect(
       page.locator("[data-training-course='despachante']"),
     ).toBeVisible();
@@ -402,6 +497,10 @@ test.describe("Treinamento do Portal", () => {
     );
     expect(value).not.toBe("");
     await select.selectOption(value);
+    // O curso do master não entra na liberação a mais.
+    await expect(
+      form.locator("input[name='course'][value='usuarios-empresa']"),
+    ).toHaveCount(0);
     await form.locator("input[name='course'][value='despachante']").check();
     await form.getByRole("button").last().click();
     await page.waitForURL(/[?&]saved=1/);
@@ -411,7 +510,7 @@ test.describe("Treinamento do Portal", () => {
 
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
-    await expect(page.locator("[data-training-course]")).toHaveCount(3);
+    await expect(page.locator("[data-training-course]")).toHaveCount(4);
 
     // Volta como estava: sem o liberado a mais e sem a liberação.
     await login(page, "admin@wellmix.com");

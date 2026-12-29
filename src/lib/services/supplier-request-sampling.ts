@@ -69,13 +69,19 @@ async function load(user: User, id: string) {
     user.role === "supplier" &&
     !!user.partyId &&
     ownsParty(user, request.supplierId);
-  if (!wellmix && !own) throw new SupplierRequestError("not_found");
-  if (!wellmix) await assertMayAct(user, request);
+  // O GP do book (dono, 18/12/2026; docs/GP_BOOK.md): valida a amostra dos
+  // itens do book dele, como a Wellmix; nunca envia.
+  const gp =
+    !wellmix &&
+    !own &&
+    (await (await import("./gp-book")).userIsGpOfRequest(user, request));
+  if (!wellmix && !own && !gp) throw new SupplierRequestError("not_found");
+  if (!wellmix && !gp) await assertMayAct(user, request);
   // Desde o começo da cotação do item (dono, 22/11/2026): em andamento, ele
   // já pode adiantar a amostra.
   const sampling = samplingFor(request);
   if (!sampling) throw new SupplierRequestError("sampling_not_open");
-  return { request, sampling, wellmix };
+  return { request, sampling, wellmix, gp };
 }
 
 /** Só o responsável pelo booking (fornecedor da solicitação) envia a amostra. */
@@ -141,11 +147,6 @@ async function notifyTo(
   ).catch((error) => console.error(`notify(sampling.${key})`, error));
 }
 
-/** Aviso ao responsável quando a solicitação é aprovada: envie a amostra. */
-export async function notifySamplingOpened(request: SupplierRequest) {
-  await notifyTo(request, "supplier", "opened");
-}
-
 /**
  * Foto ou vídeo da amostra: arquivo no formulário (até ~4 MB) ou já subido
  * direto ao armazenamento (`uploadedFileId`, vídeos grandes).
@@ -155,8 +156,8 @@ export async function addSamplingFile(
   id: string,
   input: { file: File | null; uploadedFileId: string | null },
 ): Promise<SupplierRequest> {
-  const { request, sampling, wellmix } = await load(user, id);
-  assertSupplier(wellmix);
+  const { request, sampling, wellmix, gp } = await load(user, id);
+  assertSupplier(wellmix || gp);
   if (!samplingCanUpload(sampling))
     throw new SupplierRequestError("sampling_closed");
   if (samplingRoundFiles(sampling).length >= SAMPLING_MAX_FILES)
@@ -200,7 +201,7 @@ export async function addSamplingFile(
     "sampling.file",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
+    `Pre-order nº ${request.number}: amostragem, ${kind === "video" ? "vídeo" : "foto"} ${doc.name}`,
   );
   return updated;
 }
@@ -211,8 +212,8 @@ export async function removeSamplingFile(
   id: string,
   documentId: string,
 ): Promise<SupplierRequest> {
-  const { request, sampling, wellmix } = await load(user, id);
-  assertSupplier(wellmix);
+  const { request, sampling, wellmix, gp } = await load(user, id);
+  assertSupplier(wellmix || gp);
   if (!samplingCanUpload(sampling))
     throw new SupplierRequestError("sampling_closed");
   const file = sampling.files.find(
@@ -228,7 +229,7 @@ export async function removeSamplingFile(
     "sampling.file_remove",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem, retirado ${file.fileName}`,
+    `Pre-order nº ${request.number}: amostragem, retirado ${file.fileName}`,
   );
   return updated;
 }
@@ -239,8 +240,8 @@ export async function submitSampling(
   id: string,
   note: string | null,
 ): Promise<SupplierRequest> {
-  const { request, sampling, wellmix } = await load(user, id);
-  assertSupplier(wellmix);
+  const { request, sampling, wellmix, gp } = await load(user, id);
+  assertSupplier(wellmix || gp);
   if (!samplingCanUpload(sampling))
     throw new SupplierRequestError("sampling_closed");
   if (!samplingCanSubmit(sampling))
@@ -266,7 +267,7 @@ export async function submitSampling(
     "sampling.submit",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem enviada (rodada ${sampling.round}, ${files} arquivos)`,
+    `Pre-order nº ${request.number}: amostragem enviada (rodada ${sampling.round}, ${files} arquivos)`,
   );
   await notifyTo(request, "wellmix", "submitted", { files });
   return updated;
@@ -282,9 +283,9 @@ export async function reviewSampling(
   decision: "approve" | "reject",
   note: string | null,
 ): Promise<SupplierRequest> {
-  const { request, sampling, wellmix } = await load(user, id);
-  if (!wellmix) throw new SupplierRequestError("not_found");
-  assertCan(user, "sampling.validate");
+  const { request, sampling, wellmix, gp } = await load(user, id);
+  if (!wellmix && !gp) throw new SupplierRequestError("not_found");
+  if (wellmix) assertCan(user, "sampling.validate");
   if (!samplingCanReview(sampling))
     throw new SupplierRequestError("sampling_not_submitted");
   const text = clip(note);
@@ -311,7 +312,7 @@ export async function reviewSampling(
     `sampling.${decision}`,
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: amostragem ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
+    `Pre-order nº ${request.number}: amostragem ${decision === "approve" ? "aprovada" : "reprovada"} (rodada ${sampling.round})`,
     { status: sampling.status },
     { status: decision === "approve" ? "approved" : "rejected" },
   );
@@ -396,7 +397,7 @@ export async function setSupplierRequestSamplingNeed(
     "supplier_request.sampling_need",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${request.number}: necessita amostragem = ${need ? "sim" : "não"}`,
+    `Pre-order nº ${request.number}: necessita amostragem = ${need ? "sim" : "não"}`,
     { samplingNeed: request.samplingNeed ?? null },
     { samplingNeed: need ? "yes" : "no" },
   );

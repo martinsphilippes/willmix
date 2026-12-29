@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutTests } from "@/lib/test-seed/ids";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 
@@ -22,7 +23,6 @@ import {
 } from "./milestone-due";
 import { storedMilestone } from "./order-milestones";
 import {
-  daysUntil,
   dueBucket,
   pendingTasksFor,
   taskMilestone,
@@ -31,6 +31,8 @@ import {
 } from "./tasks";
 import { visibleTeamIds, wellmixTeam } from "./team";
 import { hierarchyIssues, type HierarchyIssue } from "@/lib/team-hierarchy";
+import { brasiliaDay } from "@/lib/dates";
+import { daysUntil } from "@/lib/due";
 
 /*
  * Painel de SLA (docs/SLA_PANEL.md). Cada pendência da Wellmix cai no painel
@@ -220,20 +222,9 @@ function addTo(counts: SlaCounts, item: SlaItem) {
   else counts.later++;
 }
 
-/** Dia (AAAA-MM-DD) em Brasília. */
-function brazilDay(value: string | Date): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
-}
-
 /** Etapa concluída dentro do prazo (pelo dia em Brasília). */
 function onTimeDay(completedAt: string, dueAt: string): boolean {
-  const due = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(dueAt)
-    ? dueAt.slice(0, 10)
-    : brazilDay(dueAt);
-  return brazilDay(completedAt) <= due;
+  return brasiliaDay(completedAt) <= brasiliaDay(dueAt);
 }
 
 /** Ordena a equipe como árvore (chefe, depois a equipe dele), com profundidade. */
@@ -506,6 +497,8 @@ async function accessChangesFor(
       impact?: Array<{
         id: string;
         name: string;
+        gainedLinks?: string[];
+        lostLinks?: string[];
         gainedScreens?: string[];
         lostScreens?: string[];
         gainedActions?: string[];
@@ -522,8 +515,12 @@ async function accessChangesFor(
         personName: row.name,
         kind: "function",
         fnKey: after.key ?? null,
-        gainedScreens: row.gainedScreens ?? [],
-        lostScreens: row.lostScreens ?? [],
+        // Com os links do menu das telas divididas (menu-links.ts).
+        gainedScreens: [
+          ...(row.gainedScreens ?? []),
+          ...(row.gainedLinks ?? []),
+        ],
+        lostScreens: [...(row.lostScreens ?? []), ...(row.lostLinks ?? [])],
         gainedActions: row.gainedActions ?? [],
         lostActions: row.lostActions ?? [],
       });
@@ -578,7 +575,6 @@ async function partnerDelays(
         o.supplierId,
         o.agencyId,
         o.brokerId,
-        o.shippingLineId,
         o.carrierId,
         o.comexId,
         o.logisticsId,
@@ -600,7 +596,6 @@ async function partnerDelays(
         supplier: "supplierId",
         agency: "agencyId",
         broker: "brokerId",
-        shipping_line: "shippingLineId",
         carrier: "carrierId",
         comex: "comexId",
         logistics: "logisticsId",
@@ -652,7 +647,7 @@ async function partnerDelays(
         source: waiting ? "partner" : "task",
         kind: "supplier_request",
         title:
-          `Solicitação ao fornecedor nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
+          `Pre-order nº ${r.number}: ${r.item.description ?? r.item.productName ?? ""}`.trim(),
         detail: "",
         link: `/app/supplier-requests/${r.id}`,
         dueAt,
@@ -757,7 +752,8 @@ export async function rebuildSlaDone(now: Date = new Date()): Promise<SlaDone> {
     { filter: { status: "done" } },
   ).catch(() => [] as DoneRow[]);
   const since = new Date(now.getTime() - WINDOW_MS).toISOString();
-  const done = rows.filter(
+  // O "no prazo" mede o trabalho de verdade (docs/CARGA_TESTE.md).
+  const done = withoutTests(rows).filter(
     (s) =>
       !!s.completedAt &&
       !!s.dueAt &&

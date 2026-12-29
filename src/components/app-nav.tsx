@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { MenuBadges } from "@/lib/nav-badges";
+import { useMenuBadges } from "./menu-badges";
 import {
   useCallback,
   useEffect,
@@ -12,6 +14,7 @@ import {
 } from "react";
 import { isActiveHref, isActiveLink, type NavIcon } from "@/lib/nav";
 import { UserMenu } from "@/components/user-menu";
+import { useScrollLock } from "./overlay-stack";
 
 /*
  * Menu lateral (decisão do dono, 12/11/2026). No computador: barra fixa à
@@ -35,10 +38,17 @@ export interface NavItemView {
   badgeAlert?: boolean;
   /** Outros endereços em que o item também acende (src/lib/nav.ts, NavLink.match). */
   match?: string[];
+  /** Subpáginas com item próprio, em que este não acende (NavLink.except). */
+  except?: string[];
   /** Chave estável do item com subitens. */
   id?: string;
   /** Subitens: o item abre e fecha dentro do grupo (ex.: Entrada). */
   items?: NavItemView[];
+  /**
+   * Tela que ainda pede um curso do treinamento (docs/TRAINING.md, seção 8):
+   * o item fica com o cadeado e leva ao curso (`href`); `title` explica.
+   */
+  locked?: { href: string; title: string };
 }
 export interface NavEntryView {
   /** Chave estável do grupo (para lembrar se está aberto). */
@@ -53,6 +63,11 @@ export interface NavEntryView {
   badgeAlert?: boolean;
   /** Item pai: nome da seta para leitores de tela (mostrar / ocultar os subitens). */
   toggle?: { show: string; hide: string };
+  /**
+   * Tela que ainda pede um curso do treinamento (docs/TRAINING.md, seção 8):
+   * o item fica com o cadeado e leva ao curso (`href`); `title` explica.
+   */
+  locked?: { href: string; title: string };
 }
 
 const ICON_PATHS: Record<NavIcon, ReactNode> = {
@@ -180,6 +195,26 @@ function Icon({ name, className }: { name?: NavIcon; className?: string }) {
   );
 }
 
+/** Cadeado da tela que ainda pede o treinamento (docs/TRAINING.md, seção 8). */
+function LockIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      data-nav-lock
+      className={`shrink-0 text-zinc-400 ${className}`}
+    >
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
 /** Selo com o contador ao lado do item (no grupo, a soma dos itens). */
 function CountBadge({
   n,
@@ -214,6 +249,18 @@ function CountBadge({
     >
       {n > 99 ? "99+" : n}
     </span>
+  );
+}
+
+/** Os itens do menu com o balão da hora (src/components/menu-badges.tsx). */
+function withBadges<T extends NavItemView | NavEntryView>(
+  items: T[],
+  badges: MenuBadges,
+): T[] {
+  return items.map((i) =>
+    i.items
+      ? { ...i, items: withBadges(i.items, badges) }
+      : { ...i, ...(i.href ? badges[i.href] : undefined) },
   );
 }
 
@@ -263,6 +310,8 @@ const rowBase =
   "relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600";
 const rowIdle = "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900";
 const rowActive = "bg-brand-50 font-semibold text-brand-700";
+/** Tela travada pelo treinamento: apagada, com o cadeado. */
+const rowLocked = "text-zinc-400 hover:bg-zinc-50 hover:text-zinc-600";
 
 /** Link do menu (solto ou dentro do grupo). */
 function NavRow({
@@ -281,20 +330,29 @@ function NavRow({
 }) {
   const pathname = usePathname();
   const current = isActiveLink(item, pathname);
+  const locked = item.locked;
   return (
     <Link
-      href={item.href}
+      href={locked?.href ?? item.href}
       aria-current={current ? "page" : undefined}
-      title={collapsed ? item.label : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      title={locked ? locked.title : collapsed ? item.label : undefined}
+      aria-label={
+        locked
+          ? `${item.label}: ${locked.title}`
+          : collapsed
+            ? item.label
+            : undefined
+      }
       onClick={onNavigate}
       data-nav-link={item.href}
-      className={`${rowBase} ${current ? rowActive : rowIdle} ${
+      data-nav-locked={locked ? "1" : undefined}
+      className={`${rowBase} ${current ? rowActive : locked ? rowLocked : rowIdle} ${
         nested ? (deep ? "py-1.5 pl-14" : "py-1.5 pl-10") : ""
       } ${collapsed ? "justify-center px-0" : ""}`}
     >
       {nested ? null : <Icon name={item.icon} className="h-5 w-5 shrink-0" />}
       {collapsed ? null : <span className="truncate">{item.label}</span>}
+      {locked && !collapsed ? <LockIcon className="ml-auto h-4 w-4" /> : null}
       <CountBadge
         n={item.badge}
         label={item.badgeLabel}
@@ -527,18 +585,33 @@ function ParentGroupRow({
     <div data-nav-group={entry.label} data-nav-parent={entry.href}>
       <div className="flex items-center gap-0.5">
         <Link
-          href={entry.href}
+          href={entry.locked?.href ?? entry.href}
           aria-current={here ? "page" : undefined}
-          title={collapsed ? entry.label : undefined}
-          aria-label={collapsed ? entry.label : undefined}
+          title={
+            entry.locked
+              ? entry.locked.title
+              : collapsed
+                ? entry.label
+                : undefined
+          }
+          aria-label={
+            entry.locked
+              ? `${entry.label}: ${entry.locked.title}`
+              : collapsed
+                ? entry.label
+                : undefined
+          }
           onClick={onNavigate}
           data-nav-link={entry.href}
+          data-nav-locked={entry.locked ? "1" : undefined}
           className={`${rowBase} min-w-0 flex-1 ${
             here
               ? rowActive
-              : childActive
-                ? "font-semibold text-brand-700 hover:bg-zinc-100"
-                : rowIdle
+              : entry.locked
+                ? rowLocked
+                : childActive
+                  ? "font-semibold text-brand-700 hover:bg-zinc-100"
+                  : rowIdle
           } ${collapsed ? "justify-center px-0" : ""}`}
         >
           <Icon name={entry.icon} className="h-5 w-5 shrink-0" />
@@ -547,6 +620,7 @@ function ParentGroupRow({
           ) : (
             <>
               <span className="truncate">{entry.label}</span>
+              {entry.locked ? <LockIcon className="ml-auto h-4 w-4" /> : null}
               {open ? null : <CountBadge n={badge} alert={alert} />}
             </>
           )}
@@ -666,6 +740,7 @@ function NavList({
                 badge: entry.badge,
                 badgeLabel: entry.badgeLabel,
                 badgeAlert: entry.badgeAlert,
+                ...(entry.locked ? { locked: entry.locked } : {}),
               }}
               collapsed={collapsed}
               onNavigate={onNavigate}
@@ -695,8 +770,8 @@ function NavList({
 
 /** Barra lateral do computador (a partir do tablet). */
 export function AppSidebar({
-  entries,
-  footer,
+  entries: links,
+  footer: footerLinks,
   labels,
   account,
 }: {
@@ -712,6 +787,9 @@ export function AppSidebar({
     menu: ReactNode;
   };
 }) {
+  const badges = useMenuBadges();
+  const entries = withBadges(links, badges);
+  const footer = withBadges(footerLinks, badges);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     try {
@@ -804,8 +882,8 @@ export function AppSidebar({
 
 /** Celular: botão que abre o painel com todo o menu e, no fim, os "extras" (idioma, demo, Sair). */
 export function MobileNav({
-  entries,
-  footer,
+  entries: links,
+  footer: footerLinks,
   labels,
   extras,
 }: {
@@ -814,12 +892,16 @@ export function MobileNav({
   labels: { open: string; close: string; main: string };
   extras?: ReactNode;
 }) {
+  const badges = useMenuBadges();
+  const entries = withBadges(links, badges);
+  const footer = withBadges(footerLinks, badges);
   const [open, setOpen] = useState(false);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useCloseOnNavigate(close);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     // Painel modal: Esc fecha, o resto da página fica inerte, foco entra no
@@ -833,7 +915,6 @@ export function MobileNav({
     };
     document.addEventListener("keydown", onKey);
     mq.addEventListener("change", onMedia);
-    document.body.style.overflow = "hidden";
     const outside = Array.from(
       document.querySelectorAll<HTMLElement>("main, footer"),
     );
@@ -843,7 +924,6 @@ export function MobileNav({
     return () => {
       document.removeEventListener("keydown", onKey);
       mq.removeEventListener("change", onMedia);
-      document.body.style.overflow = "";
       for (const el of outside) el.removeAttribute("inert");
       trigger?.focus();
     };

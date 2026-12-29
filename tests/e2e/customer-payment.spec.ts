@@ -5,7 +5,7 @@ import { login } from "./helpers";
  * Forma de pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md).
  * Desde 03/12/2026 (seção 9), uma fonte só: as condições de pagamento do
  * Sankhya em Cadastros → Condições de pagamento, com a parte do portal
- * (parcelas, alçada, juros e "Usada para cliente") aberta por condição. A
+ * (parcelas, alçada, juros e "Venda TS") aberta por condição. A
  * escolha no pedido está no caminho principal.
  */
 test("condições de pagamento: item de Cadastros, as usadas para cliente e a soma de 100%", async ({
@@ -45,6 +45,37 @@ test("condições de pagamento: item de Cadastros, as usadas para cliente e a so
   await page.waitForURL(/\/app\/payment-conditions$/);
   await page.goto("/app/settings/sankhya?tab=payment");
   await page.waitForURL(/\/app\/payment-conditions$/);
+
+  // O lápis da linha: os campos numa caixa, sem sair da lista (dono,
+  // 22/12/2026). O erro fica na caixa; gravado, ela fecha e a linha muda.
+  const row = page.locator("[data-payment-condition]").first();
+  await row.locator("[data-payment-condition-edit]").click();
+  const box = page.locator("dialog[open]");
+  await expect(box).toContainText("Venda TS");
+  const percent = box.locator('input[name="percent.1"]');
+  const original = await percent.inputValue();
+  await percent.fill("50");
+  await box.locator('input[name="notes"]').fill("Observação rápida");
+  await box.getByRole("button", { name: "Salvar" }).click();
+  await expect(box).toContainText("As parcelas precisam somar 100%.");
+  await expect(percent).toHaveValue("50");
+  await percent.fill(original);
+  await box.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(row).toContainText("Observação rápida");
+  await expect(page).toHaveURL(/\/app\/payment-conditions$/);
+
+  // Os toggles da célula gravam no clique (dono, 22/12/2026).
+  for (const column of ["active", "customerUse"]) {
+    const toggle = row.locator(`[data-condition-toggle="${column}"]`);
+    for (const state of ["false", "true"]) {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", state);
+      await expect(toggle).toBeEnabled();
+      await page.reload();
+      await expect(toggle).toHaveAttribute("aria-checked", state);
+    }
+  }
 
   // Parcelas que não somam 100%: recusadas com o motivo.
   await page

@@ -1,3 +1,4 @@
+import { ActionError } from "@/components/action-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -19,7 +20,8 @@ import {
   listAccessProfiles,
   previewCopyRows,
 } from "@/lib/services/partner-access";
-import { Alert, Card, LinkButton, cx } from "@/components/ui";
+import { Alert, Card, LinkButton } from "@/components/ui";
+import { LinkTabs } from "@/components/link-tabs";
 import { PartiesHeader } from "../_components/parties-header";
 import { ProfileView } from "./_components/profile-view";
 import { ScreenView } from "./_components/screen-view";
@@ -158,7 +160,7 @@ export default async function PartnerAccessPage({
           </div>
         ) : null}
         {error && url.panel !== "copy" ? (
-          <Alert tone="danger">{errorText(error)}</Alert>
+          <ActionError t={t}>{errorText(error)}</ActionError>
         ) : null}
         {saved ? (
           <div data-access-saved={saved}>
@@ -182,28 +184,17 @@ export default async function PartnerAccessPage({
       </div>
 
       <Card>
-        <nav
-          aria-label={t("partnerAccess.view.label")}
-          className="mb-4 inline-flex rounded-lg bg-zinc-100 p-1"
-          data-access-tabs
-        >
-          {SWITCH.map((v) => (
-            <Link
-              key={v.view}
-              href={viewHref(url, v.view)}
-              aria-current={url.view === v.view ? "page" : undefined}
-              className={cx(
-                "rounded-md px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-                url.view === v.view
-                  ? "bg-brand-600 text-white shadow-sm"
-                  : "text-zinc-700 hover:bg-white hover:text-zinc-900",
-              )}
-              data-access-tab={v.view}
-            >
-              {t(v.label)}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          label={t("partnerAccess.view.label")}
+          data-access-tabs=""
+          tabs={SWITCH.map((v) => ({
+            id: v.view,
+            href: viewHref(url, v.view),
+            active: url.view === v.view,
+            label: t(v.label),
+            data: { "data-access-tab": v.view },
+          }))}
+        />
         {url.view === "screen" ? (
           <ScreenView t={t} profiles={profiles} screen={screen} url={url} />
         ) : (

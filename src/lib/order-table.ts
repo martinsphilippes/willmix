@@ -24,6 +24,8 @@ export const ORDER_COLUMNS = [
   "status",
   "step",
   "sla",
+  // Completude das atividades no passo (dono, 24/12/2026).
+  "completion",
   "items",
   "deliveries",
   "cbm",

@@ -15,11 +15,10 @@ import type {
   ListKind,
   RegistrationLookups,
 } from "@/lib/services/sankhya-lookups";
-import { Badge, Card, Input, linkClass } from "@/components/ui";
+import { Badge, Card, Input, linkClass, Table, Td, Th } from "@/components/ui";
 import { MultiField } from "./lookup-fields";
 import { FreeTextField, freeTextShown } from "./free-text-field";
 import type { GroupLabels, MultiCreate } from "./lookup-fields";
-import { CellText } from "@/components/cell-text";
 
 /*
  * Produto pai e produtos filhos (dono, 11/12/2026): o formulário de cima é o
@@ -158,144 +157,118 @@ export function VariantFamily({
           <p className="mb-2 text-xs text-zinc-600">
             {t("productRegistration.family.intro", { n: rows.length })}
           </p>
-          <div className="overflow-x-auto rounded-lg border border-zinc-200">
-            <table className="w-full min-w-0 text-left text-sm">
-              <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600">
-                <tr>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">
-                      {t("productRegistration.family.col.number")}
-                    </CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">
-                      {t("productRegistration.family.col.variation")}
-                    </CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">
-                      {t("productRegistration.family.col.description")}
-                    </CellText>
-                  </th>
-                  <th className="min-w-56 px-2 py-1.5">
-                    <CellText max="">{field("requestedColor")}</CellText>
-                  </th>
-                  <th className="min-w-56 px-2 py-1.5">
-                    <CellText max="">{field("pantone")}</CellText>
-                  </th>
-                  <th className="px-2 py-1.5">
-                    <CellText max="">
-                      {t("productRegistration.family.col.product")}
-                    </CellText>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const ready = complete(row.values);
-                  const editable = !readOnly && !ready;
-                  return (
-                    <tr
-                      key={row.request.id}
-                      className="border-t border-zinc-100 align-top"
-                      data-registration-variant={row.variation}
-                      data-registration-variant-ready={ready ? "1" : "0"}
-                    >
-                      <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">
-                        <Link
-                          href={`/app/product-registration/${row.request.id}?single=1`}
-                          className={linkClass}
-                        >
-                          {row.request.number}
-                        </Link>
-                      </td>
-                      <td className="px-2 py-1.5 font-medium text-zinc-900">
-                        {row.variation}
-                        {row.selectionPantone ? (
-                          <span className="block text-xs font-normal text-zinc-500">
-                            Pantone {row.selectionPantone} ·{" "}
-                            {t("productRegistration.family.fromSelection")}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-2 py-1.5 text-xs text-zinc-700">
-                        <CellText>
-                          {variationDescription(
-                            parentDescription,
-                            row.variation,
-                          ) ?? "—"}
-                        </CellText>
-                      </td>
-                      {VARIANT_FIELDS.map((id) => (
-                        <td
-                          key={id}
-                          className="px-2 py-1.5"
-                          data-registration-variant-field={id}
-                        >
-                          {editable ? (
-                            <VariantField
-                              row={row}
-                              fieldId={id}
-                              lists={lists}
-                              picker={picker}
-                              colorCreate={colorCreate}
-                              t={t}
-                            />
-                          ) : (
-                            <>
-                              <span className="text-zinc-800">
-                                {names(row.values, id) || "—"}
-                              </span>
-                              {/* Pronto da Seleção: vai como está. */}
-                              {readOnly ? null : (
-                                <>
-                                  <input
-                                    type="hidden"
-                                    name={`f.${variantFieldId(row.request.id, id)}`}
-                                    value={row.values[id] ?? ""}
-                                  />
-                                  <input
-                                    type="hidden"
-                                    name={`f.${nameKey(variantFieldId(row.request.id, id))}`}
-                                    value={names(row.values, id)}
-                                  />
-                                </>
-                              )}
-                            </>
-                          )}
-                        </td>
-                      ))}
-                      <td className="whitespace-nowrap px-2 py-1.5 text-xs">
-                        <span data-registration-variant-state={row.state}>
-                          <Badge tone={TONE[row.state]}>
-                            {t(`productRegistration.state.${row.state}`)}
-                          </Badge>
+          <Table dense>
+            <thead>
+              <tr>
+                <Th>{t("productRegistration.family.col.number")}</Th>
+                <Th>{t("productRegistration.family.col.variation")}</Th>
+                <Th>{t("productRegistration.family.col.description")}</Th>
+                <Th className="min-w-56">{field("requestedColor")}</Th>
+                <Th className="min-w-56">{field("pantone")}</Th>
+                <Th>{t("productRegistration.family.col.product")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const ready = complete(row.values);
+                const editable = !readOnly && !ready;
+                return (
+                  <tr
+                    key={row.request.id}
+                    className="align-top"
+                    data-registration-variant={row.variation}
+                    data-registration-variant-ready={ready ? "1" : "0"}
+                  >
+                    <Td className="whitespace-nowrap tabular-nums">
+                      <Link
+                        href={`/app/product-registration/${row.request.id}?single=1`}
+                        className={linkClass}
+                      >
+                        {row.request.number}
+                      </Link>
+                    </Td>
+                    <Td className="font-medium">
+                      {row.variation}
+                      {row.selectionPantone ? (
+                        <span className="block text-xs font-normal text-zinc-500">
+                          Pantone {row.selectionPantone} ·{" "}
+                          {t("productRegistration.family.fromSelection")}
                         </span>
-                        {row.product ? (
-                          <span className="mt-0.5 block text-zinc-600">
-                            {showProducts ? (
-                              <Link
-                                href={`/app/products/${row.product.id}`}
-                                className={linkClass}
-                              >
-                                {row.product.sankhyaCode
-                                  ? `CODPROD ${row.product.sankhyaCode}`
-                                  : row.product.name}
-                              </Link>
-                            ) : row.product.sankhyaCode ? (
-                              `CODPROD ${row.product.sankhyaCode}`
-                            ) : (
-                              row.product.name
+                      ) : null}
+                    </Td>
+                    <Td>
+                      {variationDescription(parentDescription, row.variation) ??
+                        "—"}
+                    </Td>
+                    {VARIANT_FIELDS.map((id) => (
+                      <Td
+                        key={id}
+
+                        data-registration-variant-field={id}
+                      >
+                        {editable ? (
+                          <VariantField
+                            row={row}
+                            fieldId={id}
+                            lists={lists}
+                            picker={picker}
+                            colorCreate={colorCreate}
+                            t={t}
+                          />
+                        ) : (
+                          <>
+                            <span className="text-zinc-800">
+                              {names(row.values, id) || "—"}
+                            </span>
+                            {/* Pronto da Seleção: vai como está. */}
+                            {readOnly ? null : (
+                              <>
+                                <input
+                                  type="hidden"
+                                  name={`f.${variantFieldId(row.request.id, id)}`}
+                                  value={row.values[id] ?? ""}
+                                />
+                                <input
+                                  type="hidden"
+                                  name={`f.${nameKey(variantFieldId(row.request.id, id))}`}
+                                  value={names(row.values, id)}
+                                />
+                              </>
                             )}
-                          </span>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          </>
+                        )}
+                      </Td>
+                    ))}
+                    <Td className="whitespace-nowrap">
+                      <span data-registration-variant-state={row.state}>
+                        <Badge tone={TONE[row.state]}>
+                          {t(`productRegistration.state.${row.state}`)}
+                        </Badge>
+                      </span>
+                      {row.product ? (
+                        <span className="mt-0.5 block text-zinc-600">
+                          {showProducts ? (
+                            <Link
+                              href={`/app/products/${row.product.id}`}
+                              className={linkClass}
+                            >
+                              {row.product.sankhyaCode
+                                ? `CODPROD ${row.product.sankhyaCode}`
+                                : row.product.name}
+                            </Link>
+                          ) : row.product.sankhyaCode ? (
+                            `CODPROD ${row.product.sankhyaCode}`
+                          ) : (
+                            row.product.name
+                          )}
+                        </span>
+                      ) : null}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
           {!readOnly && rows.some((r) => !complete(r.values)) ? (
             <p
               className="mt-2 text-xs text-amber-800"

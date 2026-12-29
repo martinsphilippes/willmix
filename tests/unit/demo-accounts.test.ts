@@ -16,14 +16,14 @@ beforeAll(async () => {
 });
 
 describe("motivo da falha ao criar conta", () => {
-  it("valor de papel recusado pelo Appwrite é esquema desatualizado; o resto é inesperado", () => {
-    const appwriteEnum = Object.assign(
+  it("valor de papel recusado pelo banco é esquema desatualizado; o resto é inesperado", () => {
+    const enumRefused = Object.assign(
       new Error(
         'Invalid document structure: Attribute "type" has invalid format. Value must be one of (customer, supplier)',
       ),
       { type: "document_invalid_structure" },
     );
-    expect(seed.demoFailureReason(appwriteEnum)).toBe("schema_outdated");
+    expect(seed.demoFailureReason(enumRefused)).toBe("schema_outdated");
     expect(
       seed.demoFailureReason(new Error('Unknown attribute: "functions"')),
     ).toBe("schema_outdated");
@@ -32,7 +32,7 @@ describe("motivo da falha ao criar conta", () => {
         Object.assign(new Error("x"), { type: "table_not_found" }),
       ),
     ).toBe("schema_outdated");
-    // Nomes do TablesDB (Appwrite 1.8) e coluna obrigatória criada depois da tabela.
+    // Coluna obrigatória criada depois da tabela.
     expect(
       seed.demoFailureReason(
         Object.assign(
@@ -72,7 +72,7 @@ describe("motivo da falha ao criar conta", () => {
         }),
       ),
     ).toBe("users.functions:document_invalid_structure");
-    // Appwrite Auth: sem coluna; só o tipo do erro.
+    // Sem coluna: só o tipo do erro.
     expect(
       seed.demoFailureDetail(
         Object.assign(new Error("A user with the same email already exists"), {

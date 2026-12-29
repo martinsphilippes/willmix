@@ -1,12 +1,20 @@
 # Programação de compra (rodadas de pedido)
 
+## A regra que vale hoje
+
+- **Datas diferentes num pedido** (dono, 23/12/2026): no pedido que nasce da Pre-order de compra, produtos com programações diferentes entram juntos, uma Entrega por data (`mergeDates` em `buildPurchaseRounds`). Nas outras origens, os produtos do pedido têm a mesma programação.
+- **Calendário da programação** (dono, 04/12/2026): em Pedido → Pedidos, o seletor Lista | Calendário abre `/app/orders/calendar` com cada entrega nas datas dela (Prazo de entrega, embarque, chegada ao porto e chegada na Wellmix; filtro `?k=`, mês `?m=`), a Wellmix vê todos e o fornecedor só os dele (`src/lib/purchase-calendar.ts`). `docs/INTERACOES.md`: roteiros das interações entre usuários (I2, Analista Wellmix ↔ Supplier/Trading, com o teste `tests/e2e/interaction-i2.spec.ts`, sem administrador).
+- **Quando cada entrega começa** (dono, 22/12/2026; `roundStartAt` em `src/lib/purchase-rounds.ts`, `roundStarts` no serviço): Prazo de entrega − trânsito (45) − margem do ETA (3) − prazo de produção − folga para contrato e sinal (10). O prazo de produção é o maior confirmado na Embalagem do Master control para os produtos da entrega. Continua valendo a Preparação do pai pronta: entrega cujo dia já passou começa assim que ela fica pronta. Até aqui a entrega só saía da espera no próprio dia do Prazo de entrega, já atrasada. Os dias ficam em Configurações → Pedido e produção → Prazo de entrega e ETA, e mudar um deles vale para as entregas ainda em espera. O quadro da programação no Master control mostra o dia de cada uma. Pedido de homologação (`portalOnly`) fica fora da rodada diária.
+
+<!-- fim da regra -->
+
 > **Nome na tela (dono, 14/11/2026):** cada rodada aparece como **programação** (plural **programações**) em todos os textos em português da programação de compra: Seleção de itens, solicitação ao fornecedor, pedido pai e filhos e avisos. Neste documento e no código, "rodada" continua sendo o nome técnico.
 
 Decisão do dono (12/11/2026). Ao gravar a escolha do grupo na Seleção de itens (`/app/booking/selection?tab=selection`), a Wellmix pode oferecer ao fornecedor uma **programação de compra para os próximos meses**: em vez de uma quantidade só, diz em quantas rodadas compra, quantas peças em cada uma e o intervalo de dias entre elas.
 
 Decisões do dono (12/11/2026):
 
-- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um com a Preparação do pai concluída.
+- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um (desde 22/12/2026, antes do Prazo de entrega: "A regra que vale hoje") com a Preparação do pai concluída.
 - **O filho copia as artes e o certificado, mas assina o próprio contrato.**
 - **A data da 1ª rodada é escolhida na Seleção**; as outras são 1ª data + intervalo × (n − 1).
 
@@ -124,10 +132,9 @@ pedido (o filho da entrega, se já nasceu). Embaixo, a lista das datas do mês
 com o fornecedor, as peças e os containers. Só leitura: nada grava e nada
 muda no que vai ao Sankhya.
 
-- **Datas (decisão do dono: as três):** o dia combinado da entrega
-  (`purchaseRounds[].expectedAt`), o embarque e a chegada ao porto
-  (`importTerms.deliveries[i].etd`/`.eta`) e, quando há, a chegada na Wellmix
-  (`.wellmixAt`). O filtro "Datas" (`?k=delivery|etd|eta|wellmix`) mostra só
+- **Datas (decisão do dono: as três):** o Prazo de entrega,
+  o embarque, a chegada ao porto e a chegada na Wellmix, por `deliveryDates`
+  (docs/PRODUCTION.md, "Prazo de entrega, ETD e ETA"; dono, 22/12/2026). O filtro "Datas" (`?k=delivery|etd|eta|wellmix`) mostra só
   uma; o mês vai em `?m=AAAA-MM`.
 - **Pedido sem programação:** as datas do pedido de importação (uma
   entrega). **Pedido vindo do Sankhya:** a chegada na Wellmix

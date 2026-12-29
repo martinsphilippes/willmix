@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveBar } from "@/components/save-bar";
 import {
   useActionState,
   useEffect,
@@ -16,10 +17,14 @@ import {
   saveFunctionPermissionsAction,
   type TeamSaveState,
 } from "@/app/app/actions/team";
+import { isSplitScreen, splitMarks } from "@/lib/auth/menu-links";
+import type { Screen } from "@/lib/auth/screens";
 import type { FunctionImpact } from "@/lib/access-impact";
-import { Alert, Badge, Button, Input, cx } from "@/components/ui";
+import { tabClass, tabLine } from "@/components/link-tabs";
+import { Alert, Badge, Button, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { PermissionList, type PermissionGroup } from "./permission-list";
+import { formatTime } from "@/lib/dates";
 
 /*
  * Função escolhida em Equipe e acessos → Funções e acessos (dono,
@@ -44,6 +49,8 @@ export interface FunctionView {
   /** Nome dado pelo administrador (nulo = o nome padrão). */
   customName: string | null;
   description: string | null;
+  /** Aviso de acesso igual ao de outra função (ou que copia outra). */
+  sameNote: string | null;
   members: string;
   kind: string;
 }
@@ -86,6 +93,7 @@ export interface FunctionTexts {
   impactConfirm: string;
   impactCancel: string;
   impactError: string;
+  impactPending: string;
   saveAnyway: string;
 }
 
@@ -111,7 +119,7 @@ export function FunctionPermissions({
   fn: FunctionView;
   screenGroups: PermissionGroup[];
   actionGroups: PermissionGroup[];
-  /** Telas marcadas (as do Início que a função deixa e as outras). */
+  /** Caixas marcadas: telas de um link só e links do menu (menu-links.ts). */
   initialScreens: string[];
   initialActions: string[];
   initialView: "screens" | "actions";
@@ -167,10 +175,16 @@ export function FunctionPermissions({
       return;
     }
     e.preventDefault();
+    // A prévia já está à vista para o que está marcado: Salvar de novo confirma.
+    // (Fora deste envio: o navegador ignora requestSubmit durante o submit.)
+    if (impact || impactFailed) {
+      setTimeout(submitNow, 0);
+      return;
+    }
     startChecking(async () => {
       const result = await previewFunctionImpactAction({
         key: fn.key,
-        screens: [...screens],
+        ...splitMarks(screens),
         actions: [...actions],
       }).catch(() => ({ ok: false as const }));
       if (!result.ok) {
@@ -190,7 +204,22 @@ export function FunctionPermissions({
     );
     return (keys: string[]) => keys.map((k) => map.get(k) ?? k).join(", ");
   };
-  const screenNames = labelOf(screenGroups);
+  // O nome do link com o bloco do menu ("Pedido: Overview"), porque Overview
+  // e Logística se repetem entre os blocos.
+  const linkNames = new Map(
+    screenGroups.flatMap((g) =>
+      g.items.map((i) => [i.key, `${g.label}: ${i.label}`] as const),
+    ),
+  );
+  const names = (screenKeys: string[], links: string[]) =>
+    [...screenKeys.filter((s) => !isSplitScreen(s as Screen)), ...links]
+      .map((k) => linkNames.get(k) ?? k)
+      .join(", ");
+  const gained = (row: FunctionImpact["rows"][number]) =>
+    names(row.gainedScreens, row.gainedLinks);
+  const lost = (row: FunctionImpact["rows"][number]) =>
+    names(row.lostScreens, row.lostLinks);
+  const saving = splitMarks(screens);
   const actionNames = labelOf(actionGroups);
 
   // Menu ⋯: fecha ao tocar fora ou com Esc.
@@ -238,12 +267,7 @@ export function FunctionPermissions({
 
   const countLabel = (n: number, total: number) =>
     texts.count.replace("{n}", String(n)).replace("{total}", String(total));
-  const savedAt = state.savedAt
-    ? new Date(state.savedAt).toLocaleTimeString(texts.intl, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const savedAt = state.savedAt ? formatTime(state.savedAt, texts.intl) : "";
 
   const tab = (v: "screens" | "actions", label: string, n: number) => (
     <button
@@ -251,18 +275,10 @@ export function FunctionPermissions({
       role="tab"
       aria-selected={view === v}
       onClick={() => setView(v)}
-      className={cx(
-        "-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold transition",
-        view === v
-          ? "border-brand-600 text-brand-700"
-          : "border-transparent text-zinc-500 hover:text-zinc-800",
-      )}
+      className={tabClass(view === v)}
       data-fn-view={v}
     >
-      {label}
-      <span className="ml-1.5 text-xs font-medium tabular-nums text-zinc-400">
-        {n}
-      </span>
+      {label} ({n})
     </button>
   );
 
@@ -419,10 +435,18 @@ export function FunctionPermissions({
       {fn.description ? (
         <p className="mt-2 text-sm text-zinc-600">{fn.description}</p>
       ) : null}
+      {fn.sameNote ? (
+        <p
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-sm text-amber-900"
+          data-fn-same
+        >
+          {fn.sameNote}
+        </p>
+      ) : null}
 
       <div
         role="tablist"
-        className="mt-3 flex gap-1 border-b border-zinc-200"
+        className={`mt-3 flex gap-1 ${tabLine}`}
         aria-label={fn.label}
       >
         {tab("screens", texts.screensTab, screens.size)}
@@ -441,8 +465,11 @@ export function FunctionPermissions({
         data-fn-form={fn.key}
       >
         <input type="hidden" name="key" value={fn.key} />
-        {[...screens].map((s) => (
+        {saving.screens.map((s) => (
           <input key={`s-${s}`} type="hidden" name="screens" value={s} />
+        ))}
+        {saving.linksOff.map((l) => (
+          <input key={`l-${l}`} type="hidden" name="linksOff" value={l} />
         ))}
         {[...actions].map((a) => (
           <input key={`a-${a}`} type="hidden" name="actions" value={a} />
@@ -512,145 +539,155 @@ export function FunctionPermissions({
 
         <p className="mt-3 text-xs text-zinc-500">{texts.adminNote}</p>
 
-        {impact ? (
-          <div
-            className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
-            role="region"
-            aria-label={texts.impactTitle}
-            data-fn-impact={impact.rows.length}
-          >
-            <h3 className="text-sm font-semibold text-zinc-900">
-              {texts.impactTitle}
-            </h3>
-            <p className="mt-0.5 text-xs text-zinc-600">
-              {texts.impactSummary
-                .replace("{n}", String(impact.holders))
-                .replace("{m}", String(impact.rows.length))}
-            </p>
-            <ul className="mt-2 divide-y divide-amber-100 text-sm">
-              {impact.rows.map((row) => (
-                <li
-                  key={row.id}
-                  className="py-1.5"
-                  data-fn-impact-person={row.id}
+        {/* Um botão só para as duas abas, sempre à vista no fim do painel. A
+            prévia de impacto aparece aqui dentro, junto do botão: no fim da
+            lista ela ficava fora da vista e o "Salvar" parecia não gravar
+            (dono, 21/12/2026). */}
+        <SaveBar
+          place="card"
+          above={
+            <>
+              {impact ? (
+                <div
+                  className="max-h-[45vh] w-full overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+                  role="region"
+                  aria-label={texts.impactTitle}
+                  data-fn-impact={impact.rows.length}
                 >
-                  <span className="font-medium text-zinc-900">{row.name}</span>
-                  <span className="mt-0.5 block space-y-0.5 text-xs">
-                    {row.gainedScreens.length ? (
-                      <span
-                        className="block text-emerald-800"
-                        data-fn-impact-gain-screens
+                  <h3 className="text-sm font-semibold text-zinc-900">
+                    {texts.impactTitle}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-zinc-600">
+                    {texts.impactSummary
+                      .replace("{n}", String(impact.holders))
+                      .replace("{m}", String(impact.rows.length))}
+                  </p>
+                  <ul className="mt-2 divide-y divide-amber-100 text-sm">
+                    {impact.rows.map((row) => (
+                      <li
+                        key={row.id}
+                        className="py-1.5"
+                        data-fn-impact-person={row.id}
                       >
-                        {texts.gainScreens.replace(
-                          "{list}",
-                          screenNames(row.gainedScreens),
-                        )}
-                      </span>
-                    ) : null}
-                    {row.lostScreens.length ? (
-                      <span
-                        className="block text-red-700"
-                        data-fn-impact-lose-screens
-                      >
-                        {texts.loseScreens.replace(
-                          "{list}",
-                          screenNames(row.lostScreens),
-                        )}
-                      </span>
-                    ) : null}
-                    {row.gainedActions.length ? (
-                      <span
-                        className="block text-emerald-800"
-                        data-fn-impact-gain-actions
-                      >
-                        {texts.gainActions.replace(
-                          "{list}",
-                          actionNames(row.gainedActions),
-                        )}
-                      </span>
-                    ) : null}
-                    {row.lostActions.length ? (
-                      <span
-                        className="block text-red-700"
-                        data-fn-impact-lose-actions
-                      >
-                        {texts.loseActions.replace(
-                          "{list}",
-                          actionNames(row.lostActions),
-                        )}
-                      </span>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                onClick={submitNow}
-                disabled={pending}
-                data-fn-impact-confirm
-              >
-                {texts.impactConfirm}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setPreview(null)}
-                data-fn-impact-cancel
-              >
-                {texts.impactCancel}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-        {impactFailed ? (
-          <div className="mt-3 space-y-2" data-fn-impact-error>
-            <Alert tone="warning">{texts.impactError}</Alert>
-            <Button type="button" variant="secondary" onClick={submitNow}>
-              {texts.saveAnyway}
-            </Button>
-          </div>
-        ) : null}
-
-        {/* Um botão só para as duas abas, sempre à vista no fim do painel. */}
-        <div className="sticky bottom-0 z-10 -mx-3.5 mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-3.5 py-3 backdrop-blur sm:-mx-4 sm:px-4">
-          <span
-            role="status"
-            aria-live="polite"
-            className="mr-auto text-sm"
-            data-fn-status={
-              pending
-                ? "saving"
-                : checking
-                  ? "checking"
-                  : impact
-                    ? "impact"
-                    : dirty
-                      ? "dirty"
-                      : state.ok
-                        ? "saved"
-                        : state.error
-                          ? "error"
-                          : "idle"
-            }
-          >
-            {pending ? (
-              <span className="text-zinc-500">{texts.saving}</span>
-            ) : checking ? (
-              <span className="text-zinc-500">{texts.impactChecking}</span>
-            ) : dirty ? (
-              <span className="text-amber-700">{texts.dirty}</span>
-            ) : state.ok ? (
-              <span className="font-medium text-emerald-700" data-fn-saved>
-                {texts.saved.replace("{time}", savedAt)}
-              </span>
-            ) : null}
-          </span>
+                        <span className="font-medium text-zinc-900">
+                          {row.name}
+                        </span>
+                        <span className="mt-0.5 block space-y-0.5 text-xs">
+                          {gained(row) ? (
+                            <span
+                              className="block text-emerald-800"
+                              data-fn-impact-gain-screens
+                            >
+                              {texts.gainScreens.replace("{list}", gained(row))}
+                            </span>
+                          ) : null}
+                          {lost(row) ? (
+                            <span
+                              className="block text-red-700"
+                              data-fn-impact-lose-screens
+                            >
+                              {texts.loseScreens.replace("{list}", lost(row))}
+                            </span>
+                          ) : null}
+                          {row.gainedActions.length ? (
+                            <span
+                              className="block text-emerald-800"
+                              data-fn-impact-gain-actions
+                            >
+                              {texts.gainActions.replace(
+                                "{list}",
+                                actionNames(row.gainedActions),
+                              )}
+                            </span>
+                          ) : null}
+                          {row.lostActions.length ? (
+                            <span
+                              className="block text-red-700"
+                              data-fn-impact-lose-actions
+                            >
+                              {texts.loseActions.replace(
+                                "{list}",
+                                actionNames(row.lostActions),
+                              )}
+                            </span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      onClick={submitNow}
+                      disabled={pending}
+                      data-fn-impact-confirm
+                    >
+                      {texts.impactConfirm}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setPreview(null)}
+                      data-fn-impact-cancel
+                    >
+                      {texts.impactCancel}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {impactFailed ? (
+                <div className="w-full space-y-2" data-fn-impact-error>
+                  <Alert tone="warning">{texts.impactError}</Alert>
+                  <Button type="button" variant="secondary" onClick={submitNow}>
+                    {texts.saveAnyway}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          }
+          start={
+            <span
+              role="status"
+              aria-live="polite"
+              className="mr-auto text-sm"
+              data-fn-status={
+                pending
+                  ? "saving"
+                  : checking
+                    ? "checking"
+                    : impact
+                      ? "impact"
+                      : dirty
+                        ? "dirty"
+                        : state.ok
+                          ? "saved"
+                          : state.error
+                            ? "error"
+                            : "idle"
+              }
+            >
+              {pending ? (
+                <span className="text-zinc-500">{texts.saving}</span>
+              ) : checking ? (
+                <span className="text-zinc-500">{texts.impactChecking}</span>
+              ) : impact ? (
+                <span className="font-medium text-amber-800">
+                  {texts.impactPending}
+                </span>
+              ) : dirty ? (
+                <span className="text-amber-700">{texts.dirty}</span>
+              ) : state.ok ? (
+                <span className="font-medium text-emerald-700" data-fn-saved>
+                  {texts.saved.replace("{time}", savedAt)}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
           <SubmitButton pendingText={texts.saving} data-fn-save>
             {texts.save}
           </SubmitButton>
-        </div>
+        </SaveBar>
         {state.error && !pending ? (
           <div className="mt-2" data-fn-error>
             <Alert tone="danger">{state.message}</Alert>

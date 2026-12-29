@@ -25,6 +25,7 @@ import {
   PurchaseAnalysisPanel,
   type PurchaseAnalysisLabels,
 } from "./purchase-analysis-panel";
+import { formatDate } from "@/lib/dates";
 
 /** Textos do card (no idioma de quem vê). */
 export interface SankhyaHistoryLabels {
@@ -501,17 +502,7 @@ function formatter(intl: string) {
       : n.toLocaleString(intl, { style: "currency", currency: "BRL" });
   const qty = (n: number | null) =>
     n === null ? DASH : n.toLocaleString(intl, { maximumFractionDigits: 3 });
-  const date = (iso: string | null) => {
-    if (!iso) return DASH;
-    const d = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(d.getTime())
-      ? iso
-      : d.toLocaleDateString(intl, {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
-  };
+  const date = (iso: string | null) => (iso ? formatDate(iso, intl) : DASH);
   return { money, qty, date };
 }
 

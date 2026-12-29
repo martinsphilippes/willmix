@@ -1,5 +1,11 @@
 # Gestão do projeto (Plataforma Wellmix v2 no portal)
 
+## A regra que vale hoje
+
+- Gestão do projeto (dono, 25/11/2026): a Plataforma Wellmix v2 (visão, quadro Kanban, mapa, roadmap e as outras abas) num iframe do portal, grupo do menu com uma subaba por aba (`/app/project-management/<aba>`), para todo administrador e os e-mails de `PROJECT_MANAGEMENT_EMAILS` (well@wellmix.com.br e well_wellmix@wellmix.com), fora do controle de telas; o quadro grava em `project_docs` pelas Server Actions (`actions/project-management.ts`) por uma ponte no lugar do `window.claude` (`src/lib/project-management/shim.ts`); HTML gerado por `scripts/project-management-html.mjs`. Cada item do checklist da história abre a sua atividade (dono, 02/12/2026, seção "Atividade de cada item do checklist"): descrição, responsável, prazo, horas, link, anexos, comentários e histórico próprios, gravados dentro do item em `etapas[]`. O Mapa voltou ao menu, abaixo de Projeto (Kanban) (dono, 14/12/2026, seção "Mapa no portal"): `/app/project-management/mapa`, com a aba "Passos no menu" (cada passo do Mapa e o item do menu lateral, `MAP_MENU` em `src/lib/project-management/map-menu.ts`; passo novo no mapa ou item novo no menu muda o de-para, o teste confere).
+
+<!-- fim da regra -->
+
 Pedido do dono, 25/11/2026: a Plataforma Wellmix v2 (o artifact do claude.ai
 com a visão, o quadro Kanban, o mapa, o roadmap e as outras abas) aberta pelo
 portal, só no login do Wellington (well@wellmix.com.br), sem mexer em mais

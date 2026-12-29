@@ -24,7 +24,6 @@ import {
   ResponsibleTip,
   draftResponsible,
 } from "@/components/request-responsible-tip";
-import { ListReturnLink } from "@/components/list-return";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import {
   roundPackingOf,
@@ -145,24 +144,17 @@ export async function draftScreenProps(
         </span>
       </span>
     ),
-    actions: (
-      <>
-        {/* Continuar edição: o formulário da tela de onde o rascunho veio,
-            com tudo o que foi salvo (o envio é só por lá). */}
-        {details.canResume ? (
-          <LinkButton
-            href={details.resumeHref}
-            variant="primary"
-            data-draft-resume=""
-          >
-            {t("reqDraft.resume")}
-          </LinkButton>
-        ) : null}
-        <ListReturnLink list="requests" data-details-back="">
-          {t("reqDelete.backToList")}
-        </ListReturnLink>
-      </>
-    ),
+    // Continuar edição: o formulário da tela de onde o rascunho veio, com
+    // tudo o que foi salvo (o envio é só por lá).
+    actions: details.canResume ? (
+      <LinkButton
+        href={details.resumeHref}
+        variant="primary"
+        data-draft-resume=""
+      >
+        {t("reqDraft.resume")}
+      </LinkButton>
+    ) : null,
     notices: (
       <div
         className="mb-3"

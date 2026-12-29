@@ -1,3 +1,5 @@
+import { orderItemCodes } from "@/lib/services/product-codes";
+import Link from "next/link";
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import { orderRequest } from "@/lib/services/order-request";
 import {
@@ -55,11 +57,8 @@ import { ReceivingCard } from "@/components/receiving-card";
 import { OrderDivergenceLots } from "./_components/divergence-lots";
 import { SalesFreightLine } from "./_components/sales-freight-line";
 import { ImportFlowCard, stepActorLabel } from "@/components/import-flow-card";
+import { EtdChangeCard } from "@/components/etd-change-card";
 import { ProductionCard } from "@/components/production-card";
-import {
-  sheetProgress,
-  syncPreparationFromSheet,
-} from "@/lib/services/purchase-sheet";
 import { ActionError } from "@/components/action-error";
 import { Fragment, type ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
@@ -83,7 +82,11 @@ import {
   routeLabel,
   seesLaneTask,
 } from "@/lib/services/cert-art-routing";
-import { ASSIGN_HREF, type MissingAssignment } from "@/lib/assign-href";
+import {
+  AGENCY_POOL_HREF,
+  ASSIGN_HREF,
+  type MissingAssignment,
+} from "@/lib/assign-href";
 import { DistributeLink } from "@/components/distribute-link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -91,6 +94,8 @@ import { sheetSummaryWithoutPrice } from "@/lib/services/purchase-sheet-calc";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
 import { OrderRoundsSection } from "./_components/rounds";
+import { OrderInspectionsCard } from "@/components/order-inspections-card";
+import { orderKindLabel } from "@/lib/order-kind";
 import { orderFromSale } from "@/lib/services/order-origin";
 import { OrderSaleContent } from "./_components/order-sale";
 import { CustomerPaymentGate } from "./_components/customer-payment";
@@ -124,11 +129,11 @@ import {
   documentPart,
   orderPartsByGroup,
   plainPart,
-  sheetPart,
   stepsPart,
 } from "@/lib/order-parts";
 import { ChatButtons } from "@/components/chat-buttons";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import type { PartyType } from "@/lib/db/schema";
 import { cargoViewForOrder } from "@/lib/services/order-cargo";
 import { CargoCard } from "@/components/cargo-card";
@@ -178,10 +183,8 @@ import {
 import { containersForOrder } from "@/lib/services/containers";
 import { isInspectionMeasureKey } from "@/lib/services/inspection";
 import { inspectionReport } from "@/lib/services/inspection-report";
-import {
-  InspectionResultCard,
-  formatDateTime,
-} from "@/components/inspection-result-card";
+import { InspectionResultCard } from "@/components/inspection-result-card";
+import { formatDateTime } from "@/lib/dates";
 import { getSnapshotForOrder } from "@/lib/services/snapshots";
 import { variantSnapshotSummary } from "@/lib/services/variant-sales";
 import { getSettings } from "@/lib/settings";
@@ -216,7 +219,6 @@ import {
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
 import { RequirementForm } from "@/components/requirement-form";
-import { sheetAccess } from "@/lib/services/purchase-sheet";
 import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import {
@@ -286,8 +288,6 @@ export default async function OrderPage({
     settlementSaved,
     decided,
     terms: termsNotice,
-    fields: invalidFields,
-    at: errorToken,
     production: productionNotice,
     importStep: importNotice,
     certStep: certNotice,
@@ -318,7 +318,7 @@ export default async function OrderPage({
   // Pedido de compra: papel das tarefas de arte e certificado coerente com
   // quem as recebe (corrige as abertas antes de 14/11/2026, sem duplicar).
   await (await import("@/lib/services/purchase-order")).normalizeLaneRoles(id);
-  let progress = await loadOrderProgress(id);
+  const progress = await loadOrderProgress(id);
   if (!progress || !canViewOrder(user, progress.order)) notFound();
   const t = await getT();
   // Pedido de compra (docs/PURCHASE_ORDER.md): a Preparação traz as três
@@ -345,33 +345,9 @@ export default async function OrderPage({
   const financeAccess = canOpen(user, "finance");
   /* Nova medição (inspeção bloqueada): só com ?remeasure=1; sem o parâmetro a tela é a de sempre. */
   const remeasureMode = remeasure === "1";
-  /* Ficha de compra (Preparação): quem vê ganha o atalho no item do checklist. */
-  const sheet = sheetAccess(user, progress.order);
-  const sheetHref = sheet.view
-    ? `/app/orders/${progress.order.id}/purchase-sheet`
-    : null;
-  /* O que falta na ficha (o item do checklist diz o quê, em vez de só "Preencher"). */
-  let sheetState = sheet.view ? await sheetProgress(progress.order) : null;
-  /* Ficha completa com a Preparação ainda parada (ex.: a regra das fotos mudou
-     depois de a ficha ser salva): conclui os requisitos agora, como ao salvar a
-     ficha, quando quem abre o pedido pode preenchê-los. */
-  const stuckSheetReq =
-    sheetState &&
-    !sheetState.missing.length &&
-    // Fase 5g: o marco Pedido novo em andamento (no lugar da Preparação).
-    progress.order.milestoneKey === "new-order"
-      ? progress.requirements.find(
-          (r) => r.key === "purchase_sheet" && r.status === "pending",
-        )
-      : null;
-  if (
-    stuckSheetReq &&
-    canSubmitRequirement(user, progress.order, stuckSheetReq)
-  ) {
-    await syncPreparationFromSheet(user, progress.order.id);
-    progress = (await loadOrderProgress(id)) ?? progress;
-    sheetState = await sheetProgress(progress.order);
-  }
+  /* A ficha de compra do pedido (a tela /app/orders/<id>/purchase-sheet e o
+     item "Ficha de compra" da Preparação) saiu em 21/12/2026 (D7b de
+     docs/LIMPEZA_GO_LIVE.md): nenhum atalho nem resumo dela aqui. */
   const { order } = progress;
   // Itens antigos da Inspeção substituídos pelo relatório por produto
   // (docs/INSPECTION_SHEET.md, seção 6): fora da tela.
@@ -401,8 +377,6 @@ export default async function OrderPage({
       ? await (await import("@/lib/services/production")).productionView(order)
       : null;
   const productionUserIds = new Set<string>();
-  for (const h of productionView?.track?.etdHistory ?? [])
-    productionUserIds.add(h.byUserId);
   for (const f of productionView?.track?.followups ?? [])
     productionUserIds.add(f.byUserId);
   /* Embarque e desembaraço (Fase D): passos que o usuário vê. */
@@ -470,7 +444,7 @@ export default async function OrderPage({
           };
         })()
       : null;
-  /* Documentos do embarque: a Wellmix, o fornecedor e a marítima do pedido. */
+  /* Documentos do embarque: a Wellmix, o fornecedor e o agente de carga do pedido. */
   const shippingDocsVisible =
     purchaseFlow &&
     [
@@ -555,8 +529,7 @@ export default async function OrderPage({
   /* Visão interna: o que falta designar para cada tarefa da certificação ter
      dono (docs/CERTIFICATION.md, "Quem recebe cada tarefa"), e o pedido de
      compra cujos produtos não exigem certificação (nada vira pendência). */
-  const certMissingDesigner =
-    certSteps.find((v) => v.assignee?.missing === "designer")?.assignee ?? null;
+  const certInPool = certSteps.some((v) => v.assignee?.missing === "pool");
   const certMissingAnalyst = certSteps.some(
     (v) => v.assignee?.missing === "analyst",
   );
@@ -604,16 +577,6 @@ export default async function OrderPage({
       : []
     ).map((u) => [u.id, u.name]),
   );
-  const sheetHint = sheetState
-    ? {
-        missing: sheetState.missing
-          .map((k) => t(`sheet.field.${k}` as DictionaryKey))
-          .join(", "),
-        count: sheetState.missing.length,
-        started: sheetState.saved || sheetState.prefillSource !== "catalog",
-        source: sheetState.saved ? null : sheetState.prefillSource,
-      }
-    : null;
 
   /* Leituras independentes numa rodada só (cada ida ao banco é uma viagem de rede). */
   const customerSide = wellmix || user.role === "customer";
@@ -646,7 +609,6 @@ export default async function OrderPage({
         order.supplierId,
         order.agencyId,
         order.brokerId,
-        order.shippingLineId,
         order.carrierId,
         order.comexId,
         order.logisticsId,
@@ -657,7 +619,6 @@ export default async function OrderPage({
           type: [
             "agency",
             "broker",
-            "shipping_line",
             "carrier",
             "comex",
             "logistics",
@@ -740,9 +701,10 @@ export default async function OrderPage({
       laneInfo.set(r.id, {
         sees: seesLaneTask(user, r.key, order, laneCtx, requirements),
         canAct: canActOnLane(user, r.key, order, laneCtx, requirements),
-        // Sem a certificadora, ninguém faz o certificado: só falta designar.
+        // Sem a certificadora, ninguém faz o certificado: só falta designar;
+        // a arte no bolsão das agências (D6b) ainda não é de ninguém.
         who:
-          missing === "certifier"
+          missing === "certifier" || missing === "pool"
             ? null
             : route.party
               ? partyName(route.party.partyId)
@@ -854,6 +816,16 @@ export default async function OrderPage({
             .then((photos) => (wellmix ? photos : showcaseOf(photos))),
         ])
       : [[], []];
+  /* Código Wellmix do produto do item (P17: em cinza abaixo do nome), de
+     quem já leu os produtos acima (a Wellmix e a certificadora). */
+  const itemSku = (orderItemId: string) => {
+    const productId = items.find((i) => i.id === orderItemId)?.productId;
+    return productId
+      ? (itemProducts.find((p) => p.id === productId)?.sku ?? null)
+      : null;
+  };
+  /* O mesmo código para os cartões do pedido, para todos que veem o pedido. */
+  const itemCodes = await orderItemCodes([order.id]);
   /* Peças por caixa de cada produto (a coluna e as caixas da tabela de
      itens, para todos que veem o pedido): só a caixa master do cadastro. */
   const itemBoxQty = new Map<string, number | null>(
@@ -1149,17 +1121,6 @@ export default async function OrderPage({
           ] as [string, ReactNode],
         ]
       : []),
-    /* Certificadora: a ficha de compra do pedido para ler (dados técnicos e fotos). */
-    ...(certifier && sheetHref
-      ? [
-          [
-            t("sheet.title"),
-            <TextLink key="sheet" href={sheetHref}>
-              {t("sheet.view")}
-            </TextLink>,
-          ] as [string, ReactNode],
-        ]
-      : []),
     /* Classificação fiscal (NCM) com validação humana: Wellmix e despachante. */
     ...(followProduct && (wellmix || user.role === "broker")
       ? [
@@ -1262,7 +1223,6 @@ export default async function OrderPage({
         requirements,
         certSteps,
         importSteps,
-        sheetMissing: sheetState ? sheetState.missing.length : null,
         productionOpen: !!productionView && !productionView.allApproved,
         artIssues: artworkView?.items.flatMap((i) => i.issues) ?? [],
         supplierPaymentOpen: financeAccess && isOrderOpen(order.status),
@@ -1298,9 +1258,11 @@ export default async function OrderPage({
       !pendingBefore(r.key, requirements).length &&
       canSubmitRequirement(user, order, r),
   );
+  // As parcelas são do pedido, não da inspeção (docs/FREIGHT_BOOKING.md, 7).
   const showSupplierPayment =
-    financeAccess ||
-    (user.role === "supplier" && ownsParty(user, order.supplierId));
+    !order.splitOfOrderId &&
+    (financeAccess ||
+      (user.role === "supplier" && ownsParty(user, order.supplierId)));
   const showAfterSales =
     customerSide && (!!afterSales || (wellmix && delivered));
   // "Comprar de novo" cria uma solicitação: só com a tela Solicitações no
@@ -1312,20 +1274,6 @@ export default async function OrderPage({
   const partsByGroup = orderPartsByGroup([
     wellmix || (user.role === "supplier" && ownsParty(user, order.supplierId))
       ? documentPart(requirements, `/app/orders/${order.id}/purchase-order`)
-      : null,
-    sheetState
-      ? sheetPart(
-          {
-            missing: sheetState.missing.length,
-            started: sheetState.saved || sheetState.prefillSource !== "catalog",
-          },
-          `/app/orders/${order.id}/purchase-sheet`,
-          sheetState.missing.length
-            ? t("orderParts.sheet.missing", {
-                n: sheetState.missing.length,
-              })
-            : null,
-        )
       : null,
     stepsPart(
       "certification",
@@ -1573,9 +1521,6 @@ export default async function OrderPage({
           inInspection(r) &&
           isRemeasurable(r)
         }
-        sheetHref={sheetHref}
-        sheetEditable={sheet.editSupplier}
-        sheetHint={sheetHint}
       />
     );
   };
@@ -2017,9 +1962,11 @@ export default async function OrderPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.order.body", steps: "help.order.steps" }}
-        t={t}
-        title={t("orders.number", { number: order.number })}
+        title={
+          order.inspectionPart
+            ? `${t("orders.number", { number: order.number })} · ${orderKindLabel(t, order)}`
+            : t("orders.number", { number: order.number })
+        }
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {/* Sem a lista dos produtos abaixo do título (dono, 27/11/2026):
@@ -2115,7 +2062,6 @@ export default async function OrderPage({
                         [
                           ["agencyId", "agency"],
                           ["brokerId", "broker"],
-                          ["shippingLineId", "shipping_line"],
                           ["carrierId", "carrier"],
                           ["comexId", "comex"],
                           ["logisticsId", "logistics"],
@@ -2137,36 +2083,58 @@ export default async function OrderPage({
                               : "—"}
                           </Td>
                           <Td>
-                            <form
-                              action={assignPartnerAction}
-                              className="flex min-w-64 items-center gap-2"
-                            >
-                              <input
-                                type="hidden"
-                                name="orderId"
-                                value={order.id}
-                              />
-                              <input type="hidden" name="field" value={field} />
-                              <Select
-                                search
-                                name="partyId"
-                                defaultValue={order[field] ?? ""}
-                                aria-label={t(`party.${type}`)}
-                                className="min-w-0 flex-1"
+                            {field === "agencyId" ? (
+                              /* Bolsão das agências (dono, 18/12/2026;
+                                 docs/AGENCY_POOL.md): a Wellmix não vincula
+                                 mais a agência. */
+                              <p
+                                className="min-w-64 text-xs text-zinc-600"
+                                data-order-agency-pool
                               >
-                                <option value="">—</option>
-                                {parties
-                                  .filter((p) => p.type === type && p.active)
-                                  .map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                      {p.name}
-                                    </option>
-                                  ))}
-                              </Select>
-                              <SubmitButton variant="secondary">
-                                {t("orders.assign")}
-                              </SubmitButton>
-                            </form>
+                                {t("agencyPool.partnersNote")}{" "}
+                                <Link
+                                  href={AGENCY_POOL_HREF}
+                                  className="text-brand-700 underline"
+                                >
+                                  {t("agencyPool.title")}
+                                </Link>
+                              </p>
+                            ) : (
+                              <form
+                                action={assignPartnerAction}
+                                className="flex min-w-64 items-center gap-2"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="orderId"
+                                  value={order.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="field"
+                                  value={field}
+                                />
+                                <Select
+                                  search
+                                  name="partyId"
+                                  defaultValue={order[field] ?? ""}
+                                  aria-label={t(`party.${type}`)}
+                                  className="min-w-0 flex-1"
+                                >
+                                  <option value="">—</option>
+                                  {parties
+                                    .filter((p) => p.type === type && p.active)
+                                    .map((p) => (
+                                      <option key={p.id} value={p.id}>
+                                        {p.name}
+                                      </option>
+                                    ))}
+                                </Select>
+                                <SubmitButton variant="secondary">
+                                  {t("orders.assign")}
+                                </SubmitButton>
+                              </form>
+                            )}
                           </Td>
                         </tr>
                       ))}
@@ -2186,7 +2154,6 @@ export default async function OrderPage({
                       [
                         ["customer", order.customerId],
                         ["supplier", order.supplierId],
-                        ["shipping_line", order.shippingLineId],
                         ["carrier", order.carrierId],
                         ["agency", order.agencyId],
                         ["broker", order.brokerId],
@@ -2272,41 +2239,35 @@ export default async function OrderPage({
           locale={t}
         />
       ) : null}
-      <ActionError
-        t={t}
-        code={error}
-        text={
-          !error
-            ? null
+      <ActionError t={t}>
+        {!error
+          ? null
+          : typeof error === "string" &&
+              t(`sheet.error.${error}` as DictionaryKey) !==
+                `sheet.error.${error}`
+            ? t(`sheet.error.${error}` as DictionaryKey)
             : typeof error === "string" &&
-                t(`sheet.error.${error}` as DictionaryKey) !==
-                  `sheet.error.${error}`
-              ? t(`sheet.error.${error}` as DictionaryKey)
+                t(`orders.error.${error}` as DictionaryKey) !==
+                  `orders.error.${error}`
+              ? t(`orders.error.${error}` as DictionaryKey)
               : typeof error === "string" &&
-                  t(`orders.error.${error}` as DictionaryKey) !==
-                    `orders.error.${error}`
-                ? t(`orders.error.${error}` as DictionaryKey)
+                  t(`production.error.${error}` as DictionaryKey) !==
+                    `production.error.${error}`
+                ? t(`production.error.${error}` as DictionaryKey)
                 : typeof error === "string" &&
-                    t(`production.error.${error}` as DictionaryKey) !==
-                      `production.error.${error}`
-                  ? t(`production.error.${error}` as DictionaryKey)
+                    t(`importFlow.error.${error}` as DictionaryKey) !==
+                      `importFlow.error.${error}`
+                  ? t(`importFlow.error.${error}` as DictionaryKey)
                   : typeof error === "string" &&
-                      t(`importFlow.error.${error}` as DictionaryKey) !==
-                        `importFlow.error.${error}`
-                    ? t(`importFlow.error.${error}` as DictionaryKey)
+                      t(`receiving.error.${error}` as DictionaryKey) !==
+                        `receiving.error.${error}`
+                    ? t(`receiving.error.${error}` as DictionaryKey)
                     : typeof error === "string" &&
-                        t(`receiving.error.${error}` as DictionaryKey) !==
-                          `receiving.error.${error}`
-                      ? t(`receiving.error.${error}` as DictionaryKey)
-                      : typeof error === "string" &&
-                          t(`artwork.error.${error}` as DictionaryKey) !==
-                            `artwork.error.${error}`
-                        ? t(`artwork.error.${error}` as DictionaryKey)
-                        : fallbackError(t, String(error))
-        }
-        fields={invalidFields}
-        token={errorToken}
-      />
+                        t(`artwork.error.${error}` as DictionaryKey) !==
+                          `artwork.error.${error}`
+                      ? t(`artwork.error.${error}` as DictionaryKey)
+                      : fallbackError(t, String(error))}
+      </ActionError>
       {notice ? (
         <div className="mb-3">
           <Alert tone="success">{t(notice)}</Alert>
@@ -2423,6 +2384,11 @@ export default async function OrderPage({
                 ) : null}
               </OrderSection>
             )}
+            {purchaseFlow ? (
+              <div className="mt-6 empty:hidden">
+                <OrderInspectionsCard user={user!} order={order} t={t} />
+              </div>
+            ) : null}
             {/* Programação de compra abaixo do Resumo (dono, 17/12/2026): as
                 rodadas do pedido pai ou a rodada deste filho. */}
             {purchaseFlow ? (
@@ -2608,7 +2574,7 @@ export default async function OrderPage({
                   {purchasePrice ? (
                     <Th className="text-right">{t("orderView.col.total")}</Th>
                   ) : null}
-                  <Th />
+                  <ActionsTh label={t("tableParts.actions")} />
                 </tr>
               </thead>
               <tbody>
@@ -2635,7 +2601,19 @@ export default async function OrderPage({
                       : "—";
                   return (
                     <tr key={i.id} className={rowClass} data-order-item>
-                      <Td className="text-right tabular-nums">{index + 1}</Td>
+                      <Td className="text-right tabular-nums">
+                        {/* O nº abre o item, como o ícone da linha (P16). */}
+                        {focusItem ? (
+                          index + 1
+                        ) : (
+                          <Link
+                            href={itemHref}
+                            className="text-zinc-900 hover:text-brand-700 hover:underline"
+                          >
+                            {index + 1}
+                          </Link>
+                        )}
+                      </Td>
                       {itemMedia ? (
                         <Td className="w-14">
                           <PhotoGallery
@@ -2780,20 +2758,20 @@ export default async function OrderPage({
                           </Td>
                         </>
                       ) : null}
-                      <Td className="w-20 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {focusItem ? null : (
-                            <OpenLink
-                              href={itemHref}
-                              label={`${t("orderView.openItem")}: ${i.name}`}
-                            />
-                          )}
-                          <ChatOpenButton
-                            target={{ orderId: order.id, orderItemId: i.id }}
-                            label={`${t("chat.openItem")}: ${i.name}`}
+                      {/* Conversa e abrir o item: a última coluna, presa à
+                          direita (P15). */}
+                      <ActionsTd>
+                        <ChatOpenButton
+                          target={{ orderId: order.id, orderItemId: i.id }}
+                          label={`${t("chat.openItem")}: ${i.name}`}
+                        />
+                        {focusItem ? null : (
+                          <OpenLink
+                            href={itemHref}
+                            label={`${t("orderView.openItem")}: ${i.name}`}
                           />
-                        </div>
-                      </Td>
+                        )}
+                      </ActionsTd>
                     </tr>
                   );
                 })}
@@ -3105,9 +3083,14 @@ export default async function OrderPage({
             </div>
           ) : null}
 
+          {productionView ? (
+            <EtdChangeCard t={t} user={user} order={order} />
+          ) : null}
+
           {/* Produção (Fase C): ETD, follow 5/15/25, inspeção agendada e por SKU. */}
           {productionView ? (
             <ProductionCard
+              codes={itemCodes}
               t={t}
               user={user}
               order={order}
@@ -3336,12 +3319,18 @@ export default async function OrderPage({
                         <Th className="text-right">
                           {t("samplesFlow.col.total")}
                         </Th>
+                        <ActionsTh label={t("tableParts.actions")} />
                       </tr>
                     </thead>
                     <tbody>
                       {samplesSplit.map((l) => (
                         <tr key={l.itemId} data-sample-split={l.itemId}>
-                          <Td>{productNameText(t, l.name)}</Td>
+                          <Td>
+                            <ItemName
+                              name={productNameText(t, l.name)}
+                              code={itemSku(l.itemId)}
+                            />
+                          </Td>
                           <Td className="text-right" data-split-brazil>
                             {l.brazil}
                           </Td>
@@ -3349,6 +3338,16 @@ export default async function OrderPage({
                             {l.china}
                           </Td>
                           <Td className="text-right">{l.total}</Td>
+                          {/* P7: a conversa de cada produto na linha. */}
+                          <ActionsTd>
+                            <ChatOpenButton
+                              target={{
+                                orderId: order.id,
+                                orderItemId: l.itemId,
+                              }}
+                              label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                            />
+                          </ActionsTd>
                         </tr>
                       ))}
                     </tbody>
@@ -3374,12 +3373,12 @@ export default async function OrderPage({
                   <div data-showroom>
                     {showroomCard && typeof error === "string" ? (
                       <div className="mb-3">
-                        <Alert tone="danger">
+                        <ActionError t={t}>
                           {t(`showroom.error.${error}` as DictionaryKey) !==
                           `showroom.error.${error}`
                             ? t(`showroom.error.${error}` as DictionaryKey)
                             : error}
-                        </Alert>
+                        </ActionError>
                       </div>
                     ) : null}
                     {showroomNotice === "received" ? (
@@ -3441,12 +3440,18 @@ export default async function OrderPage({
                               <Th className="text-right">
                                 {t("showroom.col.received")}
                               </Th>
+                              <ActionsTh label={t("tableParts.actions")} />
                             </tr>
                           </thead>
                           <tbody>
                             {showroom.lines.map((l) => (
                               <tr key={l.itemId} data-showroom-line={l.itemId}>
-                                <Td>{productNameText(t, l.name)}</Td>
+                                <Td>
+                                  <ItemName
+                                    name={productNameText(t, l.name)}
+                                    code={itemSku(l.itemId)}
+                                  />
+                                </Td>
                                 <Td className="text-right">{l.expected}</Td>
                                 <Td className="text-right">
                                   {showroom.canReceive ? (
@@ -3472,6 +3477,16 @@ export default async function OrderPage({
                                     l.received
                                   )}
                                 </Td>
+                                {/* P7: a conversa de cada produto na linha. */}
+                                <ActionsTd>
+                                  <ChatOpenButton
+                                    target={{
+                                      orderId: order.id,
+                                      orderItemId: l.itemId,
+                                    }}
+                                    label={`${t("chat.openItem")}: ${productNameText(t, l.name)}`}
+                                  />
+                                </ActionsTd>
                               </tr>
                             ))}
                           </tbody>
@@ -3614,18 +3629,17 @@ export default async function OrderPage({
                     </span>,
                   ]
                 : []),
-              // Arte feita pela Wellmix sem designer: quem fica com a aplicação
-              // do selo e onde escolher o designer.
-              ...(certMissingDesigner && !certNotNeeded
+              // Arte no bolsão das agências (D6b): ninguém aplica o selo até
+              // uma agência ou o Designer da Wellmix travar o pedido.
+              ...(certInPool && !certNotNeeded
                 ? [
-                    <span key="no-designer" data-cert-missing="designer">
-                      {t("certFlow.missingHint.designer", {
-                        who:
-                          certMissingDesigner.label ??
-                          t("certFlow.assignee.team"),
-                      })}{" "}
-                      <a href="#artwork" className={linkClass}>
-                        {t("certFlow.assign.designer")}
+                    <span key="in-pool" data-cert-missing="pool">
+                      {t("certFlow.missingHint.pool")}{" "}
+                      <a
+                        href={ASSIGN_HREF.pool(order.id)}
+                        className={linkClass}
+                      >
+                        {t("certFlow.assign.pool")}
                       </a>
                     </span>,
                   ]
@@ -3652,14 +3666,6 @@ export default async function OrderPage({
                 ? [
                     <span key="dossier" data-certifier-dossier>
                       {t("certFlow.dossier.hint")}{" "}
-                      {sheetHref ? (
-                        <>
-                          <TextLink href={sheetHref}>
-                            {t("sheet.view")}
-                          </TextLink>
-                          {" · "}
-                        </>
-                      ) : null}
                       <a href="#order-items" className={linkClass}>
                         {t("orderView.items")}
                       </a>
@@ -3722,6 +3728,7 @@ export default async function OrderPage({
           {/* Recebimento (Fase E): lacre, checklist, divergência por SKU, RIC, fechamento. */}
           {receivingView ? (
             <ReceivingCard
+              codes={itemCodes}
               t={t}
               order={order}
               view={receivingView}
@@ -3766,19 +3773,16 @@ export default async function OrderPage({
           {/* Artes (Fase F): designer, não conformidade por SKU, baixar todas. */}
           {artworkView ? (
             <ArtworkCard
+              codes={itemCodes}
               t={t}
               order={order}
               view={artworkView}
               wellmix={wellmix}
               notice={
                 typeof artworkNotice === "string" &&
-                [
-                  "designer",
-                  "reported",
-                  "fixed",
-                  "accepted",
-                  "reopened",
-                ].includes(artworkNotice)
+                ["reported", "fixed", "accepted", "reopened"].includes(
+                  artworkNotice,
+                )
                   ? t(`artwork.done.${artworkNotice}` as DictionaryKey)
                   : null
               }
@@ -4357,7 +4361,7 @@ export default async function OrderPage({
                         order.supplierId,
                         order.agencyId,
                         order.brokerId,
-                        order.shippingLineId,
+                        order.logisticsId ?? null,
                         order.carrierId,
                       ]
                         .filter((v): v is string => !!v)
@@ -4435,7 +4439,6 @@ export default async function OrderPage({
  * que abre com elas. Certificação e embarque contam pelos passos.
  */
 const MILESTONE_PART_TASKS: Partial<Record<OrderPartKey, MilestoneKey[]>> = {
-  sheet: ["new-order"],
   artwork: ["art"],
   supplier_payment: ["down-payment"],
   production: ["pre-production", "inspection"],
@@ -4572,9 +4575,6 @@ function RequirementRow({
   open,
   wellmix,
   remeasure,
-  sheetHref,
-  sheetEditable,
-  sheetHint,
   dateBounds,
   waiting,
   gateHref,
@@ -4613,7 +4613,7 @@ function RequirementRow({
     supplierId: string;
     agencyId: string | null;
     brokerId: string | null;
-    shippingLineId: string | null;
+    logisticsId?: string | null;
     carrierId: string | null;
   };
   user: User;
@@ -4626,17 +4626,8 @@ function RequirementRow({
   wellmix: boolean;
   /** Nova medição: reenvio de um requisito de medida já concluído (inspeção bloqueada). */
   remeasure: boolean;
-  /** Ficha de compra: link para a ficha (o item não tem formulário próprio). */
-  sheetHref: string | null;
-  sheetEditable: boolean;
-  /** Ficha: o que falta e se já veio preenchida (cotação ou pedido anterior). */
-  sheetHint: {
-    missing: string;
-    count: number;
-    started: boolean;
-    source: "previous" | "catalog" | "master" | "supplier" | null;
-  } | null;
 }) {
+  // A "Ficha de compra" antiga (saiu em 21/12/2026, D7b): sem formulário.
   const isSheet = r.key === "purchase_sheet";
   // Arte e certificado do pedido de compra: o login que recebe a tarefa.
   const allowed = lane
@@ -4788,40 +4779,8 @@ function RequirementRow({
         ) : note ? (
           <p className="mt-0.5 text-xs text-amber-700">{note}</p>
         ) : null}
-        {isSheet && r.status !== "done" && sheetHint ? (
-          <p className="mt-0.5 text-xs text-zinc-600">
-            {sheetHint.source === "previous" || sheetHint.source === "master"
-              ? `${t(`sheet.prefilled.${sheetHint.source}`)} `
-              : ""}
-            {sheetHint.count > 0 ? (
-              <span className="text-amber-700">
-                {t("sheet.missingShort", { fields: sheetHint.missing })}
-              </span>
-            ) : null}
-          </p>
-        ) : null}
       </div>
-      {isSheet ? (
-        sheetHref ? (
-          <div className={wide.side}>
-            <LinkButton
-              href={sheetHref}
-              variant={
-                r.status !== "done" && open && sheetEditable
-                  ? "primary"
-                  : "secondary"
-              }
-              className="w-full @sm:w-auto"
-            >
-              {r.status !== "done" && open && sheetEditable
-                ? sheetHint?.started && sheetHint.count > 0
-                  ? t("sheet.completeCta", { count: String(sheetHint.count) })
-                  : t("sheet.open")
-                : t("sheet.view")}
-            </LinkButton>
-          </div>
-        ) : null
-      ) : isSampleOrderKey(r.key) ? (
+      {isSheet ? null : isSampleOrderKey(r.key) ? (
         // Pedido de amostras: pela página dele (docs/SAMPLE_ORDER.md).
         isWellmix(user) || user.role === "supplier" ? (
           <div className={wide.side}>

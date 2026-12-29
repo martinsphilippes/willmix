@@ -47,8 +47,8 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
       "purchaseStrategy.choose",
       "purchaseStrategy.approve",
       "purchaseQuote.choose",
-      "purchaseQuote.approve",
       "booking.supervise",
+      "product.register",
     ],
   },
   {
@@ -59,10 +59,10 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
       "purchaseOrder.generate",
       "art.validate",
       "art.design",
+      "agencyExtension.decide",
       "contract.sign",
       "order.cancel",
       "approve.productManager",
-      "approve.buyer",
       "approve.purchasingDirector",
     ],
   },
@@ -70,7 +70,13 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
     key: "production",
     label: "nav.production",
     screens: ["production"],
-    actions: ["container.tracking", "realMedia.approve", "approve.planner"],
+    actions: [
+      "inspection.validate",
+      "freightBooking.manage",
+      "container.tracking",
+      "realMedia.approve",
+      "approve.planner",
+    ],
   },
   {
     key: "delivery",
@@ -108,7 +114,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
   {
     key: "registry",
     label: "nav.group.registry",
-    screens: ["parties", "products", "lines", "explore", "import"],
+    screens: ["parties", "products", "lines", "explore"],
     actions: ["supplierSheet.review", "materials.manage"],
   },
   {
@@ -122,14 +128,18 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
 
 /**
  * Ações que não valem mais: a aprovação do pré-custo e a liberação de dumping
- * saíram do portal (dono, 11/11/2026; docs/QUOTE_FLOW.md). Nada as confere.
- * Continuam gravadas na função como estavam, mas não aparecem para marcar.
+ * saíram do portal (dono, 11/11/2026; docs/historico/QUOTE_FLOW.md), e a aprovação da
+ * embalagem pelo Comprador (`approve.buyer`), que só servia à aprovação do
+ * material de arte, que não nasce desde 05/12/2026 (saiu de Funções e
+ * acessos em 21/12/2026). Nada as confere. Continuam gravadas na função
+ * como estavam, mas não aparecem para marcar.
  */
 export const RETIRED_ACTIONS: readonly ActionKey[] = [
   "dumping.release",
   "approval.planner",
   "approval.purchasing_director",
   "approval.executive_director",
+  "approve.buyer",
 ];
 
 export const isRetiredAction = (action: string) =>

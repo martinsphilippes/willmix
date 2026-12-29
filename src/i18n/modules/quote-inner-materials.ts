@@ -68,9 +68,6 @@ export const pt = {
   "quote.inner.qty": "Peças por inner",
   "quote.inner.set": "Definir o inner",
   "quote.inner.setNone": "Não exigir inner",
-  "quote.inner.setDone":
-    "Caixa inner definida. Os fornecedores já veem a exigência; quem já respondeu pode corrigir no prazo.",
-  "quote.inner.setBy": "Definida pela Wellmix em {date}.",
   "quote.notice.inner":
     "Caixa inner definida. Os fornecedores já veem a exigência; quem já respondeu pode corrigir no prazo.",
   "tasks.group.purchase_quote_inner": "Caixa inner da Pre-order a definir",
@@ -161,9 +158,6 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.inner.qty": "Pieces per inner box",
   "quote.inner.set": "Set the inner box",
   "quote.inner.setNone": "Do not require an inner box",
-  "quote.inner.setDone":
-    "Inner box set. Suppliers already see the requirement; those who answered can correct it before the deadline.",
-  "quote.inner.setBy": "Set by Wellmix on {date}.",
   "quote.notice.inner":
     "Inner box set. Suppliers already see the requirement; those who answered can correct it before the deadline.",
   "tasks.group.purchase_quote_inner": "Quote inner box to define",
@@ -242,9 +236,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.inner.qty": "每内盒件数",
   "quote.inner.set": "确定内盒",
   "quote.inner.setNone": "不要求内盒",
-  "quote.inner.setDone":
-    "内盒已确定。供应商已能看到该要求；已报价的供应商可在截止前修改。",
-  "quote.inner.setBy": "由 Wellmix 于 {date} 确定。",
   "quote.notice.inner":
     "内盒已确定。供应商已能看到该要求；已报价的供应商可在截止前修改。",
   "tasks.group.purchase_quote_inner": "Pre-order 内盒待确定",

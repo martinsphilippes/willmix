@@ -5,12 +5,13 @@ import { assertRole } from "@/lib/auth/permissions";
 import { DIVISIONS, JOB_LEVELS } from "@/lib/db/schema";
 import { ACTION_KEYS } from "@/lib/auth/function-access";
 import { revalidatePath } from "next/cache";
+import { MARKABLE_LINKS } from "@/lib/auth/menu-links";
 import { SCREENS } from "@/lib/auth/screens";
 import { LOCALES } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
 import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
-import { errorCode, requireUser, run, str } from "./helpers";
+import { errorCode, requireUser, run, str, field } from "./helpers";
 
 /*
  * Equipe e divisões (painel de SLA): cargo, chefe e divisão de cada login da
@@ -33,9 +34,19 @@ const screenList = (form: FormData, key: string) =>
     .max(SCREENS.length)
     .parse(form.getAll(key).filter((v): v is string => typeof v === "string"));
 
+/** Telas e links do menu (as caixas de Telas e links; menu-links.ts). */
+const MARK_KEYS: readonly string[] = [
+  ...new Set<string>([...SCREENS, ...MARKABLE_LINKS.map((l) => l.key)]),
+];
+const markList = (form: FormData, key: string) =>
+  z
+    .array(z.string().refine((k) => MARK_KEYS.includes(k)))
+    .max(MARK_KEYS.length)
+    .parse(form.getAll(key).filter((v): v is string => typeof v === "string"));
+
 /**
  * Card "Telas que o login abre": "default" volta ao padrão das funções;
- * "custom" grava as exceções (dono, 14/11/2026): `exAdded` são as telas
+ * "custom" grava as exceções (dono, 14/11/2026): `exAdded` são as caixas
  * marcadas à mão e `exRemoved` as desmarcadas, por cima das funções,
  * inclusive as do Início. Formulário antigo (sem o marcador
  * `screens.__exceptions`): a lista das caixas marcadas, como antes.
@@ -51,8 +62,8 @@ function screensFromForm(form: FormData): {
   if (form.has("screens.__exceptions"))
     return {
       screenExceptions: {
-        added: screenList(form, "exAdded"),
-        removed: screenList(form, "exRemoved"),
+        added: markList(form, "exAdded"),
+        removed: markList(form, "exRemoved"),
       },
     };
   return { screens: screenList(form, "screens") };
@@ -61,9 +72,9 @@ function screensFromForm(form: FormData): {
 /** Os campos de Editar acessos (página e painel lateral). */
 function teamMemberInput(form: FormData) {
   return {
-    jobLevel: level.parse(str(form, "jobLevel")),
+    jobLevel: field(form, "jobLevel", level),
     managerUserId: optionalId.parse(str(form, "managerUserId")),
-    division: division.parse(str(form, "division")),
+    division: field(form, "division", division),
     // Área (o campo novo; formulário de antes, sem ele, não muda a área).
     ...(form.has("areaId")
       ? { areaId: optionalId.parse(str(form, "areaId")) }
@@ -89,17 +100,6 @@ function teamMemberInput(form: FormData) {
       : {}),
     ...(form.has("screens.__form") ? screensFromForm(form) : {}),
   };
-}
-
-export async function saveTeamMemberAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/team", async () => {
-    assertRole(user, ["admin"]);
-    const targetId = ID.parse(str(form, "userId"));
-    const { setTeamMember } = await import("@/lib/services/team");
-    await setTeamMember(user, targetId, teamMemberInput(form));
-    return `/app/team?saved=member#u-${targetId}`;
-  });
 }
 
 /** Resultado de "Salvar" no painel Editar acessos e em Funções e acessos. */
@@ -215,9 +215,9 @@ export async function createTeamLoginAction(form: FormData) {
         locale: str(form, "locale") || "pt",
       });
     const place = {
-      jobLevel: level.parse(str(form, "jobLevel")),
+      jobLevel: field(form, "jobLevel", level),
       managerUserId: optionalId.parse(str(form, "managerUserId")),
-      division: division.parse(str(form, "division")),
+      division: field(form, "division", division),
       areaId: optionalId.parse(str(form, "areaId")),
       positionId: optionalId.parse(str(form, "positionId")),
       functions: z
@@ -258,7 +258,7 @@ export async function setFamilyDivisionAction(form: FormData) {
     await setFamilyDivision(
       user,
       familyCode,
-      division.parse(str(form, "division")),
+      field(form, "division", division),
     );
     return `/app/team?tab=lines&saved=line#f-${familyCode}`;
   });
@@ -289,7 +289,7 @@ export async function createTeamAreaAction(form: FormData) {
     const { createTeamArea } = await import("@/lib/services/team-areas");
     const area = await createTeamArea(
       user,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return areaBack(area.id, "area_created");
   });
@@ -307,7 +307,7 @@ export async function renameTeamAreaAction(form: FormData) {
     await renameTeamArea(
       user,
       areaId,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return areaBack(areaId, "area_renamed");
   });
@@ -321,7 +321,7 @@ export async function setTeamAreaActiveAction(form: FormData) {
   await run(valid ? `${AREAS}#a-${raw}` : AREAS, async () => {
     assertRole(user, ["admin"]);
     const areaId = ID.parse(raw);
-    const active = z.enum(["0", "1"]).parse(str(form, "active")) === "1";
+    const active = field(form, "active", z.enum(["0", "1"])) === "1";
     const { setTeamAreaActive } = await import("@/lib/services/team-areas");
     await setTeamAreaActive(user, areaId, active);
     return areaBack(areaId, active ? "area_activated" : "area_deactivated");
@@ -389,7 +389,7 @@ export async function bulkTeamAreasAction(
   const user = await requireUser();
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(20_000).parse(str(form, "names"));
+    const text = field(form, "names", z.string().max(20_000));
     const { bulkCreateTeamAreas } = await import("@/lib/services/team-areas");
     const done = await bulkCreateTeamAreas(user, text);
     revalidatePath("/app", "layout");
@@ -464,7 +464,7 @@ export async function createTeamPositionAction(form: FormData) {
       await import("@/lib/services/team-positions");
     const position = await createTeamPosition(
       user,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
       optionalId.parse(str(form, "areaId")),
     );
     return positionBack(position.id, "position_created");
@@ -484,7 +484,7 @@ export async function renameTeamPositionAction(form: FormData) {
     await renameTeamPosition(
       user,
       positionId,
-      z.string().max(500).parse(str(form, "name")),
+      field(form, "name", z.string().max(500)),
     );
     return positionBack(positionId, "position_renamed");
   });
@@ -509,6 +509,36 @@ export async function setTeamPositionAreaAction(form: FormData) {
   });
 }
 
+/**
+ * Funções padrão do cargo (Equipe → Cargos; dono, 21/12/2026): com um
+ * `mode=name`, volta à regra pelo nome; sem ele, grava as funções marcadas.
+ */
+export async function setTeamPositionFunctionsAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "positionId");
+  const valid = ID.safeParse(raw).success;
+  await run(valid ? `${POSITIONS}#p-${raw}` : POSITIONS, async () => {
+    assertRole(user, ["admin"]);
+    const positionId = ID.parse(raw);
+    // O botão "Usar a regra pelo nome" manda mode=name junto do custom.
+    const custom = !form.getAll("mode").includes("name");
+    const functions = custom
+      ? z
+          .array(FN_KEY)
+          .max(100)
+          .parse(
+            form
+              .getAll("functions")
+              .filter((v): v is string => typeof v === "string"),
+          )
+      : null;
+    const { setTeamPositionFunctions } =
+      await import("@/lib/services/team-positions");
+    await setTeamPositionFunctions(user, positionId, functions);
+    return `${POSITIONS}&saved=position_functions#p-${positionId}`;
+  });
+}
+
 /** Desativa (sai das escolhas, fica em quem já está nele) ou reativa. */
 export async function setTeamPositionActiveAction(form: FormData) {
   const user = await requireUser();
@@ -517,7 +547,7 @@ export async function setTeamPositionActiveAction(form: FormData) {
   await run(valid ? `${POSITIONS}#p-${raw}` : POSITIONS, async () => {
     assertRole(user, ["admin"]);
     const positionId = ID.parse(raw);
-    const active = z.enum(["0", "1"]).parse(str(form, "active")) === "1";
+    const active = field(form, "active", z.enum(["0", "1"])) === "1";
     const { setTeamPositionActive } =
       await import("@/lib/services/team-positions");
     await setTeamPositionActive(user, positionId, active);
@@ -540,7 +570,7 @@ export async function bulkTeamPositionsAction(
   const user = await requireUser();
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(20_000).parse(str(form, "names"));
+    const text = field(form, "names", z.string().max(20_000));
     const { bulkCreateTeamPositions } =
       await import("@/lib/services/team-positions");
     const done = await bulkCreateTeamPositions(
@@ -690,7 +720,7 @@ export async function teamImportAction(
   };
   try {
     assertRole(user, ["admin"]);
-    const text = z.string().max(100_000).parse(str(form, "rows"));
+    const text = field(form, "rows", z.string().max(100_000));
     const service = await import("@/lib/services/team-import");
     let result: TeamImportState["result"] = null;
     if (intent === "run") {
@@ -805,6 +835,8 @@ export async function removePendingAction(form: FormData) {
 /* ---- Funções e acessos (Equipe → Funções e acessos; só o administrador) ---- */
 
 const FN_KEY = z.string().regex(/^[a-z0-9_]{1,48}$/);
+/** Links do menu desmarcados (o serviço fica só com os que existem). */
+const LINKS_OFF = z.array(z.string().max(60)).max(200);
 const fnBack = (key: string, view = "screens") =>
   `/app/team?tab=functions&fn=${encodeURIComponent(key)}&view=${view}`;
 
@@ -812,7 +844,7 @@ export async function createFunctionAction(form: FormData) {
   const user = await requireUser();
   await run("/app/team?tab=functions", async () => {
     assertRole(user, ["admin"]);
-    const name = z.string().trim().min(2).max(60).parse(str(form, "name"));
+    const name = field(form, "name", z.string().trim().min(2).max(60));
     const { createFunction } = await import("@/lib/services/team-functions");
     const def = await createFunction(user, name);
     return `${fnBack(def.key)}&saved=created`;
@@ -825,56 +857,10 @@ export async function renameFunctionAction(form: FormData) {
   await run(fnBack(key), async () => {
     assertRole(user, ["admin"]);
     FN_KEY.parse(key);
-    const name = z.string().trim().max(60).parse(str(form, "name"));
+    const name = field(form, "name", z.string().trim().max(60));
     const { renameFunction } = await import("@/lib/services/team-functions");
     await renameFunction(user, key, name);
     return `${fnBack(key)}&saved=renamed`;
-  });
-}
-
-export async function saveFunctionScreensAction(form: FormData) {
-  const user = await requireUser();
-  const key = str(form, "key");
-  await run(fnBack(key), async () => {
-    assertRole(user, ["admin"]);
-    FN_KEY.parse(key);
-    const screens = z
-      .array(z.enum(SCREENS))
-      .max(SCREENS.length)
-      .parse(
-        form
-          .getAll("screens")
-          .filter((v): v is string => typeof v === "string"),
-      );
-    const { setFunctionScreens } =
-      await import("@/lib/services/team-functions");
-    await setFunctionScreens(user, key, screens);
-    return `${fnBack(key)}&saved=screens`;
-  });
-}
-
-export async function saveFunctionActionsAction(form: FormData) {
-  const user = await requireUser();
-  const key = str(form, "key");
-  await run(fnBack(key, "actions"), async () => {
-    assertRole(user, ["admin"]);
-    FN_KEY.parse(key);
-    const actions = z
-      .array(z.enum(ACTION_KEYS as [string, ...string[]]))
-      .max(ACTION_KEYS.length)
-      .parse(
-        form
-          .getAll("actions")
-          .filter((v): v is string => typeof v === "string"),
-      );
-    const { setFunctionActions } =
-      await import("@/lib/services/team-functions");
-    await setFunctionActions(
-      user,
-      key,
-      actions as (typeof ACTION_KEYS)[number][],
-    );
-    return `${fnBack(key, "actions")}&saved=actions`;
   });
 }
 
@@ -892,6 +878,7 @@ export async function saveFunctionActionsAction(form: FormData) {
 export async function previewFunctionImpactAction(input: {
   key: string;
   screens: string[];
+  linksOff?: string[];
   actions: string[];
 }): Promise<
   | { ok: true; impact: import("@/lib/access-impact").FunctionImpact }
@@ -918,7 +905,11 @@ export async function previewFunctionImpactAction(input: {
     const [team, defs] = await Promise.all([wellmixTeam(), loadFunctionDefs()]);
     return {
       ok: true,
-      impact: functionImpact(team, defs, key, { screens, actions }),
+      impact: functionImpact(team, defs, key, {
+        screens,
+        linksOff: LINKS_OFF.parse(input.linksOff ?? []),
+        actions,
+      }),
     };
   } catch {
     return { ok: false };
@@ -949,6 +940,11 @@ export async function saveFunctionPermissionsAction(
       key,
       screenList(form, "screens"),
       actions as (typeof ACTION_KEYS)[number][],
+      LINKS_OFF.parse(
+        form
+          .getAll("linksOff")
+          .filter((v): v is string => typeof v === "string"),
+      ),
     );
   } catch (error) {
     return refused(fnBack(key), error);

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { Table, Td, Th } from "@/components/ui";
-
 /*
  * Dados da solicitação em uma linha de tabela: cada coluna é uma informação
  * (quantidade, prazo, validade, descrição e cada linha da especificação,
@@ -31,38 +29,4 @@ export function specificationColumns(
   }
   if (loose.length) out.push([fallbackLabel, loose.join(" · ")]);
   return out;
-}
-
-export function RequestInfoTable({
-  columns,
-  rowKey,
-}: {
-  columns: InfoColumn[];
-  /** Atributo da linha (ex.: id da solicitação) para testes e âncoras. */
-  rowKey?: string;
-}) {
-  const shown = columns.filter(([, v]) => v !== null && v !== undefined);
-  if (!shown.length) return null;
-  return (
-    <Table>
-      <thead>
-        <tr>
-          {shown.map(([label], i) => (
-            <Th key={i} className="whitespace-nowrap">
-              {label}
-            </Th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        <tr data-request-info={rowKey}>
-          {shown.map(([, value], i) => (
-            <Td key={i} className="min-w-28 max-w-xs align-top">
-              {value === "" ? "—" : value}
-            </Td>
-          ))}
-        </tr>
-      </tbody>
-    </Table>
-  );
 }

@@ -151,13 +151,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSale.saved": "销售已保存。",
   "orderSale.priceOf": "{name} 的售价",
   "orderSale.child":
-    "本批次的销售记录在采购订单 #{n}（排期的Master control）。",
+    "本批次的销售记录在采购订单 #{n}（排期的 Master control）。",
   "orderSale.openParent": "打开订单 #{n}",
   "orderSale.cancelled": "订单已取消：销售不再更改。",
   "orderSale.readOnly": "只有拥有“录入客户售价”权限的账号才能修改价格。",
   "orders.error.sale_forbidden": "您的账号没有“录入客户售价”权限。",
   "orders.error.sale_cancelled": "订单已取消：无法修改销售。",
-  "orders.error.sale_on_parent": "排期的销售记录在Master control中。",
+  "orders.error.sale_on_parent": "排期的销售记录在 Master control 中。",
   "orders.error.sale_unknown_item":
     "其中一个产品不属于本订单。请刷新页面后重新保存。",
   "orders.error.sale_no_items": "订单没有产品：无需定价。",

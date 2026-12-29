@@ -20,8 +20,9 @@ import {
   rowClass,
 } from "@/components/ui";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh } from "@/components/table-parts";
 
-/** Pedidos de frete da companhia marítima (a Wellmix vê todos). */
+/** Pedidos de frete do agente de carga (a Wellmix vê todos). */
 export default async function FreightListPage({
   searchParams,
 }: PageProps<"/app/freight">) {
@@ -53,11 +54,7 @@ export default async function FreightListPage({
 
   return (
     <>
-      <PageHeader
-        t={t}
-        title={t("freight.title")}
-        subtitle={t("freight.subtitle")}
-      />
+      <PageHeader title={t("freight.title")} subtitle={t("freight.subtitle")} />
       {typeof sent === "string" &&
       /^[A-Za-z0-9][A-Za-z0-9_-]{0,35}$/.test(sent) ? (
         <FreightSentNotice
@@ -80,7 +77,7 @@ export default async function FreightListPage({
               <Th>{t("freight.col.cargo")}</Th>
               <Th>{t("freight.col.requestedAt")}</Th>
               <Th>{t("freight.col.value")}</Th>
-              <Th />
+              <ActionsTh label={t("tableParts.actions")} />
             </tr>
           </thead>
           <tbody>
@@ -132,12 +129,12 @@ export default async function FreightListPage({
                       ? formatMoney(f.amount, f.currency, t)
                       : "—"}
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
+                  <ActionsTd>
                     <ChatOpenButton
                       target={{ orderId: f.orderId }}
                       label={t("chat.open")}
                     />
-                  </Td>
+                  </ActionsTd>
                 </tr>
               );
             })}

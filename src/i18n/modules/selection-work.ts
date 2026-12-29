@@ -28,7 +28,7 @@ export const pt = {
     "Você tem outra seleção em andamento: conclua ou cancele aquela antes.",
   "bookFamily.label": "Família do produto",
   "bookFamily.hint":
-    "Grupo de produto (família) dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
+    "Família dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
   "bookFamily.choose": "Escolha a família",
   "bookFamily.save": "Gravar família e linha",
   "bookFamily.option": "{name} · código {code}",
@@ -38,7 +38,6 @@ export const pt = {
   "bookLine.hint":
     "Cód. Linha do Sankhya dos itens do book. Obrigatória para fechar; o Cadastrar produto usa esta.",
   "bookLine.pending": "a Linha de produto (na capa do book)",
-  "bookLine.none": "Lista de linhas do Sankhya indisponível.",
   "bookLine.code": "Código",
   "bookLine.name": "Nome da linha",
   "bookingLots.error.booking_line_required":
@@ -57,7 +56,7 @@ export const pt = {
     "Recusar os {n} itens marcados? Eles saem da lista sem entrar numa escolha, contam como trabalhados no book e ficam na aba Recusados, de onde podem voltar para a seleção.",
   "selectionRefuse.empty": "Nenhum item recusado nos books fechados.",
   "selectionRefuse.hint":
-    'Itens recusados na Seleção ou na tela do book e os que não foram o escolhido numa comparação. "Voltar para a seleção" devolve o item para a aba Itens.',
+    'Itens recusados na Seleção ou na tela do book e os que não foram o escolhido numa comparação. "Devolver à seleção" leva o item de volta para a aba Itens.',
   "selectionRefuse.filterHint":
     "Só os itens recusados ou não escolhidos dos books fechados, de todos os analistas.",
   "selectionRefuse.bookOption":
@@ -93,7 +92,7 @@ export const en: Record<keyof typeof pt, string> = {
     "You have another selection in progress: finish or cancel it first.",
   "bookFamily.label": "Product family",
   "bookFamily.hint":
-    "Product group (family) of the book items. Required to close; in the Pre-order, it suggests the family's suppliers.",
+    "Family of the book items. Required to close; in the Pre-order, it suggests the family's suppliers.",
   "bookFamily.choose": "Choose the family",
   "bookFamily.save": "Save family and line",
   "bookFamily.option": "{name} · code {code}",
@@ -103,7 +102,6 @@ export const en: Record<keyof typeof pt, string> = {
   "bookLine.hint":
     "Sankhya line code of the book items. Required to close; Register product uses this one.",
   "bookLine.pending": "the Product line (on the book cover)",
-  "bookLine.none": "Sankhya line list unavailable.",
   "bookLine.code": "Code",
   "bookLine.name": "Line name",
   "bookingLots.error.booking_line_required":
@@ -121,7 +119,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Refuse the {n} ticked items? They leave the list without entering a choice, count as worked in the book and stay in the Refused tab, from where they can go back to the selection.",
   "selectionRefuse.empty": "No refused items in the closed books.",
   "selectionRefuse.hint":
-    'Items refused in the Selection or on the book screen, and the ones not chosen in a comparison. "Back to the selection" returns the item to the Items tab.',
+    'Items refused in the Selection or on the book screen, and the ones not chosen in a comparison. "Send back to the selection" returns the item to the Items tab.',
   "selectionRefuse.filterHint":
     "Only the refused or not chosen items of the closed books, from every analyst.",
   "selectionRefuse.bookOption":
@@ -153,26 +151,24 @@ export const zh: Record<keyof typeof pt, string> = {
   "selectionDraft.cancelled": "选择已取消：草稿已放弃。",
   "supplierRequests.error.selection_draft_other":
     "您有另一个进行中的选择：请先完成或取消它。",
-  "bookFamily.label": "产品系列",
+  "bookFamily.label": "品类",
   "bookFamily.hint":
-    "Book 中产品的产品组（系列）。关闭前必须填写；Pre-order 时会推荐该系列的供应商。",
-  "bookFamily.choose": "选择系列",
-  "bookFamily.save": "保存系列和产品线",
+    "Book 中产品的品类。关闭前必须填写；Pre-order 时会推荐该品类的供应商。",
+  "bookFamily.choose": "选择品类",
+  "bookFamily.save": "保存品类和产品线",
   "bookFamily.option": "{name} · 代码 {code}",
-  "bookFamily.pending": "产品系列（在 Book 封面）",
-  "bookFamily.saved": "产品系列已保存。",
+  "bookFamily.pending": "品类（在 Book 封面）",
+  "bookFamily.saved": "品类已保存。",
   "bookLine.label": "产品线",
   "bookLine.hint":
     "Book 物品的 Sankhya 产品线代码。关闭前必填；登记产品使用此项。",
   "bookLine.pending": "产品线（在 Book 封面）",
-  "bookLine.none": "Sankhya 产品线列表不可用。",
   "bookLine.code": "代码",
   "bookLine.name": "产品线名称",
   "bookingLots.error.booking_line_required": "关闭前请在 Book 封面选择产品线。",
   "bookingLots.error.line_unknown": "在 Sankhya 列表中未找到该产品线。",
-  "bookingLots.error.booking_family_required":
-    "关闭前请在 Book 封面选择产品系列。",
-  "bookingLots.error.family_unknown": "系列登记中找不到该系列。",
+  "bookingLots.error.booking_family_required": "关闭前请在 Book 封面选择品类。",
+  "bookingLots.error.family_unknown": "品类登记中找不到该品类。",
   "supplierRequests.selection.tab.refused": "已拒绝",
   "selectionRefuse.action": "拒绝",
   "selectionRefuse.pending": "正在拒绝…",

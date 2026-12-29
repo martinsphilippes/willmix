@@ -781,7 +781,8 @@ async function syncOrderQuantity(
   if (!order || !item || !(item.quantity > 0) || item.quantity === pieces)
     return;
   if (!isPiecesUnit(item.unit)) return;
-  const link = `/app/orders/${order.id}/purchase-sheet`;
+  // A ficha do pedido saiu da tela em 21/12/2026 (D7b): o aviso leva ao pedido.
+  const link = `/app/orders/${order.id}`;
   const supplierPaid = await supplierPaymentRegistered(order.id);
   if (!isWellmix(user)) {
     // Só quando a programação mudou neste salvamento (sem repetir o aviso).
@@ -1084,8 +1085,9 @@ async function activePreparation(orderId: string) {
 }
 
 /**
- * Liga a ficha ao checklist da Preparação: ficha completa conclui "Ficha de
- * compra"; o peso líquido por peça preenche "Peso (kg)" (comparado na inspeção).
+ * Liga a ficha ao checklist da Preparação: o peso líquido por peça preenche
+ * "Peso (kg)" (comparado na inspeção) dos pedidos antigos que têm o item. O
+ * item "Ficha de compra" saiu em 21/12/2026 (D7b): a ficha não o conclui mais.
  */
 async function syncRequirements(
   user: User,
@@ -1119,31 +1121,6 @@ async function syncRequirements(
       note: "Peso líquido por peça (ficha de compra)",
     });
   }
-  const sheetReq = prep.requirements.find(
-    (r) => r.key === "purchase_sheet" && r.status !== "done",
-  );
-  // "Ficha de compra" é a parte do fornecedor: conclui sem a programação
-  // de compra, que é da Wellmix (ela trava a validação do comprador).
-  if (
-    sheetReq &&
-    !supplierMissing(missing).length &&
-    canSubmitRequirement(user, order, sheetReq)
-  ) {
-    const container = await containerCapacity(sheet.containerType);
-    const plan = planSheet(sheet, container.capacity);
-    // Sem o preço (dono, 15/11/2026): o resumo aparece para quem acompanha a
-    // Preparação, inclusive quem não vê o preço de compra.
-    const summary = [
-      sheet.incoterm ?? null,
-      plan.totalPieces !== null ? `${plan.totalPieces} pcs` : null,
-      plan.totalCbm !== null ? `${plan.totalCbm} m³` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    await submitRequirement(user, sheetReq.id, {
-      value: summary || "Ficha completa",
-    });
-  }
   return missing;
 }
 
@@ -1167,24 +1144,6 @@ export async function sheetProgress(order: Order) {
       ),
     ),
   };
-}
-
-/**
- * A Wellmix já fez a programação de compra (1º lote) deste pedido? Pedido
- * sem ficha de compra (linha sem ficha, pedido antigo) não tem o que programar.
- */
-export async function scheduleDone(orderId: string): Promise<boolean> {
-  const [sheet] = await getStore().list("purchase_sheets", {
-    filter: { orderId },
-    limit: 1,
-  });
-  if (!sheet) return true;
-  const first = normalizeLots(sheet.lots)[0];
-  return (
-    typeof first.masterCartons === "number" &&
-    first.masterCartons > 0 &&
-    typeof first.departureIntervalDays === "number"
-  );
 }
 
 /**

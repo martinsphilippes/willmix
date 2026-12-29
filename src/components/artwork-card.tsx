@@ -1,8 +1,9 @@
 import { productNameText } from "@/i18n";
 import type { Order } from "@/lib/db";
 import type { ArtworkView } from "@/lib/services/artwork";
+import Link from "next/link";
+import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import {
-  assignDesignerAction,
   fixArtIssueAction,
   reportArtIssueAction,
   reviewArtFixAction,
@@ -22,20 +23,24 @@ import {
 import { SubmitButton } from "./submit-button";
 import type { getT } from "@/i18n/server";
 import { DistributeLink } from "@/components/distribute-link";
+import { ChatOpenButton } from "@/components/chat-open-button";
+import { ActionsTd, ActionsTh, ItemCode } from "@/components/table-parts";
 
 /*
- * Artes do pedido (Fase F): designer, não conformidade por SKU com a volta ao
- * designer e "baixar todas as artes" (zip só com o que o usuário pode abrir).
+ * Artes do pedido (Fase F): quem faz a arte, não conformidade por SKU com a
+ * volta a quem faz a arte e "baixar todas as artes" (zip só com o que o
+ * usuário pode abrir).
+ *
+ * Quem faz a arte é quem travou o pedido no bolsão das agências (dono,
+ * 21/12/2026, D6b): a agência ou o Designer da Wellmix. A Wellmix não escolhe
+ * mais o designer aqui; o cartão só diz com quem está a arte.
  *
  * No passo Arte (dono, 05/12/2026: sem repetir os produtos): `designer`, só
- * o designer do pedido e o zip, na coluna da direita; `item`, só as não
+ * quem faz a arte e o zip, na coluna da direita; `item`, só as não
  * conformidades do produto aberto, na tela dele.
  */
 
 type Translate = Awaited<ReturnType<typeof getT>>;
-
-const fileClass =
-  "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
 
 export function ArtworkCard({
   t,
@@ -47,7 +52,10 @@ export function ArtworkCard({
   part = "all",
   itemId = null,
   approved = true,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   /**
    * Na tela do produto: a arte dele já foi aprovada? A não conformidade é o
    * problema achado depois da aprovação (antes dela, quem devolve a arte é o
@@ -80,6 +88,13 @@ export function ArtworkCard({
     part === "item"
       ? view.items.filter(({ item }) => item.id === itemId)
       : view.items;
+  // P7: a conversa de cada produto na linha (o item do pedido).
+  const chatOf = (item: ArtworkView["items"][number]["item"]) => (
+    <ChatOpenButton
+      target={{ orderId: order.id, orderItemId: item.id }}
+      label={`${t("chat.openItem")}: ${productNameText(t, item.name)}`}
+    />
+  );
 
   return (
     <Card
@@ -104,47 +119,19 @@ export function ArtworkCard({
             {t("artwork.itemHint")}
           </p>
         ) : null}
-        {/* Designer do pedido numa linha. */}
+        {/* Quem faz a arte (quem travou o pedido no bolsão; D6b). */}
         {showDesigner ? (
-          // Formulário empilhado, sem tabela: cabe na coluna da direita sem
-          // rolagem lateral (dono, 05/12/2026).
+          // Empilhado, sem tabela: cabe na coluna da direita sem rolagem
+          // lateral (dono, 05/12/2026).
           <div className="space-y-2" data-artwork-designer-box>
             <div className="text-xs font-medium text-zinc-600">
               {t("artwork.col.designer")}
             </div>
             {wellmix ? (
-              <form action={assignDesignerAction} className="space-y-2">
-                {hidden}
-                <Select
-                  search
-                  name="designerUserId"
-                  defaultValue={order.designerUserId ?? ""}
-                  aria-label={t("artwork.designer")}
-                  className="w-full min-w-0 max-w-full"
-                >
-                  <option value="">—</option>
-                  {view.candidates.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                      {u.role === "agency" ? ` (${t("role.agency")})` : ""}
-                    </option>
-                  ))}
-                </Select>
-                <SubmitButton
-                  variant="secondary"
-                  className="px-2.5 py-1 text-xs"
-                  data-artwork-designer
-                >
-                  {t("artwork.saveDesigner")}
-                </SubmitButton>
-                {!view.candidates.length ? (
-                  <p className="text-xs text-zinc-500">
-                    {t("artwork.noCandidates")}
-                  </p>
-                ) : null}
-                {/* Visão interna: quem recebe as correções e a aplicação
-                    do selo agora, e o aviso quando falta o designer. */}
-                {view.maker ? (
+              <>
+                {/* Visão interna: quem recebe a arte, as correções e a
+                    aplicação do selo agora; no bolsão, ninguém. */}
+                {view.maker && view.maker.via !== "pool" ? (
                   <p
                     className="break-words text-xs text-zinc-600"
                     data-artwork-maker={view.maker.via}
@@ -154,14 +141,18 @@ export function ArtworkCard({
                     })}
                   </p>
                 ) : null}
-                {view.maker?.missing === "designer" ? (
+                {view.maker?.missing === "pool" ? (
                   <p
                     className="break-words text-xs font-medium text-amber-700"
-                    data-artwork-missing="designer"
+                    data-artwork-missing="pool"
                   >
-                    {t("artwork.missingDesigner", {
-                      who: view.maker.label ?? t("artwork.maker.team"),
-                    })}
+                    {t("artwork.inPool")}{" "}
+                    <Link
+                      href={AGENCY_POOL_HREF}
+                      className="text-brand-700 underline"
+                    >
+                      {t("agencyPool.title")}
+                    </Link>
                   </p>
                 ) : null}
                 {view.maker?.missing === "analyst" ? (
@@ -172,7 +163,7 @@ export function ArtworkCard({
                     {t("certFlow.missing.analyst")} <DistributeLink t={t} />
                   </p>
                 ) : null}
-              </form>
+              </>
             ) : (
               <p className="text-sm text-zinc-900">
                 {view.designer?.name ?? "—"}
@@ -192,6 +183,7 @@ export function ArtworkCard({
                 <Th>{t("artwork.col.issue")}</Th>
                 <Th>{t("artwork.col.fix")}</Th>
                 <Th>{t("artwork.col.action")}</Th>
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -205,6 +197,7 @@ export function ArtworkCard({
                       >
                         <Td className="min-w-40 font-medium">
                           {productNameText(t, item.name)}
+                          <ItemCode code={codes.get(item.id)} />
                         </Td>
                         <Td className="whitespace-nowrap">
                           <Badge tone="neutral">{t("artwork.noIssues")}</Badge>
@@ -212,6 +205,7 @@ export function ArtworkCard({
                         <Td>—</Td>
                         <Td>—</Td>
                         <Td>—</Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>,
                     ]
                   : issues.map((issue, n) => (
@@ -224,6 +218,7 @@ export function ArtworkCard({
                       >
                         <Td className="min-w-40 font-medium">
                           {productNameText(t, item.name)}
+                          <ItemCode code={codes.get(item.id)} />
                         </Td>
                         <Td className="whitespace-nowrap">
                           <Badge tone={tone(issue.status)}>
@@ -281,10 +276,10 @@ export function ArtworkCard({
                                 maxLength={2000}
                                 placeholder={t("artwork.fixPh")}
                               />
-                              <input
+                              <Input
                                 type="file"
+                                dense
                                 name="file"
-                                className={fileClass}
                                 aria-label={t("artwork.file")}
                               />
                               <SubmitButton
@@ -332,6 +327,7 @@ export function ArtworkCard({
                             "—"
                           )}
                         </Td>
+                        <ActionsTd>{chatOf(item)}</ActionsTd>
                       </tr>
                     )),
               )}
@@ -383,10 +379,10 @@ export function ArtworkCard({
                 placeholder={t("artwork.issuePh")}
                 className="min-w-0 flex-1"
               />
-              <input
+              <Input
                 type="file"
+                dense
                 name="file"
-                className={fileClass}
                 aria-label={t("artwork.file")}
               />
               <SubmitButton

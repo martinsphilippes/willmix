@@ -1,3 +1,4 @@
+import { ActionError } from "./action-error";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -13,6 +14,8 @@ import {
   saveCertMemorialResultAction,
 } from "@/app/app/actions/cert-memorial";
 import { SubmitButton } from "./submit-button";
+import { ChatOpenButton } from "./chat-open-button";
+import { ActionsTd, ActionsTh, ItemCode } from "./table-parts";
 import {
   Alert,
   Badge,
@@ -62,20 +65,19 @@ function YesNo({
   t,
   name,
   value,
-  invalid,
+  missing,
 }: {
   t: Translate;
   name: string;
   value: string | null;
-  invalid: boolean;
+  missing: boolean;
 }) {
   return (
     <Select
       dense
       name={name}
       defaultValue={value ?? ""}
-      aria-invalid={invalid || undefined}
-      className={invalid ? "border-red-500" : undefined}
+      className={missing ? "field-missing" : undefined}
     >
       <option value="">{t("certMemorial.choose")}</option>
       <option value="Sim">{t("certMemorial.yes")}</option>
@@ -88,13 +90,13 @@ function FieldInput({
   t,
   column,
   value,
-  invalid,
+  missing,
   disabled,
 }: {
   t: Translate;
   column: MemorialColumn;
   value: string | null;
-  invalid: boolean;
+  missing: boolean;
   disabled?: boolean;
 }) {
   const name = `m_${column.id}`;
@@ -104,12 +106,12 @@ function FieldInput({
         {column.kind === "yesno" && value
           ? t(value === "Sim" ? "certMemorial.yes" : "certMemorial.no")
           : column.kind === "date" && value
-            ? formatDate(`${value}T12:00:00Z`, t)
+            ? formatDate(value, t)
             : (value ?? "—")}
       </span>
     );
   if (column.kind === "yesno")
-    return <YesNo t={t} name={name} value={value} invalid={invalid} />;
+    return <YesNo t={t} name={name} value={value} missing={missing} />;
   return (
     <Input
       dense
@@ -118,8 +120,7 @@ function FieldInput({
       inputMode={column.kind === "int" ? "numeric" : undefined}
       defaultValue={value ?? ""}
       maxLength={300}
-      aria-invalid={invalid || undefined}
-      className={invalid ? "border-red-500" : undefined}
+      className={missing ? "field-missing" : undefined}
     />
   );
 }
@@ -157,7 +158,11 @@ function GroupFields({
               className="min-w-0"
             >
               <div className="mb-0.5 flex flex-wrap items-center gap-1 text-xs text-zinc-600">
-                <span className={cell.missing ? "text-red-700" : undefined}>
+                <span
+                  className={
+                    cell.missing ? "font-medium text-amber-800" : undefined
+                  }
+                >
                   {colLabel(t, column.id)}
                   {cell.required ? " *" : ""}
                 </span>
@@ -190,7 +195,7 @@ function GroupFields({
                   t={t}
                   column={column}
                   value={cell.value}
-                  invalid={cell.missing}
+                  missing={cell.missing}
                   disabled={!editable}
                 />
               )}
@@ -210,7 +215,10 @@ export function CertMemorialCard({
   hrefOf,
   done,
   error,
+  codes,
 }: {
+  /** Código do produto de cada item, em cinza embaixo do nome (`orderItemCodes`). */
+  codes: ReadonlyMap<string, string>;
   t: Translate;
   view: MemorialView;
   /** Produto aberto (?item=); nulo: a tabela do pedido. */
@@ -239,9 +247,9 @@ export function CertMemorialCard({
       ) : null}
       {error && ERRORS.has(error) ? (
         <div className="mb-3" data-cert-memorial-error={error}>
-          <Alert tone="danger">
+          <ActionError t={t}>
             {t(`certMemorial.error.${error}` as DictionaryKey)}
-          </Alert>
+          </ActionError>
         </div>
       ) : null}
     </>
@@ -263,6 +271,7 @@ export function CertMemorialCard({
                 <Th>{t("certMemorial.col.state")}</Th>
                 <Th>{t("certMemorial.col.missing")}</Th>
                 <Th />
+                <ActionsTh label={t("tableParts.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -274,7 +283,10 @@ export function CertMemorialCard({
                     className={rowClass}
                     data-cert-memorial-row={l.item.id}
                   >
-                    <Td>{l.item.name}</Td>
+                    <Td>
+                      {l.item.name}
+                      <ItemCode code={codes.get(l.item.id)} />
+                    </Td>
                     <Td>
                       <Badge tone={state.tone}>
                         {t(state.key, { n: String(l.missing.length) })}
@@ -291,6 +303,16 @@ export function CertMemorialCard({
                         {t("certMemorial.openProduct")}
                       </TextLink>
                     </Td>
+                    {/* P7: a conversa de cada produto na linha. */}
+                    <ActionsTd>
+                      <ChatOpenButton
+                        target={{
+                          orderId: view.order.id,
+                          orderItemId: l.item.id,
+                        }}
+                        label={`${t("chat.openItem")}: ${l.item.name}`}
+                      />
+                    </ActionsTd>
                   </tr>
                 );
               })}
@@ -388,7 +410,7 @@ export function CertMemorialCard({
                     t={t}
                     column={column}
                     value={line.cert[column.id] ?? null}
-                    invalid={false}
+                    missing={false}
                     disabled={!certAnswerable}
                   />
                 </div>

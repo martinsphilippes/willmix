@@ -12,10 +12,12 @@ import {
 } from "@/lib/nav";
 import { parentFor } from "@/components/back-button";
 import { canOpen } from "@/lib/auth/screens";
+import { ordersTabStep, stepHref } from "@/lib/flow";
 import { teamAreaSections } from "@/components/team-area-nav";
 import { ROLES, WELLMIX_FUNCTIONS } from "@/lib/db/schema";
 import { attachAccess } from "@/lib/auth/access-cache";
 import { ROLE_SCREENS } from "@/lib/auth/screens";
+import { dictionaries } from "@/i18n/dictionaries";
 
 /* Menu lateral (12/11/2026; blocos do mapa desde 14/11/2026,
    docs/FLOW_MENU.md): Control Tower e Pendências no alto, blocos na ordem do
@@ -46,7 +48,7 @@ const TOP = ["/app", "/app/tasks"];
 // Seção Cotação (antes "Produto novo"; dono, 22/11/2026,
 // docs/QUOTATION.md): Overview, Entrada (Book, Reposição e Encomendas, que
 // abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
-// Cotação de compra, Negociação e Convites de book.
+// Cotação de compra e Negociação.
 // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
 // Vendas TS (o confirmado do Trade Sales) abaixo da Reposição (dono, 16/12/2026).
 const ENTRY = ["/app/booking", "/app/replenishment", "/app/sales-ts"];
@@ -77,8 +79,9 @@ const PRODUCTION = [
   "/app/flow/production/inspection",
   "/app/flow/production/sample",
   "/app/flow/production/production",
+  // Solicitação de Container, antes do Booking (dono, 23/12/2026).
+  "/app/production/booking-requests",
   "/app/flow/production/booking",
-  "/app/flow/production/logistics",
   "/app/flow/production/loading",
   "/app/flow/production/cargo-docs",
   "/app/flow/production/shipment",
@@ -88,8 +91,8 @@ const DELIVERY = [
   "/app/flow/delivery/lpco",
   "/app/flow/delivery/cargo-presence",
   "/app/flow/delivery/channel",
-  "/app/flow/delivery/logistics",
   "/app/flow/delivery/invoice",
+  "/app/flow/delivery/logistics",
   "/app/flow/delivery/delivery",
   "/app/flow/delivery/return",
   "/app/flow/delivery/storage",
@@ -151,7 +154,7 @@ describe("menu lateral", () => {
           "/app/products",
           // Catálogo de materiais (dono, 21/11/2026).
           "/app/materials",
-          // Famílias (Categoria) com as regras, no lugar de Linhas (dono,
+          // Famílias com as regras, no lugar de Linhas (dono,
           // 03/12/2026).
           "/app/registry/family",
           // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
@@ -370,7 +373,8 @@ describe("menu lateral", () => {
           "/app/flow/production/inspection",
           "/app/flow/production/sample",
           "/app/flow/production/production",
-          "/app/flow/production/logistics",
+          // As solicitações da carga dele, só para ver (dono, 24/12/2026).
+          "/app/production/booking-requests",
           "/app/flow/production/loading",
           "/app/flow/production/cargo-docs",
           "/app/flow/production/shipment",
@@ -389,18 +393,14 @@ describe("menu lateral", () => {
       (l) => l.href === "/app/supplier-requests",
     )!;
     expect(isActiveLink(inquiries, "/app/purchase-quotes/q1")).toBe(true);
-    expect(isActiveLink(inquiries, "/app/supplier-requests/invites/i1")).toBe(
-      true,
-    );
+    // "Criar pedido" do cliente acende sozinho, sem "Encomendas" junto.
+    const lit = (path: string) =>
+      flattenNav(navFor({ role: "customer" }))
+        .filter((l) => isActiveLink(l, path))
+        .map((l) => l.href);
+    expect(lit("/app/requests/new")).toEqual(["/app/requests/new"]);
+    expect(lit("/app/requests/r1")).toEqual(["/app/requests"]);
     expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
-    expect(view({ role: "shipping_line" })).toEqual([
-      ...top,
-      { link: "/app/flow/production/shipment" },
-      {
-        group: "nav.group.orders",
-        items: ["/app/orders", "/app/freight", "/app/freight/tariff"],
-      },
-    ]);
     // Sem passos no mapa: como antes.
     expect(view({ role: "legal" })).toEqual([
       ...top,
@@ -412,12 +412,10 @@ describe("menu lateral", () => {
         group: "nav.group.order",
         items: ["/app/flow/order/certification", "/app/flow/order/art"],
       },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "ocp" })).toEqual([
       ...top,
       { link: "/app/flow/order/certification" },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "carrier" })).toEqual([
       ...top,
@@ -425,19 +423,17 @@ describe("menu lateral", () => {
         group: "nav.group.arrival",
         items: ["/app/flow/delivery/logistics", "/app/flow/delivery/delivery"],
       },
-      { link: "/app/orders" },
     ]);
     expect(view({ role: "marketing_agency" })).toEqual([
       ...top,
       { link: "/app/flow/production/sample" },
-      { link: "/app/orders" },
     ]);
     // O despachante tem também o NCM dos itens de booking (docs/BOOKING.md).
     expect(view({ role: "broker" })).toEqual([
       ...top,
       { link: "/app/flow/production/cargo-docs" },
       { link: "/app/flow/delivery/cargo-presence" },
-      { group: "nav.group.orders", items: ["/app/orders", "/app/ncm-items"] },
+      { link: "/app/ncm-items" },
     ]);
     for (const role of ["comex", "logistics"] as const) {
       const hrefs = hrefsOf({ role });
@@ -457,10 +453,17 @@ describe("menu lateral", () => {
       expect(new Set(hrefs).size).toBe(hrefs.length);
       expect(hrefs[0]).toBe("/app");
       // O fornecedor chega aos pedidos pelo passo Pedidos do bloco Pedido
-      // (dono, 27/11/2026); os outros, pela lista.
-      expect(hrefs).toContain(
-        role === "supplier" ? "/app/flow/order/orders" : "/app/orders",
-      );
+      // (dono, 27/11/2026); a agência, pelos trabalhos do passo Artwork
+      // (dono, 23/12/2026); os outros, pela aba "Todos os pedidos" do passo.
+      // Só o jurídico, sem passos, tem a lista no menu.
+      if (role === "legal") expect(hrefs).toContain("/app/orders");
+      else expect(hrefs).not.toContain("/app/orders");
+      const tab = ordersTabStep(role);
+      if (role === "supplier")
+        expect(hrefs).toContain("/app/flow/order/orders");
+      else if (role === "agency")
+        expect(hrefs).toContain("/app/flow/order/art");
+      else if (role !== "legal") expect(hrefs).toContain(stepHref(tab!));
       expect(navFooterFor({ role })).toEqual([]);
       // Nenhum Overview (só a Wellmix) nem passo da Wellmix.
       expect(hrefs.some((h) => /^\/app\/flow\/[^/]+$/.test(h))).toBe(false);
@@ -495,7 +498,7 @@ describe("menu lateral", () => {
     );
   });
 
-  it("tarifário de frete no menu do admin, do comprador e da companhia marítima (a dela); dos outros parceiros, não", () => {
+  it("tarifário de frete no menu do admin, do comprador e do agente de carga (a dele); dos outros parceiros, não", () => {
     expect(flattenNav(navFor(ADMIN)).map((l) => l.href)).toContain(
       "/app/freight/tariff",
     );
@@ -504,7 +507,7 @@ describe("menu lateral", () => {
         (l) => l.href,
       ),
     ).toContain("/app/freight/tariff");
-    const shipping = flattenNav(navFor({ role: "shipping_line" }));
+    const shipping = flattenNav(navFor({ role: "logistics" }));
     expect(shipping.map((l) => l.href)).toContain("/app/freight/tariff");
     expect(shipping.find((l) => l.href === "/app/freight/tariff")?.key).toBe(
       "nav.myFreightTariff",
@@ -797,15 +800,8 @@ describe("Vitrine pelas caixas de acesso", () => {
       key: "nav.partnerBooks",
     });
     const links = flattenNav(navFor(supplier));
-    expect(links.map((l) => l.href)).not.toContain(
-      "/app/supplier-requests/invites",
-    );
     const requests = links.find((l) => l.href === "/app/supplier-requests");
     expect(requests?.key).toBe("nav.customerRequests");
-    // A tela antiga dos convites acende "Solicitações do cliente".
-    expect(isActiveLink(requests!, "/app/supplier-requests/invites/abc")).toBe(
-      true,
-    );
   });
 });
 
@@ -876,7 +872,6 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       "/app/settings",
       "/app/settings/phase",
       "/app/settings/summaries",
-      "/app/settings/reset",
     ])
       expect(isActiveLink(settings, path), path).toBe(true);
     for (const path of [
@@ -927,6 +922,48 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       (l) => [l.href, ...(l.match ?? [])],
     );
     expect(parentFor("/app/settings/phase", menu)).toBe("/app/settings");
-    expect(parentFor("/app/settings/reset", menu)).toBe("/app/settings");
+    expect(parentFor("/app/settings/summaries", menu)).toBe("/app/settings");
+  });
+});
+
+/* Comercial (dono, 19/12/2026; docs/FLOW_MENU.md, "Vendas vira Comercial"):
+   o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
+   marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
+   línguas; a função "Vendas" da equipe não muda. */
+describe("Solicitação de Container no menu (dono, 23/12/2026)", () => {
+  it("acende sozinha, sem o Overview nem o Booking", () => {
+    const path = "/app/production/booking-requests/b1";
+    const active = flattenNav(navFor(ADMIN)).filter((l) =>
+      isActiveLink(l, path),
+    );
+    expect(active.map((l) => l.step)).toEqual(["production/booking-selection"]);
+  });
+});
+
+describe("Comercial no lugar de Vendas", () => {
+  it("menu, bloco do processo e área do go-live com o mesmo nome", () => {
+    const names = { pt: "Comercial", en: "Commercial", zh: "商务" } as const;
+    for (const [locale, name] of Object.entries(names)) {
+      const d = dictionaries[locale as keyof typeof names];
+      expect(d["nav.group.sales"]).toBe(name);
+      expect(d["flow.block.sales"]).toBe(name);
+      expect(d["rollout.area.sales"]).toBe(name);
+    }
+  });
+
+  it("a função Vendas da equipe segue com o nome dela", () => {
+    expect(dictionaries.pt["function.sales"]).toBe("Vendas");
+  });
+
+  it("o grupo Comercial do administrador abre com o Trade Sales e a Venda do Estoque", () => {
+    const group = sidebarNav(navFor(ADMIN)).find(
+      (e) => isNavGroup(e) && e.key === "nav.group.sales",
+    );
+    expect(group && isNavGroup(group)).toBe(true);
+    if (!group || !isNavGroup(group)) return;
+    expect(group.items.slice(0, 2).map((i) => i.key)).toEqual([
+      "nav.tradeSales",
+      "flow.step.sales.sale",
+    ]);
   });
 });

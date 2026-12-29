@@ -256,3 +256,56 @@ describe("Carregar na tela da Wellmix", () => {
     ).rejects.toThrow("booking_lot_locked");
   });
 });
+
+describe("vassoura do NCM no título da coluna (dono, 18/12/2026)", () => {
+  it("rascunho: tira o NCM das linhas pedidas; só as que tinham contam", async () => {
+    const lot = await svc.createBookingLotFromSheet(admin, file(3));
+    const [a, b, c] = await itemsOf(lot.id);
+    await svc.setBookingItemsFields(
+      admin,
+      lot.id,
+      [a.id, b.id],
+      [],
+      "7013.37.00",
+    );
+    const result = await svc.clearBookingItemsNcm(admin, lot.id, [
+      a.id,
+      b.id,
+      c.id,
+    ]);
+    // A linha 3 não tinha NCM: não muda nem conta.
+    expect(result.updated.sort()).toEqual([a.id, b.id].sort());
+    expect(result.failed).toEqual([]);
+    const after = await itemsOf(lot.id);
+    expect(after.map((i) => i.ncm ?? null)).toEqual([null, null, null]);
+    expect(after[0]).toMatchObject({ ncmSource: null, ncmAt: null });
+    // As outras colunas ficam como estavam.
+    expect(after[0]).toMatchObject({ currency: "RMB", moq: 1000 });
+    const logs = await getStore().list("audit_log", {
+      filter: { action: "booking_item.ncm" },
+    });
+    expect(logs.some((l) => /NCM - em 2 item/.test(l.summary ?? ""))).toBe(
+      true,
+    );
+  });
+
+  it("book fora do rascunho exige NCM: o pedido inteiro é recusado", async () => {
+    const lot = await svc.createBookingLotFromSheet(admin, file(2));
+    const [a, b] = await itemsOf(lot.id);
+    await svc.setBookingItemsFields(
+      admin,
+      lot.id,
+      [a.id, b.id],
+      [],
+      "7013.37.00",
+    );
+    await getStore().update("booking_lots", lot.id, { status: "closed" });
+    await expect(
+      svc.clearBookingItemsNcm(admin, lot.id, [a.id, b.id]),
+    ).rejects.toThrow("booking_ncm_required");
+    expect((await itemsOf(lot.id)).map((i) => i.ncm)).toEqual([
+      "70133700",
+      "70133700",
+    ]);
+  });
+});

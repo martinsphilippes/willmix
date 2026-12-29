@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { BaseRow, TableName, Tables } from "./schema";
 import { clampRange, type ByteRange } from "@/lib/http-range";
+import { isLoadRow } from "@/lib/sankhya-origin";
 import { TABLES } from "./schema";
 import {
   hidesHeld,
@@ -94,7 +95,8 @@ export class MemoryStore implements Store {
       (row) =>
         match(row) &&
         matchesSearch(row, options.search) &&
-        !(hide && isHeld(row)),
+        !(hide && isHeld(row)) &&
+        !(options.withoutSankhyaLoad && isLoadRow(table, row)),
     );
     const sorted = sortRows(
       rows,
@@ -116,7 +118,8 @@ export class MemoryStore implements Store {
       (row) =>
         match(row) &&
         matchesSearch(row, options.search) &&
-        !(hide && isHeld(row)),
+        !(hide && isHeld(row)) &&
+        !(options.withoutSankhyaLoad && isLoadRow(table, row)),
     );
     const sorted = sortRows(
       rows,
@@ -139,15 +142,19 @@ export class MemoryStore implements Store {
       createdAt: now,
       updatedAt: now,
     } as Tables[K];
-    // Como o Appwrite: id escolhido que já existe é recusado.
+    // Como no banco: id escolhido que já existe é recusado.
     if (data.id && this.db[table].some((r) => r.id === data.id))
       throw new Error(`Id duplicado em ${table}: ${data.id}`);
     for (const idx of TABLES[table].indexes ?? []) {
       if (idx.type !== "unique") continue;
+      const applies = partialIndex(idx.where);
       const candidate = row as unknown as Record<string, unknown>;
+      if (!applies(candidate)) continue;
       const clash = (
         this.db[table] as unknown as Record<string, unknown>[]
-      ).find((r) => idx.columns.every((c) => r[c] === candidate[c]));
+      ).find(
+        (r) => applies(r) && idx.columns.every((c) => r[c] === candidate[c]),
+      );
       if (clash)
         throw new Error(`Valor duplicado em ${table}.${idx.columns.join("+")}`);
     }
@@ -195,6 +202,47 @@ export class MemoryStore implements Store {
       (r) => r.id !== id,
     ) as Tables[K][];
     this.save();
+  }
+
+  async removeTestRows(table: TableName, columns: string[]) {
+    const isTest = (r: BaseRow) =>
+      columns.some((c) => {
+        const v = (r as unknown as Record<string, unknown>)[c];
+        return typeof v === "string" && v.startsWith("tst-");
+      });
+    const list = this.db[table] as BaseRow[];
+    const gone = list.filter(isTest) as unknown as Record<string, unknown>[];
+    (this.db[table] as BaseRow[]) = list.filter((r) => !isTest(r));
+    if (gone.length) this.save();
+    return table === "documents"
+      ? gone
+          .flatMap((r) => [r.storageKey, r.thumbKey])
+          .filter((k): k is string => typeof k === "string" && !!k)
+      : [];
+  }
+
+  async upsertRaw<K extends TableName>(
+    table: K,
+    rows: Record<string, unknown>[],
+  ) {
+    const ids = new Set(rows.map((r) => r.id));
+    (this.db[table] as BaseRow[]) = [
+      ...(this.db[table] as BaseRow[]).filter((r) => !ids.has(r.id)),
+      ...(clone(rows) as unknown as BaseRow[]),
+    ];
+    this.save();
+  }
+
+  async putFileAt(key: string, bytes: Uint8Array, mime: string) {
+    if (!this.persist) {
+      this.memFiles.set(key, { bytes, name: key, mime });
+      return;
+    }
+    writeFileSync(join(this.filesDir, key), bytes);
+    writeFileSync(
+      join(this.filesDir, `${key}.json`),
+      JSON.stringify({ name: key, mime }),
+    );
   }
 
   async putFile(
@@ -293,6 +341,14 @@ export class MemoryStore implements Store {
     await this.create("counters", { key, value: 1 });
     return 1;
   }
+}
+
+/** A condição de um índice parcial: só `"coluna" is [not] null`. */
+function partialIndex(where: string | undefined) {
+  const m = where?.match(/^"(\w+)" is (not )?null$/);
+  if (where && !m) throw new Error(`Índice parcial desconhecido: ${where}`);
+  return (row: Record<string, unknown>) =>
+    !m || ((row[m[1]] ?? null) !== null) === !!m[2];
 }
 
 function clone<T>(value: T): T {

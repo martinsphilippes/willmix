@@ -16,6 +16,7 @@ import {
   cx,
   formatMoney,
 } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 /** Cartão de número com uma linha de apoio; o cartão inteiro leva à tela onde se age. */
 function Kpi({
@@ -77,8 +78,11 @@ function Kpi({
 export default async function OwnerPanelPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  requireScreen(user, "dashboards");
-  if (!canOpen(user, "finance")) redirect("/app/dashboards");
+  // É do Financeiro (o menu já o mostrava com essa tela); antes pedia também
+  // a de Painéis, e o link do menu não abria para quem não a tinha.
+  if (!canOpen(user, "finance") && canOpen(user, "dashboards"))
+    redirect("/app/dashboards");
+  requireScreen(user, "finance");
   const t = await getT();
   const d = await loadOwnerPanel();
   const money = (v: number | null, c: string) =>
@@ -91,21 +95,14 @@ export default async function OwnerPanelPage() {
       ? entries.map(([c, v]) => formatMoney(v, c, t)).join(" + ")
       : formatMoney(0, d.currency, t);
   };
-  const monthLabel = (m: string) => {
-    const [y, mm] = m.split("-").map(Number);
-    return new Date(Date.UTC(y, mm - 1, 15)).toLocaleDateString(t.intl, {
-      month: "short",
-      year: "2-digit",
-      timeZone: "UTC",
-    });
-  };
+  const monthLabel = (m: string) =>
+    formatDate(`${m}-15`, t, { month: "short", year: "2-digit" });
   const maxSell = Math.max(1, ...d.chart.map((c) => c.sell));
   const change = d.sales.change;
 
   return (
     <div className="space-y-5">
       <PageHeader
-        t={t}
         title={t("owner.title")}
         subtitle={
           <>
@@ -312,7 +309,7 @@ export default async function OwnerPanelPage() {
                 <li key={c.key} className="flex items-baseline gap-2">
                   <span className="w-5 text-zinc-400">{i + 1}.</span>
                   <TextLink
-                    href={`/app/suppliers/${c.key}`}
+                    href={`/app/parties/${c.key}`}
                     className="min-w-0 flex-1 truncate"
                   >
                     {c.name}

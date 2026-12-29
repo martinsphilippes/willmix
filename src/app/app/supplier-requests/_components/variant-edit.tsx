@@ -1,4 +1,4 @@
-import { inputClass } from "@/components/ui";
+import { Field, Input, inputClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { editRequestVariantAction } from "@/app/app/actions/supplier-requests";
 
@@ -63,16 +63,15 @@ export function RequestVariantEdit({
               data-request-variant-text
             />
           </label>
-          <label className="block text-xs font-medium text-zinc-700">
-            {labels.art}
-            <input
-              name="art"
+          <Field label={labels.art}>
+            <Input
               type="file"
+              dense
+              name="art"
               accept="image/*"
-              className="mt-1 block text-xs"
               data-request-variant-art
             />
-          </label>
+          </Field>
           {artId ? (
             <span className="flex items-center gap-2 text-xs text-zinc-600">
               {/* eslint-disable-next-line @next/next/no-img-element */}

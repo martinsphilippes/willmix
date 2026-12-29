@@ -1,3 +1,5 @@
+import { SaveBar } from "@/components/save-bar";
+import { ActionError } from "@/components/action-error";
 import type { ReactNode } from "react";
 import { CARTON_WEIGHT_LIMIT_MAX } from "@/lib/carton-weight";
 import { redirect } from "next/navigation";
@@ -14,7 +16,15 @@ import {
   BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
   milestoneDueDaysOf,
+  type Settings,
 } from "@/lib/settings";
+import {
+  ACTIVITY_DUE_MAX,
+  ACTIVITY_DUE_MIN,
+  ACTIVITY_KEYS,
+  activityDue,
+  type ActivityTab,
+} from "@/lib/activity-due";
 import { MILESTONE_KEYS, milestoneTitle } from "@/lib/milestones";
 import { getStore } from "@/lib/db";
 import { getFxRates } from "@/lib/services/fx";
@@ -26,6 +36,7 @@ import { fiscalStatus } from "@/lib/services/fiscal";
 import { formatContainerTypes } from "@/lib/services/containers";
 import { aiStatus } from "@/lib/integrations/ai";
 import { getT } from "@/i18n/server";
+import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   Alert,
@@ -52,6 +63,9 @@ import {
 } from "@/lib/seed";
 import { testAiAction } from "../actions/vision";
 import { aiErrorText } from "@/i18n/ai-error";
+import { emailSettingsView } from "@/lib/services/email-notices";
+import { EmailNoticesGroup, EmailTestCard } from "./_components/email-notices";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * Caixa de seleção com valor "false" de reserva: o checkbox marcado vem primeiro
@@ -114,6 +128,56 @@ function Group({
   );
 }
 
+/** Grade dos campos curtos de um grupo. */
+const grid = "field-grid @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
+
+/**
+ * Prazo de cada atividade do assunto da aba (dono, 24/12/2026;
+ * docs/SLA_PANEL.md). Vazio volta ao padrão mostrado no campo.
+ */
+function ActivityDueGroup({
+  t,
+  tab,
+  s,
+}: {
+  t: Translate;
+  tab: ActivityTab;
+  s: Settings;
+}) {
+  return (
+    <Group
+      title={t("settings.activityDue.title")}
+      hint={t("settings.activityDue.hint")}
+    >
+      <div className={grid} data-activity-due={tab}>
+        {ACTIVITY_KEYS.filter((k) => activityDue(k).tab === tab).map((k) => {
+          const { label, business, days } = activityDue(k);
+          return (
+            <Field
+              key={k}
+              label={
+                business
+                  ? t("settings.activityDue.business", { label: t(label) })
+                  : t(label)
+              }
+            >
+              <Input
+                name={`activityDueDays.${k}`}
+                type="number"
+                min={ACTIVITY_DUE_MIN}
+                max={ACTIVITY_DUE_MAX}
+                step={1}
+                placeholder={String(days)}
+                defaultValue={s.activityDueDays?.[k] ?? ""}
+              />
+            </Field>
+          );
+        })}
+      </div>
+    </Group>
+  );
+}
+
 /** Prazos em dias dos passos do pedido de compra (todos de 1 a 365). */
 type PurchaseDaysField =
   | "purchaseRegistrationSlaDays"
@@ -127,7 +191,17 @@ type PurchaseDaysField =
   | "purchaseInspectionMediaSlaDays"
   | "purchaseInspectionReviewSlaDays"
   | "purchaseInspectionMaxAttempts"
-  | "urgentSampleEtdDays";
+  | "urgentSampleEtdDays"
+  | "freightTransitDays"
+  | "freightReadyDays"
+  | "deliveryDeadlineDays"
+  | "etaMarginDays"
+  | "roundStartSlackDays"
+  | "freightSlackDays"
+  | "freightAdvanceWindowDays"
+  | "freightAdvanceEtdDays"
+  | "freightAdvanceAnswerDays"
+  | "freightBookingAnswerDays";
 
 /** Id do formulário único das Configurações (todas as abas). */
 const FORM_ID = "settings-form";
@@ -161,7 +235,7 @@ export default async function SettingsPage({
   } = await searchParams;
   const t = await getT();
   const store = getStore();
-  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows] =
+  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows, emailView] =
     await Promise.all([
       getSettings(),
       store.list("product_lines", { orderBy: "name" }),
@@ -175,7 +249,12 @@ export default async function SettingsPage({
         filter: { type: "carrier", active: true },
         orderBy: "name",
       }),
+      // E-mail dos avisos (dono, 21/12/2026, D11): só o administrador; a
+      // senha nunca vem (só quando foi gravada).
+      user.role === "admin" ? emailSettingsView() : Promise.resolve(null),
     ]);
+  const { logisticsAgents } = await import("@/lib/services/freight-booking");
+  const freightAgents = await logisticsAgents();
   const carrierNames = [...new Set(carrierRows.map((c) => c.name))];
   const carrierOptions = (current: string) =>
     current && !carrierNames.includes(current)
@@ -285,7 +364,6 @@ export default async function SettingsPage({
   /* Grades de campos curtos, pela largura do quadro (@container do Group). */
   /* `field-grid` (globals.css): as caixas de uma linha começam na mesma
      altura, com rótulo de uma ou duas linhas e com ou sem dica. */
-  const grid = "field-grid @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
   const grid2 = "field-grid @2xl:grid-cols-2";
   const checks = "grid gap-2 @2xl:grid-cols-2";
   const yesNo = (
@@ -312,8 +390,6 @@ export default async function SettingsPage({
   return (
     <>
       <PageHeader
-        help={{ body: "help.settings.body" }}
-        t={t}
         title={t("settings.title")}
         actions={
           /* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta
@@ -321,19 +397,35 @@ export default async function SettingsPage({
              virou item de Cadastros e o Sankhya, item próprio do menu
              (dono, 02/12/2026; docs/SETTINGS.md). */
           user.role === "admin" ? (
-            <LinkButton
-              href="/app/settings/phase"
-              variant="secondary"
-              data-settings-phase
-            >
-              {t("rollout.link")}
-            </LinkButton>
+            <>
+              <LinkButton
+                href="/app/settings/suggestions"
+                variant="secondary"
+                data-settings-suggestions
+              >
+                {t("suggestions.title")}
+              </LinkButton>
+              <LinkButton
+                href="/app/settings/test-seed"
+                variant="secondary"
+                data-settings-test-seed
+              >
+                {t("testSeed.link")}
+              </LinkButton>
+              <LinkButton
+                href="/app/settings/phase"
+                variant="secondary"
+                data-settings-phase
+              >
+                {t("rollout.link")}
+              </LinkButton>
+            </>
           ) : null
         }
       />
       {/* Avisos acima das abas: valem para o formulário inteiro. */}
       {ok ? <Alert tone="success">{t("settings.saved")}</Alert> : null}
-      {error ? <Alert tone="danger">{errorText}</Alert> : null}
+      {error ? <ActionError t={t}>{errorText}</ActionError> : null}
       <TabBar
         ariaLabel={t("settingsTabs.label")}
         storageKey="settings"
@@ -355,13 +447,15 @@ export default async function SettingsPage({
         className="mt-4"
         data-settings-form
       >
+        {/* Prazo de cada atividade: um grupo no fim de cada aba do assunto. */}
+        <input type="hidden" name="activityDueDays.__form" value="1" />
         {/* ---- Book e consulta ---- */}
         <div data-tab-panel="book" className="space-y-4">
           <Group title={t("settingsTabs.group.book")}>
             <div className={grid}>
               <Field
-                label={t("bookingInvites.settings.sla")}
-                hint={t("bookingInvites.settings.slaHint")}
+                label={t("gpBook.settings.sla")}
+                hint={t("gpBook.settings.slaHint")}
               >
                 <Input
                   name="bookingInviteSlaDays"
@@ -393,11 +487,7 @@ export default async function SettingsPage({
                     ? `${t("bookingLots.settings.videoRequiredHint")} ${t(
                         "bookingLots.settings.videoRequiredSince",
                         {
-                          date: new Date(
-                            s.bookVideoRequiredSince,
-                          ).toLocaleString(t.intl, {
-                            timeZone: "America/Sao_Paulo",
-                          }),
+                          date: formatDateTime(s.bookVideoRequiredSince, t),
                         },
                       )}`
                     : t("bookingLots.settings.videoRequiredHint")
@@ -558,6 +648,7 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="book" s={s} />
         </div>
 
         {/* ---- Encomendas e vendas ---- */}
@@ -611,14 +702,6 @@ export default async function SettingsPage({
                   data-setting-confirm-reminders
                 />
               </Field>
-            </div>
-            <div className={checks}>
-              <Checkbox
-                name="lookupPaused"
-                label={t("settings.label.lookupPaused")}
-                checked={s.lookupPaused}
-                hint={t("operations.settings.hint.lookupPaused")}
-              />
             </div>
           </Group>
           <Group title={t("settingsTabs.group.purchaseQuote")}>
@@ -692,6 +775,13 @@ export default async function SettingsPage({
               </Field>
             </div>
             <div className={checks}>
+              {/* Venda TS sem parcelas (dono, 22/12/2026). */}
+              <Checkbox
+                name="paymentTermsOptional"
+                label={t("paymentConditions.settings.label")}
+                checked={s.paymentTermsOptional}
+                hint={t("paymentConditions.settings.hint")}
+              />
               <Checkbox
                 name="afterSalesEnabled"
                 label={t("settings.label.afterSalesEnabled")}
@@ -700,19 +790,31 @@ export default async function SettingsPage({
               />
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="vendas" s={s} />
         </div>
 
         {/* ---- Pedido e produção ---- */}
         <div data-tab-panel="pedido" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.art")}>
             <div className={grid}>
-              <Field label={t("settings.label.agencyValidationEnabled")}>
-                <Select
-                  name="agencyValidationEnabled"
-                  defaultValue={String(s.agencyValidationEnabled)}
-                >
-                  {yesNo}
-                </Select>
+              {/* "Arte feita pela agência" saiu (dono, 21/12/2026, D6b): só
+                  quem trava o pedido no bolsão faz a arte, a agência ou o
+                  Designer da Wellmix. */}
+              {/* Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md). */}
+              <Field
+                label={t("agencyPool.settings.sla")}
+                hint={t("agencyPool.settings.slaHint")}
+              >
+                <Input
+                  name="agencyLockSlaDays"
+                  type="number"
+                  min={1}
+                  max={90}
+                  step="1"
+                  required
+                  defaultValue={s.agencyLockSlaDays}
+                  data-setting-agency-lock-sla
+                />
               </Field>
               {days("purchaseArtSlaDays", t("purchaseOrder.settings.artDays"))}
               {days(
@@ -742,6 +844,98 @@ export default async function SettingsPage({
                 "urgentSampleEtdDays",
                 t("sampleOrder.urgent.settingsDays"),
               )}
+            </div>
+          </Group>
+          {/* Prazo de entrega e ETA (dono, 22/12/2026; docs/PRODUCTION.md). */}
+          <Group title={t("deliveryDates.settings.title")}>
+            <div className={grid}>
+              {days(
+                "deliveryDeadlineDays",
+                t("deliveryDates.settings.deadline"),
+              )}
+              {days("freightTransitDays", t("freightBooking.settings.transit"))}
+              {days("etaMarginDays", t("deliveryDates.settings.margin"))}
+              {days(
+                "roundStartSlackDays",
+                t("deliveryDates.settings.startSlack"),
+              )}
+            </div>
+          </Group>
+          {/* Portos de destino (dono, 28/12/2026; docs/INSPECTION_SHEET.md). */}
+          <Group title={t("orderShipping.settings.portsGroup")}>
+            <Field
+              label={t("orderShipping.settings.ports")}
+              hint={t("orderShipping.settings.portsHint")}
+            >
+              <Textarea
+                name="destinationPorts"
+                rows={6}
+                maxLength={20000}
+                defaultValue={s.destinationPorts}
+                data-settings-destination-ports
+              />
+            </Field>
+            <Field
+              label={t("orderShipping.settings.originPorts")}
+              hint={t("orderShipping.settings.originPortsHint")}
+            >
+              <Textarea
+                name="originPorts"
+                rows={6}
+                maxLength={20000}
+                defaultValue={s.originPorts}
+                data-settings-origin-ports
+              />
+            </Field>
+          </Group>
+          {/* Fechamento automático da Solicitação de Container (dono,
+              22/12/2026; docs/FREIGHT_BOOKING.md). */}
+          <Group title={t("freightBooking.settings.title")}>
+            <div className={grid}>
+              {days("freightReadyDays", t("freightBooking.settings.ready"))}
+              {days("freightSlackDays", t("freightBooking.settings.slack"))}
+              <Field label={t("freightBooking.settings.value")}>
+                <Input
+                  type="number"
+                  name="freightSingleValueUsd"
+                  min={0}
+                  step={1}
+                  required
+                  defaultValue={s.freightSingleValueUsd}
+                />
+              </Field>
+              {days(
+                "freightAdvanceWindowDays",
+                t("freightBooking.settings.window"),
+              )}
+              {days(
+                "freightAdvanceEtdDays",
+                t("freightBooking.settings.advance"),
+              )}
+              {days(
+                "freightAdvanceAnswerDays",
+                t("freightBooking.settings.answer"),
+              )}
+              {days(
+                "freightBookingAnswerDays",
+                t("freightBooking.settings.bookingAnswer"),
+              )}
+              <Field label={t("freightBooking.settings.agent")}>
+                <Select
+                  search
+                  name="freightDefaultAgentId"
+                  defaultValue={s.freightDefaultAgentId}
+                >
+                  <option value="">
+                    {t("freightBooking.settings.agent.only")}
+                  </option>
+                  {freightAgents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
           </Group>
           <Group title={t("orderRecheck.settings.title")}>
@@ -965,14 +1159,6 @@ export default async function SettingsPage({
                 />
               </Field>
             </div>
-            <div className={checks}>
-              <Checkbox
-                name="inspectionExtendedChecks"
-                label={t("settings.label.inspectionExtendedChecks")}
-                checked={s.inspectionExtendedChecks}
-                hint={t("settings.hint.inspectionExtendedChecks")}
-              />
-            </div>
           </Group>
           <Group title={t("settingsTabs.group.compliance")}>
             <div className={grid}>
@@ -1013,20 +1199,6 @@ export default async function SettingsPage({
                 />
               </Field>
             </div>
-            <div className={checks}>
-              <Checkbox
-                name="complianceGateEnabled"
-                label={t("settings.label.complianceGateEnabled")}
-                checked={s.complianceGateEnabled}
-                hint={t("settings.hint.complianceGateEnabled")}
-              />
-              <Checkbox
-                name="radarGateEnabled"
-                label={t("settings.label.radarGateEnabled")}
-                checked={s.radarGateEnabled}
-                hint={t("operations.settings.hint.radarGateEnabled")}
-              />
-            </div>
           </Group>
           {/* Pagamento ao fornecedor: destino do pedido ao financeiro. */}
           <Group
@@ -1055,6 +1227,7 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          <ActivityDueGroup t={t} tab="pedido" s={s} />
         </div>
 
         {/* ---- Entrega e containers ---- */}
@@ -1167,6 +1340,7 @@ export default async function SettingsPage({
               />
             </Field>
           </Group>
+          <ActivityDueGroup t={t} tab="entrega" s={s} />
         </div>
 
         {/* ---- Preços e fiscal ---- */}
@@ -1435,6 +1609,18 @@ export default async function SettingsPage({
                   {yesNo}
                 </Select>
               </Field>
+              <Field
+                label={t("training.gate.label")}
+                hint={t("training.gate.hint")}
+              >
+                <Select
+                  name="trainingGate"
+                  defaultValue={String(s.trainingGate)}
+                  data-setting-training-gate
+                >
+                  {yesNo}
+                </Select>
+              </Field>
             </div>
           </Group>
           {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela
@@ -1443,10 +1629,12 @@ export default async function SettingsPage({
           <p className="rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
             {t("settings.fixedModes", {
               payment: DEFAULT_SETTINGS.paymentMode,
-              whatsapp: DEFAULT_SETTINGS.whatsappMode,
-              email: DEFAULT_SETTINGS.emailMode,
             })}
           </p>
+          {/* E-mail dos avisos (dono, 21/12/2026, D11; docs/SETTINGS.md):
+              a chave (nasce desligada), o provedor e os modelos, gravados
+              pelo Salvar do pé. O teste fica logo abaixo, fora do formulário. */}
+          {emailView ? <EmailNoticesGroup t={t} view={emailView} /> : null}
         </div>
 
         {/* Avisa o Salvar (fora do formulário, no pé da tela) que o envio
@@ -1483,6 +1671,9 @@ export default async function SettingsPage({
 
       {/* Acesso e manutenção, fora do formulário. */}
       <div data-tab-panel="acesso" hidden className="mt-4 space-y-4">
+        {emailView ? (
+          <EmailTestCard t={t} view={emailView} email={user.email} />
+        ) : null}
         {/* Ferramentas de implantação e manutenção (dono, 02/12/2026): em
             blocos, como os grupos das outras abas, cada uma com o que faz e
             o botão dela. Os endereços são os de sempre. O bloco "Go-live
@@ -1499,16 +1690,10 @@ export default async function SettingsPage({
               {(
                 [
                   // Resumo dos pedidos da Control Tower (docs/RESUMOS.md).
+                  // Saíram em 21/12/2026 (docs/LIMPEZA_GO_LIVE.md): o
+                  // histórico do Sankhya em espera (D2), a cópia do Appwrite
+                  // para o Supabase e as limpezas de teste (D3).
                   ["summaries", "/app/settings/summaries", "summaries.link"],
-                  // Histórico do Sankhya em espera (docs/SANKHYA.md).
-                  [
-                    "history",
-                    "/app/settings/go-live",
-                    "rollout.tools.historyHold",
-                  ],
-                  // Cópia do Appwrite para o Supabase: feita em 11/11/2026.
-                  ["supabase", "/app/settings/supabase", "supaCopy.link"],
-                  ["reset", "/app/settings/reset", "reset.link"],
                 ] as const
               ).map(([key, href, label]) => (
                 <div
@@ -1523,10 +1708,7 @@ export default async function SettingsPage({
                     {t(`settingsTabs.tool.${key}`)}
                   </p>
                   <div>
-                    <LinkButton
-                      href={href}
-                      variant={key === "reset" ? "danger" : "secondary"}
-                    >
+                    <LinkButton href={href} variant="secondary">
                       {t("settingsTabs.tool.open")}
                     </LinkButton>
                   </div>
@@ -1615,17 +1797,9 @@ export default async function SettingsPage({
           coisa de toda aba (dono, 02/12/2026): fica fora do formulário,
           depois dos quadros que têm formulário próprio, ligada a ele pelo
           `form`. Um Salvar grava todas as abas. */}
-      <div
-        className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-        data-settings-save-bar
-      >
-        <span className="hidden text-xs text-zinc-500 sm:inline">
-          {t("settingsTabs.saveHint")}
-        </span>
-        <SubmitButton form={FORM_ID} className="w-full py-3 sm:w-auto sm:py-2">
-          {t("common.save")}
-        </SubmitButton>
-      </div>
+      <SaveBar hint={t("settingsTabs.saveHint")} data-settings-save-bar="">
+        <SubmitButton form={FORM_ID}>{t("common.save")}</SubmitButton>
+      </SaveBar>
     </>
   );
 }

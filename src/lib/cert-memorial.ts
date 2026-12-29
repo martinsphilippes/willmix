@@ -16,6 +16,8 @@
  * obrigatório e a planilha para baixar.
  */
 
+import { usesBattery } from "@/lib/inspection-sheet";
+
 export type MemorialGroup = "base" | "extra" | "cert";
 export type MemorialKind = "text" | "yesno" | "int" | "date" | "photo";
 export type MemorialOrigin = "product" | "registration" | "derived" | "answer";
@@ -324,10 +326,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     kind: "yesno",
     required: true,
     auto: (s) => {
-      const r = s.registration;
-      const qty =
-        Number(r.batteryQty || 0) + Number(r.accessoryBatteryQty || 0);
-      if (qty > 0 || r.batteryType?.trim() || r.accessoryBatteryType?.trim())
+      if (usesBattery(s.registration))
         return { value: YES, origin: "registration" };
       return null;
     },
@@ -540,10 +539,6 @@ export const MEMORIAL_GROUP_TITLE: Record<MemorialGroup, string> = {
   extra: "INFORMAÇÕES COMPLEMENTARES",
   cert: "CERTIFICAÇÃO",
 };
-
-const BY_ID = new Map(MEMORIAL_COLUMNS.map((c) => [c.id, c]));
-export const memorialColumn = (id: string) => BY_ID.get(id);
-
 /** Colunas da Wellmix (os dois primeiros blocos). */
 export const WELLMIX_COLUMNS = MEMORIAL_COLUMNS.filter(
   (c) => c.group !== "cert",

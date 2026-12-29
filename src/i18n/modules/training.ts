@@ -7,15 +7,10 @@
 export const pt = {
   "nav.training": "Treinamento do Portal",
   "training.title": "Treinamento do Portal",
-  "training.supplier.title": "Treinamento do Fornecedor",
-  "training.supplier.about":
-    "12 módulos em vídeo, com prática e quiz, do convite de book à invoice.",
   "training.preview.badge":
     "Prévia: só os administradores e o Well veem, até a liberação",
   "training.openFull": "Abrir em tela cheia",
   "training.lang.label": "Língua do treinamento",
-  "training.lang.pt": "Português",
-  "training.lang.zh": "中文 · legenda em português",
   "training.hub.title": "Cursos do portal",
   "training.hub.about":
     "Vídeos com a tela de verdade, prática e quiz: Equipe (do Book à Pre-order), Cadastrar produto, Fornecedor (também em chinês) e Despachante.",
@@ -25,11 +20,26 @@ export const pt = {
   "training.settings.released": "Treinamento liberado para os usuários",
   "training.settings.releasedHint":
     "Não: só os administradores e o Well veem os cursos. Sim: cada login vê o curso do papel dele e o andamento é gravado.",
+  "training.gate.label": "Telas liberadas pelo treinamento",
+  "training.gate.hint":
+    "Sim: quem não é administrador só abre as telas do menu depois de concluir o curso delas (aprovado na prova final); até lá, o item fica com o cadeado. Só vale com o treinamento liberado.",
+  "training.gate.menuTip":
+    'Conclua o treinamento "{course}" para abrir esta tela',
+  "training.gate.lockedTitle":
+    "Esta tela abre quando você concluir o treinamento",
+  "training.gate.lockedBody":
+    'Para abrir a tela, conclua o curso "{course}": assista aos módulos, faça os quizzes e, quando o curso tiver, seja aprovado na prova final. As telas do menu com o cadeado abrem sozinhas quando o curso delas estiver concluído.',
+  "training.gate.notice":
+    "As telas do menu com o cadeado abrem quando você concluir o curso delas (aprovado na prova final).",
+  "training.gate.start": "Abrir o curso",
   "training.my.title": "Meus cursos",
   "training.my.empty": "Nenhum curso para o seu perfil por enquanto.",
   "training.course.boas-vindas.title": "Boas-vindas ao Portal Wellmix",
   "training.course.boas-vindas.about":
     "Para todos: o que é o portal, para que serve, o que você ganha e como se localizar nas telas.",
+  "training.course.usuarios-empresa.title": "Usuários da empresa",
+  "training.course.usuarios-empresa.about":
+    "Só para o usuário master da empresa: criar os acessos do time e cuidar deles (desativar, reativar, trocar o login e dar uma senha nova).",
   "training.course.equipe.title": "Equipe: do Book à Pre-order",
   "training.course.equipe.about":
     "Para quem trabalha o book e a Pre-order: importar, fechar, selecionar itens e acompanhar a Pre-order até o pedido.",
@@ -68,13 +78,13 @@ export const pt = {
   "training.status.in_progress": "Em andamento",
   "training.status.passed": "Concluído",
   "training.status.failed": "Reprovado na prova final",
-  "training.back": "Voltar aos cursos",
   "training.viewOnly":
     "Visão por perfil: o curso aparece como o perfil vê, sem gravar andamento.",
   "training.panel.link": "Painel de acompanhamento",
   "training.panel.title": "Acompanhamento do treinamento",
   "training.panel.teamTitle": "Treinamento do meu time",
-  "training.panel.teamHint": "O andamento de cada pessoa de {company} nos cursos do portal: quem concluiu, quem está parado e as notas.",
+  "training.panel.teamHint":
+    "O andamento de cada pessoa de {company} nos cursos do portal: quem concluiu, quem está parado e as notas.",
   "training.panel.teamLink": "Treinamento do meu time",
   "training.panel.releasedOn": "Liberado para os usuários.",
   "training.panel.releasedOff":
@@ -88,13 +98,9 @@ export const pt = {
   "training.panel.stat.avgDays": "Dias até concluir (média)",
   "training.panel.stat.avgTime": "Tempo assistido (média)",
   "training.panel.byCourse": "Por curso",
-  "training.panel.filter.course": "Curso",
   "training.panel.filter.all": "Todos",
-  "training.panel.filter.status": "Situação",
-  "training.panel.filter.kind": "Quem",
   "training.panel.filter.team": "Equipe Wellmix",
   "training.panel.filter.external": "Parceiros e clientes",
-  "training.panel.filter.apply": "Filtrar",
   "training.panel.csv": "Baixar CSV",
   "training.panel.people": "Pessoas",
   "training.panel.empty": "Ninguém nesses filtros.",
@@ -120,11 +126,9 @@ export const pt = {
   "training.panel.origin.history": "Fora do perfil hoje",
   "training.panel.inactive": "login inativo",
   "training.panel.detail": "Detalhes",
-  "training.panel.detail.module": "Módulo",
   "training.panel.detail.video": "Vídeo visto",
   "training.panel.detail.practice": "Prática",
   "training.panel.detail.quiz": "Quiz",
-  "training.panel.detail.passedAt": "Aprovado em",
   "training.panel.detail.attempt":
     "Tentativa {n}: nota {score} ({correct} de {total}) em {date}",
   "training.panel.detail.none": "Ainda não abriu o curso.",
@@ -175,15 +179,10 @@ export const pt = {
 export const en: typeof pt = {
   "nav.training": "Portal Training",
   "training.title": "Portal Training",
-  "training.supplier.title": "Supplier Training",
-  "training.supplier.about":
-    "12 video modules, with practice and quiz, from the book invitation to the invoice.",
   "training.preview.badge":
     "Preview: only administrators and Well can see it until it is released",
   "training.openFull": "Open full screen",
   "training.lang.label": "Training language",
-  "training.lang.pt": "Português",
-  "training.lang.zh": "中文 · Portuguese subtitles",
   "training.hub.title": "Portal courses",
   "training.hub.about":
     "Videos of the real screens, with practice and quiz: Team (from the Book to the Pre-order), Product registration, Supplier (also in Chinese) and Customs broker.",
@@ -193,11 +192,26 @@ export const en: typeof pt = {
   "training.settings.released": "Training released to users",
   "training.settings.releasedHint":
     "No: only administrators and Well see the courses. Yes: each login sees the course for its role and progress is recorded.",
+  "training.gate.label": "Screens unlocked by training",
+  "training.gate.hint":
+    "Yes: anyone who is not an administrator only opens the menu screens after completing their course (passing the final exam); until then, the item shows a padlock. Only applies when training is released.",
+  "training.gate.menuTip":
+    'Complete the "{course}" training to open this screen',
+  "training.gate.lockedTitle":
+    "This screen opens when you complete the training",
+  "training.gate.lockedBody":
+    'To open the screen, complete the "{course}" course: watch the modules, take the quizzes and, when the course has one, pass the final exam. Menu screens with a padlock unlock on their own once their course is completed.',
+  "training.gate.notice":
+    "Menu screens with a padlock open when you complete their course (passing the final exam).",
+  "training.gate.start": "Open the course",
   "training.my.title": "My courses",
   "training.my.empty": "No course for your profile yet.",
   "training.course.boas-vindas.title": "Welcome to the Wellmix Portal",
   "training.course.boas-vindas.about":
     "For everyone: what the portal is, what it is for, what you gain and how to find your way around.",
+  "training.course.usuarios-empresa.title": "Company users",
+  "training.course.usuarios-empresa.about":
+    "Only for the company's master user: create the team's logins and look after them (deactivate, reactivate, change the login and set a new password).",
   "training.course.equipe.title": "Team: from the Book to the Pre-order",
   "training.course.equipe.about":
     "For those who work the book and the Pre-order: import, close, select items and follow the Pre-order up to the order.",
@@ -234,13 +248,13 @@ export const en: typeof pt = {
   "training.status.in_progress": "In progress",
   "training.status.passed": "Completed",
   "training.status.failed": "Failed the final test",
-  "training.back": "Back to courses",
   "training.viewOnly":
     "Profile view: the course shows as the profile sees it, without recording progress.",
   "training.panel.link": "Tracking panel",
   "training.panel.title": "Training tracking",
   "training.panel.teamTitle": "My team's training",
-  "training.panel.teamHint": "How each person at {company} is doing in the portal courses: who finished, who is idle and the scores.",
+  "training.panel.teamHint":
+    "How each person at {company} is doing in the portal courses: who finished, who is idle and the scores.",
   "training.panel.teamLink": "My team's training",
   "training.panel.releasedOn": "Released to users.",
   "training.panel.releasedOff":
@@ -254,13 +268,9 @@ export const en: typeof pt = {
   "training.panel.stat.avgDays": "Days to complete (average)",
   "training.panel.stat.avgTime": "Time watched (average)",
   "training.panel.byCourse": "By course",
-  "training.panel.filter.course": "Course",
   "training.panel.filter.all": "All",
-  "training.panel.filter.status": "Status",
-  "training.panel.filter.kind": "Who",
   "training.panel.filter.team": "Wellmix team",
   "training.panel.filter.external": "Partners and customers",
-  "training.panel.filter.apply": "Filter",
   "training.panel.csv": "Download CSV",
   "training.panel.people": "People",
   "training.panel.empty": "Nobody matches these filters.",
@@ -286,11 +296,9 @@ export const en: typeof pt = {
   "training.panel.origin.history": "Outside the profile today",
   "training.panel.inactive": "inactive login",
   "training.panel.detail": "Details",
-  "training.panel.detail.module": "Module",
   "training.panel.detail.video": "Video watched",
   "training.panel.detail.practice": "Practice",
   "training.panel.detail.quiz": "Quiz",
-  "training.panel.detail.passedAt": "Passed on",
   "training.panel.detail.attempt":
     "Attempt {n}: score {score} ({correct} of {total}) on {date}",
   "training.panel.detail.none": "Has not opened the course yet.",
@@ -341,14 +349,9 @@ export const en: typeof pt = {
 export const zh: typeof pt = {
   "nav.training": "门户培训",
   "training.title": "门户培训",
-  "training.supplier.title": "供应商培训",
-  "training.supplier.about":
-    "12 个视频模块，含练习和测验，从 Book 邀请到发票。",
   "training.preview.badge": "预览：发布前仅管理员和 Well 可见",
   "training.openFull": "全屏打开",
   "training.lang.label": "培训语言",
-  "training.lang.pt": "Português",
-  "training.lang.zh": "中文 · 葡萄牙语字幕",
   "training.hub.title": "门户课程",
   "training.hub.about":
     "真实界面的视频，含练习和测验：团队（从 Book 到 Pre-order）、产品登记、供应商（也有中文版）和报关行。",
@@ -358,11 +361,24 @@ export const zh: typeof pt = {
   "training.settings.released": "向用户开放培训",
   "training.settings.releasedHint":
     "否：仅管理员和 Well 可见课程。是：每个账号看到其角色对应的课程，并记录学习进度。",
+  "training.gate.label": "通过培训解锁页面",
+  "training.gate.hint":
+    "是：非管理员需完成对应课程（通过期末考试）后才能打开菜单中的页面；在此之前，该项显示锁形图标。仅在培训已开放时生效。",
+  "training.gate.menuTip": "完成“{course}”培训后即可打开此页面",
+  "training.gate.lockedTitle": "完成培训后即可打开此页面",
+  "training.gate.lockedBody":
+    "要打开此页面，请完成“{course}”课程：观看各模块、完成测验，如课程设有期末考试，还需通过考试。课程完成后，菜单中带锁的页面会自动解锁。",
+  "training.gate.notice":
+    "菜单中带锁的页面在您完成对应课程（通过期末考试）后开放。",
+  "training.gate.start": "打开课程",
   "training.my.title": "我的课程",
   "training.my.empty": "目前没有适合您角色的课程。",
   "training.course.boas-vindas.title": "欢迎使用 Wellmix 门户",
   "training.course.boas-vindas.about":
     "面向所有人：门户是什么、有什么用、您能得到什么，以及如何在页面中找到方向。",
+  "training.course.usuarios-empresa.title": "公司用户",
+  "training.course.usuarios-empresa.about":
+    "仅供公司的主用户：为团队创建账号并管理这些账号（停用、重新启用、更改登录名和设置新密码）。",
   "training.course.equipe.title": "团队：从 Book 到 Pre-order",
   "training.course.equipe.about":
     "适用于处理 Book 和 Pre-order 的人员：导入、关闭、选择商品并跟进 Pre-order 直至订单。",
@@ -399,12 +415,12 @@ export const zh: typeof pt = {
   "training.status.in_progress": "进行中",
   "training.status.passed": "已完成",
   "training.status.failed": "期末测验未通过",
-  "training.back": "返回课程",
   "training.viewOnly": "角色视图：按该角色所见显示课程，不记录进度。",
   "training.panel.link": "跟踪面板",
   "training.panel.title": "培训跟踪",
   "training.panel.teamTitle": "我的团队培训",
-  "training.panel.teamHint": "{company} 每位成员在门户课程中的进度：谁已完成、谁停滞未学以及成绩。",
+  "training.panel.teamHint":
+    "{company} 每位成员在门户课程中的进度：谁已完成、谁停滞未学以及成绩。",
   "training.panel.teamLink": "我的团队培训",
   "training.panel.releasedOn": "已向用户开放。",
   "training.panel.releasedOff":
@@ -418,13 +434,9 @@ export const zh: typeof pt = {
   "training.panel.stat.avgDays": "完成所需天数（平均）",
   "training.panel.stat.avgTime": "观看时长（平均）",
   "training.panel.byCourse": "按课程",
-  "training.panel.filter.course": "课程",
   "training.panel.filter.all": "全部",
-  "training.panel.filter.status": "状态",
-  "training.panel.filter.kind": "人员",
   "training.panel.filter.team": "Wellmix 团队",
   "training.panel.filter.external": "合作伙伴和客户",
-  "training.panel.filter.apply": "筛选",
   "training.panel.csv": "下载 CSV",
   "training.panel.people": "人员",
   "training.panel.empty": "没有符合筛选条件的人员。",
@@ -450,11 +462,9 @@ export const zh: typeof pt = {
   "training.panel.origin.history": "目前不在其角色内",
   "training.panel.inactive": "账号未启用",
   "training.panel.detail": "详情",
-  "training.panel.detail.module": "模块",
   "training.panel.detail.video": "已观看视频",
   "training.panel.detail.practice": "练习",
   "training.panel.detail.quiz": "测验",
-  "training.panel.detail.passedAt": "通过日期",
   "training.panel.detail.attempt":
     "第 {n} 次：得分 {score}（{correct}/{total}），{date}",
   "training.panel.detail.none": "尚未打开课程。",

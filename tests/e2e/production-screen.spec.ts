@@ -52,6 +52,8 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   await page.waitForURL(/\/app\/production$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Produção");
   await expect(page.locator("[data-production-page]")).toBeVisible();
+  // Com a Solicitação de Container, entre Produção e Booking (dono,
+  // 23/12/2026), e sem a Logística da Produção (dono, 28/12/2026).
   await expect(page.locator("[data-flow-timeline-step]")).toHaveCount(9);
   await expect(
     page.locator("[data-flow-timeline-step]").first(),
@@ -67,10 +69,11 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   await expect(current).toHaveCount(1);
   await expect(current).toHaveAttribute("data-nav-link", "/app/production");
 
-  // Tela do passo: título, volta ao Overview e os filtros de prazo.
+  // Tela do passo: título e os filtros de prazo.
   await page.goto("/app/flow/production/inspection");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inspeção");
-  await expect(page.locator("[data-flow-back]")).toBeVisible();
+  // P4: um Voltar só por tela (o do portal); o "Voltar ao Overview" saiu.
+  await expect(page.locator("[data-flow-back]")).toHaveCount(0);
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
 
   // Equipe e acessos → Telas e links: a seção Produção vem logo depois da
@@ -84,16 +87,16 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
   expect(sections[sections.indexOf("order") + 1]).toBe("production");
   await buyerPanel.locator('[data-perm-section="production"]').click();
   await expect(
-    buyerPanel.locator('[data-fn-screen="production"]'),
+    buyerPanel.locator('[data-fn-screen="production/overview"]'),
   ).toBeChecked();
   await expect(
-    buyerPanel.locator('[data-perm-row="production"]'),
-  ).toContainText("Produção");
+    buyerPanel.locator('[data-perm-row="production/inspection"]'),
+  ).toContainText("Inspeção");
   await page.goto("/app/team?tab=functions&fn=designer&view=screens");
   const designerPanel = page.locator('[data-fn-screens="designer"]');
   await designerPanel.locator('[data-perm-section="production"]').click();
   await expect(
-    designerPanel.locator('[data-fn-screen="production"]'),
+    designerPanel.locator('[data-fn-screen="production/overview"]'),
   ).not.toBeChecked();
 
   // Login sem a tela (o fornecedor): pelo endereço, volta ao início com o aviso.

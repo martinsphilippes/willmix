@@ -15,13 +15,18 @@ import { accessFromFunctions } from "@/lib/auth/function-access";
 import { assertScreen, canOpen, screensFor } from "@/lib/auth/screens";
 import {
   BOOKING_ITEM_FIELDS,
+  bookingLotPending,
+  bookVideoRequiredFor,
   bookingLotPreparing,
   isBookingPartner,
   bookingItemPatch,
   itemsWithoutVideo,
   type BookingItemField,
 } from "@/lib/booking-lots";
+import { bookDueAt } from "@/lib/activity-due";
+import { completion, type Completion } from "@/lib/completion";
 import { listByIds } from "@/lib/db/lookup";
+import { activityDays } from "./activity-due";
 import { audit } from "./audit";
 import type { BookingBulkResult } from "./booking-lots";
 import type { SheetSource } from "./product-sheet-import";
@@ -70,9 +75,40 @@ function assertPartnerBooking(user: User): string {
  * docs/SUPPLIER_PRIMACY.md, `bookingRecipientId`).
  */
 const isOwnLot = (
-  lot: Pick<BookingLot, "supplierId" | "partnerId">,
+  lot: Pick<BookingLot, "supplierId" | "partnerId" | "gpPartyId">,
   user: Pick<User, "partyId">,
-) => ownsParty(user, lot.partnerId ?? lot.supplierId ?? null);
+) =>
+  ownsParty(user, lot.partnerId ?? lot.supplierId ?? null) ||
+  // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): é sempre do GP também.
+  (!!lot.gpPartyId && ownsParty(user, lot.gpPartyId));
+
+/** O book é de um GP e quem abre é esse GP. */
+const isGpOwner = (
+  lot: Pick<BookingLot, "gpPartyId">,
+  user: Pick<User, "partyId">,
+) => !!lot.gpPartyId && ownsParty(user, lot.gpPartyId);
+
+/**
+ * Book do GP visto por quem é de fora (docs/GP_BOOK.md): o GP não vê nada
+ * que identifique o Supplier nem a fábrica; o Supplier não vê nada que
+ * identifique o GP (o nome do arquivo é do GP).
+ */
+function gpMasked(
+  view: PartnerBookingLot,
+  lot: Pick<BookingLot, "gpPartyId" | "number">,
+  user: Pick<User, "partyId">,
+): PartnerBookingLot {
+  if (!lot.gpPartyId) return view;
+  if (isGpOwner(lot, user))
+    return {
+      ...view,
+      gp: "owner",
+      supplierName: null,
+      partnerName: null,
+      factoryName: null,
+    };
+  return { ...view, gp: "supplier", fileName: `GP ${lot.number || ""}`.trim() };
+}
 
 export type PartnerBookingLot = Pick<
   BookingLot,
@@ -85,6 +121,8 @@ export type PartnerBookingLot = Pick<
   | "itemCount"
   | "createdAt"
 > & {
+  /** O prazo da atividade do book (dono, 24/12/2026); só na lista. */
+  dueAt?: string | null;
   /** Loja/Fábrica e Tipo de item informados na importação (dono, 23/11/2026). */
   storeNumber: string | null;
   supplierName: string | null;
@@ -97,6 +135,8 @@ export type PartnerBookingLot = Pick<
    * quantos e o percentual. Só nas leituras que carregam os itens.
    */
   worked?: { worked: number; total: number; pct: number };
+  /** Completude da linha na lista (docs/ORDER_TABLES.md). */
+  completion?: Completion;
   /**
    * Nomes do Supplier (responsável, `partnerId`) e da Factory (`supplierId`)
    * pelo cadastro, para as colunas Supplier e Fábrica da lista (dono,
@@ -104,6 +144,11 @@ export type PartnerBookingLot = Pick<
    */
   partnerName?: string | null;
   factoryName?: string | null;
+  /**
+   * Book do GP (docs/GP_BOOK.md): "owner" para o GP que o subiu, "supplier"
+   * para o Supplier escolhido. Ausente: book comum.
+   */
+  gp?: "owner" | "supplier";
 };
 
 const lotView = (lot: BookingLot): PartnerBookingLot => ({
@@ -151,6 +196,8 @@ export type PartnerBookingItem = Pick<
   capacityMlShown?: number | null;
   /** Trabalhado pela Wellmix na Seleção de itens (só o fato, sem a análise). */
   worked?: boolean;
+  /** Arte do item no book do GP (docs/GP_BOOK.md). */
+  artDocumentId?: string | null;
   /** Fabricante como a planilha escreveu nesta linha e se diverge do book. */
   sheetSupplier?: string | null;
   /** Nº da loja desta linha na planilha. */
@@ -192,6 +239,9 @@ export async function listPartnerBookingLots(
         store.list("booking_lots", {
           filter: { supplierId: partyFilter(user) },
         }),
+        store.list("booking_lots", {
+          filter: { gpPartyId: partyFilter(user) },
+        }),
       ])
     ).flat();
   } catch (error) {
@@ -225,6 +275,26 @@ export async function listPartnerBookingLots(
       if (!isSchemaMissing(error)) throw error;
     }
   }
+  // Completude (dono, 24/12/2026): enquanto ele preenche, os itens com tudo
+  // o que o book pede e o envio; depois, os itens trabalhados pela Wellmix.
+  const filling = [...own.values()].filter(preparing);
+  const ready = new Map<string, number>();
+  if (filling.length) {
+    const { getSettings } = await import("@/lib/settings");
+    const [items, settings] = await Promise.all([
+      store.list("booking_items", {
+        filter: { lotId: filling.map((lot) => lot.id) },
+      }),
+      getSettings(),
+    ]);
+    for (const lot of filling) {
+      const mine = items.filter((i) => i.lotId === lot.id);
+      const pending = bookingLotPending(lot, mine, {
+        video: bookVideoRequiredFor(lot, settings),
+      });
+      ready.set(lot.id, mine.length - pending.items.size);
+    }
+  }
   // Nomes do Supplier e da Factory do cadastro (colunas da lista).
   const partyIds = [
     ...new Set(
@@ -238,17 +308,26 @@ export async function listPartnerBookingLots(
     : [];
   const nameOf = (id: string | null | undefined) =>
     (id && parties.find((p) => p.id === id)?.name) || null;
+  const days = await activityDays();
   const withShare = (lot: BookingLot): PartnerBookingLot => {
     const s = share.get(lot.id) ?? { worked: 0, total: 0 };
-    return {
-      ...lotView(lot),
-      partnerName: nameOf(lot.partnerId),
-      factoryName: nameOf(lot.supplierId),
-      worked: {
-        ...s,
-        pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,
+    return gpMasked(
+      {
+        ...lotView(lot),
+        dueAt: bookDueAt(lot, days),
+        partnerName: nameOf(lot.partnerId),
+        factoryName: nameOf(lot.supplierId),
+        worked: {
+          ...s,
+          pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,
+        },
+        completion: preparing(lot)
+          ? completion(ready.get(lot.id) ?? 0, s.total + 1)
+          : completion(s.worked, s.total),
       },
-    };
+      lot,
+      user,
+    );
   };
   return [...own.values()]
     .sort((a, b) =>
@@ -362,8 +441,9 @@ export async function getPartnerBookingLot(
     items.filter((i) => i.workedAt).map((i) => i.id),
   );
   const { bookVideoRequiredOf } = await import("./booking-lots");
+  const gpOwner = isGpOwner(lot, user);
   return {
-    lot: { ...lotView(lot), worked: workedShare(items) },
+    lot: gpMasked({ ...lotView(lot), worked: workedShare(items) }, lot, user),
     // Vídeo de cada item exigido neste book (dono, 10/12/2026).
     videoRequired: await bookVideoRequiredOf(lot),
     items: items
@@ -373,6 +453,7 @@ export async function getPartnerBookingLot(
         worked: !!i.workedAt,
         sheetSupplier: i.sheetSupplier ?? null,
         sheetStore: i.sheetStore ?? null,
+        artDocumentId: i.artDocumentId ?? null,
         // O fornecedor vê o que foi selecionado e o que foi recusado (dono,
         // 24/11/2026), sem a análise: recusado na tela do book, ou
         // trabalhado sem ter sido o escolhido.
@@ -384,9 +465,10 @@ export async function getPartnerBookingLot(
         videoDocumentId: i.videoDocumentId ?? null,
         capacityMlShown: capacityShown(i),
       })),
-    partnerName: nameOf(lot.partnerId),
-    factoryName: nameOf(lot.supplierId),
-    manufacturer,
+    // O GP nunca vê o Supplier nem a fábrica (docs/GP_BOOK.md).
+    partnerName: gpOwner ? null : nameOf(lot.partnerId),
+    factoryName: gpOwner ? null : nameOf(lot.supplierId),
+    manufacturer: gpOwner ? null : manufacturer,
     sheetStore: storeNumberMismatch(lot.storeNumber, lot.supplierHint?.store)
       ? (lot.supplierHint?.store ?? null)
       : null,
@@ -448,31 +530,47 @@ export async function launchPartnerBooking(
     incoterm?: BookingLot["incoterm"];
     exwValue?: number | null;
     itemType?: string | null;
+    /** Book do GP: a família (linha de produtos) que ele escolhe. */
+    familyCode?: string | null;
   } = {},
 ): Promise<PartnerBookingLot> {
   assertPartnerBooking(user);
   const party = await launcherParty(user);
   if (!party) throw new ForbiddenError();
   const store = getStore();
+  // Book do GP (dono, 18/12/2026; docs/GP_BOOK.md): o vínculo é com o GP e
+  // o book nasce sem Supplier (escolhido depois, pelo menor preço).
+  const gp = party.type === "gp";
+  let familyCode: string | null = null;
+  if (gp && options.familyCode) {
+    const { listFamilies } = await import("./families");
+    if (!(await listFamilies()).some((f) => f.code === options.familyCode))
+      throw new PartnerBookingError("booking_family_invalid");
+    familyCode = options.familyCode;
+  }
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const recent = (
-    await store.list("booking_lots", { filter: { partnerId: party.id } })
+    await store.list("booking_lots", {
+      filter: gp ? { gpPartyId: party.id } : { partnerId: party.id },
+    })
   ).filter((lot) => Date.parse(lot.createdAt) >= dayAgo);
   if (recent.length >= PARTNER_DAILY_LAUNCHES)
     throw new PartnerBookingError("booking_launch_limit");
   const { createLotFromSheet } = await import("./booking-lots");
   const lot = await createLotFromSheet(user, source, {
     defaultCurrency: options.defaultCurrency ?? null,
-    storeNumber: options.storeNumber ?? null,
+    storeNumber: gp ? null : (options.storeNumber ?? null),
     supplierName: options.supplierName ?? null,
     incoterm: options.incoterm ?? null,
     exwValue: options.exwValue ?? null,
     itemType: options.itemType ?? null,
-    partnerId: party.id,
+    ...(gp
+      ? { partnerId: null, gpPartyId: party.id, familyCode }
+      : { partnerId: party.id }),
     ownerUserId: null,
     preparing: true,
   });
-  return lotView(lot);
+  return gpMasked(lotView(lot), lot, user);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -585,7 +683,30 @@ export async function sendPartnerBooking(
     )
   )
     throw new PartnerBookingError("booking_video_required");
+  // Indicação do GP: o e-mail do Supplier ainda precisa estar livre.
+  if (lot.gpPartyId) {
+    const { GpBookError, assertGpIndicationSendable } =
+      await import("./gp-book");
+    await assertGpIndicationSendable(lot).catch((error) => {
+      throw error instanceof GpBookError
+        ? new PartnerBookingError(error.message)
+        : error;
+    });
+  }
   const sent = await releasePreparingLot(user, lot.id);
+  // Book do GP: os Suppliers da família são convidados na hora; sem a
+  // família, quando a Wellmix a escolher (docs/GP_BOOK.md).
+  if (sent.gpPartyId) {
+    const { openGpOffers, resolveGpIndication } = await import("./gp-book");
+    // O Supplier e a fábrica indicados viram cadastro (e o Supplier ganha o
+    // login) antes dos convites, para ele ser convidado junto.
+    await resolveGpIndication(sent.id).catch((error) =>
+      console.error("resolveGpIndication", error),
+    );
+    await openGpOffers(sent.id, user).catch((error) =>
+      console.error("openGpOffers", error),
+    );
+  }
   const { notify } = await import("./notifications");
   await notify(
     { userIds: await bookingTeamIds() },
@@ -602,7 +723,7 @@ export async function sendPartnerBooking(
       }),
     },
   ).catch((error) => console.error("notify(booking_lot.partner_send)", error));
-  return lotView(sent);
+  return gpMasked(lotView(sent), sent, user);
 }
 
 /**
@@ -645,17 +766,6 @@ export async function discardPartnerBooking(
     lot.id,
     `Book em preenchimento descartado pelo parceiro: ${lot.itemCount} itens (${lot.fileName})`,
   );
-}
-
-/** O parceiro confirma que vale o Fabricante da tela (um item ou todos). */
-export async function confirmPartnerManufacturer(
-  user: User,
-  lotId: string,
-  itemId: string | null,
-): Promise<number> {
-  const lot = await ownPreparingLot(user, lotId);
-  const { confirmManufacturerItems } = await import("./booking-lots");
-  return confirmManufacturerItems(user, lot, itemId);
 }
 
 /** O parceiro remove um item do book que ainda preenche. */

@@ -49,9 +49,9 @@ export const pt = {
   "catalog.error.not_supplier":
     "Condição de pagamento existe só para fornecedor.",
   "catalog.error.terms_schema_outdated":
-    "O banco ainda não tem os campos da condição de pagamento. Publique o esquema Appwrite (GitHub → Publicar esquema Appwrite) e salve de novo.",
+    "O banco ainda não tem os campos da condição de pagamento. Publique o esquema no Supabase (docs/SUPABASE.md) e salve de novo.",
   "catalog.error.schema_outdated":
-    "O banco ainda não tem a coluna ou tabela nova. Publique o esquema Appwrite (GitHub → Publicar esquema Appwrite) e salve de novo.",
+    "O banco ainda não tem a coluna ou tabela nova. Publique o esquema no Supabase (docs/SUPABASE.md) e salve de novo.",
   "orders.error.installment_changed":
     "Esta parcela já foi registrada (por outra pessoa ou por um clique duplo). Confira o cronograma.",
   "orders.error.terms_missing":
@@ -135,8 +135,6 @@ export const pt = {
     "Os pedidos destes fornecedores não têm parcelas nem vencimento. Configure a condição no cadastro e eles passam a segui-la.",
   "payables.missing.row": "{orders} pedido(s) · saldo {balance}",
   "payables.configure": "Configurar",
-  "help.payables.body":
-    "Uma linha por parcela: o vencimento sai da condição do fornecedor (ex.: 70% 90 dias após a entrega) e das datas do pedido. Vencidas primeiro. Pagar leva ao pedido, onde ficam os dados para o banco e o pedido ao financeiro; registrar o pagamento quita a parcela e o fornecedor confirma o recebimento na conta corrente dele. Toda manhã a Wellmix recebe um resumo das vencidas e das que vencem em 7 dias.",
   "account.forecast.title": "Previsão de pagamentos",
   "account.forecast.hint":
     "Parcelas que a Wellmix vai pagar, pela condição combinada. Quando o dinheiro chegar, confirme o recebimento na lista acima.",
@@ -191,9 +189,9 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.error.terms_too_many": "At most 6 installments.",
   "catalog.error.not_supplier": "Payment terms only apply to suppliers.",
   "catalog.error.terms_schema_outdated":
-    "The database does not have the payment terms fields yet. Publish the Appwrite schema (GitHub → Publicar esquema Appwrite) and save again.",
+    "The database does not have the payment terms fields yet. Publish the schema on Supabase (docs/SUPABASE.md) and save again.",
   "catalog.error.schema_outdated":
-    "The database does not have the new column or table yet. Publish the Appwrite schema (GitHub → Publicar esquema Appwrite) and save again.",
+    "The database does not have the new column or table yet. Publish the schema on Supabase (docs/SUPABASE.md) and save again.",
   "orders.error.installment_changed":
     "This installment was already registered (by someone else or a double click). Check the schedule.",
   "orders.error.terms_missing":
@@ -275,8 +273,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Orders from these suppliers have no installments or due dates. Set the terms in the record and they will follow them.",
   "payables.missing.row": "{orders} order(s) · balance {balance}",
   "payables.configure": "Set up",
-  "help.payables.body":
-    "One row per installment: the due date comes from the supplier terms (e.g. 70% 90 days after delivery) and the order dates. Overdue first. Pay opens the order, with the bank details and the request to finance; registering the payment settles the installment and the supplier confirms receipt in their account. Every morning Wellmix gets a summary of overdue installments and those due within 7 days.",
   "account.forecast.title": "Payment forecast",
   "account.forecast.hint":
     "Installments Wellmix will pay under the agreed terms. When the money arrives, confirm receipt in the list above.",
@@ -328,9 +324,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.error.terms_too_many": "最多 6 期。",
   "catalog.error.not_supplier": "付款条件仅适用于供应商。",
   "catalog.error.terms_schema_outdated":
-    "数据库尚无付款条件字段。请先发布 Appwrite 架构（GitHub → Publicar esquema Appwrite）后重新保存。",
+    "数据库尚无付款条件字段。请先在 Supabase 发布架构（docs/SUPABASE.md）后重新保存。",
   "catalog.error.schema_outdated":
-    "数据库尚无新的字段或数据表。请先发布 Appwrite 架构（GitHub → Publicar esquema Appwrite）后重新保存。",
+    "数据库尚无新的字段或数据表。请先在 Supabase 发布架构（docs/SUPABASE.md）后重新保存。",
   "orders.error.installment_changed":
     "该期款项已被登记（他人操作或重复点击）。请查看付款计划。",
   "orders.error.terms_missing": "供应商资料中没有付款条件。",
@@ -410,8 +406,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "这些供应商的订单没有分期和到期日。在资料中设置条件后，订单将按其执行。",
   "payables.missing.row": "{orders} 个订单 · 余额 {balance}",
   "payables.configure": "设置",
-  "help.payables.body":
-    "每期一行：到期日由供应商付款条件（例如交付后 90 天支付 70%）和订单日期计算。逾期的排在最前。点击付款进入订单，查看银行信息并向财务申请；登记付款即结清该期，供应商在其往来账中确认收款。每天早上 Wellmix 会收到逾期及 7 天内到期款项的汇总。",
   "account.forecast.title": "付款预计",
   "account.forecast.hint":
     "Wellmix 将按约定条件支付的分期款项。款项到账后，请在上方列表中确认收款。",

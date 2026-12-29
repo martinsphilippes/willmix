@@ -13,7 +13,7 @@ Antes de gravar: leia o [GUIA.md](GUIA.md) (formato, ambiente, elementos de tela
 
 ## Estado do negócio que a série segue (guia, seção 7.5)
 
-- A RFQ com vários fornecedores está **em espera** (docs/RFQ_STANDBY.md): os episódios partem de um pedido que já nasceu e não ensinam a disputa. O Booking é por planilha (docs/BOOKING.md).
+- A RFQ com vários fornecedores está **em espera** (docs/historico/QUOTE_FLOW.md): os episódios partem de um pedido que já nasceu e não ensinam a disputa. O Booking é por planilha (docs/BOOKING.md).
 - **Sankhya manual**: sem credencial, o número do pedido é digitado e a coluna mostra "ERP pendente" até lá (docs/SANKHYA.md).
 - **E-mail e WhatsApp são mock**: só o sino e as Notificações do portal avisam de verdade. Nenhum episódio promete outro aviso.
 - **Pagamento ao fornecedor** corre fora do fluxo do pedido (só o administrador mexe); aparece aqui apenas como selo "paralelo".
@@ -309,10 +309,10 @@ Guarde um ponto de salvamento (guia, seção 7.2) com o nome `antes-<ID>` antes 
 
 ### Pontos a confirmar
 
-- ⚠ O texto de ajuda da etapa Preparação, exibido na tela, ainda diz "Fornecedor preenche a ficha de compra (… programação e fotos …)". Desde 10/11/2026 a programação é da Wellmix (docs/EVOLUTION_PLAN.md). A narração segue a regra nova; confirmar se o texto da tela será atualizado.
+- ⚠ O texto de ajuda da etapa Preparação, exibido na tela, ainda diz "Fornecedor preenche a ficha de compra (… programação e fotos …)". Desde 10/11/2026 a programação é da Wellmix (docs/historico/EVOLUTION_PLAN.md). A narração segue a regra nova; confirmar se o texto da tela será atualizado.
 - ⚠ O item "Ficha de compra" aparece com "Enviado por: Otávio Operador" mesmo quando quem preencheu foi o fornecedor, na cotação (o envio é registrado quando a etapa abre). A cena 3 não cita quem enviou.
 - ⚠ Quem pode validar "Cadastro do produto validado (cadastro)": o item é do papel operador (qualquer login da Wellmix com a tela Pedidos), embora docs/ACCESS.md diga que é a função cadastro. Conferir se a narração deve falar em "a Wellmix" ou em "o cadastro".
-- ⚠ O número exato de fotos conferidas ("as 5 fotos") vem de docs/EVOLUTION_PLAN.md; confirmar na ficha da gravação se a lista aparece com as cinco.
+- ⚠ O número exato de fotos conferidas ("as 5 fotos") vem de docs/historico/EVOLUTION_PLAN.md; confirmar na ficha da gravação se a lista aparece com as cinco.
 
 ---
 
@@ -1482,5 +1482,5 @@ Guarde um ponto de salvamento (guia, seção 7.2) com o nome `antes-<ID>` antes 
 - ⚠ A pendência "Follow de N dias: pedido #M" vem do Painel de SLA e de Pendências da Wellmix; a cena 6 mostrou o texto em Pendências do administrador. Confirmar que o operador comprador e o planner também a recebem (o SLA do operador sem divisão estava vazio).
 - ⚠ O aviso "Pedido #N: produção atrasada" ao registrar um follow atrasado (docs/PRODUCTION.md): o texto chega ao analista e ao planner, e o operador de demonstração tem as duas funções. Não capturei o aviso.
 - ⚠ A inspeção agendada pela Wellmix avisa o fornecedor ("Inspeção agendada; o fornecedor foi avisado."); não capturei o aviso na conta dele.
-- ⚠ Pedidos antigos, sem documento para assinar, continuam com início da produção digitado à mão (docs/EVOLUTION_PLAN.md). O vídeo ensina só o caminho novo.
+- ⚠ Pedidos antigos, sem documento para assinar, continuam com início da produção digitado à mão (docs/historico/EVOLUTION_PLAN.md). O vídeo ensina só o caminho novo.
 

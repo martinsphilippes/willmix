@@ -38,7 +38,8 @@ export async function loadSupplierScores(): Promise<
       return {
         supplier,
         score: scoreSupplier({
-          orders: mine,
+          // A inspeção conta no pedido dela.
+          orders: mine.filter((o) => !o.splitOfOrderId),
           tracks: tracks.filter((t) => ids.has(t.orderId)),
           inspections: inspections.filter((i) => ids.has(i.orderId)),
           receivings: receivings.filter((r) => ids.has(r.orderId)),
