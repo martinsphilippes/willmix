@@ -259,10 +259,12 @@ export function TeamAccessEditor({
       actionFrom: actionSources(selected, functions),
     };
   }, [selected, functions, base]);
-  const allScreens = screenGroups.flatMap((g) => g.items.map((i) => i.key));
+  // As travadas (só o administrador abre) não entram na contagem.
+  const items = screenGroups.flatMap((g) => g.items);
+  const allScreens = items.filter((i) => !i.locked).map((i) => i.key);
   const allActions = actionGroups.flatMap((g) => g.items.map((i) => i.key));
   const screens = member.admin
-    ? new Set(allScreens)
+    ? new Set(items.map((i) => i.key))
     : custom
       ? withExceptions(preview.inherited, exceptions)
       : preview.inherited;

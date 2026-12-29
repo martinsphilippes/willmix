@@ -3,21 +3,20 @@ import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { TeamArea, TeamPosition, User } from "@/lib/db";
-import {
-  ADMIN_ONLY,
-  SCREEN_LABEL,
-  WELLMIX_BASE,
-  isScreen,
-  type Screen,
-} from "@/lib/auth/screens";
+import { ADMIN_ONLY } from "@/lib/auth/screens";
 import type { FunctionDef } from "@/lib/auth/function-access";
+import {
+  MARKABLE_LINKS,
+  MENU_LINK_GROUPS,
+  linkMarksOf,
+  type MenuLink,
+} from "@/lib/auth/menu-links";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import {
-  TEAM_SCREENS,
   actionAccessOf,
-  screenAccessOf,
+  linkAccessOf,
   type AccessOrigin,
-  type ScreenAccess,
+  type LinkAccess,
 } from "@/lib/auth/screen-origin";
 import { Alert, Badge, cx, Select, Table, Td, Th } from "@/components/ui";
 import { AutoApply } from "@/components/auto-apply";
@@ -53,8 +52,15 @@ export interface ScreensState {
   mode: "scope" | "screen";
   scope: ScreensScope;
   id: string | null;
-  screen: Screen;
+  /** A caixa de Telas e links (menu-links.ts). */
+  screen: MenuLink;
 }
+
+/** O link com o bloco do menu ("Pedido: Contrato"): Overview e Logística se repetem. */
+export const linkName = (t: Translate, link: MenuLink) => {
+  const group = MENU_LINK_GROUPS.find((g) => g.links.includes(link));
+  return group ? `${t(group.label)}: ${t(link.label)}` : t(link.label);
+};
 
 const linkClass =
   "font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -121,7 +127,7 @@ export function originText(
   }
 }
 
-function StatusBadge({ t, row }: { t: Translate; row: ScreenAccess }) {
+function StatusBadge({ t, row }: { t: Translate; row: LinkAccess }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       {row.opens ? (
@@ -152,7 +158,7 @@ function ScreensTable({
   label,
 }: {
   t: Translate;
-  rows: ScreenAccess[];
+  rows: LinkAccess[];
   label: (key: string) => string;
 }) {
   return (
@@ -169,11 +175,11 @@ function ScreensTable({
       <tbody>
         {rows.map((row) => (
           <tr
-            key={row.screen}
-            data-team-screen-row={row.screen}
+            key={row.link.key}
+            data-team-screen-row={row.link.key}
             data-team-screen-opens={row.opens ? "1" : "0"}
           >
-            <Td className="font-medium">{t(SCREEN_LABEL[row.screen])}</Td>
+            <Td className="font-medium">{linkName(t, row.link)}</Td>
             <Td>
               <StatusBadge t={t} row={row} />
             </Td>
@@ -283,7 +289,7 @@ export function ScreensPanel({
     );
   } else if (state.scope === "user") {
     const member = team.find((m) => m.id === id)!;
-    const screens = screenAccessOf(member, defs);
+    const screens = linkAccessOf(member, defs);
     const actions = actionAccessOf(member, defs).filter((a) => a.allowed);
     const position = positions.find((p) => p.id === member.positionId);
     const area = areas.find((a) => a.id === member.areaId);
@@ -360,7 +366,7 @@ export function ScreensPanel({
   } else if (state.scope === "function") {
     const def = defs.find((d) => d.key === id)!;
     // A regra: o que a função libera para quem a tem (só ela, sem as outras).
-    const rows = screenAccessOf(
+    const rows = linkAccessOf(
       { role: "operator", functions: [def.key] },
       defs,
     ).map((row) =>
@@ -421,7 +427,7 @@ export function ScreensPanel({
     const name = records.find((r) => r.value === id)?.label ?? "";
     const access = people.map((m) => ({
       member: m,
-      screens: screenAccessOf(m, defs),
+      screens: linkAccessOf(m, defs),
     }));
     body = (
       <div
@@ -451,24 +457,24 @@ export function ScreensPanel({
               </tr>
             </thead>
             <tbody>
-              {TEAM_SCREENS.map((screen) => {
+              {MARKABLE_LINKS.map((link) => {
                 const opens = access.filter((a) =>
-                  a.screens.some((s) => s.screen === screen && s.opens),
+                  a.screens.some((s) => s.link === link && s.opens),
                 );
                 const origins = [
                   ...new Set(
                     opens.map((a) =>
                       originText(
                         t,
-                        a.screens.find((s) => s.screen === screen)!.origin,
+                        a.screens.find((s) => s.link === link)!.origin,
                         label,
                       ),
                     ),
                   ),
                 ];
                 return (
-                  <tr key={screen} data-team-screen-row={screen}>
-                    <Td className="font-medium">{t(SCREEN_LABEL[screen])}</Td>
+                  <tr key={link.key} data-team-screen-row={link.key}>
+                    <Td className="font-medium">{linkName(t, link)}</Td>
                     <Td data-team-screen-share={opens.length}>
                       {t("internalTeam.screensPanel.byScreen.share", {
                         n: opens.length,
@@ -619,7 +625,7 @@ function ByScreen({
   list,
 }: {
   t: Translate;
-  screen: Screen;
+  screen: MenuLink;
   team: User[];
   defs: FunctionDef[];
   allDefs: FunctionDef[];
@@ -629,14 +635,10 @@ function ByScreen({
   href: (patch: Partial<ScreensState> & { id?: string | null }) => string;
   list: Record<string, string>;
 }) {
-  const granting = defs.filter((d) =>
-    WELLMIX_BASE.includes(screen)
-      ? !d.baseOff.includes(screen)
-      : d.screens.includes(screen),
-  );
+  const granting = defs.filter((d) => linkMarksOf(d).includes(screen.key));
   const rows = team.map((m) => ({
     member: m,
-    access: screenAccessOf(m, allDefs).find((s) => s.screen === screen)!,
+    access: linkAccessOf(m, allDefs).find((s) => s.link === screen)!,
   }));
   const opens = rows.filter((r) => r.access.opens);
   const share = (ids: (m: User) => string | null | undefined, key: string) => {
@@ -655,7 +657,7 @@ function ByScreen({
   );
   const usedAreas = areas.filter((a) => team.some((m) => m.areaId === a.id));
   return (
-    <div className="space-y-4" data-team-screens-screen={screen}>
+    <div className="space-y-4" data-team-screens-screen={screen.key}>
       <form
         method="get"
         action="/app/team"
@@ -671,12 +673,12 @@ function ByScreen({
           </span>
           <Select
             name="screen"
-            defaultValue={screen}
+            defaultValue={screen.key}
             data-team-screens-screen-select
           >
-            {TEAM_SCREENS.map((s) => (
-              <option key={s} value={s}>
-                {t(SCREEN_LABEL[s])}
+            {MARKABLE_LINKS.map((l) => (
+              <option key={l.key} value={l.key}>
+                {linkName(t, l)}
               </option>
             ))}
           </Select>
@@ -691,7 +693,7 @@ function ByScreen({
         </noscript>
         <AutoApply />
       </form>
-      {ADMIN_ONLY.includes(screen) ? (
+      {ADMIN_ONLY.includes(screen.screen) ? (
         <Alert tone="warning">
           {t("internalTeam.screensPanel.protectedNote")}
         </Alert>
@@ -837,6 +839,10 @@ export function parseScreensState(
       ? (one("scope") as ScreensScope)
       : "user",
     id: one("id").slice(0, 100) || null,
-    screen: isScreen(screen) ? screen : "orders",
+    // Endereço de antes (a tela inteira): o primeiro link dela.
+    screen:
+      MARKABLE_LINKS.find((l) => l.key === screen) ??
+      MARKABLE_LINKS.find((l) => l.screen === screen) ??
+      MARKABLE_LINKS.find((l) => l.key === "orders/orders")!,
   };
 }

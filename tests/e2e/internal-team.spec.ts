@@ -162,7 +162,7 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   await expect(
     screens.locator(`[data-team-screens-user="${duoId}"]`),
   ).toBeVisible();
-  const orders = screens.locator('[data-team-screen-row="orders"]');
+  const orders = screens.locator('[data-team-screen-row="orders/orders"]');
   await expect(orders).toHaveAttribute("data-team-screen-opens", "1");
   await expect(orders.locator("[data-team-screen-origin]")).toContainText(
     "Função:",
@@ -170,7 +170,7 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   // "No menu" da equipe interna acompanha "Abre" (só consulta).
   await expect(orders.locator("[data-team-screen-menu]")).toHaveText("Sim");
   await expect(
-    screens.locator('[data-team-screen-row="finance"]'),
+    screens.locator('[data-team-screen-row="finance/finance"]'),
   ).toHaveAttribute("data-team-screen-opens", "0");
   await expect(screens.locator("[data-team-screens-links]")).toContainText(
     named("Analista"),
@@ -196,9 +196,9 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
   ).toBeAttached();
   await screens
     .locator("[data-team-screens-screen-select]")
-    .selectOption("finance");
+    .selectOption("finance/finance");
   await expect(
-    screens.locator('[data-team-screens-screen="finance"]'),
+    screens.locator('[data-team-screens-screen="finance/finance"]'),
   ).toBeVisible();
   await expect(
     screens.locator(`[data-team-screen-person="${duoId}"]`),
@@ -206,11 +206,11 @@ test("Equipe Interna: colunas, atalhos de cada informação e a Gestão de telas
 
   // Ajuste individual: Financeiro marcado à mão aparece com a origem e como
   // tela protegida.
-  await grantTeamScreen(page, duoId, named("Duo"), "finance");
+  await grantTeamScreen(page, duoId, named("Duo"), "finance/finance");
   await page.goto(
     `/app/team?q=${tag}&panel=screens&mode=scope&scope=user&id=${duoId}`,
   );
-  const finance = screens.locator('[data-team-screen-row="finance"]');
+  const finance = screens.locator('[data-team-screen-row="finance/finance"]');
   await expect(finance).toHaveAttribute("data-team-screen-opens", "1");
   await expect(finance.locator("[data-team-screen-origin]")).toHaveText(
     "Ajuste individual (marcada)",

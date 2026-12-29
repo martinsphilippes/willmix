@@ -982,7 +982,7 @@ export interface User extends BaseRow {
   screenExceptions?: ScreenExceptionsValue | null;
 }
 
-/** Exceções do Personalizado (users.screenExceptions): chaves de tela. */
+/** Exceções do Personalizado (users.screenExceptions): telas e links do menu (menu-links.ts). */
 export interface ScreenExceptionsValue {
   added: string[];
   removed: string[];

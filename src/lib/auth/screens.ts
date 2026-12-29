@@ -493,19 +493,36 @@ export function functionScreensFor(
   return set;
 }
 
-/** Exceções gravadas no Personalizado (users.screenExceptions), só chaves válidas; nulo sem elas. */
+/** A tela de um link do menu (`orders/contract` → orders; menu-links.ts); nulo se não é link. */
+const screenOfLinkKey = (key: unknown): Screen | null => {
+  if (typeof key !== "string" || !key.includes("/")) return null;
+  const screen = key.slice(0, key.indexOf("/"));
+  return isScreen(screen) ? screen : null;
+};
+
+/**
+ * Exceções gravadas no Personalizado (users.screenExceptions), só chaves
+ * válidas; nulo sem elas. Desde 29/12/2026 a lista também guarda links do
+ * menu (`orders/contract`): `linkScreens` são as telas dos links marcados à
+ * mão, que abrem com eles. Quais links ficam fechados: menu-links.ts.
+ */
 export function screenExceptionsOf(
   user: Who,
-): { added: Screen[]; removed: Screen[] } | null {
+): { added: Screen[]; removed: Screen[]; linkScreens: Screen[] } | null {
   const value = user.screenExceptions;
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const added = validScreens((value as { added?: unknown }).added);
   const removed = validScreens((value as { removed?: unknown }).removed);
+  const rawAdded = (value as { added?: unknown }).added;
+  const linkScreens = Array.isArray(rawAdded)
+    ? SCREENS.filter((s) => rawAdded.some((k) => screenOfLinkKey(k) === s))
+    : [];
   // Tela nova segue a de origem no que a exceção decide (SCREEN_PARENT).
   const mentioned = [...added, ...removed];
   return {
     added: withInheritedScreens(added, mentioned),
     removed: withInheritedScreens(removed, mentioned),
+    linkScreens,
   };
 }
 
@@ -545,6 +562,7 @@ export function screensFor(
       const set = functionScreensFor(user, access);
       exceptions.added.forEach((s) => set.add(s));
       exceptions.removed.forEach((s) => set.delete(s));
+      exceptions.linkScreens.forEach((s) => set.add(s));
       return set;
     }
     const legacy = legacyScreensOf(user);

@@ -7,8 +7,6 @@
  */
 export const pt = {
   "nav.purchaseStrategy": "Estratégia de compra",
-  "perm.note.purchaseStrategy":
-    "Estratégia de Compra por produto e o resultado dos envios. Nasce aberta para quem abre Pre-orders.",
   "reqSend.sentAt": "Enviado para Pre-order em {date}",
   "reqList.next.strategy": "Estratégia de compra",
   "tasks.group.purchase_strategy_send": "Envio da estratégia com pendência",
@@ -146,8 +144,6 @@ export const pt = {
 
 export const en: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "Purchase strategy",
-  "perm.note.purchaseStrategy":
-    "Purchase strategy per product and the result of each send. Starts open for those who open Pre-orders.",
   "reqSend.sentAt": "Sent to Pre-order on {date}",
   "reqList.next.strategy": "Purchase strategy",
   "tasks.group.purchase_strategy_send": "Strategy send with issues",
@@ -286,8 +282,6 @@ export const en: Record<keyof typeof pt, string> = {
 
 export const zh: Record<keyof typeof pt, string> = {
   "nav.purchaseStrategy": "采购策略",
-  "perm.note.purchaseStrategy":
-    "按产品的采购策略和每次发送的结果。默认对能打开 Pre-order 的人开放。",
   "reqSend.sentAt": "{date} 已发送 Pre-order",
   "reqList.next.strategy": "采购策略",
   "tasks.group.purchase_strategy_send": "有问题的策略发送",

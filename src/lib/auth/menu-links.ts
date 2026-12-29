@@ -6,14 +6,17 @@ import {
   stepLabelKey,
   type FlowBlock,
 } from "@/lib/flow";
-import { accessOf, requestPathOf } from "./access-cache";
+import { accessOf, requestPathOf, type ResolvedAccess } from "./access-cache";
+import type { ScreenExceptions } from "./screen-picker";
 import {
   ADMIN_ONLY,
   SCREENS,
   SCREEN_LABEL,
   WELLMIX_BASE,
+  functionScreensFor,
   legacyScreensOf,
   screenExceptionsOf,
+  screensFor,
   type Screen,
 } from "./screens";
 
@@ -29,7 +32,8 @@ import {
  * dele, e nada do que estava gravado muda. A tela fica com a função enquanto
  * algum link dela estiver marcado. O link desmarcado some do menu, das
  * Pendências e dos atalhos, e o endereço dele recusa (requireScreen). Módulo
- * puro: o navegador e o servidor usam a mesma lista.
+ * puro: o navegador e o servidor usam a mesma lista. Desde 29/12/2026 o
+ * Personalizado de cada pessoa (users.screenExceptions) usa as mesmas caixas.
  */
 
 export interface MenuLink {
@@ -368,15 +372,101 @@ export function linkOfPath(href: string): MenuLink | null {
 
 type Who = Parameters<typeof legacyScreensOf>[0];
 
-/** Links fechados do login desta requisição (só a equipe tem). */
-export function linksOffOf(user: Who): readonly string[] {
-  if (user.role !== "operator") return [];
-  const off = accessOf(user)?.linksOff ?? [];
-  // Lista antiga marcada uma a uma: vale ela, não as funções.
-  if (off.length && !screenExceptionsOf(user) && legacyScreensOf(user))
-    return [];
-  return off;
+/** As caixas que se marcam (as travadas são só para consulta). */
+export const MARKABLE_LINKS: readonly MenuLink[] = MENU_LINKS.filter(
+  (l) => !l.locked,
+);
+
+/** As caixas de uma tela: os links dela ou, com um link só, a própria tela. */
+const marksOfScreen = (screen: Screen): string[] =>
+  isSplitScreen(screen) ? linksOfScreen(screen).map((l) => l.key) : [screen];
+
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((k): k is string => typeof k === "string") : [];
+
+/**
+ * As exceções do Personalizado caixa a caixa (dono, 29/12/2026): a tela
+ * inteira gravada vale por todos os links dela, e o link marcado à mão vence
+ * a tela desmarcada. Nulo sem exceções.
+ */
+export function markExceptionsOf(user: Who): ScreenExceptions | null {
+  const screens = screenExceptionsOf(user);
+  if (!screens) return null;
+  const links = (raw: unknown) =>
+    SPLIT_LINKS.map((l) => l.key).filter((k) => strings(raw).includes(k));
+  const linksAdded = links(user.screenExceptions?.added);
+  const linksRemoved = links(user.screenExceptions?.removed);
+  const all = (whole: Screen[], own: string[], other: string[]) => [
+    ...new Set([
+      ...whole.flatMap(marksOfScreen).filter((k) => !other.includes(k)),
+      ...own,
+    ]),
+  ];
+  return {
+    added: all(screens.added, linksAdded, linksRemoved),
+    removed: all(screens.removed, linksRemoved, linksAdded),
+  };
 }
+
+/**
+ * O que o Personalizado grava a partir das caixas: a tela inteira quando
+ * todos os links dela foram marcados à mão, ou quando não sobrou nenhum
+ * aberto (a tela sai do login); senão, link a link. `inherited`: as caixas
+ * que as funções liberam.
+ */
+export function packExceptions(
+  marks: ScreenExceptions,
+  inherited: ReadonlySet<string>,
+): ScreenExceptions {
+  const added: string[] = [];
+  const removed: string[] = [];
+  for (const screen of SCREENS) {
+    const keys = marksOfScreen(screen);
+    const on = keys.filter((k) => marks.added.includes(k));
+    const off = keys.filter(
+      (k) => marks.removed.includes(k) && !on.includes(k),
+    );
+    const open = keys.some(
+      (k) => on.includes(k) || (inherited.has(k) && !off.includes(k)),
+    );
+    if (on.length === keys.length) added.push(screen);
+    else {
+      added.push(...on);
+      if (off.length && !open) removed.push(screen);
+      else removed.push(...off);
+    }
+  }
+  return { added, removed };
+}
+
+/**
+ * Links fechados de uma pessoa da equipe, nas telas que ela abre: os que as
+ * funções desmarcaram, com o Personalizado por cima. `access`: o das funções
+ * dela (sem ele, o desta requisição ou o padrão do código).
+ */
+export function personLinksOff(
+  user: Who,
+  access?: ResolvedAccess | null,
+): readonly string[] {
+  if (user.role !== "operator") return [];
+  const fromFunctions = (access ?? accessOf(user))?.linksOff ?? [];
+  const marks = markExceptionsOf(user);
+  if (!marks)
+    // Lista antiga marcada uma a uma: vale ela, não as funções.
+    return legacyScreensOf(user) ? [] : fromFunctions;
+  const screens = functionScreensFor(user, access);
+  const opened = screensFor(user, access);
+  return SPLIT_LINKS.filter((l) => {
+    if (!opened.has(l.screen)) return false;
+    if (marks.added.includes(l.key)) return false;
+    if (marks.removed.includes(l.key)) return true;
+    return !screens.has(l.screen) || fromFunctions.includes(l.key);
+  }).map((l) => l.key);
+}
+
+/** Links fechados do login desta requisição (só a equipe tem). */
+export const linksOffOf = (user: Who): readonly string[] =>
+  personLinksOff(user);
 
 /** O endereço é de um link que as funções do login desmarcaram? */
 export function isLinkOff(user: Who, href: string): boolean {
