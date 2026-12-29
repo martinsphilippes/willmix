@@ -1718,3 +1718,15 @@ export async function wantedByPhoto(page: Page, index: number, name: string) {
   await row.locator("[data-wanted-ai]").waitFor();
   await row.locator(`input[name="p${index}.productName"]`).fill(name);
 }
+
+/**
+ * Porto de embarque da Pre-order de compra: com fornecedor da China, a lista
+ * de busca com os portos das Configurações (dono, 29/12/2026).
+ */
+export async function pickQuotePort(form: Locator, name: string) {
+  const list = form.locator("[data-quote-ports-list]");
+  await list.locator('[data-sheet-field="port"]').fill(name);
+  await list
+    .locator(`[data-material-option="${name.toUpperCase()}, China"]`)
+    .click();
+}

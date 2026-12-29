@@ -10,6 +10,7 @@ import {
   sendRequest,
   servePartyFamily,
   setAutoQuote,
+  pickQuotePort,
 } from "./helpers";
 
 /*
@@ -83,7 +84,7 @@ test("pedido de venda: encomenda do cliente → cotação → Consulta → pedid
   await price.pressSequentially("185");
   await fillQuoteSheet(form, "prod-jarra");
   await form.locator("[data-quote-lead]").fill("35");
-  await form.locator("[data-quote-port]").fill("Ningbo");
+  await pickQuotePort(form, "Ningbo");
   await form.locator("[data-quote-moq]").fill("500");
   await form.locator("[data-quote-submit]").click();
   await page.waitForURL(/[?&]answered=1/);

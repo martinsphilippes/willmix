@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "./fixtures";
 import {
+  pickQuotePort,
   createTeamLogin,
   fillQuoteSheet,
   grantTeamScreen,
@@ -204,20 +205,20 @@ async function answer(
     ).toHaveValue(currency);
   }
   await form.locator("[data-quote-lead]").fill("35");
-  await form.locator("[data-quote-port]").fill("Ningbo");
-  // Mais de um porto (dono, 23/11/2026): adiciona, preenche e remove; os
-  // portos vão juntos na resposta.
-  await form.locator("[data-quote-port-add]").click();
-  await form.locator('[data-quote-port-item="1"]').fill("Shanghai");
-  await expect(form.locator("[data-quote-port-value]")).toHaveValue(
-    "Ningbo / Shanghai",
+  // Mais de um porto (dono, 23/11/2026), da lista de busca (dono,
+  // 29/12/2026): escolhe e tira; os portos vão juntos na resposta.
+  await pickQuotePort(form, "Ningbo");
+  await pickQuotePort(form, "Shanghai");
+  await pickQuotePort(form, "Xiamen");
+  const port = form.locator("[data-quote-port-value]");
+  await expect(port).toHaveValue(
+    "NINGBO, China / SHANGHAI, China / XIAMEN, China",
   );
-  await form.locator("[data-quote-port-add]").click();
-  await form.locator('[data-quote-port-item="2"]').fill("Xiamen");
-  await form.locator('[data-quote-port-remove="2"]').click();
-  await expect(form.locator("[data-quote-port-value]")).toHaveValue(
-    "Ningbo / Shanghai",
-  );
+  await form
+    .locator("[data-quote-ports-list]")
+    .getByRole("button", { name: /XIAMEN, China/ })
+    .click();
+  await expect(port).toHaveValue("NINGBO, China / SHANGHAI, China");
   await form.locator("[data-quote-moq]").fill("500");
   // Ajustes finos (dono, 23/11/2026): o peso bruto por peça aparece abaixo
   // do peso da caixa; as observações ficam abaixo da ficha técnica; a
@@ -651,7 +652,7 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
     await price.pressSequentially(digits);
     await fillQuoteSheet(answerForm, "prod-jarra");
     await answerForm.locator("[data-quote-lead]").fill("35");
-    await answerForm.locator("[data-quote-port]").fill("Ningbo");
+    await pickQuotePort(answerForm, "Ningbo");
     await answerForm.locator("[data-quote-moq]").fill("500");
     await answerForm.locator("[data-quote-submit]").click();
     await page.waitForURL(/[?&]answered=1/);
