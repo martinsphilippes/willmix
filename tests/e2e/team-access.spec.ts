@@ -148,6 +148,8 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   // por baixo.
   await expect(page).toHaveURL(new RegExp(`[?&]panel=person&id=${desiId}`));
   await expect(page.locator(`tr[data-team-member="${desiId}"]`)).toBeAttached();
+  // O Painel de SLA fica em Painéis, como no menu.
+  await expandAll(drawer.locator("[data-team-screens-panel]"));
   await expect(drawer.locator('[data-team-screen="sla"]')).not.toBeChecked();
   await expect(drawer.locator('[data-perm-row="tasks"]')).toContainText(
     "Herdado de Designer",
