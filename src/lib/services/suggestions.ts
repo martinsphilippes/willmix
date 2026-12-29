@@ -112,6 +112,35 @@ export async function triageSuggestion(
   );
 }
 
+/**
+ * O administrador ajusta o texto (dono, 29/12/2026). Só o texto: quem fez, as
+ * fotos e a voz ficam como chegaram, e o texto anterior fica na Auditoria.
+ */
+export async function editSuggestion(
+  user: User,
+  id: string,
+  body: string,
+): Promise<void> {
+  assertRole(user, ["admin"]);
+  const store = getStore();
+  const row = await store.get("suggestions", id);
+  if (!row) throw new Error("not_found");
+  if (!body && !row.audioKey) throw new Error("suggestion_empty");
+  const before = row.body ?? null;
+  const after = body || null;
+  await store.update("suggestions", id, { body: after });
+  if (before === after) return;
+  await audit(
+    user,
+    "settings.suggestion",
+    "suggestion",
+    id,
+    `Sugestão de ${row.userName}: texto editado`,
+    { body: before },
+    { body: after },
+  );
+}
+
 export const SUGGESTION_TABS = ["open", "done", "discarded", "all"] as const;
 export type SuggestionTab = (typeof SUGGESTION_TABS)[number];
 

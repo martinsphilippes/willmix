@@ -131,6 +131,15 @@ test("Modo Sugestão: botão, Espaço, voz, Visão e a lista em Configurações"
     .toBeGreaterThan(600);
   await page.keyboard.press("Escape");
 
+  // O lápis edita o texto, e a caixa fecha ao gravar.
+  await voice.locator("[data-suggestion-edit]").click();
+  const text = page.locator("[data-suggestion-edit-body]:visible");
+  await expect(text).toHaveValue(messages);
+  await text.fill(`${messages} (editada)`);
+  await page.locator("[data-suggestion-edit-save]:visible").click();
+  await expect(voice).toContainText("(editada)");
+  await expect(text).toHaveCount(0);
+
   await voice.locator('[data-suggestion-act="analyzing"]').click();
   await expect(voice.locator("[data-suggestion-triage]")).toHaveAttribute(
     "data-suggestion-triage",

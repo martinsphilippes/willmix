@@ -91,6 +91,29 @@ describe("Modo Sugestão", () => {
     expect(voice.audioKey).toBeTruthy();
   });
 
+  it("só o administrador edita o texto, e o anterior fica na Auditoria", async () => {
+    const admin = await userOf("admin@wellmix.com");
+    const operator = await userOf("operador@wellmix.com");
+    const row = await service.createSuggestion(operator, input);
+    await expect(
+      service.editSuggestion(operator, row.id, "Outro"),
+    ).rejects.toThrow();
+    await expect(service.editSuggestion(admin, row.id, "")).rejects.toThrow(
+      "suggestion_empty",
+    );
+    await service.editSuggestion(admin, row.id, "Botão maior e azul");
+    expect(await getStore().get("suggestions", row.id)).toMatchObject({
+      body: "Botão maior e azul",
+      userId: operator.id,
+      userName: operator.name,
+    });
+    const log = await getStore().list("audit_log", {
+      filter: { entityId: row.id },
+    });
+    expect(log).toHaveLength(1);
+    expect(log[0].before).toEqual({ body: "Botão maior" });
+  });
+
   it("a aba segue a marca do administrador, e o resultado vence", async () => {
     const admin = await userOf("admin@wellmix.com");
     const row = await service.createSuggestion(admin, input);

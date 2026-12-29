@@ -1,17 +1,20 @@
 import { redirect } from "next/navigation";
 import { ActionError } from "@/components/action-error";
+import { ActionForm } from "@/components/action-form";
 import { ClampText } from "@/components/clamp-text";
 import { LinkTabs } from "@/components/link-tabs";
 import { QuickDialog } from "@/components/quick-dialog";
 import { SubmitButton } from "@/components/submit-button";
-import { ActionsTd, ActionsTh } from "@/components/table-parts";
+import { ActionsTd, ActionsTh, PencilIcon } from "@/components/table-parts";
 import {
   Badge,
   Card,
   Empty,
+  Field,
   PageHeader,
   Table,
   Td,
+  Textarea,
   TextLink,
   Th,
 } from "@/components/ui";
@@ -28,7 +31,10 @@ import {
   suggestionTab,
   type SuggestionTab,
 } from "@/lib/services/suggestions";
-import { triageSuggestionAction } from "../../actions/suggestions";
+import {
+  editSuggestionAction,
+  triageSuggestionAction,
+} from "../../actions/suggestions";
 
 const PATH = "/app/settings/suggestions";
 const fileOf = (s: Suggestion, file: "element" | "page" | "audio") =>
@@ -140,17 +146,23 @@ export default async function SuggestionsPage({
                     </span>
                   </Td>
                   <Td className="min-w-44 max-w-80">
-                    {s.body ? (
-                      <ClampText
-                        text={s.body}
-                        lines={2}
-                        preserveLines
-                        more={t("suggestions.more")}
-                        less={t("suggestions.less")}
-                      />
-                    ) : (
-                      <Badge>{t("suggestions.voiceOnly")}</Badge>
-                    )}
+                    <div className="flex items-start gap-1">
+                      <div className="min-w-0 flex-1">
+                        {" "}
+                        {s.body ? (
+                          <ClampText
+                            text={s.body}
+                            lines={2}
+                            preserveLines
+                            more={t("suggestions.more")}
+                            less={t("suggestions.less")}
+                          />
+                        ) : (
+                          <Badge>{t("suggestions.voiceOnly")}</Badge>
+                        )}
+                      </div>
+                      <EditButton s={s} t={t} />
+                    </div>
                     {s.audioKey ? (
                       <audio
                         controls
@@ -208,6 +220,62 @@ export default async function SuggestionsPage({
         )}
       </Card>
     </>
+  );
+}
+
+/** O lápis abre o texto para editar; as fotos e a voz não mudam. */
+function EditButton({ s, t }: { s: Suggestion; t: Translate }) {
+  return (
+    <QuickDialog
+      // Gravou: a linha volta com outra data, e a caixa fecha.
+      key={s.updatedAt}
+      label={<PencilIcon />}
+      hint={t("suggestions.edit")}
+      title={t("suggestions.edit")}
+      closeLabel={t("suggestions.close")}
+      size="md"
+      lazy
+      closeOnSubmit={false}
+      className="-mt-1 h-7 w-7 shrink-0 border-0! p-0! text-zinc-500 hover:text-brand-700"
+      data-suggestion-edit={s.id}
+    >
+      <ActionForm
+        action={editSuggestionAction}
+        errors={{ suggestion_empty: t("suggestions.edit.empty") }}
+        fallbackError={t("common.error")}
+        className="whitespace-normal"
+      >
+        <div className="space-y-3">
+          <input type="hidden" name="id" value={s.id} />
+          <Field
+            label={t("suggestions.col.body")}
+            hint={s.audioKey ? t("suggestions.edit.voice") : undefined}
+          >
+            <Textarea
+              name="body"
+              defaultValue={s.body ?? ""}
+              rows={6}
+              maxLength={5000}
+              required={!s.audioKey}
+              data-suggestion-edit-body=""
+            />
+          </Field>
+          {s.audioKey ? (
+            <audio
+              controls
+              preload="none"
+              src={fileOf(s, "audio")}
+              className="h-8 w-full"
+            />
+          ) : null}
+          <div className="flex justify-end">
+            <SubmitButton data-suggestion-edit-save="">
+              {t("common.save")}
+            </SubmitButton>
+          </div>
+        </div>
+      </ActionForm>
+    </QuickDialog>
   );
 }
 
