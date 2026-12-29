@@ -178,9 +178,9 @@ export const pt = {
   "orderShipping.stage.boxes.count": "{done} de {total} peças",
   "orderShipping.stage.validation": "Validação dos dados e das caixas",
   "orderShipping.stage.validation.count": "{done} de {total} conferidos",
-  "importFlow.bookingDate": "Data do agendamento",
+  "importFlow.bookingDate": "Data de carregamento",
   "importFlow.containerCount": "Containers",
-  "importFlow.bookingInfo": "agendado para {date} · {n} container(s)",
+  "importFlow.bookingInfo": "carregamento em {date} · {n} container(s)",
   "importFlow.shippingSummary": "Do Supplier para o booking",
 };
 
@@ -361,9 +361,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orderShipping.stage.boxes.count": "{done} of {total} pieces",
   "orderShipping.stage.validation": "Validation of the data and cartons",
   "orderShipping.stage.validation.count": "{done} of {total} checked",
-  "importFlow.bookingDate": "Scheduled date",
+  "importFlow.bookingDate": "Loading date",
   "importFlow.containerCount": "Containers",
-  "importFlow.bookingInfo": "booked for {date} · {n} container(s)",
+  "importFlow.bookingInfo": "loading on {date} · {n} container(s)",
   "importFlow.shippingSummary": "From the Supplier for the booking",
 };
 
@@ -517,8 +517,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderShipping.stage.boxes.count": "{done} / {total} 件",
   "orderShipping.stage.validation": "数据和箱子的审核",
   "orderShipping.stage.validation.count": "已审核 {done} / {total}",
-  "importFlow.bookingDate": "订舱日期",
+  "importFlow.bookingDate": "装柜日期",
   "importFlow.containerCount": "集装箱数",
-  "importFlow.bookingInfo": "订舱日期 {date} · {n} 个集装箱",
+  "importFlow.bookingInfo": "装柜日期 {date} · {n} 个集装箱",
   "importFlow.shippingSummary": "供应商提供的订舱数据",
 };

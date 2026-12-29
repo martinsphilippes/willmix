@@ -395,12 +395,17 @@ async function shipment(
   const booking = await import("@/lib/services/freight-booking");
   const agent = w.ext.logistics;
   // Solicitação enviada ao agente: container fechado entra pronto.
+  const [place] = await db.list("order_shipping", { filter: { orderId: id } });
   const request = await db.create("freight_bookings", {
     number: await db.nextNumber("freight_booking_number"),
     mode: "sea",
     status: past("booking-sent") ? "sent" : "draft",
     supplierId: supplier.partyId,
-    originPort: "NINGBO",
+    // Como a solicitação de verdade: os portos, o local e a prontidão.
+    originPort: place?.originPort ?? "NINGBO",
+    destinationPort: place?.destinationPort ?? null,
+    loadingAddress: place?.address ?? null,
+    cargoReadyAt: await booking.orderReadyDate(id),
     logisticsId: agent.partyId,
     containerCode: "40HC",
     containers: 1,

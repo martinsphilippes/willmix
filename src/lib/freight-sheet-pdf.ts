@@ -44,7 +44,7 @@ export interface FreightSheetInput {
   family: string | null;
   /** Número do booking que o agente informou. */
   reference: string | null;
-  /** Data do agendamento do booking (dia ISO). */
+  /** Data de carregamento (dia ISO). */
   bookingDate: string | null;
   /** Valor da invoice (USD); nulo enquanto faltar o Preço/kg de um produto. */
   invoiceValue: number | null;

@@ -35,6 +35,22 @@ const DOT: Record<StepHistoryKind, string> = {
   photoRemove: "bg-zinc-400",
 };
 
+/** Códigos que o portal grava ao concluir sozinho: não são texto de tela. */
+const PORTAL_CODES = new Set([
+  "approved",
+  "auto",
+  "book",
+  "complete",
+  "confirmed",
+  "current_account",
+  "downloaded",
+  "not_applicable",
+  "paid",
+  "rejected",
+  "sent",
+  "valid",
+]);
+
 type Row =
   | { type: "item"; at: string; e: StepHistoryEntry }
   | { type: "touch"; at: string; e: StepTouchEntry }
@@ -73,7 +89,7 @@ export function StepHistoryCard({
   title?: string;
 }) {
   const shown = (e: StepHistoryEntry, v: string | null) => {
-    if (!v) return null;
+    if (!v || PORTAL_CODES.has(v)) return null;
     // A ficha de compra guarda o resumo com o preço: fica de fora.
     if (e.requirement.key === "purchase_sheet") return null;
     if (e.requirement.type === "approval") return null;

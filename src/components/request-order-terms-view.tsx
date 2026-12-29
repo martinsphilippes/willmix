@@ -54,7 +54,9 @@ export function RequestOrderTermsView({
       t("orderTerms.saleFormat"),
       terms.saleFormat === "wellmix" && terms.wellmixTier
         ? `${t("orderTerms.format.wellmix")} · ${t(`orderTerms.tier.${terms.wellmixTier}`)}`
-        : t(`orderTerms.format.${terms.saleFormat}`),
+        : terms.saleFormat
+          ? t(`orderTerms.format.${terms.saleFormat}`)
+          : "—",
     ],
     ...(caller
       ? ([
