@@ -1,17 +1,20 @@
 import "server-only";
 
-import { assertCan } from "@/lib/auth/function-access";
-import type { FreightBooking, User } from "@/lib/db";
+import { assertCan, canSeePurchasePrice } from "@/lib/auth/function-access";
+import type { FreightBooking, OrderItem, User } from "@/lib/db";
 import {
   splitBooking,
+  splitFromManual,
   splittableContainers,
   type LoadUnit,
+  type ManualSplit,
   type SplittableCandidate,
 } from "@/lib/freight-split";
 import {
   FreightBookingError,
   buildPool,
   saveSeaBooking,
+  usdOf,
   type PoolCandidate,
 } from "./freight-booking";
 
@@ -22,6 +25,24 @@ import {
  */
 
 type Splittable = PoolCandidate & SplittableCandidate;
+
+/** Quanto vale em USD uma unidade da moeda de cada pedido. */
+async function usdPerUnit(orderIds: readonly string[]) {
+  const { getStore } = await import("@/lib/db");
+  const orders = await getStore().list("orders", {
+    filter: { id: [...orderIds] },
+  });
+  const { getFxRates } = await import("./fx");
+  const rates = orders.some((o) => (o.fobCurrency ?? "USD") !== "USD")
+    ? ((await getFxRates().catch(() => null))?.rates ?? {})
+    : {};
+  return new Map(
+    orders.map((o) => [
+      o.id,
+      usdOf(1, o.fobCurrency ?? null, rates as Record<string, number>),
+    ]),
+  );
+}
 
 /** Os produtos de cada inspeção, com as caixas e a caixa master aprovadas. */
 export async function withLoadUnits(
@@ -37,6 +58,27 @@ export async function withLoadUnits(
     const up = parent.get(k);
     return !up || up === k ? k : root(up);
   };
+  // O preço de compra em USD, só para quem o vê (dono, 28/12/2026).
+  const usd = canSeePurchasePrice(user)
+    ? await usdPerUnit(candidates.map((c) => c.orderId))
+    : null;
+  const priced = new Map<string, OrderItem[]>();
+  const valueOf = (orderId: string, ids: readonly string[] | null) => {
+    const items = (priced.get(orderId) ?? []).filter(
+      (i) => !ids || ids.includes(i.id),
+    );
+    const rate = usd?.get(orderId) ?? null;
+    const pieces = items.reduce((a, i) => a + i.quantity, 0);
+    return {
+      pieces,
+      valueUsd:
+        rate !== null &&
+        items.length &&
+        items.every((i) => i.unitPrice !== null)
+          ? items.reduce((a, i) => a + i.unitPrice! * i.quantity, 0) * rate
+          : null,
+    };
+  };
   const views = await Promise.all(
     candidates.map(async (c) => {
       if (!c.complete || c.sampleOrder) return null;
@@ -44,6 +86,7 @@ export async function withLoadUnits(
         orderShippingView(user, c.orderId).catch(() => null),
         getStore().list("order_items", { filter: { orderId: c.orderId } }),
       ]);
+      priced.set(c.orderId, items);
       if (view?.kind !== "purchase" || view.shipping?.status !== "approved")
         return null;
       const lines = view.cartonLines.filter((l) => l.cartons);
@@ -86,6 +129,10 @@ export async function withLoadUnits(
           grossKgPerCarton:
             l.masterQty && l.grossUnitKg ? l.masterQty * l.grossUnitKg : null,
           masterQty: l.masterQty,
+          ...valueOf(
+            c.orderId,
+            l.items.map((x) => x.id),
+          ),
         }))
       : c.complete
         ? [
@@ -98,10 +145,22 @@ export async function withLoadUnits(
               cbmPerCarton: c.cbm / c.cartons,
               grossKgPerCarton: null,
               masterQty: null,
+              ...valueOf(c.orderId, null),
             },
           ]
         : [];
-    return { ...c, units };
+    // A soma dos produtos inspecionados do pedido (dono, 28/12/2026).
+    const values = units.map((u) => u.valueUsd ?? null);
+    return {
+      ...c,
+      units,
+      valueUsd:
+        values.length && values.every((v) => v !== null)
+          ? values.reduce<number>((a, v) => a + v!, 0)
+          : usd
+            ? c.valueUsd
+            : null,
+    };
   });
 }
 
@@ -111,6 +170,8 @@ export async function saveSplitBookings(
   input: {
     orderIds: string[];
     sizes: number[];
+    /** A divisão mudada à mão na tela (dono, 28/12/2026). */
+    manual?: ManualSplit | null;
     logisticsId: string | null;
     notes: string | null;
   },
@@ -143,12 +204,15 @@ export async function saveSplitBookings(
     const wanted = input.sizes.reduce((a, n) => a + n, 0);
     if (wanted > splittableContainers(picked, capacityCbm))
       throw new FreightBookingError("freight_booking_split_too_many");
-    const result = splitBooking(
-      picked,
-      input.sizes,
-      capacityCbm,
-      maxWeightKg ?? null,
-    );
+    const result = input.manual
+      ? splitFromManual(
+          picked,
+          input.sizes,
+          input.manual,
+          capacityCbm,
+          maxWeightKg ?? null,
+        )
+      : splitBooking(picked, input.sizes, capacityCbm, maxWeightKg ?? null);
     if (!result?.ok)
       throw new FreightBookingError("freight_booking_split_impossible");
     // Cada inspeção com carga em mais de um lugar é dividida; o que não

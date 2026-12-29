@@ -233,7 +233,7 @@ interface OrderFacts {
 }
 
 /** Valor dos itens em USD, pelo câmbio do dia; nulo sem preço ou câmbio. */
-function usdOf(
+export function usdOf(
   value: number | null,
   currency: string | null,
   rates: Readonly<Record<string, number>>,

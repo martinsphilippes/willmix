@@ -6,7 +6,11 @@ import { Button, cx, Select, Table, Td, Textarea, Th } from "@/components/ui";
 import { bookingPlan, MAX_BOOKING_CONTAINERS } from "@/lib/freight-booking";
 import {
   defaultSizes,
+  manualOf,
+  moveCartons,
   splitBooking,
+  splitFromManual,
+  type ManualSplit,
   splittableContainers,
   type SplittableCandidate,
 } from "@/lib/freight-split";
@@ -32,6 +36,8 @@ export interface BuilderRow extends SplittableCandidate {
   etd: string;
   /** Prazo de entrega. */
   dueAt: string;
+  /** Soma dos produtos inspecionados, em USD; nulo sem preço. */
+  valueUsd: number | null;
   sampleOrder: boolean;
 }
 
@@ -46,6 +52,7 @@ export function FreightBookingBuilder({
   defaultAgentId,
   texts,
   intl,
+  seeValue,
 }: {
   groupKey: string;
   rows: BuilderRow[];
@@ -57,6 +64,8 @@ export function FreightBookingBuilder({
   defaultAgentId: string | null;
   texts: BuilderTexts;
   intl: string;
+  /** Vê o preço de compra (`canSeePurchasePrice`). */
+  seeValue: boolean;
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const chosen = useMemo(
@@ -83,21 +92,36 @@ export function FreightBookingBuilder({
   );
   const [typedSizes, setTypedSizes] = useState<number[] | null>(null);
   const sizes = typedSizes ?? proposed;
-  const split = useMemo(
+  const portalSplit = useMemo(
     () =>
       splitting ? splitBooking(chosen, sizes, capacityCbm, maxWeightKg) : null,
     [splitting, chosen, sizes, capacityCbm, maxWeightKg],
   );
+  // Os produtos que a Wellmix mudou de container (dono, 28/12/2026).
+  const [manual, setManual] = useState<ManualSplit | null>(null);
+  const manualSplit = useMemo(
+    () =>
+      splitting && manual
+        ? splitFromManual(chosen, sizes, manual, capacityCbm, maxWeightKg)
+        : null,
+    [splitting, manual, chosen, sizes, capacityCbm, maxWeightKg],
+  );
+  const split = manualSplit ?? portalSplit;
   const splitReady =
     !!split?.ok && sizes.reduce((a, n) => a + n, 0) <= possible;
   const num = (n: number, digits = 2) =>
     n.toLocaleString(intl, { maximumFractionDigits: digits });
+  const usd = (n: number | null | undefined) =>
+    typeof n === "number"
+      ? `USD ${n.toLocaleString(intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : "—";
   const date = (iso: string | null) => formatDate(iso, intl);
   // Outros marcados, outro plano: a divisão volta à que o portal propõe.
   const choose = (next: Set<string>) => {
     setPicked(next);
     setTypedSizes(null);
     setWantSplit(null);
+    setManual(null);
   };
   const toggle = (id: string) => {
     const next = new Set(picked);
@@ -134,6 +158,7 @@ export function FreightBookingBuilder({
             <Th className="text-right">{texts.colCartons}</Th>
             <Th className="text-right">{texts.colCbm}</Th>
             <Th className="text-right">{texts.colShare}</Th>
+            {seeValue ? <Th className="text-right">{texts.colValue}</Th> : null}
             <Th>{texts.colInspected}</Th>
             <Th>{texts.colEtd}</Th>
             <Th>{texts.colDue}</Th>
@@ -192,6 +217,14 @@ export function FreightBookingBuilder({
                     ? `${Math.round((r.cbm / capacityCbm) * 100)}%`
                     : "—"}
                 </Td>
+                {seeValue ? (
+                  <Td
+                    className="whitespace-nowrap text-right tabular-nums"
+                    data-freight-row-value={r.orderNumber}
+                  >
+                    {usd(r.valueUsd)}
+                  </Td>
+                ) : null}
                 <Td>{date(r.inspectedAt)}</Td>
                 <Td>{date(r.etd)}</Td>
                 <Td>{date(r.dueAt)}</Td>
@@ -290,17 +323,38 @@ export function FreightBookingBuilder({
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setWantSplit(!splitting)}
+                onClick={() => {
+                  setWantSplit(!splitting);
+                  setManual(null);
+                }}
                 data-freight-split-toggle=""
               >
                 {splitting ? texts.splitClose : texts.splitOpen}
               </Button>
             ) : null}
           </div>
+          {splitting && manualSplit && manual ? (
+            <input
+              type="hidden"
+              name="splitManual"
+              value={JSON.stringify(manual)}
+            />
+          ) : null}
           {splitting ? (
             <FreightSplitPanel
               sizes={sizes}
-              onSizes={setTypedSizes}
+              onSizes={(next) => {
+                setTypedSizes(next);
+                setManual(null);
+              }}
+              onMove={(units, from, to, cartons) =>
+                split &&
+                setManual(
+                  moveCartons(manualOf(split), units, from, to, cartons),
+                )
+              }
+              onReset={manualSplit ? () => setManual(null) : null}
+              usd={seeValue ? usd : null}
               possible={possible}
               result={split}
               codeOf={(id) => {

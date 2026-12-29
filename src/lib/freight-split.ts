@@ -33,6 +33,13 @@ export interface LoadUnit {
   cbmPerCarton: number;
   grossKgPerCarton: number | null;
   masterQty: number | null;
+  /**
+   * Valor de compra em USD das peças do produto na inspeção (dono,
+   * 28/12/2026); nulo sem preço ou para quem não o vê.
+   */
+  valueUsd?: number | null;
+  /** Peças do produto na inspeção (a conta do valor unitário). */
+  pieces?: number | null;
 }
 
 export type SplittableCandidate = BookingCandidate & { units: LoadUnit[] };
@@ -224,6 +231,153 @@ function orders(sizes: readonly number[]): number[][] {
   return out;
 }
 
+/** O resultado de uma repartição: o plano de cada solicitação e o que sobra. */
+function resultOf(
+  picked: readonly SplittableCandidate[],
+  sizes: readonly number[],
+  packed: readonly LoadTake[][],
+  rest: LoadTake[],
+  capacityCbm: number,
+  maxWeightKg: number | null,
+): SplitResult {
+  const loads = sizes.map((containers, i): SplitLoad => {
+    const takes = packed[i] ?? [];
+    return {
+      containers,
+      takes,
+      plan: bookingPlan(candidatesOf(picked, takes), capacityCbm, maxWeightKg),
+    };
+  });
+  return {
+    loads,
+    rest,
+    restCbm: Math.round(cbmOf(rest) * 1e4) / 1e4,
+    cutProducts: spread([...packed, rest], (t) => t.unit.productKey).length,
+    ok: loads.every((l) => l.plan.ok && l.plan.containers === l.containers),
+  };
+}
+
+/** Em quantos lugares ficou o que se dividiu. */
+function spread(places: readonly LoadTake[][], key: (t: LoadTake) => string) {
+  const n = new Map<string, number>();
+  for (const place of places)
+    for (const k of new Set(place.map(key))) n.set(k, (n.get(k) ?? 0) + 1);
+  return [...n.values()].filter((v) => v > 1);
+}
+
+/* ------------------------------------------------------------------------ */
+/* A divisão mudada à mão (dono, 28/12/2026)                                 */
+/* ------------------------------------------------------------------------ */
+
+/** As caixas de um produto de uma inspeção num lugar da divisão. */
+export interface ManualTake {
+  orderId: string;
+  lineKey: string | null;
+  cartons: number;
+}
+/** Um lugar por solicitação, na ordem delas, e por último a fila. */
+export type ManualSplit = ManualTake[][];
+
+export const manualOf = (result: SplitResult): ManualSplit =>
+  [...result.loads.map((l) => l.takes), result.rest].map((takes) =>
+    takes.map((t) => ({
+      orderId: t.unit.orderId,
+      lineKey: t.unit.lineKey,
+      cartons: t.cartons,
+    })),
+  );
+
+const unitKey = (u: { orderId: string; lineKey: string | null }) =>
+  `${u.orderId}|${u.lineKey ?? ""}`;
+
+/**
+ * Passa caixas de um produto de um lugar para outro (uma solicitação ou a
+ * fila). O produto que vem de mais de uma inspeção sai na ordem em que está; a
+ * inspeção que não se divide (`lineKey` nulo) só vai inteira.
+ */
+export function moveCartons(
+  split: ManualSplit,
+  productUnits: readonly Pick<LoadUnit, "orderId" | "lineKey">[],
+  from: number,
+  to: number,
+  cartons: number,
+): ManualSplit {
+  if (from === to || !split[from] || !split[to] || !(cartons > 0)) return split;
+  const keys = new Set(productUnits.map(unitKey));
+  const next = split.map((p) => p.map((t) => ({ ...t })));
+  let left = Math.floor(cartons);
+  for (const take of next[from]) {
+    if (left <= 0) break;
+    if (!keys.has(unitKey(take))) continue;
+    const n = Math.min(take.cartons, left);
+    if (take.lineKey === null && n < take.cartons) continue;
+    take.cartons -= n;
+    left -= n;
+    const there = next[to].find((t) => unitKey(t) === unitKey(take));
+    if (there) there.cartons += n;
+    else next[to].push({ ...take, cartons: n });
+  }
+  return next.map((p) => p.filter((t) => t.cartons > 0));
+}
+
+/**
+ * A divisão mudada à mão, conferida: todas as caixas de cada produto, nem uma
+ * a mais nem a menos, e a inspeção que não se divide num lugar só. Nula quando
+ * não bate com os marcados.
+ */
+export function splitFromManual(
+  picked: readonly SplittableCandidate[],
+  sizes: readonly number[],
+  split: ManualSplit,
+  capacityCbm: number,
+  maxWeightKg: number | null = null,
+): SplitResult | null {
+  if (
+    !validSizes(picked, sizes, capacityCbm) ||
+    split.length !== sizes.length + 1
+  )
+    return null;
+  const units = new Map(
+    picked.flatMap((c) => c.units).map((u) => [unitKey(u), u]),
+  );
+  const given = new Map<string, number>();
+  const places: LoadTake[][] = [];
+  for (const place of split) {
+    const takes: LoadTake[] = [];
+    for (const t of place) {
+      const unit = units.get(unitKey(t));
+      if (!unit || !Number.isInteger(t.cartons) || t.cartons <= 0) return null;
+      if (unit.lineKey === null && t.cartons !== unit.cartons) return null;
+      if (takes.some((x) => x.unit === unit)) return null;
+      given.set(unitKey(t), (given.get(unitKey(t)) ?? 0) + t.cartons);
+      takes.push({ unit, cartons: t.cartons });
+    }
+    places.push(takes);
+  }
+  if ([...units].some(([key, u]) => given.get(key) !== u.cartons)) return null;
+  return resultOf(
+    picked,
+    sizes,
+    places.slice(0, -1),
+    places.at(-1)!,
+    capacityCbm,
+    maxWeightKg,
+  );
+}
+
+const validSizes = (
+  picked: readonly SplittableCandidate[],
+  sizes: readonly number[],
+  capacityCbm: number,
+) =>
+  picked.length > 0 &&
+  capacityCbm > 0 &&
+  sizes.length >= 1 &&
+  sizes.length <= MAX_SPLIT_BOOKINGS &&
+  sizes.every(
+    (n) => Number.isInteger(n) && n >= 1 && n <= MAX_BOOKING_CONTAINERS,
+  );
+
 /** Reparte os marcados em solicitações com estes containers cada. */
 export function splitBooking(
   picked: readonly SplittableCandidate[],
@@ -231,16 +385,7 @@ export function splitBooking(
   capacityCbm: number,
   maxWeightKg: number | null = null,
 ): SplitResult | null {
-  if (
-    !picked.length ||
-    !(capacityCbm > 0) ||
-    sizes.length < 1 ||
-    sizes.length > MAX_SPLIT_BOOKINGS ||
-    sizes.some(
-      (n) => !Number.isInteger(n) || n < 1 || n > MAX_BOOKING_CONTAINERS,
-    )
-  )
-    return null;
+  if (!validSizes(picked, sizes, capacityCbm)) return null;
   const byKey = new Map<string, Product>();
   for (const unit of picked.flatMap((c) => c.units)) {
     const p = byKey.get(unit.productKey) ?? {
@@ -267,45 +412,25 @@ export function splitBooking(
         capacityCbm,
         slack,
       );
-      const loads = sizes.map((containers, i): SplitLoad => {
-        const takes = packed[order.indexOf(i)];
-        return {
-          containers,
-          takes,
-          plan: bookingPlan(
-            candidatesOf(picked, takes),
-            capacityCbm,
-            maxWeightKg,
-          ),
-        };
-      });
-      const places = [...loads.map((l) => l.takes), rest];
-      const spread = (key: (t: LoadTake) => string) => {
-        const n = new Map<string, number>();
-        for (const place of places)
-          for (const k of new Set(place.map(key)))
-            n.set(k, (n.get(k) ?? 0) + 1);
-        return [...n.values()].filter((v) => v > 1);
-      };
-      const cutProducts = spread((t) => t.unit.productKey).length;
-      const bad = loads.filter(
+      const result = resultOf(
+        picked,
+        sizes,
+        sizes.map((_, i) => packed[order.indexOf(i)]),
+        rest,
+        capacityCbm,
+        maxWeightKg,
+      );
+      const bad = result.loads.filter(
         (l) => !l.plan.ok || l.plan.containers !== l.containers,
       ).length;
       const score =
         bad * 1e6 +
-        cutProducts * 1e3 +
-        spread((t) => t.unit.orderId).reduce((a, v) => a + v, 0);
-      if (!best || score < best.score)
-        best = {
-          score,
-          result: {
-            loads,
-            rest,
-            restCbm: Math.round(cbmOf(rest) * 1e4) / 1e4,
-            cutProducts,
-            ok: bad === 0,
-          },
-        };
+        result.cutProducts * 1e3 +
+        spread(
+          [...result.loads.map((l) => l.takes), rest],
+          (t) => t.unit.orderId,
+        ).reduce((a, v) => a + v, 0);
+      if (!best || score < best.score) best = { score, result };
     }
   return best?.result ?? null;
 }

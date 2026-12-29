@@ -21,6 +21,26 @@ const BASE = "/app/production/booking-requests";
 const screenOf = (user: Awaited<ReturnType<typeof requireUser>>) =>
   isWellmix(user) ? "production" : "orders";
 
+/** Os produtos que a Wellmix mudou de solicitação; vazio = a do portal. */
+function manualSplit(raw: string) {
+  if (!raw) return null;
+  return z
+    .array(
+      z
+        .array(
+          z.object({
+            orderId: ID,
+            lineKey: ID.nullable(),
+            cartons: z.number().int().min(1).max(1_000_000),
+          }),
+        )
+        .max(2000),
+    )
+    .min(2)
+    .max(MAX_SPLIT_BOOKINGS + 1)
+    .parse(JSON.parse(raw));
+}
+
 export async function saveFreightBookingAction(form: FormData) {
   const user = await requireUser();
   const back = str(form, "back") || BASE;
@@ -47,6 +67,7 @@ export async function saveFreightBookingAction(form: FormData) {
           .min(1)
           .max(MAX_SPLIT_BOOKINGS)
           .parse(sizes),
+        manual: manualSplit(str(form, "splitManual")),
         logisticsId,
         notes,
       });
