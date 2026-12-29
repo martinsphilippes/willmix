@@ -119,8 +119,8 @@ export async function answerFreightBookingAction(form: FormData) {
   await run(`${BASE}/${id}`, async () => {
     assertScreen(user, screenOf(user));
     const value = field(form, "value", z.string().trim().min(1).max(120));
-    const raw = str(form, "bookingDate");
-    const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+    // O dia em que o agente põe o container no local de envio.
+    const bookingDate = field(form, "bookingDate", z.iso.date());
     const {
       answerBooking,
       bookingDetail,
@@ -141,18 +141,14 @@ export async function answerFreightBookingAction(form: FormData) {
       voyage: field(form, "voyage", z.string().trim().min(1).max(60)),
       etd: field(form, "vesselEtd", z.iso.date()),
       eta: field(form, "vesselEta", z.iso.date()),
-      cutoffAt: str(form, "cargoCutoffAt")
-        ? field(form, "cargoCutoffAt", z.iso.date())
-        : null,
     };
     const { voyageProblem } = await import("@/lib/freight-booking");
     // Antes de subir os arquivos.
     const problem = voyageProblem(voyage);
     if (problem)
       throw new FreightBookingError(`freight_booking_voyage_${problem}`);
-    // Packing List, Invoice e BL, cada um no seu campo (dono, 24/12/2026):
-    // ficam no 1º pedido que ainda espera a resposta e valem para a
-    // solicitação inteira.
+    // O draft de BL (dono, 28/12/2026) fica no 1º pedido que ainda espera a
+    // resposta e vale para a solicitação inteira.
     const open = detail.orders.find(
       (o) => o.step?.status !== "validated" && o.step?.status !== "submitted",
     );

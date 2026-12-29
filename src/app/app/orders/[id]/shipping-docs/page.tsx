@@ -53,15 +53,9 @@ export default async function ShippingDocsPage({
   const t = await getT();
   const codes = await orderItemCodes([id]);
   const { order, docs, load, open, can } = view;
-  // O arquivo do agente de carga, só no documento que o login faz agora e que
-  // ainda não tem o seu.
-  const agentFile = async (kind: DocKind) =>
-    can[kind] && !docs[kind]?.documentId ? agentFileOf(order.id, kind) : null;
-  const [agentPacking, agentInvoice, agentBl] = await Promise.all([
-    agentFile("packing_list"),
-    agentFile("invoice"),
-    agentFile("bl"),
-  ]);
+  // O draft de BL do agente de carga, enquanto o BL definitivo não entra.
+  const agentBl =
+    can.bl && !docs.bl?.documentId ? await agentFileOf(order.id) : null;
   const errorCode = typeof error === "string" ? error : "";
   const errorKey = `shippingDocs.error.${errorCode}` as DictionaryKey;
   const errorText = errorCode && t(errorKey) !== errorKey ? t(errorKey) : null;
@@ -210,7 +204,6 @@ export default async function ShippingDocsPage({
         can={can.packing_list}
         suggestion={view.suggestion}
         badge={badge("packing_list")}
-        agentFile={agentPacking}
         sentBy={sentBy(docs.packing_list)}
       />
       <DocCard
@@ -223,7 +216,6 @@ export default async function ShippingDocsPage({
         can={can.invoice}
         suggestion={view.suggestion}
         badge={badge("invoice")}
-        agentFile={agentInvoice}
         sentBy={sentBy(docs.invoice)}
         currency={order.fobCurrency ?? null}
       />
@@ -276,7 +268,7 @@ function DocCard({
   suggestion,
   badge,
   sentBy,
-  agentFile,
+  agentFile = null,
   currency,
 }: {
   t: T;
@@ -290,8 +282,8 @@ function DocCard({
   suggestion: ShippingDocLine[];
   badge: React.ReactNode;
   sentBy: React.ReactNode;
-  /** Carregado pelo agente com o booking: vale sem enviar de novo. */
-  agentFile: { id: string; name: string } | null;
+  /** O draft de BL do agente: vale sem enviar de novo. */
+  agentFile?: { id: string; name: string } | null;
   currency?: string | null;
 }) {
   // Refazendo (ou ainda por fazer): o formulário vem com o último envio ou com o documento anterior.

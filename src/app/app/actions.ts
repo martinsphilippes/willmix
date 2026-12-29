@@ -1623,6 +1623,7 @@ export async function saveSettingsAction(form: FormData) {
         key === "purchaseInspectionMaxAttempts" ||
         key === "urgentSampleEtdDays" ||
         key === "freightTransitDays" ||
+        key === "freightReadyDays" ||
         key === "deliveryDeadlineDays" ||
         key === "etaMarginDays" ||
         key === "roundStartSlackDays" ||

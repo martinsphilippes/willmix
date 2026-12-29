@@ -1050,6 +1050,8 @@ export async function shippingSummaryOf(order: Order) {
       .join(" · "),
     destinationPort: destinationPortOf(order, shipping),
     pickupDate: shipping.pickupDate ?? null,
+    /** Data estimada de prontidão (dono, 28/12/2026). */
+    readyAt: await (await import("./freight-booking")).orderReadyDate(order.id),
     totals: shipping.totals ?? null,
     boxes: boxes.length,
   };

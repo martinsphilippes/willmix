@@ -39,8 +39,6 @@ export const pt = {
   "freightAnswer.transport": "Transporte",
   "freightAnswer.etd": "Saída (ETD)",
   "freightAnswer.eta": "Chegada (ETA)",
-  "freightAnswer.cutoff": "Limite para entregar a carga",
-  "freightAnswer.cutoffOptional": "Limite para entregar a carga (se já souber)",
   "freightAnswer.decline": "Não consigo reservar",
   "freightAnswer.declineHint":
     "A solicitação volta para a Wellmix, que troca o agente ou a data.",
@@ -54,8 +52,6 @@ export const pt = {
   "freightBooking.done.declined": "Solicitação devolvida à Wellmix.",
   "freightBooking.error.freight_booking_voyage_eta":
     "A chegada não pode ser antes da saída.",
-  "freightBooking.error.freight_booking_voyage_cutoff":
-    "O limite para entregar a carga não pode ser depois da saída.",
   "freightBooking.notify.late.subject":
     "Solicitação de Container #{n}: resposta atrasada",
   "freightBooking.notify.late.body":
@@ -103,8 +99,6 @@ export const en: Record<keyof typeof pt, string> = {
   "freightAnswer.transport": "Transport",
   "freightAnswer.etd": "Departure (ETD)",
   "freightAnswer.eta": "Arrival (ETA)",
-  "freightAnswer.cutoff": "Cargo cut-off",
-  "freightAnswer.cutoffOptional": "Cargo cut-off (if known)",
   "freightAnswer.decline": "I cannot reserve the space",
   "freightAnswer.declineHint":
     "The request goes back to Wellmix, which changes the forwarder or the date.",
@@ -118,8 +112,6 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.done.declined": "Request returned to Wellmix.",
   "freightBooking.error.freight_booking_voyage_eta":
     "The arrival cannot be before the departure.",
-  "freightBooking.error.freight_booking_voyage_cutoff":
-    "The cargo cut-off cannot be after the departure.",
   "freightBooking.notify.late.subject": "Container Request #{n}: late answer",
   "freightBooking.notify.late.body":
     "The deadline for the forwarder to answer the booking has passed.",
@@ -166,8 +158,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightAnswer.transport": "运输",
   "freightAnswer.etd": "离港 (ETD)",
   "freightAnswer.eta": "到港 (ETA)",
-  "freightAnswer.cutoff": "截货日期",
-  "freightAnswer.cutoffOptional": "截货日期（如已知）",
   "freightAnswer.decline": "无法订舱",
   "freightAnswer.declineHint": "申请将退回 Wellmix，由其更换货代或日期。",
   "freightAnswer.declineReason": "原因",
@@ -180,8 +170,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.done.declined": "申请已退回 Wellmix。",
   "freightBooking.error.freight_booking_voyage_eta":
     "到港日期不能早于离港日期。",
-  "freightBooking.error.freight_booking_voyage_cutoff":
-    "截货日期不能晚于离港日期。",
   "freightBooking.notify.late.subject": "集装箱申请 #{n}：回复逾期",
   "freightBooking.notify.late.body": "货代回复订舱的期限已过。",
   "freightBooking.notify.declined.subject": "集装箱申请 #{n}：货代无法订舱",

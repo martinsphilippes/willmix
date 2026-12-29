@@ -244,7 +244,7 @@ describe("decideClosing", () => {
     ).toMatchObject({
       action: "send",
       reason: "advance",
-      cargoReadyAt: "2027-01-06",
+      etd: "2027-01-06",
     });
   });
 });
@@ -379,7 +379,7 @@ describe("a passada do portal", () => {
       logisticsId: agentPartyId,
       orderIds: [o.id],
       category: "70000000",
-      cargoReadyAt: "2026-12-30",
+      cargoReadyAt: "2027-01-01",
     });
     expect(b.sheet).toMatchObject({
       // Sem pilha ou bateria no cadastro do produto (dono, 24/12/2026).
@@ -486,7 +486,7 @@ describe("a passada do portal", () => {
       status: "sent",
       autoReason: "advance",
       containers: 2,
-      cargoReadyAt: day(10),
+      cargoReadyAt: day(12),
     });
     expect([...b.orderIds].sort()).toEqual([base.id, next.id].sort());
   });
@@ -544,7 +544,7 @@ describe("a ficha em PDF", () => {
     expect(rows.map(([label]) => label)).toEqual([
       "Purchase Order",
       "Booking Number",
-      "Booking Date",
+      "Loading Date",
       "Supplier Name",
       "Loading Address",
       "Contact Person",

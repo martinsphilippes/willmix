@@ -193,6 +193,7 @@ type PurchaseDaysField =
   | "purchaseInspectionMaxAttempts"
   | "urgentSampleEtdDays"
   | "freightTransitDays"
+  | "freightReadyDays"
   | "deliveryDeadlineDays"
   | "etaMarginDays"
   | "roundStartSlackDays"
@@ -864,6 +865,7 @@ export default async function SettingsPage({
               22/12/2026; docs/FREIGHT_BOOKING.md). */}
           <Group title={t("freightBooking.settings.title")}>
             <div className={grid}>
+              {days("freightReadyDays", t("freightBooking.settings.ready"))}
               {days("freightSlackDays", t("freightBooking.settings.slack"))}
               <Field label={t("freightBooking.settings.value")}>
                 <Input

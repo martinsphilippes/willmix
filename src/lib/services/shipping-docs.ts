@@ -38,8 +38,9 @@ import { notify, notifyWellmix } from "./notifications";
  * 4. Companhia marítima: BL, conferido com a invoice do mesmo jeito; não
  *    bateu, volta para a marítima refazer.
  *
- * O arquivo de cada um é o que o agente de carga carregou com o booking (dono,
- * 24/12/2026); quem faz o documento só envia outro se quiser trocar.
+ * O packing list e a invoice são enviados aqui, depois da estufagem; o BL
+ * parte do draft que o agente de carga carregou com o booking (dono,
+ * 28/12/2026).
  *
  * O despachante não participa destes documentos. BL aceito conclui o passo
  * "BL" do desembaraço; o embarque só é confirmado com ele e com o container
@@ -235,16 +236,14 @@ async function save(
 /** Os documentos com arquivo; o check list não tem. */
 export type ShippingFileKind = Exclude<ShippingDocKind, "load">;
 
-const AGENT_KIND = {
-  packing_list: "packingList",
-  invoice: "invoice",
-  bl: "bl",
-} as const satisfies Record<ShippingFileKind, string>;
-
-/** O arquivo do agente de carga para este documento do pedido, se houver. */
-export async function agentFileOf(orderId: string, kind: ShippingFileKind) {
+/**
+ * O draft de BL que o agente de carga carregou com o booking (dono,
+ * 28/12/2026): vale até entrar o BL definitivo. A invoice e o packing list são
+ * enviados aqui, depois da estufagem.
+ */
+export async function agentFileOf(orderId: string) {
   const { agentBookingDocument } = await import("./freight-booking");
-  return agentBookingDocument(orderId, AGENT_KIND[kind]);
+  return agentBookingDocument(orderId, "bl");
 }
 
 /** Como o arquivo de cada documento é gravado no pedido. */
@@ -270,7 +269,7 @@ async function fileFor(
 ): Promise<string | null> {
   const own = sent ?? view.docs[kind]?.documentId;
   if (own) return own;
-  const source = await agentFileOf(view.order.id, kind);
+  const source = kind === "bl" ? await agentFileOf(view.order.id) : null;
   if (!source) return null;
   const { shareDocumentFile } = await import("./documents");
   const doc = await shareDocumentFile(

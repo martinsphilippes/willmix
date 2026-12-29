@@ -240,9 +240,8 @@ async function sendFreightBooking(
     `#${number}`,
   );
   await page.locator("input[name=value]").fill(value);
-  // Um arquivo em cada campo: Packing List, Invoice e BL.
-  for (const kind of ["packingList", "invoice", "bl"])
-    await page.locator(`input[type=file][name=${kind}]`).setInputFiles(pdf);
+  // Só o draft de BL (dono, 28/12/2026).
+  await page.locator("input[type=file][name=bl]").setInputFiles(pdf);
   await page
     .locator("input[name=bookingDate]")
     .fill(new Date().toISOString().slice(0, 10));
@@ -2050,8 +2049,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Invoice da trading (login do fornecedor do pedido): bate com o packing list.
   const invoice = page.locator("form[data-shipping-form=invoice]");
   await invoice.locator("input[name=number]").fill("INV-E2E");
-  // O arquivo é o do agente de carga (dono, 24/12/2026): nada a carregar.
-  await expect(invoice.locator("[data-shipping-agent-file]")).toBeVisible();
+  // O agente só carrega o draft de BL (dono, 28/12/2026): a invoice é aqui.
+  await invoice.locator("input[type=file]").setInputFiles(pdf);
   await Promise.all([
     page.waitForURL(/done=invoice/),
     invoice.locator("button[type=submit]").click(),

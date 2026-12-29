@@ -17,7 +17,7 @@ export const pt = {
   "freightBooking.error.freight_booking_over_weight":
     "O peso passa do limite do container: a solicitação não pode ser enviada.",
   "freightBooking.error.freight_booking_document_required":
-    "Carregue o Packing List, a Invoice e o BL, cada um no seu campo.",
+    "Carregue o draft de BL.",
   "freightBooking.error.freight_advance_closed":
     "Esta pergunta já foi respondida ou o prazo passou.",
   "freightBooking.error.freight_advance_date":
@@ -90,7 +90,7 @@ export const pt = {
   "freightBooking.documents": "Documentos do booking",
   "freightBooking.document.packingList": "Packing List",
   "freightBooking.document.invoice": "Invoice",
-  "freightBooking.document.bl": "BL",
+  "freightBooking.document.bl": "Draft de BL",
   "freightBooking.document.awb": "AWB",
   "freightBooking.document.keep": "Já enviado: escolha outro só para trocar.",
   "freightBooking.packing.export": "Exportar o packing list (Excel)",
@@ -143,6 +143,8 @@ export const pt = {
   "freightBooking.settings.title":
     "Fechamento automático da Solicitação de Container",
   "freightBooking.settings.transit": "Tempo de trânsito (dias)",
+  "freightBooking.settings.ready":
+    "Data estimada de prontidão: dias depois do ETD",
   "freightBooking.settings.slack": "Folga X antes do embarque limite (dias)",
   "freightBooking.settings.value": "1 container libera acima de (USD)",
   "freightBooking.settings.window":
@@ -186,7 +188,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.error.freight_booking_over_weight":
     "The weight is above the container limit: the request cannot be sent.",
   "freightBooking.error.freight_booking_document_required":
-    "Upload the Packing List, the Invoice and the BL, each in its own field.",
+    "Upload the draft BL.",
   "freightBooking.error.freight_advance_closed":
     "This question was already answered or the deadline has passed.",
   "freightBooking.error.freight_advance_date":
@@ -258,7 +260,7 @@ export const en: Record<keyof typeof pt, string> = {
   "freightBooking.documents": "Booking documents",
   "freightBooking.document.packingList": "Packing List",
   "freightBooking.document.invoice": "Invoice",
-  "freightBooking.document.bl": "BL",
+  "freightBooking.document.bl": "Draft BL",
   "freightBooking.document.awb": "AWB",
   "freightBooking.document.keep":
     "Already sent: choose another only to replace it.",
@@ -312,6 +314,7 @@ export const en: Record<keyof typeof pt, string> = {
   "stepTouch.screen.freightAdvance": "the advance production screen",
   "freightBooking.settings.title": "Automatic closing of the Container Request",
   "freightBooking.settings.transit": "Transit time (days)",
+  "freightBooking.settings.ready": "Estimated ready date: days after the ETD",
   "freightBooking.settings.slack": "Slack X before the latest departure (days)",
   "freightBooking.settings.value": "One container is released above (USD)",
   "freightBooking.settings.window":
@@ -354,8 +357,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "有订单缺少装柜地址、起运港或目的港。",
   "freightBooking.error.freight_booking_over_weight":
     "重量超过集装箱上限：申请不能发送。",
-  "freightBooking.error.freight_booking_document_required":
-    "请分别上传装箱单、发票和提单。",
+  "freightBooking.error.freight_booking_document_required": "请上传提单草稿。",
   "freightBooking.error.freight_advance_closed": "该询问已回复或已过期。",
   "freightBooking.error.freight_advance_date":
     "请填写新的验货日期（今天至新 ETD 之间）。",
@@ -420,7 +422,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "freightBooking.documents": "订舱文件",
   "freightBooking.document.packingList": "装箱单 (Packing List)",
   "freightBooking.document.invoice": "发票 (Invoice)",
-  "freightBooking.document.bl": "提单 (BL)",
+  "freightBooking.document.bl": "提单草稿 (Draft BL)",
   "freightBooking.document.awb": "AWB",
   "freightBooking.document.keep": "已上传：仅在需要更换时重新选择。",
   "freightBooking.packing.export": "导出装箱单 (Excel)",
@@ -471,6 +473,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepTouch.screen.freightAdvance": "提前生产页面",
   "freightBooking.settings.title": "集装箱申请自动关闭",
   "freightBooking.settings.transit": "运输时间（天）",
+  "freightBooking.settings.ready": "预计备妥日期：ETD 后的天数",
   "freightBooking.settings.slack": "最晚出运前余量 X（天）",
   "freightBooking.settings.value": "单柜放行金额（USD）",
   "freightBooking.settings.window": "查找 ETD 后多少天内的订单",

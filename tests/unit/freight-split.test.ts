@@ -1,8 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   defaultSizes,
+  manualOf,
+  moveCartons,
   sharePieces,
   splitBooking,
+  splitFromManual,
   splittableContainers,
   type SplittableCandidate,
 } from "@/lib/freight-split";
@@ -468,5 +471,48 @@ describe("saveSplitBookings", () => {
     expect(rest).toHaveLength(1);
     expect(queue).toContain(rest[0].id);
     expect(queue).not.toContain(order.id);
+  });
+});
+
+describe("passar produtos entre os containers à mão (dono, 28/12/2026)", () => {
+  const start = splitBooking(real, [5, 1], CAP, KG)!;
+  const base = manualOf(start);
+  const cartonsOf = (split: typeof base) =>
+    split.flat().reduce((a, t) => a + t.cartons, 0);
+
+  it("a divisão do portal, sem mudança, dá o mesmo resultado", () => {
+    const same = splitFromManual(real, [5, 1], base, CAP, KG)!;
+    expect(same.loads.map((l) => total(l.takes))).toEqual(
+      start.loads.map((l) => total(l.takes)),
+    );
+    expect(total(same.rest)).toBe(total(start.rest));
+  });
+
+  it("passa só uma parte das caixas e não perde nenhuma", () => {
+    const take = start.loads[0].takes[0];
+    const moved = moveCartons(base, [take.unit], 0, 2, 10);
+    expect(cartonsOf(moved)).toBe(cartonsOf(base));
+    const result = splitFromManual(real, [5, 1], moved, CAP, KG)!;
+    expect(total(result.loads[0].takes)).toBe(total(start.loads[0].takes) - 10);
+    expect(total(result.rest)).toBe(total(start.rest) + 10);
+  });
+
+  it("recusa caixas a mais, a menos ou de produto que não foi marcado", () => {
+    const less = base.map((p) => p.map((t) => ({ ...t })));
+    less[0][0].cartons -= 1;
+    expect(splitFromManual(real, [5, 1], less, CAP, KG)).toBeNull();
+    const other = [...base.slice(0, -1), [{ ...base[0][0], orderId: "x" }]];
+    expect(splitFromManual(real, [5, 1], other, CAP, KG)).toBeNull();
+    expect(splitFromManual(real, [5], base, CAP, KG)).toBeNull();
+  });
+
+  it("a inspeção que não se divide só passa inteira", () => {
+    const whole = { orderId: "w", lineKey: null };
+    const split = [[{ ...whole, cartons: 100 }], []];
+    expect(moveCartons(split, [whole], 0, 1, 40)).toEqual(split);
+    expect(moveCartons(split, [whole], 0, 1, 100)).toEqual([
+      [],
+      [{ ...whole, cartons: 100 }],
+    ]);
   });
 });

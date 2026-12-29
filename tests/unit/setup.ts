@@ -295,9 +295,7 @@ export async function releaseForBooking(
     sentByUserId: null,
     cancelledAt: null,
     cancelledByUserId: null,
-    // Os três documentos do agente (dono, 24/12/2026): o passo os exige.
-    packingListDocumentId: "packing-list",
-    invoiceDocumentId: "invoice",
+    // O draft de BL do agente (dono, 28/12/2026): o passo o exige.
     blDocumentId: "bl",
   });
 }
