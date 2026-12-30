@@ -1544,6 +1544,9 @@ describe("tela Cadastrar produto", () => {
       [`var.${original.id}.requestedColor:name`]: "AZUL",
       [`var.${second.id}.pantone:name`]: "347 C",
       [`var.${second.id}.requestedColor:name`]: "VERDE",
+      // Só da VERDE: descrição, B2C e modelo próprios (dono, 30/12/2026).
+      [`var.${second.id}.childDescr`]: "Caneca verde-musgo",
+      [`var.${second.id}.childModel`]: "S",
     };
     // O rascunho do pai vai para os dois filhos, cada um com a cor dele.
     await reg.saveRegistrationDraft(admin, second.id, form, { family: true });
@@ -1569,10 +1572,11 @@ describe("tela Cadastrar produto", () => {
       pantone: "286 C",
     });
     expect(await store.get("products", b!.productId!)).toMatchObject({
-      name: "Caneca Variação - VERDE",
+      name: "Caneca verde-musgo",
       color: "VERDE",
       pantone: "347 C",
     });
+    expect(b?.registration?.values.childModel).toBe("S");
     // O rascunho fica com a descrição do pai (sem a variação).
     expect(b?.registration?.values.descrPt).toBe("Caneca Variação");
     // Enviar de novo: os dois já têm produto, nada é criado.

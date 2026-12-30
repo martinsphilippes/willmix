@@ -1178,7 +1178,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "agencia@design.com");
   await fillMyRequirements(page, orderUrl, {}, 1);
   await page.goto(artUrl);
-  await expect(stepItem(page, /^Artwork ·/)).toHaveAttribute(
+  await expect(stepItem(page, /^Layout da Embalagem ·/)).toHaveAttribute(
     "data-status",
     "done",
   );

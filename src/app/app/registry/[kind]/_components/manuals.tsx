@@ -50,6 +50,8 @@ export function ManualDialog({
       closeLabel={t("internalTeam.panel.close")}
       tone={manual ? "secondary" : "primary"}
       closeOnSubmit={false}
+      // Ao lado de "Atualizar do Sankhya", do tamanho dele.
+      className={manual ? undefined : "h-9 rounded-lg px-3.5! text-sm!"}
       // Gravado: a caixa fecha com a troca da chave.
       key={manual?.updatedAt ?? "new"}
       data-identity-manual-open={manual?.id ?? "new"}
@@ -146,7 +148,7 @@ function LayoutsTable({
                   {t("identityManual.missing")}
                 </span>
               ) : (
-                r.name
+                r.name || "—"
               )}
             </Td>
             <Td>{r.brandName || r.brandCode || "—"}</Td>
@@ -226,7 +228,7 @@ export function ManualsAndLayouts({
           brandName: null,
           link: null,
           active: true,
-          missing: true,
+          missing: loaded,
         },
     );
   return (
@@ -237,7 +239,7 @@ export function ManualsAndLayouts({
         </p>
       ) : null}
       {manuals.map((m) => {
-        const rows = rowsOf(m).filter((r) => loaded || !r.missing);
+        const rows = rowsOf(m);
         return (
           <div key={m.id} data-identity-manual={m.id}>
             <Card

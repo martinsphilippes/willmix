@@ -12,6 +12,7 @@ import {
   groupRegistry,
   listLayouts,
   registryWritable,
+  type LayoutRow,
 } from "@/lib/services/sankhya-registry";
 import {
   registrationLookups,
@@ -75,7 +76,16 @@ export default async function RegistryPage({
 
   const groupRows = groups?.groups ?? [];
   const lineRows = lines?.options ?? [];
-  const layoutRows = layouts?.rows ?? [];
+  // Sankhya fora do ar: os nomes da última leitura guardada no portal.
+  const layoutRows: LayoutRow[] = layouts?.error
+    ? (lookups.lists.layout?.options ?? []).map((o) => ({
+        ...o,
+        brandCode: "",
+        brandName: null,
+        link: null,
+        active: true,
+      }))
+    : (layouts?.rows ?? []);
   const total =
     kind === "group"
       ? groupRows.length

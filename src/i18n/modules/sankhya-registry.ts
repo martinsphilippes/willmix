@@ -114,7 +114,7 @@ export const pt = {
   "identityManual.empty": "Nenhum layout neste manual.",
   "identityManual.noManuals":
     "Nenhum manual cadastrado. Comece em Novo manual.",
-  "identityManual.count": "{n} layouts",
+  "identityManual.count": "Layouts: {n}",
   "identityManual.remove": "Excluir manual",
   "identityManual.removeHint":
     "Os layouts continuam no Sankhya e voltam para Sem manual.",
@@ -240,7 +240,7 @@ export const en = {
     "Layouts that are not in any manual yet: pick the manual on the row.",
   "identityManual.empty": "No layouts in this manual.",
   "identityManual.noManuals": "No manuals yet. Start with New manual.",
-  "identityManual.count": "{n} layouts",
+  "identityManual.count": "Layouts: {n}",
   "identityManual.remove": "Delete manual",
   "identityManual.removeHint":
     "The layouts stay in Sankhya and go back to No manual.",
@@ -360,7 +360,7 @@ export const zh = {
   "identityManual.noneHint": "尚未归入任何手册的版式：请在该行选择手册。",
   "identityManual.empty": "此手册中没有版式。",
   "identityManual.noManuals": "尚无手册。请从“新建手册”开始。",
-  "identityManual.count": "{n} 个版式",
+  "identityManual.count": "版式：{n}",
   "identityManual.remove": "删除手册",
   "identityManual.removeHint": "版式仍保留在 Sankhya 中，并回到“未归入手册”。",
   "identityManual.removed": "手册已删除。",
