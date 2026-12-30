@@ -8,6 +8,7 @@ import { ownsParty } from "@/lib/auth/profile-view";
 import { canAccessDocument } from "@/lib/services/documents";
 import { recordAck } from "@/lib/services/acknowledgements";
 import { acknowledgePaymentAction } from "@/app/app/actions/orders-extra";
+import { OrderTitlesCard } from "./order-titles-card";
 import { SupplierPaymentCard } from "./supplier-payment-card";
 import { SubmitButton } from "./submit-button";
 import {
@@ -104,6 +105,7 @@ export async function DownPaymentStep({
         notice={noticeText}
         returnTo={returnTo}
       />
+      <OrderTitlesCard user={user} order={order} t={t} />
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-zinc-900">

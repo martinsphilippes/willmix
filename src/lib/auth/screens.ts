@@ -52,6 +52,10 @@ export const SCREENS = [
   // "import" (a importação genérica, /app/import) saiu em 21/12/2026 (D7a):
   // a marca gravada nas funções antigas é ignorada (validScreens).
   "dashboards",
+  // Dashboards do parceiro (dono, 30/12/2026; docs/PARTNER_DASHBOARDS.md):
+  // as atividades do time dele e o financeiro dele com a Wellmix.
+  "partnerActivity",
+  "partnerFinance",
   "finance",
   "payables",
   "penalties",
@@ -77,6 +81,8 @@ export type Screen = (typeof SCREENS)[number];
 export const SCREEN_PARENT: Partial<Record<Screen, Screen>> = {
   purchaseStrategy: "quotes",
   productRegistration: "quotes",
+  partnerActivity: "dashboards",
+  partnerFinance: "finance",
 };
 
 /**
@@ -153,6 +159,10 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/dashboards/cashflow", "finance"],
   ["/app/dashboards/owner", "finance"],
   ["/app/dashboards", "dashboards"],
+  // Dashboards do parceiro e a tabela de preços dos serviços, que alimenta o
+  // Financeiro com a Wellmix (docs/PARTNER_DASHBOARDS.md).
+  ["/app/partner-dashboards/activity", "partnerActivity"],
+  ["/app/partner-dashboards", "partnerFinance"],
   ["/app/finance", "finance"],
   // Acordos comerciais e comissões (docs/COMMISSIONS.md): quem abre o Financeiro.
   ["/app/commissions", "finance"],
@@ -216,6 +226,8 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   visualIdentity: "nav.registryLayouts",
   explore: "nav.explorePreview",
   dashboards: "nav.dashboards",
+  partnerActivity: "nav.partnerActivity",
+  partnerFinance: "nav.partnerFinance",
   finance: "nav.finance",
   payables: "nav.payables",
   penalties: "nav.penalties",
@@ -250,6 +262,7 @@ export const WELLMIX_BASE: readonly Screen[] = [
  */
 export const ADMIN_ONLY: readonly Screen[] = [
   "finance",
+  "partnerFinance",
   "payables",
   "account",
   "settings",
@@ -262,6 +275,13 @@ const PARTNER_BASE: readonly Screen[] = [
   "notifications",
   "messages",
   "orders",
+];
+
+/** Fornecedor e prestadores: o de sempre mais os dois dashboards deles. */
+const SUPPLIER_BASE: readonly Screen[] = [
+  ...PARTNER_BASE,
+  "partnerActivity",
+  "partnerFinance",
 ];
 
 /** Cliente, fornecedor e parceiros: a lista fixa do papel (as telas de sempre). */
@@ -280,17 +300,17 @@ export const ROLE_SCREENS: Record<
     "history",
     "marketing",
   ],
-  supplier: [...PARTNER_BASE, "quotes", "account"],
-  agency: PARTNER_BASE,
-  marketing_agency: PARTNER_BASE,
-  broker: PARTNER_BASE,
-  carrier: PARTNER_BASE,
+  supplier: [...SUPPLIER_BASE, "quotes", "account"],
+  agency: SUPPLIER_BASE,
+  marketing_agency: SUPPLIER_BASE,
+  broker: SUPPLIER_BASE,
+  carrier: SUPPLIER_BASE,
   legal: [...PARTNER_BASE, "penalties"],
-  comex: PARTNER_BASE,
+  comex: SUPPLIER_BASE,
   // Cota o frete com as companhias marítimas, que não entram no portal
   // (dono, 28/12/2026).
-  logistics: [...PARTNER_BASE, "freight", "freightTariff"],
-  ocp: PARTNER_BASE,
+  logistics: [...SUPPLIER_BASE, "freight", "freightTariff"],
+  ocp: SUPPLIER_BASE,
 };
 
 /**
@@ -389,6 +409,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "freight",
     "freightTariff",
     "dashboards",
+    "partnerActivity",
     "history",
   ],
   catalog: [
@@ -458,6 +479,8 @@ export const SCREEN_GROUPS: ReadonlyArray<{
     key: "nav.group.management",
     screens: [
       "dashboards",
+      "partnerActivity",
+      "partnerFinance",
       "finance",
       "payables",
       "penalties",

@@ -35,6 +35,8 @@ const ALLOWED: Record<string, string> = {
   "src/app/app/settings/sankhya/_orders.tsx": "resposta do Sankhya",
   "src/app/app/settings/sankhya/_process.tsx": "resposta do Sankhya",
   "src/app/app/settings/sankhya/_integration.tsx": "resposta do Sankhya",
+  "src/app/app/partner-dashboards/finance/page.tsx":
+    "última leitura do Sankhya que falhou",
   "src/app/app/product-registration/[id]/page.tsx": "resposta do Sankhya",
 };
 

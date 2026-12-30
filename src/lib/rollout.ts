@@ -33,7 +33,9 @@ export const ROLLOUT_AREAS = [
   { key: "productRegistration", paths: ["/app/product-registration"] },
   { key: "ncm", paths: ["/app/ncm-items"] },
   // O início da equipe Wellmix (o dos parceiros são as Pendências).
-  { key: "controlTower", paths: [] },
+  // Os dashboards do parceiro (docs/PARTNER_DASHBOARDS.md) ficam dentro dele no
+  // menu, também no dos parceiros.
+  { key: "controlTower", paths: ["/app/partner-dashboards"] },
   { key: "backlogOverview", paths: ["/app/flow/new-product"] },
   {
     key: "demands",

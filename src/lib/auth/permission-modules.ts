@@ -97,7 +97,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
   {
     key: "finance",
     label: "nav.group.finance",
-    screens: ["finance", "payables", "penalties", "account"],
+    screens: ["finance", "partnerFinance", "payables", "penalties", "account"],
     actions: [
       "numerario.manage",
       "purchasePrice.view",
@@ -108,7 +108,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
   {
     key: "panels",
     label: "nav.group.panels",
-    screens: ["dashboards", "history", "marketing"],
+    screens: ["dashboards", "partnerActivity", "history", "marketing"],
     actions: [],
   },
   {

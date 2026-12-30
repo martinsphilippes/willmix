@@ -267,6 +267,11 @@ Pedido do dono (14/11/2026): o Overview de Produto novo, Pedido, Produção e En
 - **"No prazo"** (indicador `kpi_snapshots`, chave "sla.done"): as etapas concluídas com prazo nos últimos 30 dias. É refeito quando uma etapa com prazo é concluída ou reaberta, e quando a primeira sai da janela. Antes, a tela lia as cerca de 31 mil etapas concluídas a cada abertura.
 - **Pendências por pessoa:** vêm das Pendências, agora leves. Os atrasos de parceiros leem só as colunas usadas das etapas em andamento.
 
+## Dashboards do parceiro
+
+- **Atividades do time** (`kpi_snapshots`, chave "partner-activity"): as atividades de todos os parceiros, refeitas quando passam de 10 minutos.
+- **Financeiro com a Wellmix** (`supplier_title_summaries`): um resumo por fornecedor e o de todos, refeitos no fim de cada carga dos títulos do Sankhya (docs/PARTNER_DASHBOARDS.md).
+
 ## Container e sugestões de produto
 
 - **Escolha de itens do container:** lê só as colunas usadas de pedidos e itens. A lista em si continua com todos os itens dos pedidos em aberto. Uma busca no lugar da lista é decisão de tela, do dono.

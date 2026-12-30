@@ -47,6 +47,10 @@ const SYSTEM_TABLES: ReadonlySet<string> = new Set([
   "sankhya_projection",
   "customer_sales_loads",
   "customer_sales_monthly",
+  "supplier_titles",
+  "supplier_title_summaries",
+  "supplier_title_loads",
+  "partner_service_prices",
   "project_docs",
   // Sugestão da equipe: fala da tela, não do item (docs/SUGESTOES.md).
   "suggestions",

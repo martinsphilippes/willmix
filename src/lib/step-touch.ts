@@ -370,6 +370,8 @@ export const NOT_STEP_SCREENS: Readonly<Record<string, string>> = {
   "supplier-sheets/":
     "Revisão da ficha técnica no cadastro do produto (Cadastros)",
   "dashboards/": "Painéis (só consulta)",
+  "partner-dashboards/":
+    "Dashboards do parceiro e a tabela de preços dos serviços (só consulta)",
   "sla/": "Painel de SLA (só consulta)",
   "audit/": "Auditoria (só consulta)",
   "history/": "Histórico de compras (só consulta)",
@@ -481,6 +483,8 @@ export const NOT_STEP_DOWNLOADS: Readonly<Record<string, string>> = {
   "src/app/app/inventory/export/route.ts": "Planilha do estoque (consulta)",
   "src/app/app/messages/control/export/route.ts":
     "Planilha do controle de mensagens",
+  "src/app/app/partner-dashboards/finance/export/route.ts":
+    "Planilha dos títulos do dashboard Financeiro (análise)",
   "src/app/app/portfolio/panel/export/route.ts":
     "Planilha do Painel comercial (análise)",
   "src/app/app/portfolio/plan/export/route.ts":

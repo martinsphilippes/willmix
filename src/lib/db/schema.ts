@@ -6007,6 +6007,109 @@ export interface OrderSummary extends BaseRow {
   hasTasks?: boolean;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Dashboards do parceiro (docs/PARTNER_DASHBOARDS.md)                       */
+/* ------------------------------------------------------------------------ */
+
+/** Situação do título na view do Sankhya: baixado, vencido ou a vencer. */
+export const SUPPLIER_TITLE_STATUSES = ["paid", "overdue", "open"] as const;
+export type SupplierTitleStatus = (typeof SUPPLIER_TITLE_STATUSES)[number];
+
+/**
+ * Título financeiro do fornecedor (cópia da VW_AD_FINANCEIRO_FORNECEDOR_WELL,
+ * uma linha por NUFIN). Só leitura: quem manda é o Sankhya.
+ */
+export interface SupplierTitle extends BaseRow {
+  nufin: string;
+  /** COD_FORNECEDOR: o mesmo da VW_AD_FORNECEDOR_WELL (`parties.sankhyaCode`). */
+  supplierCode: string;
+  supplierName: string | null;
+  /** NUNOTA: o pedido ou a nota do título. */
+  nunota: number | null;
+  trackId: string | null;
+  document: string | null;
+  installment: string | null;
+  issuedAt: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  currency: string | null;
+  fxRate: number | null;
+  amountBrl: number | null;
+  amountCurrency: number | null;
+  paidBrl: number | null;
+  paidCurrency: number | null;
+  openBrl: number | null;
+  openCurrency: number | null;
+  /** SALDO_COM_FORNECEDOR_BRL: positivo é o que a Wellmix deve a ele. */
+  balanceBrl: number | null;
+  status: SupplierTitleStatus;
+  daysLate: number | null;
+  /** PROVISAO = 'S': previsão de um pedido em andamento. */
+  provisional: boolean;
+  /** O fornecedor deve à Wellmix (título a receber). */
+  owed: boolean;
+  /** Colunas da view que o portal ainda não usa. */
+  extra: Record<string, string | number | null> | null;
+  /** Rodada da carga que trouxe a linha (a que não a traz mais, tira). */
+  runId: string | null;
+  loadedAt: string;
+}
+
+/** Resumo pronto dos títulos de um fornecedor (ou de todos: id "all"). */
+export interface SupplierTitleSummary extends BaseRow {
+  supplierCode: string;
+  supplierName: string | null;
+  version: number;
+  titles: number;
+  balanceBrl: number;
+  openBrl: number;
+  overdueBrl: number;
+  forecastBrl: number;
+  paidYearBrl: number;
+  data: unknown;
+  loadedAt: string;
+}
+
+/** Estado da carga dos títulos (id "all"). */
+export interface SupplierTitleLoad extends BaseRow {
+  runId: string | null;
+  /** Último NUFIN lido na rodada em andamento; nulo: nenhuma em andamento. */
+  cursor: string | null;
+  rows: number;
+  startedAt: string | null;
+  loadedAt: string | null;
+  triedAt: string | null;
+  error: string | null;
+  missingColumns: string[] | null;
+}
+
+/** Como o serviço é contado na tabela de preços. */
+export const SERVICE_PRICE_UNITS = ["activity", "order"] as const;
+export type ServicePriceUnit = (typeof SERVICE_PRICE_UNITS)[number];
+
+/**
+ * Preço de um serviço do parceiro. Dimensão vazia vale para qualquer valor;
+ * entre as linhas que servem, vence a mais específica.
+ */
+export interface PartnerServicePrice extends BaseRow {
+  /** Papel do parceiro (agency, broker…). */
+  role: string;
+  partyId: string | null;
+  /** Passo do serviço (`bloco/passo`); nulo: todo serviço do papel. */
+  step: string | null;
+  familyCode: string | null;
+  lineId: string | null;
+  supplierId: string | null;
+  unit: ServicePriceUnit;
+  price: number;
+  currency: string;
+  validFrom: string | null;
+  validTo: string | null;
+  note: string | null;
+  active: boolean;
+  createdByUserId: string | null;
+}
+
 /**
  * Indicadores prontos de uma tela (docs/RESUMOS.md): uma linha por conjunto
  * (ex.: "tower" = os quadrados, etapas, visões gerais e totais da Control
@@ -6354,6 +6457,10 @@ export interface Tables {
   trade_activities: TradeActivity;
   customer_sales_monthly: CustomerSaleMonth;
   customer_sales_loads: CustomerSalesLoad;
+  supplier_titles: SupplierTitle;
+  supplier_title_summaries: SupplierTitleSummary;
+  supplier_title_loads: SupplierTitleLoad;
+  partner_service_prices: PartnerServicePrice;
   sankhya_stage_rows: SankhyaStageRow;
   sankhya_projection: SankhyaProjectionRow;
   freight_tariffs: FreightTariff;
@@ -7815,6 +7922,100 @@ export const TABLES: Record<TableName, TableDef> = {
         columns: ["customerId", "month"],
       },
     ],
+  },
+  supplier_titles: {
+    label: "Títulos do financeiro com o fornecedor (Sankhya)",
+    columns: {
+      nufin: str(20, true),
+      supplierCode: str(20, true),
+      supplierName: str(200),
+      nunota: int(),
+      trackId: str(60),
+      document: str(60),
+      installment: str(20),
+      issuedAt: str(10),
+      dueDate: str(10),
+      paidAt: str(10),
+      currency: str(10),
+      fxRate: float(),
+      amountBrl: float(),
+      amountCurrency: float(),
+      paidBrl: float(),
+      paidCurrency: float(),
+      openBrl: float(),
+      openCurrency: float(),
+      balanceBrl: float(),
+      status: enumOf(SUPPLIER_TITLE_STATUSES),
+      daysLate: int(),
+      provisional: bool(),
+      owed: bool(),
+      extra: json(),
+      runId: str(40),
+      loadedAt: datetime(true),
+    },
+    indexes: [
+      { key: "by_nufin", type: "unique", columns: ["nufin"] },
+      {
+        key: "by_supplier_due",
+        type: "key",
+        columns: ["supplierCode", "dueDate"],
+      },
+      { key: "by_nunota", type: "key", columns: ["nunota"] },
+      { key: "by_track", type: "key", columns: ["trackId"] },
+    ],
+  },
+  supplier_title_summaries: {
+    label: "Resumo pronto dos títulos por fornecedor",
+    columns: {
+      supplierCode: str(20, true),
+      supplierName: str(200),
+      version: int(),
+      titles: int(),
+      balanceBrl: float(),
+      openBrl: float(),
+      overdueBrl: float(),
+      forecastBrl: float(),
+      paidYearBrl: float(),
+      data: jsonLarge(),
+      loadedAt: datetime(true),
+    },
+    indexes: [
+      { key: "by_supplier", type: "unique", columns: ["supplierCode"] },
+    ],
+  },
+  supplier_title_loads: {
+    label: "Carga dos títulos do fornecedor (estado)",
+    columns: {
+      runId: str(40),
+      cursor: str(20),
+      rows: int(),
+      startedAt: datetime(),
+      loadedAt: datetime(),
+      triedAt: datetime(),
+      error: str(500),
+      missingColumns: json(),
+    },
+    indexes: [],
+  },
+  partner_service_prices: {
+    label: "Tabela de preços dos serviços dos parceiros",
+    columns: {
+      role: str(40, true),
+      partyId: id(false),
+      step: str(80),
+      familyCode: str(40),
+      lineId: id(false),
+      supplierId: id(false),
+      unit: enumOf(SERVICE_PRICE_UNITS),
+      price: float(true),
+      currency: str(10, true),
+      validFrom: str(10),
+      validTo: str(10),
+      note: str(300),
+      active: bool(),
+      createdByUserId: id(false),
+    },
+    indexes: [{ key: "by_role", type: "key", columns: ["role"] }],
   },
   sankhya_stage_rows: {
     label: "Cópia bruta das views de pedido do Sankhya (análise)",

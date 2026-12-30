@@ -303,8 +303,10 @@ describe("gravação e aplicação (servidor)", () => {
       },
     });
     saved = (await store().get("users", id))!;
+    // Quem ganha o Financeiro abre junto o dashboard do Financeiro com os
+    // fornecedores (docs/PARTNER_DASHBOARDS.md).
     expect(saved.screenExceptions).toEqual({
-      added: ["finance"],
+      added: ["partnerFinance", "finance"],
       removed: ["messages"],
     });
     expect(saved.screens ?? null).toBeNull();

@@ -19,6 +19,8 @@ const GENERATED = new Set([
 const OWN_PERIOD: Record<string, string> = {
   "src/app/app/commissions/agreements/[id]/page.tsx":
     "a vigência do acordo, que pode ficar sem o fim",
+  "src/app/app/partner-dashboards/prices/page.tsx":
+    "a vigência do preço, que pode ficar sem o fim",
 };
 
 /**

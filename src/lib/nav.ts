@@ -22,7 +22,7 @@ import {
 /*
  * Menu lateral do portal. O que cada login vê vem de uma regra só
  * (src/lib/auth/screens.ts, docs/ACCESS.md): o menu mostra as telas que o
- * login abre. No alto, Control Tower e Pendências (Mensagens e Notificações
+ * login abre. No alto, Dashboard e Pendências (Mensagens e Notificações
  * continuam na lista, mas ficam só nos ícones do cabeçalho: SIDEBAR_HIDDEN;
  * dono, 14/11/2026). Depois os blocos na ordem do mapa do processo
  * (docs/FLOW_MENU.md): Produto novo, Pedido, Produção, Entrega, Vendas,
@@ -388,6 +388,28 @@ export interface NavOptions {
   partnerAccount?: boolean;
 }
 
+/*
+ * Dashboards do parceiro (dono, 30/12/2026; docs/PARTNER_DASHBOARDS.md):
+ * dentro do Dashboard, no menu da Wellmix e no de cada fornecedor.
+ */
+const PARTNER_DASHBOARDS: Entry[] = [
+  [
+    "partnerActivity",
+    {
+      href: "/app/partner-dashboards/activity",
+      key: "nav.partnerActivity",
+    },
+  ],
+  [
+    "partnerFinance",
+    {
+      href: "/app/partner-dashboards/finance",
+      key: "nav.partnerFinance",
+      match: ["/app/partner-dashboards/prices"],
+    },
+  ],
+];
+
 export function navFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
   options: NavOptions = {},
@@ -395,9 +417,23 @@ export function navFor(
   const has = menuScreensInPhase(user);
   if (isWellmix(user)) {
     const quotation = quotationEntries(has);
+    const dashboards = pick(has, PARTNER_DASHBOARDS);
+    const home = pick(has, [
+      ["home", { href: "/app", key: "nav.controlTower", icon: "tower" }],
+    ]);
     return [
+      // O nome abre o Dashboard; a seta, os dashboards dos parceiros.
+      ...(home.length && dashboards.length
+        ? [
+            {
+              key: "nav.controlTower" as DictionaryKey,
+              icon: "tower" as const,
+              href: "/app",
+              items: dashboards,
+            },
+          ]
+        : [...home, ...group("nav.controlTower", "tower", dashboards)]),
       ...pick(has, [
-        ["home", { href: "/app", key: "nav.controlTower", icon: "tower" }],
         [
           "tasks",
           {
@@ -729,6 +765,7 @@ export function navFor(
       ["messages", MESSAGES],
       ["notifications", NOTIFICATIONS],
     ]),
+    ...group("nav.controlTower", "tower", pick(has, PARTNER_DASHBOARDS)),
     // Conta corrente (dono, 27/11/2026): não é passo de nenhuma etapa, então
     // fica fora dos grupos, logo abaixo das Pendências. Oculta por padrão;
     // aparece quando as Configurações ligam (`partnerAccountInMenu`).
@@ -889,7 +926,7 @@ export function isActiveLink(
 
 /**
  * Go-live gradual: para onde vai quem não tem o início liberado nesta fase
- * (o Control Tower da equipe). O primeiro link do menu do login, que já vem
+ * (o Dashboard da equipe). O primeiro link do menu do login, que já vem
  * só com as áreas liberadas; sem nenhum, o Treinamento (aberto a todos).
  */
 export function phaseStartPath(

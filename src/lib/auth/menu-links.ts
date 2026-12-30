@@ -227,6 +227,8 @@ export const MENU_LINK_GROUPS: readonly MenuLinkGroup[] = [
     links: [
       link("finance/owner", "finance", "nav.owner", ["/app/dashboards/owner"]),
       one("dashboards"),
+      one("partnerActivity"),
+      one("partnerFinance"),
       one("sla"),
       step("sales", "portfolio"),
       step("sales", "salesPanel"),

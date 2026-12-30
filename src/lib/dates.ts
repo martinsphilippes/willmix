@@ -21,6 +21,8 @@ const FULL: Options = { day: "2-digit", month: "2-digit", year: "numeric" };
 export const DAY_MONTH: Options = { day: "2-digit", month: "2-digit" };
 /** dezembro de 2026 */
 export const MONTH_YEAR: Options = { month: "long", year: "numeric" };
+/** dez. de 26 */
+export const MONTH_SHORT: Options = { month: "short", year: "2-digit" };
 const TIME: Options = { hour: "2-digit", minute: "2-digit" };
 
 const CALENDAR_DAY =

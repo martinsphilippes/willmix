@@ -20,7 +20,7 @@ import { ROLE_SCREENS } from "@/lib/auth/screens";
 import { dictionaries } from "@/i18n/dictionaries";
 
 /* Menu lateral (12/11/2026; blocos do mapa desde 14/11/2026,
-   docs/FLOW_MENU.md): Control Tower e Pendências no alto, blocos na ordem do
+   docs/FLOW_MENU.md): Dashboard e Pendências no alto, blocos na ordem do
    fluxo, Configurações/Equipe/Auditoria fixos embaixo; grupo com uma tela só
    vira link; grupo vazio some; telas fora do fluxo de hoje (MENU_HIDDEN) não
    aparecem para ninguém. O menu segue as telas do login
@@ -43,6 +43,13 @@ const view = (user: Parameters<typeof navFor>[0]) =>
 const hrefsOf = (user: Parameters<typeof navFor>[0]) =>
   flattenNav(navFor(user)).map((l) => l.href);
 const TOP = ["/app", "/app/tasks"];
+// Os dashboards do parceiro, dentro do Dashboard (dono, 30/12/2026;
+// docs/PARTNER_DASHBOARDS.md).
+const DASHBOARDS = [
+  "/app/partner-dashboards/activity",
+  "/app/partner-dashboards/finance",
+];
+const TOWER = { group: "nav.controlTower", items: DASHBOARDS };
 
 /** Blocos do fluxo do admin, na ordem do mapa (docs/FLOW_MENU.md). */
 // Seção Cotação (antes "Produto novo"; dono, 22/11/2026,
@@ -110,9 +117,10 @@ const SALES = [
 ];
 
 describe("menu lateral", () => {
-  it("admin: Control Tower e Pendências no alto, os blocos do mapa na ordem; ajustes embaixo", () => {
+  it("admin: Dashboard e Pendências no alto, os blocos do mapa na ordem; ajustes embaixo", () => {
     expect(view(ADMIN)).toEqual([
-      ...TOP.map((link) => ({ link })),
+      TOWER,
+      { link: "/app/tasks" },
       { group: "nav.group.newProduct", items: NEW_PRODUCT },
       { group: "nav.group.order", items: ORDER },
       { group: "nav.production", items: PRODUCTION },
@@ -275,6 +283,7 @@ describe("menu lateral", () => {
             "/app/finance",
             "/app/commissions",
             "/app/payables",
+            "/app/partner-dashboards/finance",
             "/app/dashboards/owner",
             "/app/dashboards/cashflow",
             // Condições de pagamento (dono, 03/12/2026): a página é só do
@@ -346,6 +355,7 @@ describe("menu lateral", () => {
 
   it("fornecedores e parceiros: Pendências, os passos do papel no mapa e o grupo com a tela do papel", () => {
     const top = [{ link: "/app" }];
+    const partner = [...top, TOWER];
     // Os passos de cada parceiro, por bloco (docs/FLOW_MENU.md); bloco com um
     // passo só vira link direto.
     // "Meus books" acima de "Pedido" (dono, 21/11/2026).
@@ -354,7 +364,7 @@ describe("menu lateral", () => {
     // bloco Pedido) e sem a Conta corrente (oculta por padrão). Sem a tela
     // Booking no perfil, o grupo de uma tela vira o link direto.
     expect(view({ role: "supplier" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/supplier-requests" },
       {
         group: "nav.group.order",
@@ -389,8 +399,8 @@ describe("menu lateral", () => {
       navFor({ role: "supplier" }, { partnerAccount: true }),
     );
     expect(
-      withAccount.slice(0, 3).map((e) => !isNavGroup(e) && e.href),
-    ).toEqual(["/app", "/app/account", "/app/supplier-requests"]);
+      withAccount.slice(0, 4).map((e) => !isNavGroup(e) && e.href),
+    ).toEqual(["/app", false, "/app/account", "/app/supplier-requests"]);
     const inquiries = flattenNav(navFor({ role: "supplier" })).find(
       (l) => l.href === "/app/supplier-requests",
     )!;
@@ -409,30 +419,30 @@ describe("menu lateral", () => {
       { group: "nav.group.orders", items: ["/app/orders", "/app/penalties"] },
     ]);
     expect(view({ role: "agency" })).toEqual([
-      ...top,
+      ...partner,
       {
         group: "nav.group.order",
         items: ["/app/flow/order/certification", "/app/flow/order/art"],
       },
     ]);
     expect(view({ role: "ocp" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/order/certification" },
     ]);
     expect(view({ role: "carrier" })).toEqual([
-      ...top,
+      ...partner,
       {
         group: "nav.group.arrival",
         items: ["/app/flow/delivery/logistics", "/app/flow/delivery/delivery"],
       },
     ]);
     expect(view({ role: "marketing_agency" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/production/sample" },
     ]);
     // O despachante tem também o NCM dos itens de booking (docs/BOOKING.md).
     expect(view({ role: "broker" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/production/cargo-docs" },
       { link: "/app/flow/delivery/cargo-presence" },
       { link: "/app/ncm-items" },
@@ -546,12 +556,14 @@ describe("barra lateral sem Mensagens e Notificações", () => {
     }
   });
 
-  it("admin: Control Tower e Pendências no alto, depois os mesmos grupos", () => {
+  it("admin: Dashboard e Pendências no alto, depois os mesmos grupos", () => {
     const full = navFor(ADMIN);
     const bar = sidebarNav(full);
     expect(
       bar.slice(0, 2).map((e) => (isNavGroup(e) ? e.key : e.href)),
-    ).toEqual(["/app", "/app/tasks"]);
+    ).toEqual(["nav.controlTower", "/app/tasks"]);
+    // O nome do grupo abre o Dashboard.
+    expect(bar[0]!.href).toBe("/app");
     expect(bar.filter(isNavGroup)).toEqual(full.filter(isNavGroup));
   });
 
@@ -929,7 +941,7 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
 });
 
 /* Comercial (dono, 19/12/2026; docs/FLOW_MENU.md, "Vendas vira Comercial"):
-   o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
+   o grupo do menu acima do Trade Sales, o bloco do processo (Dashboard,
    marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
    línguas; a função "Vendas" da equipe não muda. */
 describe("Solicitação de Container no menu (dono, 23/12/2026)", () => {
