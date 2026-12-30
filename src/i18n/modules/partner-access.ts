@@ -121,7 +121,7 @@ export const pt = {
   "partnerAccess.home.customer": "Início (vitrine ou solicitações)",
   "partnerAccess.home.any": "Início (página de entrada do login)",
   "partnerAccess.home.hint":
-    "Na equipe Wellmix esta tela é o Control Tower; o login externo não vê o Control Tower.",
+    "Na equipe Wellmix esta tela é o Dashboard; o login externo não vê o Dashboard.",
   "partnerAccess.menuNeedsOpen": "Só aparece no menu se a tela abrir",
   "partnerAccess.hiddenNote":
     "Abre pelo endereço direto (e pelos links das outras telas), mas não tem atalho no menu.",
@@ -295,7 +295,7 @@ export const en: typeof pt = {
   "partnerAccess.home.customer": "Home (storefront or requests)",
   "partnerAccess.home.any": "Home (the login's start page)",
   "partnerAccess.home.hint":
-    "For the Wellmix team this screen is the Control Tower; external logins never see the Control Tower.",
+    "For the Wellmix team this screen is the Dashboard; external logins never see the Dashboard.",
   "partnerAccess.menuNeedsOpen": "Only shows in the menu if the screen opens",
   "partnerAccess.hiddenNote":
     "Opens by direct address (and by links from other screens), but has no menu shortcut.",
@@ -463,7 +463,7 @@ export const zh: typeof pt = {
   "partnerAccess.home.customer": "首页（商品橱窗或申请）",
   "partnerAccess.home.any": "首页（账号的入口页）",
   "partnerAccess.home.hint":
-    "对 Wellmix 团队来说此页面是控制塔；外部账号看不到控制塔。",
+    "对 Wellmix 团队来说此页面是仪表盘；外部账号看不到仪表盘。",
   "partnerAccess.menuNeedsOpen": "页面开放后才会出现在菜单中",
   "partnerAccess.hiddenNote":
     "可通过直接地址（以及其他页面的链接）打开，但菜单中没有快捷方式。",

@@ -357,14 +357,14 @@ function FieldControl({
   }
   if (field.type === "lookup" && field.lookup) {
     const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
-    // Cód. da Linha e Layout: "criar novo" na lista (a do layout começa
-    // vazia; com o criar, o campo abre a busca mesmo sem opções).
+    // Cód. da Linha: "criar novo" na lista. Layout: só busca e escolha entre
+    // os cadastrados pelo Marketing, mesmo com a lista vazia (dono,
+    // 30/12/2026).
     const creatable =
-      extras.registry.canCreate &&
-      (field.lookup === "line" || field.lookup === "layout")
+      extras.registry.canCreate && field.lookup === "line"
         ? field.lookup
         : null;
-    if (choices.length || creatable)
+    if (choices.length || creatable || field.lookup === "layout")
       return (
         <LookupField
           fieldId={field.id}
@@ -381,7 +381,7 @@ function FieldControl({
               ? {
                   kind: creatable,
                   labels: extras.registry.labels,
-                  data: { brands: extras.lists.brandWellmix?.options ?? [] },
+                  data: {},
                 }
               : null
           }

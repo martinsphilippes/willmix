@@ -10,13 +10,13 @@ Pedido do dono (11/11/2026): administrar, em Cadastros → Outros parceiros, que
 
 - **Duas visões no mesmo quadro**: "Por tipo ou perfil" e "Por tela" (`?view=screen`). Nas listas, os perfis vêm separados em **Tipos de parceiro** (Trading, Factory, Supplier, GP e os criados no painel) e **Papéis de login** (Fornecedor, Cliente, Agência…): "Supplier" é um tipo; "Fornecedor" é um papel; cada um tem as suas telas.
 - **Por tipo ou perfil**: uma busca só (nome ou endereço da tela), o filtro de situação (Liberada, Fora do menu, Bloqueada, Interna da Wellmix) e as telas em **módulos recolhíveis** (Início, Pedidos, Cadastros, Gestão; abre o primeiro, o da tela em destaque e, com filtro, todos). Cada linha: Tela, Situação, Abre, No menu e Origem; o detalhe da linha (seta) traz "Feita para", os endereços e os avisos (abre sem dados, fora do menu, bloqueada, interna). As internas, as bloqueadas e a sempre aberta continuam no catálogo, cada uma só com o controle que permite (interna: nenhum; sempre aberta: travada).
-- **A tela de entrada nos perfis externos** (dono, 15/11/2026): a tela sempre aberta é a de entrada (`/app`). Na equipe Wellmix ela é o Control Tower; o login externo nunca vê o Control Tower, e sim a página de entrada dele. Por isso, nos perfis externos, a linha leva o nome do que o login vê ali, como o menu dele:
+- **A tela de entrada nos perfis externos** (dono, 15/11/2026): a tela sempre aberta é a de entrada (`/app`). Na equipe Wellmix ela é o Dashboard; o login externo nunca vê o Dashboard, e sim a página de entrada dele. Por isso, nos perfis externos, a linha leva o nome do que o login vê ali, como o menu dele:
   - "Início (Pendências do login)": o perfil abre Pendências.
   - "Início": o perfil não abre Pendências; fica só a saudação.
   - "Início (vitrine ou solicitações)": perfil Cliente.
-  - Embaixo, a dica "Na equipe Wellmix esta tela é o Control Tower".
+  - Embaixo, a dica "Na equipe Wellmix esta tela é o Dashboard".
   - Na visão por tela (todos os perfis) e nos painéis de comparar e copiar: "Início (página de entrada do login)".
-  - A busca por "Control Tower" continua achando a linha. Só o nome mudou; a regra (sempre aberta e travada) é a mesma.
+  - A busca por "Dashboard" continua achando a linha. Só o nome mudou; a regra (sempre aberta e travada) é a mesma.
 - **Vitrine (`/app/explore`)** (dono, 16/11/2026): a vitrine do cliente ficava fora do menu de todos (`MENU_HIDDEN`, decisão de 12/11/2026, "a vitrine ainda não abriu"). Por isso as caixas "Abre" e "No menu" não mudavam o menu do cliente nem o da equipe. Agora quem vê a vitrine no menu é o que as caixas dizem:
   - **Cliente:** já vem aberta e no menu ("Explorar"), pelo padrão do papel; o cliente também entra nela ao fazer login.
   - **Parceiros externos** (Trading, Factory, Fornecedor…): a linha "Vitrine do cliente", no módulo Cadastros, de cada perfil.

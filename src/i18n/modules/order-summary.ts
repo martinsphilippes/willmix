@@ -6,10 +6,10 @@ export const pt = {
   "summaries.link": "Resumos dos pedidos",
   "summaries.title": "Resumos dos pedidos",
   "summaries.subtitle":
-    "A Control Tower lê um resumo de cada pedido em vez das tabelas inteiras. O resumo é refeito a cada gravação do pedido e reconstruído toda noite.",
+    "O Dashboard lê um resumo de cada pedido em vez das tabelas inteiras. O resumo é refeito a cada gravação do pedido e reconstruído toda noite.",
   "summaries.status": "Última reconstrução completa",
   "summaries.never":
-    "Ainda não houve reconstrução: a Control Tower lê as tabelas inteiras (mais lenta). Reconstrua uma vez para ligar os resumos.",
+    "Ainda não houve reconstrução: o Dashboard lê as tabelas inteiras (mais lento). Reconstrua uma vez para ligar os resumos.",
   "summaries.builtAt": "Quando",
   "summaries.orders": "Pedidos",
   "summaries.written": "Resumos gravados",
@@ -26,7 +26,7 @@ export const pt = {
   "summaries.busy":
     "Outra rodada está trabalhando agora (outra aba ou o job noturno). Esta tela continua quando ela terminar.",
   "summaries.runningHint":
-    "A reconstrução é feita em partes de 500 pedidos. Pode fechar esta tela: ela fica parada onde estava e continua ao abrir de novo ou no job noturno. Até terminar, a Control Tower segue pelo caminho anterior.",
+    "A reconstrução é feita em partes de 500 pedidos. Pode fechar esta tela: ela fica parada onde estava e continua ao abrir de novo ou no job noturno. Até terminar, o Dashboard segue pelo caminho anterior.",
   "summaries.stepError": "Uma parte da reconstrução falhou: {detail}",
   "summaries.retry": "Tentar de novo",
   "ct.list.more":
@@ -37,10 +37,10 @@ export const en: Record<keyof typeof pt, string> = {
   "summaries.link": "Order summaries",
   "summaries.title": "Order summaries",
   "summaries.subtitle":
-    "The Control Tower reads one summary per order instead of whole tables. Each summary is refreshed on every write to the order and rebuilt every night.",
+    "The Dashboard reads one summary per order instead of whole tables. Each summary is refreshed on every write to the order and rebuilt every night.",
   "summaries.status": "Last full rebuild",
   "summaries.never":
-    "No rebuild yet: the Control Tower reads whole tables (slower). Rebuild once to turn summaries on.",
+    "No rebuild yet: the Dashboard reads whole tables (slower). Rebuild once to turn summaries on.",
   "summaries.builtAt": "When",
   "summaries.orders": "Orders",
   "summaries.written": "Summaries written",
@@ -57,7 +57,7 @@ export const en: Record<keyof typeof pt, string> = {
   "summaries.busy":
     "Another round is working right now (another tab or the nightly job). This screen continues when it finishes.",
   "summaries.runningHint":
-    "The rebuild runs in batches of 500 orders. You can close this screen: it stops where it was and continues when you open it again or in the nightly job. Until it finishes, the Control Tower keeps using the previous path.",
+    "The rebuild runs in batches of 500 orders. You can close this screen: it stops where it was and continues when you open it again or in the nightly job. Until it finishes, the Dashboard keeps using the previous path.",
   "summaries.stepError": "Part of the rebuild failed: {detail}",
   "summaries.retry": "Try again",
   "ct.list.more":
@@ -68,10 +68,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "summaries.link": "订单摘要",
   "summaries.title": "订单摘要",
   "summaries.subtitle":
-    "控制塔读取每个订单的摘要，而不是整张表。订单每次写入都会刷新摘要，每晚全部重建。",
+    "仪表盘读取每个订单的摘要，而不是整张表。订单每次写入都会刷新摘要，每晚全部重建。",
   "summaries.status": "上次完整重建",
   "summaries.never":
-    "尚未重建：控制塔读取整张表（较慢）。重建一次即可启用摘要。",
+    "尚未重建：仪表盘读取整张表（较慢）。重建一次即可启用摘要。",
   "summaries.builtAt": "时间",
   "summaries.orders": "订单",
   "summaries.written": "已写入摘要",
@@ -88,7 +88,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "summaries.busy":
     "另一轮正在运行（其他标签页或夜间任务）。它结束后此页面会继续。",
   "summaries.runningHint":
-    "重建按每批 500 个订单进行。可以关闭此页面：重建会停在原处，再次打开或夜间任务时继续。完成之前，控制塔仍使用原来的方式。",
+    "重建按每批 500 个订单进行。可以关闭此页面：重建会停在原处，再次打开或夜间任务时继续。完成之前，仪表盘仍使用原来的方式。",
   "summaries.stepError": "部分重建失败：{detail}",
   "summaries.retry": "重试",
   "ct.list.more":

@@ -5374,6 +5374,22 @@ export interface ProductFamilyRow extends BaseRow {
 }
 
 /**
+ * Manual de identidade visual (dono, 30/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Manuais de identidade visual"): o nível acima dos layouts de embalagem do
+ * Sankhya. Existe só no portal; o Marketing cadastra, e a agência abre o
+ * arquivo dele no trabalho do produto que usa um dos seus layouts.
+ */
+export interface IdentityManual extends BaseRow {
+  name: string;
+  /** O arquivo do manual (PDF), documento interno. */
+  documentId?: string | null;
+  /** Códigos dos layouts do Sankhya (AD_LAYOUTS) que ele agrega. */
+  layoutCodes?: string[] | null;
+  createdByUserId?: string | null;
+  updatedByUserId?: string | null;
+}
+
+/**
  * Família do portal (dono, 23/12/2026; docs/PARTNER_FAMILIES.md): agrega uma
  * ou mais Categorias do grupo do Sankhya (`product_families`) e é o que a
  * TS, o book, a Pre-order, o cadastro do parceiro e a Solicitação de Container
@@ -6391,6 +6407,7 @@ export interface Tables {
   product_families: ProductFamilyRow;
   ncm_prices: NcmPrice;
   families: Family;
+  identity_manuals: IdentityManual;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
   payment_conditions: PaymentCondition;
@@ -8961,6 +8978,17 @@ export const TABLES: Record<TableName, TableDef> = {
       familyCode: str(40),
     },
     indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
+  },
+  identity_manuals: {
+    label: "Manuais de identidade visual",
+    columns: {
+      name: str(120, true),
+      documentId: id(false),
+      layoutCodes: json(),
+      createdByUserId: id(false),
+      updatedByUserId: id(false),
+    },
+    indexes: [],
   },
   families: {
     label: "Famílias (agregam as Categorias do grupo)",

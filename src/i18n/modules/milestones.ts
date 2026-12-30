@@ -85,7 +85,7 @@ export const pt = {
   // Fase 5e: prazo por marco (Configurações) no lugar do prazo por etapa.
   "settings.milestoneDue.title": "Prazo por marco (dias)",
   "settings.milestoneDue.hint":
-    "Quantos dias cada marco tem depois de começar (lembretes, SLA e Control Tower). Vazio: o padrão mostrado no campo.",
+    "Quantos dias cada marco tem depois de começar (lembretes, SLA e Dashboard). Vazio: o padrão mostrado no campo.",
   "settings.error.milestone_due_invalid":
     "Prazo por marco: use dias inteiros de 0 a 365.",
 };
@@ -170,7 +170,7 @@ export const en: Record<keyof typeof pt, string> = {
   "milestone.bucket.transport": "Transport and delivery (milestones 15 and 16)",
   "settings.milestoneDue.title": "Due time per milestone (days)",
   "settings.milestoneDue.hint":
-    "How many days each milestone has after it starts (reminders, SLA and Control Tower). Empty: the default shown in the field.",
+    "How many days each milestone has after it starts (reminders, SLA and Dashboard). Empty: the default shown in the field.",
   "settings.error.milestone_due_invalid":
     "Due time per milestone: use whole days from 0 to 365.",
 };
@@ -253,7 +253,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "milestone.bucket.transport": "运输与交付（里程碑 15 和 16）",
   "settings.milestoneDue.title": "各里程碑期限（天）",
   "settings.milestoneDue.hint":
-    "每个里程碑开始后的天数（提醒、SLA 和 Control Tower）。留空：使用字段中显示的默认值。",
+    "每个里程碑开始后的天数（提醒、SLA 和仪表盘）。留空：使用字段中显示的默认值。",
   "settings.error.milestone_due_invalid":
     "各里程碑期限：请填写 0 至 365 的整数天数。",
 };

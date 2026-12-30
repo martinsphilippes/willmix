@@ -61,9 +61,10 @@ import {
   registrationState,
   resolveColumns,
   sankhyaPayload,
+  CHILD_FIELDS,
   childValues,
   registrationField,
-  variationDescription,
+  childSentValues,
   VARIANT_FIELDS,
   type ColumnResolution,
   type ProductDictionary,
@@ -1284,6 +1285,9 @@ async function variantRows(
       const name = own[nameKey(id)] || fallback[id];
       if (name) raw[nameKey(id)] = name;
     }
+    for (const id of Object.keys(CHILD_FIELDS)) if (own[id]) raw[id] = own[id];
+    // Rascunho de antes da coluna: o Sortimento modelo do pai.
+    raw.childModel ||= own.assortmentModel ?? "N";
     return {
       request: r,
       product,
@@ -1683,7 +1687,8 @@ const worstOutcome = (list: SendOutcome[]): SendOutcome =>
 /**
  * Cadastra pelo produto pai (dono, 11/12/2026): um formulário só, e cada
  * variação vira um produto filho no portal e no Sankhya, com a descrição do
- * pai e a variação no fim, a cor solicitada e o Pantone dela. O filho que
+ * pai e a variação no fim (ou a que se escreveu para ele), a B2C, o modelo, a
+ * cor solicitada e o Pantone dela. O filho que
  * já tem produto é alterado (o mesmo "Enviar ao Sankhya"); os outros são
  * incluídos. Um envio que falha não desfaz os outros.
  */
@@ -1740,13 +1745,7 @@ export async function registerFamily(
   for (const member of family) {
     const current = (await store.get("supplier_requests", member.id)) ?? member;
     const own = childValues(base, forced, member.id);
-    const named: RegistrationValues = { ...own };
-    const descr = variationDescription(
-      own.descrPt,
-      current.variant?.variation,
-      max,
-    );
-    if (descr) named.descrPt = descr;
+    const named = childSentValues(own, current.variant?.variation, max);
     let product: Product;
     if (!current.productId) {
       const fresh = await createProductFromRequest(
@@ -2723,7 +2722,7 @@ export async function pushPendingRegistrationFields(): Promise<{
     if (!product || !code || product.portalOnly || request.portalOnly) continue;
     const pending = new Set(registration.pendingFields ?? []);
     const only = Object.fromEntries(
-      Object.entries(registration.values).filter(
+      Object.entries(childSentValues(registration.values)).filter(
         ([id]) => pending.has(id) || pending.has(id.replace(/:name$/, "")),
       ),
     );

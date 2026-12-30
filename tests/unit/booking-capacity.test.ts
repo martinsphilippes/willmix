@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingCapacityShown,
+  isRequiredItemField,
   missingItemFields,
   parseCapacityMl,
   readBookingCapacity,
@@ -87,7 +88,7 @@ describe("capacidade: mililitros ou tamanho", () => {
     });
   });
 
-  it("para fechar o booking, o tamanho vale como capacidade", () => {
+  it("a capacidade é opcional para fechar o book (dono, 30/12/2026)", () => {
     const base = {
       incoterm: "FOB",
       currency: "USD",
@@ -106,19 +107,15 @@ describe("capacidade: mililitros ou tamanho", () => {
       powerDetail: "USB",
       ncm: "7013.37.00",
     } as const;
-    expect(
-      missingItemFields({ ...base, capacityMl: null, sizeText: "8X10" }),
-    ).toEqual([]);
-    expect(
-      missingItemFields({ ...base, capacityMl: 350, sizeText: null }),
-    ).toEqual([]);
-    expect(
-      missingItemFields({ ...base, capacityMl: null, sizeText: null }),
-    ).toEqual(["capacityMl"]);
-    // Quem não informa o tamanho continua como antes.
-    expect(missingItemFields({ ...base, capacityMl: null })).toEqual([
-      "capacityMl",
-    ]);
+    for (const capacity of [
+      { capacityMl: null, sizeText: "8X10" },
+      { capacityMl: 350, sizeText: null },
+      { capacityMl: null, sizeText: null },
+    ]) {
+      const item = { ...base, ...capacity };
+      expect(missingItemFields(item)).toEqual([]);
+    }
+    expect(isRequiredItemField("capacityMl")).toBe(false);
   });
 });
 

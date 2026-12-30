@@ -118,6 +118,6 @@ A vez é o papel do próximo item obrigatório do marco atual. Cada item é uma 
 2. **Login do cliente trocado em um produto só do lote**: a confirmação vale para o lote inteiro. Decidir se a troca do login com acesso passa a valer para o lote todo.
 3. **Prazo e lembrete da confirmação do cliente**: decidido em 22/11/2026. Um lembrete por dia até o limite das Configurações (padrão 3) e, com o último, o vendedor é avisado (docs/ORDER_TERMS.md, 11.27). Confirmada, a cotação sai sozinha (docs/PURCHASE_DEMAND.md, "Cotação na confirmação do cliente").
 4. **Compra para estoque e solicitação que não é encomenda**: o Próximo passo é "Analisar a solicitação". Definir a ação esperada.
-5. **Depois da amostragem aprovada**: "Gerar o pedido de compra" aparece no Próximo passo e no Control Tower, mas ainda não é pendência de ninguém. Definir quem recebe.
+5. **Depois da amostragem aprovada**: "Gerar o pedido de compra" aparece no Próximo passo e no Dashboard, mas ainda não é pendência de ninguém. Definir quem recebe.
 6. **Parceiro do papel não designado no pedido** (por exemplo, sem agente de carga): hoje a Wellmix faz a parte dele. Decidir se vira pendência de designar o parceiro.
 7. **"Reposição" e "Encomenda nova" para quem não escolhe a estratégia**: continuam nas Pendências desses logins (decisão de 15/11/2026), embora a ação seja do Comprador.

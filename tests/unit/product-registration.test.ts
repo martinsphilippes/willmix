@@ -1544,6 +1544,9 @@ describe("tela Cadastrar produto", () => {
       [`var.${original.id}.requestedColor:name`]: "AZUL",
       [`var.${second.id}.pantone:name`]: "347 C",
       [`var.${second.id}.requestedColor:name`]: "VERDE",
+      // Só da VERDE: descrição, B2C e modelo próprios (dono, 30/12/2026).
+      [`var.${second.id}.childDescr`]: "Caneca verde-musgo",
+      [`var.${second.id}.childModel`]: "S",
     };
     // O rascunho do pai vai para os dois filhos, cada um com a cor dele.
     await reg.saveRegistrationDraft(admin, second.id, form, { family: true });
@@ -1569,10 +1572,11 @@ describe("tela Cadastrar produto", () => {
       pantone: "286 C",
     });
     expect(await store.get("products", b!.productId!)).toMatchObject({
-      name: "Caneca Variação - VERDE",
+      name: "Caneca verde-musgo",
       color: "VERDE",
       pantone: "347 C",
     });
+    expect(b?.registration?.values.childModel).toBe("S");
     // O rascunho fica com a descrição do pai (sem a variação).
     expect(b?.registration?.values.descrPt).toBe("Caneca Variação");
     // Enviar de novo: os dois já têm produto, nada é criado.
@@ -1799,6 +1803,44 @@ describe("produto pai: regras dos filhos (dono, 11/12/2026)", () => {
       "requestedColor:name": "AZUL",
       "pantone:name": "286 C",
     });
+  });
+
+  it("descrição, B2C e modelo só do filho valem no lugar dos do pai (dono, 30/12/2026)", async () => {
+    const lib = await import("@/lib/product-registration");
+    const parent = {
+      descrPt: "Caneca",
+      descrSale: "B2C do pai",
+      assortmentModel: "N",
+    };
+    const child = (raw: Record<string, string>) =>
+      lib.childSentValues(lib.childValues(parent, raw, "r1"), "Azul");
+    // Em branco: a descrição automática e a B2C do pai.
+    expect(
+      child({ "var.r1.childDescr": "", "var.r1.childDescrSale": "" }),
+    ).toMatchObject({ ...parent, descrPt: "Caneca - Azul" });
+    const own = child({
+      "var.r1.childDescr": "Caneca azul-marinho",
+      "var.r1.childDescrSale": "B2C do filho\nlinha 2",
+      "var.r1.childModel": "S",
+      "var.r2.childDescr": "de outro",
+    });
+    expect(own).toMatchObject({
+      descrPt: "Caneca azul-marinho",
+      descrSale: "B2C do filho\nlinha 2",
+      assortmentModel: "S",
+    });
+    expect(Object.keys(own).filter((k) => k.startsWith("child"))).toEqual([]);
+    // No rascunho, o do filho fica à parte: o pai não muda.
+    expect(
+      lib.childValues(parent, { "var.r1.childDescr": "X" }, "r1"),
+    ).toMatchObject({ descrPt: "Caneca", childDescr: "X" });
+    expect(lib.cleanValues({ childModel: "talvez" }).childModel).toBe(
+      undefined,
+    );
+    // A coluna do Sankhya de cada um.
+    const { values } = lib.sankhyaPayload(own, lib.resolveColumns(null), null);
+    expect(values.AD_SORT_MODELO).toBe("S");
+    expect(values.CARACTERISTICAS).toBe("B2C do filho\nlinha 2");
   });
 
   it("o Pantone sem a palavra acha o da lista do Sankhya", async () => {

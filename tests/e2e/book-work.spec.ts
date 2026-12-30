@@ -312,13 +312,23 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
   // Quem travou não libera: só o gestor (ou sozinha, com tudo trabalhado).
   await expect(page.locator("[data-booking-no-unlock]")).toBeVisible();
   await expect(page.locator("[data-booking-unlock]")).toHaveCount(0);
-  await page.goto("/app/booking");
+  await page.goto("/app/booking?folder=all");
   await expect(page.locator("[data-booking-lot-row]")).toHaveCount(1);
   await expect(page.locator(`[data-booking-lot-row="${lotId}"]`)).toBeVisible();
 
   // Quem supervisiona (administrador) vê todos e com quem está cada um.
   await login(page, "admin@wellmix.com");
+  // Em pastas por Supplier, como num drive (dono, 30/12/2026): a pasta abre
+  // os books dela e a busca procura em todas.
   await page.goto("/app/booking");
+  await expect(page.locator("[data-book-folder]").first()).toBeVisible();
+  await expect(page.locator("[data-booking-lot-row]")).toHaveCount(0);
+  await page.locator("[data-book-folder]").first().click();
+  await expect(page).toHaveURL(/folder=/);
+  await expect(page.locator("[data-booking-lot-row]").first()).toBeVisible();
+  await page.locator("[data-book-folders-root]").click();
+  await expect(page.locator("[data-book-folder]").first()).toBeVisible();
+  await page.goto("/app/booking?folder=all");
   const held = page.locator(`[data-booking-lot-row="${lotId}"]`);
   await expect(held.locator("[data-booking-lot-holder]")).toContainText(
     "Otávio",
@@ -353,7 +363,7 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
     "data-booking-lot-worked",
     "100",
   );
-  await page.goto("/app/booking");
+  await page.goto("/app/booking?folder=all");
   const done = page
     .locator(`[data-booking-lot-row="${lotId}"]`)
     .locator('[data-booking-sla="done"]');

@@ -17,7 +17,8 @@ import {
 } from "@/lib/services/product-registration";
 import { NCM_FISCAL_COLUMNS } from "@/lib/ncm-fiscal";
 import {
-  VARIANT_FIELDS,
+  childSentValues,
+  FAMILY_HIDDEN_FIELDS,
   parentDescription,
   registrationField,
 } from "@/lib/product-registration";
@@ -112,7 +113,8 @@ export default async function ProductRegistrationDetailPage({
         descrPt:
           parentDescription(ctx.values.descrPt, r.variant?.variation) ?? "",
       }
-    : ctx.values;
+    : // Uma variação sozinha: o que é só dela já no formulário.
+      childSentValues(ctx.values);
 
   // Avisos da volta das ações.
   const error = one("error");
@@ -246,7 +248,7 @@ export default async function ProductRegistrationDetailPage({
       color: colorCreate,
     },
     family: ctx.family,
-    hiddenFields: variants ? VARIANT_FIELDS : undefined,
+    hiddenFields: variants ? FAMILY_HIDDEN_FIELDS : undefined,
     groupLabels: registrationGroupLabels(t),
   };
   const deal = seesPrice

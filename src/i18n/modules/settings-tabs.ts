@@ -32,7 +32,7 @@ export const pt = {
   "settingsTabs.group.supplierMenu": "Menu do fornecedor",
   "settingsTabs.tool.open": "Abrir",
   "settingsTabs.tool.summaries":
-    "Refaz os resumos e os indicadores dos pedidos que a Control Tower lê.",
+    "Refaz os resumos e os indicadores dos pedidos que o Dashboard lê.",
   "settingsTabs.sankhya.registration": "Campos do cadastro de produto",
   "settingsTabs.sankhya.tab.integration": "Integração",
   "settingsTabs.sankhya.tab.load": "Carga",
@@ -76,7 +76,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.group.supplierMenu": "Supplier menu",
   "settingsTabs.tool.open": "Open",
   "settingsTabs.tool.summaries":
-    "Rebuilds the order summaries and indicators that the Control Tower reads.",
+    "Rebuilds the order summaries and indicators that the Dashboard reads.",
   "settingsTabs.sankhya.registration": "Product registration fields",
   "settingsTabs.sankhya.tab.integration": "Integration",
   "settingsTabs.sankhya.tab.load": "Load",
@@ -120,7 +120,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.group.marketing": "营销",
   "settingsTabs.group.supplierMenu": "供应商菜单",
   "settingsTabs.tool.open": "打开",
-  "settingsTabs.tool.summaries": "重建 Control Tower 读取的订单摘要和指标。",
+  "settingsTabs.tool.summaries": "重建仪表盘读取的订单摘要和指标。",
   "settingsTabs.sankhya.registration": "产品登记字段",
   "settingsTabs.sankhya.tab.integration": "集成",
   "settingsTabs.sankhya.tab.load": "导入",

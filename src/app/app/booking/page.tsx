@@ -37,7 +37,7 @@ import { bookingLotsTableLabels } from "./_components/booking-lots-labels";
 
 /*
  * Booking (docs/BOOKING.md, "Booking por planilha"): os bookings já
- * carregados (planilhas de fornecedor), com busca e ordenação em qualquer
+ * carregados (planilhas de fornecedor), em pastas por Supplier, com busca e ordenação em qualquer
  * coluna, e o botão "Importar booking".
  */
 
@@ -242,6 +242,12 @@ export default async function BookingLotsPage({
             slaHours={slaHours}
             renderedAt={renderedAt}
             labels={bookingLotsTableLabels(t, slaHours)}
+            // Em pastas por Supplier, como num drive (dono, 30/12/2026).
+            folder={
+              typeof query.folder === "string" && query.folder
+                ? query.folder
+                : null
+            }
           />
         ) : (
           <Empty>{t("bookingLots.empty")}</Empty>

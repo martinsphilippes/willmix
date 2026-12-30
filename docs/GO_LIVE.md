@@ -56,7 +56,7 @@ administrador): a caixa "Ligar o go-live gradual" e uma caixa por área.
 | **Pre-order** (fase 1; antes Consulta) | Pre-orders (negociação, amostragem, convites de book) e a criação do pedido      |
 | **Cadastrar produto** (fase 1)         | O cadastro do produto do book, enviado ao Sankhya                                |
 | **NCM dos itens** (fase 1)             | A classificação fiscal dos itens novos do book                                   |
-| Control Tower                          | O início da equipe                                                               |
+| Dashboard                              | O início da equipe                                                               |
 | Overview do Backlog                    | A linha do tempo do bloco                                                        |
 | Encomendas e Reposição                 | Encomendas, Reposição e a Nova solicitação (TS e Venda)                          |
 | Estratégia e cotação de compra         | Estratégia de compra, cotações de compra e fichas técnicas                       |

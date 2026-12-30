@@ -84,7 +84,7 @@ Pedido gerado ──► Vendas avisada (P2 → V1)
 - **Início da produção:** conta da liberação (sinal pago ou conta corrente) mais o prazo do fornecedor, não da assinatura. Os follows de 5/15/25 dias contam dele.
 - **Assinatura pela Wellmix (dono, 13/11/2026):** só funções específicas, por padrão Diretoria de compras e Diretoria executiva; o administrador muda em Equipe → Funções e acessos (ação "Assinar o contrato pela Wellmix") e sempre pode.
 - **Vendas (P2 → V1):** o pedido gerado avisa quem tem a ação "Receber o aviso de pedido de compra (Vendas)" (padrão: quem abre Pós-venda; sem ninguém, os administradores), com produtos e quantidades.
-- **Control Tower:** "Cadastro: NCM validado e ficha completa" ao lado da Preparação e "Sinal ao fornecedor (libera a produção)" no Contrato.
+- **Dashboard:** "Cadastro: NCM validado e ficha completa" ao lado da Preparação e "Sinal ao fornecedor (libera a produção)" no Contrato.
 - **Pedidos já abertos** antes desta entrega não ganham os itens novos (as etapas só criam o que falta na criação). A arte deles passa a esperar a faca e a foto em alta.
 
 ## 2. As três raias (etapa "Preparação, arte e certificação")

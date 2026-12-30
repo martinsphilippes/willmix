@@ -191,7 +191,7 @@ test("Designer: tela do Início e ação salvas valem no painel, no login e com 
   await expect(page).toHaveURL(/\/app\/team$/);
 
   // 7. O próprio login Designer: sem o SLA no menu e pelo endereço; com a
-  // faixa de valores no Control Tower (a ação nova).
+  // faixa de valores no Dashboard (a ação nova).
   const other = await browser.newContext();
   const designer = await other.newPage();
   await login(designer, email);
