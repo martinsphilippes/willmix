@@ -43,6 +43,13 @@ const view = (user: Parameters<typeof navFor>[0]) =>
 const hrefsOf = (user: Parameters<typeof navFor>[0]) =>
   flattenNav(navFor(user)).map((l) => l.href);
 const TOP = ["/app", "/app/tasks"];
+// Os dashboards do parceiro, dentro do Control Tower (dono, 30/12/2026;
+// docs/PARTNER_DASHBOARDS.md).
+const DASHBOARDS = [
+  "/app/partner-dashboards/activity",
+  "/app/partner-dashboards/finance",
+];
+const TOWER = { group: "nav.controlTower", items: DASHBOARDS };
 
 /** Blocos do fluxo do admin, na ordem do mapa (docs/FLOW_MENU.md). */
 // Seção Cotação (antes "Produto novo"; dono, 22/11/2026,
@@ -112,7 +119,8 @@ const SALES = [
 describe("menu lateral", () => {
   it("admin: Control Tower e Pendências no alto, os blocos do mapa na ordem; ajustes embaixo", () => {
     expect(view(ADMIN)).toEqual([
-      ...TOP.map((link) => ({ link })),
+      TOWER,
+      { link: "/app/tasks" },
       { group: "nav.group.newProduct", items: NEW_PRODUCT },
       { group: "nav.group.order", items: ORDER },
       { group: "nav.production", items: PRODUCTION },
@@ -274,6 +282,7 @@ describe("menu lateral", () => {
             "/app/finance",
             "/app/commissions",
             "/app/payables",
+            "/app/partner-dashboards/finance",
             "/app/dashboards/owner",
             "/app/dashboards/cashflow",
             // Condições de pagamento (dono, 03/12/2026): a página é só do
@@ -344,6 +353,7 @@ describe("menu lateral", () => {
 
   it("fornecedores e parceiros: Pendências, os passos do papel no mapa e o grupo com a tela do papel", () => {
     const top = [{ link: "/app" }];
+    const partner = [...top, TOWER];
     // Os passos de cada parceiro, por bloco (docs/FLOW_MENU.md); bloco com um
     // passo só vira link direto.
     // "Meus books" acima de "Pedido" (dono, 21/11/2026).
@@ -352,7 +362,7 @@ describe("menu lateral", () => {
     // bloco Pedido) e sem a Conta corrente (oculta por padrão). Sem a tela
     // Booking no perfil, o grupo de uma tela vira o link direto.
     expect(view({ role: "supplier" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/supplier-requests" },
       {
         group: "nav.group.order",
@@ -387,8 +397,8 @@ describe("menu lateral", () => {
       navFor({ role: "supplier" }, { partnerAccount: true }),
     );
     expect(
-      withAccount.slice(0, 3).map((e) => !isNavGroup(e) && e.href),
-    ).toEqual(["/app", "/app/account", "/app/supplier-requests"]);
+      withAccount.slice(0, 4).map((e) => !isNavGroup(e) && e.href),
+    ).toEqual(["/app", false, "/app/account", "/app/supplier-requests"]);
     const inquiries = flattenNav(navFor({ role: "supplier" })).find(
       (l) => l.href === "/app/supplier-requests",
     )!;
@@ -407,30 +417,30 @@ describe("menu lateral", () => {
       { group: "nav.group.orders", items: ["/app/orders", "/app/penalties"] },
     ]);
     expect(view({ role: "agency" })).toEqual([
-      ...top,
+      ...partner,
       {
         group: "nav.group.order",
         items: ["/app/flow/order/certification", "/app/flow/order/art"],
       },
     ]);
     expect(view({ role: "ocp" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/order/certification" },
     ]);
     expect(view({ role: "carrier" })).toEqual([
-      ...top,
+      ...partner,
       {
         group: "nav.group.arrival",
         items: ["/app/flow/delivery/logistics", "/app/flow/delivery/delivery"],
       },
     ]);
     expect(view({ role: "marketing_agency" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/production/sample" },
     ]);
     // O despachante tem também o NCM dos itens de booking (docs/BOOKING.md).
     expect(view({ role: "broker" })).toEqual([
-      ...top,
+      ...partner,
       { link: "/app/flow/production/cargo-docs" },
       { link: "/app/flow/delivery/cargo-presence" },
       { link: "/app/ncm-items" },
@@ -549,7 +559,9 @@ describe("barra lateral sem Mensagens e Notificações", () => {
     const bar = sidebarNav(full);
     expect(
       bar.slice(0, 2).map((e) => (isNavGroup(e) ? e.key : e.href)),
-    ).toEqual(["/app", "/app/tasks"]);
+    ).toEqual(["nav.controlTower", "/app/tasks"]);
+    // O nome do grupo abre o Control Tower.
+    expect(bar[0]!.href).toBe("/app");
     expect(bar.filter(isNavGroup)).toEqual(full.filter(isNavGroup));
   });
 

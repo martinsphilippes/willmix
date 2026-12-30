@@ -337,6 +337,8 @@ describe("serviço e sessão", () => {
       "menu_hidden:orders",
       "removed:account",
       "removed:booking",
+      "removed:partnerActivity",
+      "removed:partnerFinance",
       "removed:quotes",
     ]);
     const now = await screensNow(trader);

@@ -18,6 +18,8 @@ import { describe, expect, it } from "vitest";
 const PREFIXES: Record<string, string> = {
   "/app/new-request": "área do go-live (as telas TS e Venda moram embaixo)",
   "/app/registry": "área e tela de Cadastros (as telas moram embaixo)",
+  "/app/partner-dashboards":
+    "área do go-live e das telas do acesso (as telas moram embaixo)",
   "/app/guide": "Guia: prefixo das telas e da ponte",
   "/api/files": "prefixo das rotas de arquivo",
   "/api/guide": "prefixo das rotas do Guia",

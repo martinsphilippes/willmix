@@ -31,7 +31,9 @@ test("Produção: menu, Overview, Telas e links e acesso pelo endereço", async 
       ),
     );
   expect(order.slice(0, 4)).toEqual([
-    "/app",
+    // O Control Tower abre e fecha: tem os dashboards do parceiro (dono,
+    // 30/12/2026; docs/PARTNER_DASHBOARDS.md).
+    "Control Tower",
     "/app/tasks",
     // Backlog (antes "Cotação"; dono, 27/11/2026).
     "Backlog",

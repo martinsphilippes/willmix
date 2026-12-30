@@ -24,6 +24,10 @@
       "schedule": "40 4 * * *"
     },
     {
+      "path": "/api/jobs/supplier-titles",
+      "schedule": "33 * * * *"
+    },
+    {
       "path": "/api/jobs/sankhya-daily",
       "schedule": "0 6 * * *"
     },

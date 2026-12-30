@@ -164,6 +164,7 @@ import {
 } from "@/lib/workflow/templates";
 import { signSendBlockers } from "@/lib/services/order-signature";
 import { itemGroupId, itemGroupsOf } from "@/lib/order-groups";
+import { OrderTitlesCard } from "@/components/order-titles-card";
 import { SupplierPaymentCard } from "@/components/supplier-payment-card";
 import { loadOrderFinance } from "@/lib/services/finance";
 import {
@@ -3840,6 +3841,7 @@ export default async function OrderPage({
             }
           />
         ) : null}
+        <OrderTitlesCard user={user} order={order} t={t} />
         {downPaymentApprovals.length ? (
           <OrderSection
             id="down-payment-approval"

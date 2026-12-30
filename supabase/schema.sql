@@ -1385,6 +1385,107 @@ create index if not exists "customer_sales_monthly_by_customer_month" on public.
 create index if not exists "customer_sales_monthly_created" on public."customer_sales_monthly" ("createdAt");
 create index if not exists "customer_sales_monthly_created_id" on public."customer_sales_monthly" ("createdAt", "id");
 
+create table if not exists public."supplier_titles" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."supplier_titles" enable row level security;
+alter table public."supplier_titles" add column if not exists "nufin" text;
+alter table public."supplier_titles" add column if not exists "supplierCode" text;
+alter table public."supplier_titles" add column if not exists "supplierName" text;
+alter table public."supplier_titles" add column if not exists "nunota" bigint;
+alter table public."supplier_titles" add column if not exists "trackId" text;
+alter table public."supplier_titles" add column if not exists "document" text;
+alter table public."supplier_titles" add column if not exists "installment" text;
+alter table public."supplier_titles" add column if not exists "issuedAt" text;
+alter table public."supplier_titles" add column if not exists "dueDate" text;
+alter table public."supplier_titles" add column if not exists "paidAt" text;
+alter table public."supplier_titles" add column if not exists "currency" text;
+alter table public."supplier_titles" add column if not exists "fxRate" double precision;
+alter table public."supplier_titles" add column if not exists "amountBrl" double precision;
+alter table public."supplier_titles" add column if not exists "amountCurrency" double precision;
+alter table public."supplier_titles" add column if not exists "paidBrl" double precision;
+alter table public."supplier_titles" add column if not exists "paidCurrency" double precision;
+alter table public."supplier_titles" add column if not exists "openBrl" double precision;
+alter table public."supplier_titles" add column if not exists "openCurrency" double precision;
+alter table public."supplier_titles" add column if not exists "balanceBrl" double precision;
+alter table public."supplier_titles" add column if not exists "status" text;
+alter table public."supplier_titles" add column if not exists "daysLate" bigint;
+alter table public."supplier_titles" add column if not exists "provisional" boolean;
+alter table public."supplier_titles" add column if not exists "owed" boolean;
+alter table public."supplier_titles" add column if not exists "extra" jsonb;
+alter table public."supplier_titles" add column if not exists "runId" text;
+alter table public."supplier_titles" add column if not exists "loadedAt" timestamptz;
+create unique index if not exists "supplier_titles_by_nufin" on public."supplier_titles" ("nufin");
+create index if not exists "supplier_titles_by_supplier_due" on public."supplier_titles" ("supplierCode", "dueDate");
+create index if not exists "supplier_titles_by_nunota" on public."supplier_titles" ("nunota");
+create index if not exists "supplier_titles_by_track" on public."supplier_titles" ("trackId");
+create index if not exists "supplier_titles_created" on public."supplier_titles" ("createdAt");
+create index if not exists "supplier_titles_created_id" on public."supplier_titles" ("createdAt", "id");
+
+create table if not exists public."supplier_title_summaries" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."supplier_title_summaries" enable row level security;
+alter table public."supplier_title_summaries" add column if not exists "supplierCode" text;
+alter table public."supplier_title_summaries" add column if not exists "supplierName" text;
+alter table public."supplier_title_summaries" add column if not exists "version" bigint;
+alter table public."supplier_title_summaries" add column if not exists "titles" bigint;
+alter table public."supplier_title_summaries" add column if not exists "balanceBrl" double precision;
+alter table public."supplier_title_summaries" add column if not exists "openBrl" double precision;
+alter table public."supplier_title_summaries" add column if not exists "overdueBrl" double precision;
+alter table public."supplier_title_summaries" add column if not exists "forecastBrl" double precision;
+alter table public."supplier_title_summaries" add column if not exists "paidYearBrl" double precision;
+alter table public."supplier_title_summaries" add column if not exists "data" jsonb;
+alter table public."supplier_title_summaries" add column if not exists "loadedAt" timestamptz;
+create unique index if not exists "supplier_title_summaries_by_supplier" on public."supplier_title_summaries" ("supplierCode");
+create index if not exists "supplier_title_summaries_created" on public."supplier_title_summaries" ("createdAt");
+create index if not exists "supplier_title_summaries_created_id" on public."supplier_title_summaries" ("createdAt", "id");
+
+create table if not exists public."supplier_title_loads" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."supplier_title_loads" enable row level security;
+alter table public."supplier_title_loads" add column if not exists "runId" text;
+alter table public."supplier_title_loads" add column if not exists "cursor" text;
+alter table public."supplier_title_loads" add column if not exists "rows" bigint;
+alter table public."supplier_title_loads" add column if not exists "startedAt" timestamptz;
+alter table public."supplier_title_loads" add column if not exists "loadedAt" timestamptz;
+alter table public."supplier_title_loads" add column if not exists "triedAt" timestamptz;
+alter table public."supplier_title_loads" add column if not exists "error" text;
+alter table public."supplier_title_loads" add column if not exists "missingColumns" jsonb;
+create index if not exists "supplier_title_loads_created" on public."supplier_title_loads" ("createdAt");
+create index if not exists "supplier_title_loads_created_id" on public."supplier_title_loads" ("createdAt", "id");
+
+create table if not exists public."partner_service_prices" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."partner_service_prices" enable row level security;
+alter table public."partner_service_prices" add column if not exists "role" text;
+alter table public."partner_service_prices" add column if not exists "partyId" text;
+alter table public."partner_service_prices" add column if not exists "step" text;
+alter table public."partner_service_prices" add column if not exists "familyCode" text;
+alter table public."partner_service_prices" add column if not exists "lineId" text;
+alter table public."partner_service_prices" add column if not exists "supplierId" text;
+alter table public."partner_service_prices" add column if not exists "unit" text;
+alter table public."partner_service_prices" add column if not exists "price" double precision;
+alter table public."partner_service_prices" add column if not exists "currency" text;
+alter table public."partner_service_prices" add column if not exists "validFrom" text;
+alter table public."partner_service_prices" add column if not exists "validTo" text;
+alter table public."partner_service_prices" add column if not exists "note" text;
+alter table public."partner_service_prices" add column if not exists "active" boolean;
+alter table public."partner_service_prices" add column if not exists "createdByUserId" text;
+create index if not exists "partner_service_prices_by_role" on public."partner_service_prices" ("role");
+create index if not exists "partner_service_prices_created" on public."partner_service_prices" ("createdAt");
+create index if not exists "partner_service_prices_created_id" on public."partner_service_prices" ("createdAt", "id");
+
 create table if not exists public."sankhya_stage_rows" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

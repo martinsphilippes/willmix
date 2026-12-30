@@ -50,6 +50,16 @@ const PROFILE_EXTRA: Record<string, readonly Screen[]> = {
   "type:gp": ["booking"],
 };
 
+/**
+ * Telas do papel que nasceram depois da Gestão de telas (dono, 30/12/2026;
+ * docs/PARTNER_DASHBOARDS.md): o perfil gravado antes delas também as recebe,
+ * até o administrador gravar o perfil de novo (`known`).
+ */
+export const LATE_SCREENS: readonly Screen[] = [
+  "partnerActivity",
+  "partnerFinance",
+];
+
 /** O perfil tem tela aberta de fábrica além das do papel (ex.: o Booking do Trading)? */
 export const hasProfileExtras = (profileKey: string) =>
   (PROFILE_EXTRA[profileKey] ?? []).length > 0;
@@ -140,6 +150,8 @@ export interface StoredProfile {
    * que o administrador marcou vale como está, inclusive sem elas.
    */
   extrasDecided?: boolean;
+  /** Telas novas (LATE_SCREENS) que já existiam na última gravação. */
+  known?: string[];
 }
 export type PartnerAccessConfig = Record<string, StoredProfile>;
 
@@ -187,7 +199,14 @@ export function resolveProfile(
   // Tela que passou a vir aberta no perfil depois de ele ser gravado (ex.: o
   // Booking do Trading): entra, a menos que o administrador já tenha gravado
   // o perfil depois disso (`extrasDecided`, marcado a cada gravação).
-  const late = stored.extrasDecided ? [] : (PROFILE_EXTRA[profileKey] ?? []);
+  const late = [
+    ...(stored.extrasDecided ? [] : (PROFILE_EXTRA[profileKey] ?? [])),
+    // O mesmo para as telas do papel que nasceram depois (LATE_SCREENS).
+    ...LATE_SCREENS.filter(
+      (s) =>
+        !stored.known?.includes(s) && defaultScreens(profileKey).includes(s),
+    ),
+  ];
   // O gravado nunca vale mais que as telas de login externo (as internas da
   // Wellmix saem, mesmo que estejam gravadas).
   const screens = [
@@ -211,6 +230,7 @@ const store = (access: ProfileAccess): StoredProfile => ({
   menuHidden: access.menuHidden,
   sources: access.sources as Record<string, string>,
   extrasDecided: true,
+  known: [...LATE_SCREENS],
 });
 
 /** O que muda numa tela entre duas configurações do mesmo perfil. */

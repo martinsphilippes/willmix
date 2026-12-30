@@ -60,7 +60,7 @@ export async function GET(request: Request) {
           (x): x is PartyType =>
             (PARTY_TYPES as readonly string[]).includes(x) && x !== type,
         )
-        .slice(0, 6)
+        .slice(0, 12)
     : [];
   const options = await searchParties({
     type: also.length ? [type as PartyType, ...also] : (type as PartyType),

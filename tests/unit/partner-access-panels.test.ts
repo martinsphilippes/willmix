@@ -38,6 +38,8 @@ describe("comparar e prever a cópia (regras puras)", () => {
       "orders",
       "booking",
       "account",
+      "partnerActivity",
+      "partnerFinance",
     ],
     menuHidden: ["orders"],
   });
