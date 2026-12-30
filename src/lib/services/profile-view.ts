@@ -7,10 +7,18 @@ import { attachAccess } from "@/lib/auth/access-cache";
 import { accessFromFunctions, functionLabel } from "@/lib/auth/function-access";
 import { testLoginId } from "@/lib/test-seed/base";
 import { attachViewLens, VIEW_ID } from "@/lib/auth/profile-view";
-import { baseRoleOf, resolveProfile } from "@/lib/partner-access";
+import {
+  baseRoleOf,
+  gatePartnerFinance,
+  resolveProfile,
+} from "@/lib/partner-access";
 import { partnerTypeCatalog, partnerTypeName } from "@/lib/partner-types";
 import type { Party } from "@/lib/db/schema";
-import { listAccessProfiles, loadPartnerAccess } from "./partner-access";
+import {
+  listAccessProfiles,
+  loadPartnerAccess,
+  partnerFinanceOpen,
+} from "./partner-access";
 import { listPartnerTypeRows } from "./partner-types";
 import { loadFunctionDefs } from "./team-functions";
 
@@ -168,7 +176,11 @@ export const buildViewUser = cache(
       partyId: actor?.partyId ?? VIEW_ID,
       functions: [],
     };
-    const access = resolveProfile(await loadPartnerAccess(), key);
+    // O que o parceiro vê, com a chave do Financeiro das Configurações.
+    const access = gatePartnerFinance(
+      resolveProfile(await loadPartnerAccess(), key),
+      await partnerFinanceOpen(),
+    );
     attachAccess(user, {
       screens: [],
       actions: [],

@@ -19,6 +19,7 @@ import {
   type ProfileAccess,
   type ScreenChange,
   ANY_PROFILE_EXTRAS,
+  gatePartnerFinance,
   hasProfileExtras,
 } from "@/lib/partner-access";
 import {
@@ -63,6 +64,23 @@ async function readConfig(): Promise<{
 export const loadPartnerAccess = cache(
   async (): Promise<PartnerAccessConfig> => (await readConfig()).config,
 );
+
+/**
+ * A chave "Financeiro com a Wellmix para os parceiros" (Configurações, aba
+ * Acesso). Sem nada gravado ou com a leitura falhando, fica fechado.
+ */
+export const partnerFinanceOpen = cache(async (): Promise<boolean> => {
+  try {
+    const [row] = await getStore().list("settings", {
+      filter: { key: "partnerFinanceOpen" },
+      limit: 1,
+    });
+    return row?.value === true;
+  } catch (error) {
+    console.error("partnerFinanceOpen", error);
+    return false;
+  }
+});
 
 /*
  * O cadastro e o catálogo de tipos do login da requisição: a sessão (perfil
@@ -125,15 +143,20 @@ export async function partnerTypeLabelOf(
 export async function externalAccessFor(
   user: Pick<User, "role" | "partyId">,
 ): Promise<{ screens: string[]; menuHidden: string[] } | null> {
-  const config = await loadPartnerAccess();
+  const [config, financeOpen] = await Promise.all([
+    loadPartnerAccess(),
+    partnerFinanceOpen(),
+  ]);
   // Tipos novos (Trading...) entram como o Fornecedor e podem ter tela de
   // fábrica além das do papel (o Booking do Trading): aí o tipo conta mesmo
   // sem nada gravado.
   const mayHaveExtras = ANY_PROFILE_EXTRAS && user.role === PARTNER_LOGIN_ROLE;
-  if (!Object.keys(config).length && !mayHaveExtras) return null;
+  // Com o Financeiro fechado aos parceiros, o padrão de fábrica muda: o
+  // perfil sempre se resolve aqui.
+  if (financeOpen && !Object.keys(config).length && !mayHaveExtras) return null;
   const key = await profileKeyOfUser(user);
-  if (!config[key] && !hasProfileExtras(key)) return null;
-  const access = resolveProfile(config, key);
+  if (financeOpen && !config[key] && !hasProfileExtras(key)) return null;
+  const access = gatePartnerFinance(resolveProfile(config, key), financeOpen);
   return { screens: access.screens, menuHidden: access.menuHidden };
 }
 

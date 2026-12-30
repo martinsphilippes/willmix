@@ -1590,6 +1590,20 @@ export default async function SettingsPage({
                   {yesNo}
                 </Select>
               </Field>
+              {/* Os números do Sankhya para os parceiros (dono, 30/12/2026;
+                  docs/PARTNER_DASHBOARDS.md): fechado por padrão. */}
+              <Field
+                label={t("pdash.setting.open")}
+                hint={t("pdash.setting.openHint")}
+              >
+                <Select
+                  name="partnerFinanceOpen"
+                  defaultValue={String(s.partnerFinanceOpen)}
+                  data-setting-partner-finance
+                >
+                  {yesNo}
+                </Select>
+              </Field>
             </div>
           </Group>
           {/* Treinamento do Portal (dono, 15/12/2026; docs/TRAINING.md,

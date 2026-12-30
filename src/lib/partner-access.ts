@@ -60,6 +60,23 @@ export const LATE_SCREENS: readonly Screen[] = [
   "partnerFinance",
 ];
 
+/**
+ * O perfil com a chave "Financeiro com a Wellmix para os parceiros" das
+ * Configurações aplicada (dono, 30/12/2026): desligada, a tela sai de todos
+ * os perfis, seja o que for que a Gestão de telas diga.
+ */
+export function gatePartnerFinance<
+  T extends { screens: Screen[]; menuHidden: Screen[] },
+>(access: T, open: boolean): T {
+  if (open) return access;
+  const keep = (s: Screen) => s !== "partnerFinance";
+  return {
+    ...access,
+    screens: access.screens.filter(keep),
+    menuHidden: access.menuHidden.filter(keep),
+  };
+}
+
 /** O perfil tem tela aberta de fábrica além das do papel (ex.: o Booking do Trading)? */
 export const hasProfileExtras = (profileKey: string) =>
   (PROFILE_EXTRA[profileKey] ?? []).length > 0;
