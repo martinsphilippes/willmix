@@ -177,6 +177,39 @@ describe("fotos do produto no trabalho", () => {
     expect(await opensWorkFile(agency, doc.id, null)).toBe(false);
   });
 
+  it("o Manual de identidade visual do layout do produto abre pelo trabalho (dono, 30/12/2026)", async () => {
+    const manuals = await import("@/lib/services/identity-manuals");
+    const product = { id: "prod-jarra" };
+    const work = { kind: "order", id: orderId } as const;
+    const store = getStore();
+    const [base] = await store.list("supplier_requests", { limit: 1 });
+    await store.create("supplier_requests", {
+      ...base,
+      id: undefined,
+      number: 99001,
+      productId: product.id,
+      registration: {
+        values: { packageLayout: "3", "packageLayout:name": "CAIXA AZUL" },
+        savedAt: "2026-12-30T10:00:00.000Z",
+      },
+    } as never);
+    // Layout ainda sem manual.
+    expect(await manuals.productManual(product, work)).toBeNull();
+    const manual = await manuals.saveManual(admin, {
+      id: null,
+      name: "Wellmix 2027",
+      file: new File([new Uint8Array([1, 2])], "manual.pdf", {
+        type: "application/pdf",
+      }),
+    });
+    await manuals.moveLayout(admin, "3", manual.id);
+    const seen = await manuals.productManual(product, work);
+    expect(seen).toMatchObject({ name: "Wellmix 2027", layout: "CAIXA AZUL" });
+    const token = tokenOf(seen!.href!);
+    expect(await opensWorkFile(agency, manual.documentId!, token)).toBe(true);
+    expect(await opensWorkFile(other, manual.documentId!, token)).toBe(false);
+  });
+
   it("vencido o prazo, param de abrir", async () => {
     const order = tokenOf(workFileHref({ kind: "order", id: orderId }, "d"));
     const photo = tokenOf(workFileHref({ kind: "photo", id: photoId }, "d"));

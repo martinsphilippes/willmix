@@ -97,12 +97,18 @@ export const pt = {
   // Produto pai e produtos filhos (variações; dono, 11/12/2026).
   "productRegistration.family.title": "Variações: produtos filhos",
   "productRegistration.family.intro":
-    "Este produto tem {n} variações. O cadastro acima é o do produto pai e vale para todas; ao cadastrar, cada variação vira um produto filho no Sankhya, com a variação no fim da descrição e a cor solicitada e o Pantone dela.",
+    "Este produto tem {n} variações. O cadastro acima é o do produto pai e vale para todas; ao cadastrar, cada variação vira um produto filho no Sankhya, com a descrição, a B2C, o modelo, a cor solicitada e o Pantone dela. A descrição sai sozinha (a do pai com a variação no fim) e pode ser editada.",
   "productRegistration.family.fillHint":
     "A cor solicitada ou o Pantone desta variação não veio pronto da Seleção (ou não está na lista do Sankhya): escolha abaixo.",
   "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "Variação",
   "productRegistration.family.col.description": "Descrição do filho",
+  "productRegistration.family.col.model": "Variação de modelo",
+  "productRegistration.family.modelHint":
+    "Marcada, o produto filho vai ao Sankhya com o Sortimento Modelo (AD_SORT_MODELO) em Sim.",
+  "productRegistration.family.autoDescription": "Usar a descrição automática",
+  "productRegistration.family.b2cParent":
+    "Em branco, vai a Descrição B2C do produto pai",
   "productRegistration.family.col.product": "Produto",
   "productRegistration.family.fromSelection": "da Seleção",
   "productRegistration.family.register": "Cadastrar os {n} produtos",
@@ -577,12 +583,18 @@ export const en = {
   // Parent product and child products (variations; owner, 11/12/2026).
   "productRegistration.family.title": "Variations: child products",
   "productRegistration.family.intro":
-    "This product has {n} variations. The form above is the parent product and applies to all of them; on registering, each variation becomes a child product in Sankhya, with the variation at the end of the description and its own requested color and Pantone.",
+    "This product has {n} variations. The form above is the parent product and applies to all of them; on registering, each variation becomes a child product in Sankhya, with its own description, B2C description, model, requested color and Pantone. The description is filled in by itself (the parent one with the variation at the end) and can be edited.",
   "productRegistration.family.fillHint":
     "The requested color or the Pantone of this variation did not come ready from the Selection (or is not in the Sankhya list): pick it below.",
   "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "Variation",
   "productRegistration.family.col.description": "Child description",
+  "productRegistration.family.col.model": "Model variation",
+  "productRegistration.family.modelHint":
+    "When checked, the child product goes to Sankhya with Model assortment (AD_SORT_MODELO) set to Yes.",
+  "productRegistration.family.autoDescription": "Use the automatic description",
+  "productRegistration.family.b2cParent":
+    "If blank, the parent product B2C description is used",
   "productRegistration.family.col.product": "Product",
   "productRegistration.family.fromSelection": "from the Selection",
   "productRegistration.family.register": "Register the {n} products",
@@ -1054,12 +1066,17 @@ export const zh = {
   // 父产品与子产品（变体；所有者，2026-12-11）。
   "productRegistration.family.title": "变体：子产品",
   "productRegistration.family.intro":
-    "该产品有 {n} 个变体。上面的登记是父产品，适用于所有变体；登记时，每个变体在 Sankhya 中成为一个子产品，描述末尾加上变体名称，并带有各自的要求颜色和潘通色号。",
+    "该产品有 {n} 个变体。上面的登记是父产品，适用于所有变体；登记时，每个变体在 Sankhya 中成为一个子产品，并带有各自的描述、B2C 描述、款式、要求颜色和潘通色号。描述会自动生成（父产品描述末尾加上变体名称），也可以编辑。",
   "productRegistration.family.fillHint":
     "该变体的要求颜色或潘通色号未在选品中填好（或不在 Sankhya 列表中）：请在下方选择。",
   "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "变体",
   "productRegistration.family.col.description": "子产品描述",
+  "productRegistration.family.col.model": "款式变体",
+  "productRegistration.family.modelHint":
+    "勾选后，子产品在 Sankhya 中的款式混装（AD_SORT_MODELO）为“是”。",
+  "productRegistration.family.autoDescription": "使用自动描述",
+  "productRegistration.family.b2cParent": "留空则使用父产品的 B2C 描述",
   "productRegistration.family.col.product": "产品",
   "productRegistration.family.fromSelection": "来自选品",
   "productRegistration.family.register": "登记 {n} 个产品",

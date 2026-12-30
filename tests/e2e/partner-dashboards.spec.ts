@@ -3,7 +3,7 @@ import { login } from "./helpers";
 
 /*
  * Dashboards do parceiro (docs/PARTNER_DASHBOARDS.md): os dois dentro do
- * Control Tower, o fornecedor só com a empresa dele, a Wellmix com o parceiro
+ * Dashboard, o fornecedor só com a empresa dele, a Wellmix com o parceiro
  * escolhido, e a tabela de preços dos serviços. Aqui não há Sankhya: o
  * Financeiro mostra os avisos, nunca número inventado (as contas estão em
  * tests/unit/partner-finance.test.ts e supplier-titles.test.ts).

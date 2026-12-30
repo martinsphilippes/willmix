@@ -22,7 +22,7 @@ import {
 /*
  * Menu lateral do portal. O que cada login vê vem de uma regra só
  * (src/lib/auth/screens.ts, docs/ACCESS.md): o menu mostra as telas que o
- * login abre. No alto, Control Tower e Pendências (Mensagens e Notificações
+ * login abre. No alto, Dashboard e Pendências (Mensagens e Notificações
  * continuam na lista, mas ficam só nos ícones do cabeçalho: SIDEBAR_HIDDEN;
  * dono, 14/11/2026). Depois os blocos na ordem do mapa do processo
  * (docs/FLOW_MENU.md): Produto novo, Pedido, Produção, Entrega, Vendas,
@@ -390,7 +390,7 @@ export interface NavOptions {
 
 /*
  * Dashboards do parceiro (dono, 30/12/2026; docs/PARTNER_DASHBOARDS.md):
- * dentro do Control Tower, no menu da Wellmix e no de cada fornecedor.
+ * dentro do Dashboard, no menu da Wellmix e no de cada fornecedor.
  */
 const PARTNER_DASHBOARDS: Entry[] = [
   [
@@ -422,7 +422,7 @@ export function navFor(
       ["home", { href: "/app", key: "nav.controlTower", icon: "tower" }],
     ]);
     return [
-      // O nome abre o Control Tower; a seta, os dashboards dos parceiros.
+      // O nome abre o Dashboard; a seta, os dashboards dos parceiros.
       ...(home.length && dashboards.length
         ? [
             {
@@ -574,8 +574,8 @@ export function navFor(
           // Famílias com as regras dos produtos (dono,
           // 03/12/2026, "Regras pela Família"; antes Linhas, /app/lines).
           ["lines", { href: "/app/registry/family", key: "nav.lines" }],
-          // Grupos, Cód. da Linha e Layouts de embalagem do Sankhya (dono,
-          // 01/12/2026): ver o que há lá e cadastrar.
+          // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026): ver o que
+          // há lá e cadastrar. Manuais e layouts: só o Marketing.
           [
             "products",
             { href: "/app/registry/group", key: "nav.registryGroups" },
@@ -585,7 +585,7 @@ export function navFor(
             { href: "/app/registry/line", key: "nav.registryLines" },
           ],
           [
-            "products",
+            "visualIdentity",
             { href: "/app/registry/layout", key: "nav.registryLayouts" },
           ],
           // A vitrine como o cliente vê (de volta ao menu em 16/11/2026):
@@ -926,7 +926,7 @@ export function isActiveLink(
 
 /**
  * Go-live gradual: para onde vai quem não tem o início liberado nesta fase
- * (o Control Tower da equipe). O primeiro link do menu do login, que já vem
+ * (o Dashboard da equipe). O primeiro link do menu do login, que já vem
  * só com as áreas liberadas; sem nenhum, o Treinamento (aberto a todos).
  */
 export function phaseStartPath(

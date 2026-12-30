@@ -2,7 +2,7 @@
 
 ## A regra que vale hoje
 
-Pedido do dono (30/12/2026): dois dashboards para todos os fornecedores da Wellmix, dentro do Control Tower no menu, no conceito do dashidata (uma leitura em três fases, clique que filtra a tela toda).
+Pedido do dono (30/12/2026): dois dashboards para todos os fornecedores da Wellmix, dentro do Dashboard no menu, no conceito do dashidata (uma leitura em três fases, clique que filtra a tela toda).
 
 | Tela                                                                  | Responde                                                       | Quem abre                                                                                                                   |
 | --------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |

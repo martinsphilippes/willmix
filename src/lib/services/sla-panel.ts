@@ -1,6 +1,6 @@
 import "server-only";
 import { withoutTests } from "@/lib/test-seed/ids";
-import { withoutPlaceholder } from "@/lib/placeholder-name";
+import { currentLabel, withoutPlaceholder } from "@/lib/placeholder-name";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 
 import {
@@ -611,7 +611,9 @@ async function partnerDelays(
         source: "partner",
         kind: "partner_stage",
         title: `Pedido #${order.number}`,
-        detail: partnerReqs.map((r) => withoutPlaceholder(r.label)).join(", "),
+        detail: partnerReqs
+          .map((r) => withoutPlaceholder(currentLabel(r)))
+          .join(", "),
         link: `/app/orders/${order.id}`,
         dueAt: m.dueAt,
         due,

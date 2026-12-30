@@ -43,7 +43,7 @@ O pedido, assim que é gerado, cai no login da certificadora para ela gerar o se
 2. **Certificadora** abre o pedido, vê o cartão Certificação e envia o **arquivo do selo** (o número do selo ou do registro é opcional).
 3. **Quem faz a arte** (a agência do pedido) recebe o aviso e a pendência "aplicar o selo de certificação na arte". Baixa o selo no cartão Certificação (ou no zip "Baixar todas as artes"), aplica na arte e envia a **arte com o selo**.
 4. **Wellmix** recebe a pendência "validar o selo aplicado na arte": confere e valida, ou recusa com o motivo (a pendência volta para quem fez).
-5. Concluído: o pedido sai de "Certificação pendente" na Control Tower quando o selo foi enviado e a arte com o selo conferida (e, com certificação pedida, quando memorial, laudo e registro também estão concluídos).
+5. Concluído: o pedido sai de "Certificação pendente" no Dashboard quando o selo foi enviado e a arte com o selo conferida (e, com certificação pedida, quando memorial, laudo e registro também estão concluídos).
 
 A arte não espera o selo: o briefing de embalagem continua nascendo na RFQ. Na tela do briefing (onde a agência trabalha) e no cartão do pedido a agência vê desde cedo que haverá um selo e em que pé ele está.
 
@@ -108,7 +108,7 @@ As pendências de certificação aparecem com o tipo "Certificação" e abrem di
 
 ### 9. Indicadores
 
-- Control Tower, "Certificação pendente": todo pedido aberto sem o selo enviado ou sem a arte com o selo conferida; com certificação pedida (OCP, ficha ou passo começado), também memorial, laudo e registro.
+- Dashboard, "Certificação pendente": todo pedido aberto sem o selo enviado ou sem a arte com o selo conferida; com certificação pedida (OCP, ficha ou passo começado), também memorial, laudo e registro.
 - Painéis → Certificação e artes, "em andamento": passo enviado sem concluir ou passo seguinte de um concluído ainda por fazer (ex.: selo enviado e a arte pendente).
 
 ### 10. Auditoria e segurança

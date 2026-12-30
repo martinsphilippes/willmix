@@ -402,7 +402,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-selection-no-lock]")).toBeVisible();
   await expect(page.getByText("Nenhum book travado para você.")).toBeVisible();
   await expect(page.locator("[data-selection-item]")).toHaveCount(0);
-  await page.goto("/app/booking");
+  await page.goto("/app/booking?folder=all");
   await page
     .locator("[data-booking-lot-row]", { hasText: `booking-${codeC}` })
     .locator("[data-booking-lock-row]")
@@ -414,7 +414,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator("table[data-selection-items] thead"),
   ).not.toContainText("Superplan");
-  await page.goto("/app/booking");
+  await page.goto("/app/booking?folder=all");
   await expect(page.locator("[data-booking-lot-row]").first()).toBeVisible();
   await expect(page.locator('[data-booking-lots-sort="viable"]')).toHaveCount(
     0,

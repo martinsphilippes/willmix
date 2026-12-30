@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ALL_BOOKS_FOLDER,
+  bookFolders,
   bookingLotPreparing,
+  booksInFolder,
+  NO_SUPPLIER_FOLDER,
   searchBookingLots,
   sortBookingLots,
   type BookingLotRow,
@@ -57,6 +61,19 @@ export interface BookingLotsTableLabels {
   /** "{n} de {total} bookings". */
   count: string;
   noMatch: string;
+  /** As pastas por Supplier (só na lista da Wellmix). */
+  folders: {
+    root: string;
+    hint: string;
+    all: string;
+    allTitle: string;
+    none: string;
+    count: string;
+    one: string;
+    items: string;
+    drafts: string;
+    last: string;
+  };
   sortBy: string;
   /** "ver mais" e "ver menos" do texto longo numa linha. */
   more: string;
@@ -90,6 +107,18 @@ const CLOCK_TONE: Record<BookClockStage, { dot: string; text: string }> = {
   late: { dot: "bg-red-500", text: "text-red-700" },
   done: { dot: "", text: "text-zinc-600" },
 };
+
+/** A pasta de um Supplier, como num drive. */
+const FolderIcon = () => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    className="mt-0.5 size-8 shrink-0 text-amber-400"
+    fill="currentColor"
+  >
+    <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6c.7 0 1.3.3 1.8.7l1.2 1.3h6.4A2.5 2.5 0 0 1 21 8.5v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17z" />
+  </svg>
+);
 
 /**
  * A hora de agora, andando a cada 30 s. Começa na hora em que o servidor leu
@@ -216,6 +245,7 @@ export function BookingLotsTable({
   variant = "wellmix",
   statusTone,
   defaultSort = { key: "number", dir: "desc" },
+  folder,
 }: {
   rows: BookingLotRow[];
   labels: BookingLotsTableLabels;
@@ -237,6 +267,12 @@ export function BookingLotsTable({
   statusTone?: Partial<Record<BookingLotRow["status"], Tone>>;
   /** Ordem inicial; nulo mantém a ordem do servidor até clicar num título. */
   defaultSort?: { key: BookingLotSortKey; dir: "asc" | "desc" } | null;
+  /**
+   * Pastas por Supplier, como num drive (dono, 30/12/2026): `null` mostra as
+   * pastas, a chave abre uma delas e "all" traz todos numa lista. Sem a
+   * propriedade (a lista do fornecedor), só a tabela.
+   */
+  folder?: string | null;
 }) {
   const partner = variant === "partner";
   const columns = COLUMNS.filter(
@@ -250,10 +286,23 @@ export function BookingLotsTable({
     key: BookingLotSortKey;
     dir: "asc" | "desc";
   } | null>(defaultSort);
+  // Na raiz, a busca procura em todas as pastas; numa pasta, só nela.
+  const scope = useMemo(
+    () => (folder ? booksInFolder(rows, folder) : rows),
+    [rows, folder],
+  );
   const shown = useMemo(() => {
-    const found = searchBookingLots(rows, query);
+    const found = searchBookingLots(scope, query);
     return sort ? sortBookingLots(found, sort.key, sort.dir) : found;
-  }, [rows, query, sort]);
+  }, [scope, query, sort]);
+  const folders = useMemo(
+    () => (folder === undefined ? [] : bookFolders(rows)),
+    [rows, folder],
+  );
+  const tiles = folder === null && !query.trim();
+  const folderName = (key: string, name: string) =>
+    key === NO_SUPPLIER_FOLDER ? labels.folders.none : name;
+  const opened = folder ? folders.find((f) => f.key === folder) : undefined;
   const toggle = (key: BookingLotSortKey) =>
     setSort((s) =>
       s?.key === key
@@ -470,6 +519,7 @@ export function BookingLotsTable({
               row.lockCanRelease && !row.lockByType ? (
                 <form action={unlockBookingAction}>
                   <input type="hidden" name="lockId" value={row.lockId} />
+                  <input type="hidden" name="folder" value={folder ?? ""} />
                   <button
                     type="submit"
                     className={cx(linkClass, "text-xs")}
@@ -483,6 +533,7 @@ export function BookingLotsTable({
             ["closed", "in_progress", "done"].includes(row.status) ? (
               <form action={lockBookingLotAction}>
                 <input type="hidden" name="lotId" value={row.id} />
+                <input type="hidden" name="folder" value={folder ?? ""} />
                 <button
                   type="submit"
                   className={cx(linkClass, "text-xs")}
@@ -527,10 +578,95 @@ export function BookingLotsTable({
         <span className="text-xs text-zinc-500" data-booking-lots-count>
           {labels.count
             .replace("{n}", String(shown.length))
-            .replace("{total}", String(rows.length))}
+            .replace("{total}", String(scope.length))}
         </span>
       </div>
-      {shown.length ? (
+      {folder === undefined ? null : (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 text-sm"
+          data-book-folder-path={folder ?? ""}
+        >
+          {folder ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Link
+                href="/app/booking"
+                className={linkClass}
+                data-book-folders-root
+              >
+                {labels.folders.root}
+              </Link>
+              <span aria-hidden className="text-zinc-400">
+                /
+              </span>
+              <span
+                className="truncate font-medium text-zinc-900"
+                data-no-translate
+              >
+                {folder === ALL_BOOKS_FOLDER
+                  ? labels.folders.allTitle
+                  : opened
+                    ? folderName(opened.key, opened.name)
+                    : folder}
+              </span>
+            </span>
+          ) : (
+            <span className="text-xs text-zinc-500">{labels.folders.hint}</span>
+          )}
+          {folder === ALL_BOOKS_FOLDER ? null : (
+            <Link
+              href={`/app/booking?folder=${ALL_BOOKS_FOLDER}`}
+              className={cx(linkClass, "text-xs")}
+              data-book-folders-all
+            >
+              {labels.folders.all}
+            </Link>
+          )}
+        </div>
+      )}
+      {tiles ? (
+        <ul
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          data-book-folders={folders.length}
+        >
+          {folders.map((f) => (
+            <li key={f.key}>
+              <Link
+                href={`/app/booking?folder=${encodeURIComponent(f.key)}`}
+                className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 bg-white p-3 transition hover:border-brand-300 hover:bg-brand-50/40"
+                data-book-folder={f.key}
+              >
+                <FolderIcon />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className="line-clamp-2 text-sm font-semibold text-zinc-900"
+                    title={folderName(f.key, f.name)}
+                    data-no-translate
+                  >
+                    {folderName(f.key, f.name)}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-zinc-600">
+                    {f.books === 1
+                      ? labels.folders.one
+                      : labels.folders.count.replace("{n}", String(f.books))}
+                    {" · "}
+                    {labels.folders.items.replace("{n}", String(f.items))}
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                    {f.drafts ? (
+                      <Badge tone="warning">
+                        {labels.folders.drafts.replace("{n}", String(f.drafts))}
+                      </Badge>
+                    ) : null}
+                    {f.lastText
+                      ? labels.folders.last.replace("{date}", f.lastText)
+                      : null}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : shown.length ? (
         <TableTools
           dense
           tableClassName={partner ? "min-w-[80rem]" : "min-w-[108rem]"}

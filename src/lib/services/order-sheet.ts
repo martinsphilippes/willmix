@@ -2,7 +2,7 @@ import "server-only";
 import { orderRequest } from "@/lib/services/order-request";
 
 import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
-import { productPatch } from "@/lib/product-registration";
+import { childSentValues, productPatch } from "@/lib/product-registration";
 import { getStore, type Order } from "@/lib/db";
 import type { OrderDocument, OrderSignature } from "./order-signature";
 
@@ -220,7 +220,10 @@ export async function buildOrderSheet(
     registrations
       .filter((r) => r.productId && r.registration?.values)
       .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
-      .map((r) => [r.productId as string, r.registration?.values ?? {}]),
+      .map((r) => [
+        r.productId as string,
+        childSentValues(r.registration?.values ?? {}),
+      ]),
   );
   // Trading Code (dono, 06/12/2026): o código que o fornecedor informou na
   // resposta da Consulta; o do fornecedor deste pedido primeiro.

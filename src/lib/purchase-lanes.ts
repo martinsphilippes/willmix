@@ -765,7 +765,12 @@ export function laneRequirements(
         // Artwork pronto (dono, 17/12/2026): a agência sobe o artwork, sem
         // revisão nem validação da Wellmix (o pedido antigo segue com a
         // validação que já tem).
-        req(laneKey(LANE_KEYS.art, item.id), of("Artwork"), "file", roles.art),
+        req(
+          laneKey(LANE_KEYS.art, item.id),
+          of("Layout da Embalagem"),
+          "file",
+          roles.art,
+        ),
       );
     if (certified)
       out.push(
@@ -1013,7 +1018,12 @@ export function artLaneRequirements(
         "supplier",
       ),
       // Sem a validação da Wellmix (dono, 17/12/2026).
-      req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", artRole),
+      req(
+        laneKey(LANE_KEYS.art, item.id),
+        of("Layout da Embalagem"),
+        "file",
+        artRole,
+      ),
     ];
   });
 }

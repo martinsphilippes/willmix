@@ -65,26 +65,28 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Grupo; Linha de produto               | `product_lines`; `AD_CODLINHA`                | Linhas                                                   |
 | Condições de pagamento                | `payment_conditions`                          | Formas de pagamento                                      |
 | Master control, Entrega N, Amostra N  | `src/lib/order-kind.ts`                       | Pedido pai e filhos                                      |
+| Dashboard (o início da equipe)        | `/app`, `control-tower.ts`                    | Control Tower                                            |
+| Layout da Embalagem                   | item `art__<produto>` do passo `art`          | Arte, Artwork (o arquivo)                                |
 | Solicitação de Container              | `freight_bookings`; `booking-selection`       | Solicitação de Booking; Seleção de Booking               |
 
 ## Mapa dos documentos
 
 **O processo e a base**
 
-| Assunto                                                          | Documento                                                    |
-| ---------------------------------------------------------------- | ------------------------------------------------------------ |
-| O processo, os papéis                                            | `docs/SCOPE.md`                                              |
-| Regras de avanço, avisos, pagamento ao fornecedor, Control Tower | `docs/WORKFLOW.md`                                           |
-| Marcos do pedido e o que cada um espera                          | `docs/MILESTONES.md`                                         |
-| Menu, passos, Overview, Embalagem e Arte                         | `docs/FLOW_MENU.md`                                          |
-| De quem é a vez; lembretes; mesas por papel                      | `docs/TURNS.md`, `docs/REMINDERS.md`, `docs/DESKS.md`        |
-| 1º acesso e 1º download do passo                                 | `docs/STEP_TOUCHES.md`                                       |
-| Convenções de código e de tela                                   | `docs/ARQUITETURA.md`                                        |
-| Banco, esquema; ambiente e testes                                | `docs/SUPABASE.md`, `docs/AMBIENTE.md`                       |
-| Configurações; decisões vigentes                                 | `docs/SETTINGS.md`, `docs/OPEN_DECISIONS.md`                 |
-| Go-live por fases; a limpeza de 21/12/2026                       | `docs/GO_LIVE.md`, `docs/LIMPEZA_GO_LIVE.md`                 |
-| Indicadores prontos; painéis; Painel de SLA                      | `docs/RESUMOS.md`, `docs/DASHBOARDS.md`, `docs/SLA_PANEL.md` |
-| Mapa do processo do dono (gerado, não editar)                    | `docs/MAPA_PROCESSO.md`                                      |
+| Assunto                                                      | Documento                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| O processo, os papéis                                        | `docs/SCOPE.md`                                              |
+| Regras de avanço, avisos, pagamento ao fornecedor, Dashboard | `docs/WORKFLOW.md`                                           |
+| Marcos do pedido e o que cada um espera                      | `docs/MILESTONES.md`                                         |
+| Menu, passos, Overview, Embalagem e Arte                     | `docs/FLOW_MENU.md`                                          |
+| De quem é a vez; lembretes; mesas por papel                  | `docs/TURNS.md`, `docs/REMINDERS.md`, `docs/DESKS.md`        |
+| 1º acesso e 1º download do passo                             | `docs/STEP_TOUCHES.md`                                       |
+| Convenções de código e de tela                               | `docs/ARQUITETURA.md`                                        |
+| Banco, esquema; ambiente e testes                            | `docs/SUPABASE.md`, `docs/AMBIENTE.md`                       |
+| Configurações; decisões vigentes                             | `docs/SETTINGS.md`, `docs/OPEN_DECISIONS.md`                 |
+| Go-live por fases; a limpeza de 21/12/2026                   | `docs/GO_LIVE.md`, `docs/LIMPEZA_GO_LIVE.md`                 |
+| Indicadores prontos; painéis; Painel de SLA                  | `docs/RESUMOS.md`, `docs/DASHBOARDS.md`, `docs/SLA_PANEL.md` |
+| Mapa do processo do dono (gerado, não editar)                | `docs/MAPA_PROCESSO.md`                                      |
 
 **Do Book ao pedido**
 

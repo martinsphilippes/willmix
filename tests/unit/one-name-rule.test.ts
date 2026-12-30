@@ -29,6 +29,8 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/\bbookings\b/i, "Book (Booking é o do embarque)"],
     [/^produto novo$/i, "Backlog"],
     [/grupos? de produtos? \(fam[ií]lias?\)/i, "Família"],
+    [/control tower/i, "Dashboard"],
+    [/data do book/i, "Data da visita"],
   ],
   en: [
     [/\bbooking (requests?|selection)\b/i, "Container Request"],
@@ -40,6 +42,8 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/parent orders?\b/i, "Master control"],
     [/product lines served/i, "Family"],
     [/product groups? \((family|families)\)/i, "Family"],
+    [/control tower/i, "Dashboard"],
+    [/book date/i, "Visit date"],
   ],
   zh: [
     [/询单|咨询单|询盘|询价单|供应商申请/, "Pre-order"],
@@ -47,6 +51,7 @@ const OLD_NAMES: Record<Locale, [RegExp, string][]> = {
     [/产品系列|系列集/, "品类 (Família) ou 系列 (Coleção)"],
     [/产品组（品类）/, "品类 (Família)"],
     [/主控订单|母订单/, "Master control"],
+    [/control tower|控制塔/i, "仪表盘 (Dashboard)"],
   ],
 };
 

@@ -16,6 +16,7 @@ import {
 } from "@/lib/services/commercial-photo-request";
 import { ActionError } from "@/components/action-error";
 import { PhotoInput } from "@/components/photo-input";
+import { productManual } from "@/lib/services/identity-manuals";
 import { ProductWorkMaterial } from "@/components/product-work-material";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -257,6 +258,10 @@ export default async function PhotoRequestPage({
               t={t}
               product={full}
               media={await productWorkMedia(full, {
+                kind: "photo",
+                id: request.id,
+              })}
+              manual={await productManual(full, {
                 kind: "photo",
                 id: request.id,
               })}

@@ -6,7 +6,7 @@ import type { Screen } from "@/lib/auth/screens";
 
 /*
  * Acessos externos (dono, 15/11/2026): a tela de entrada (/app) tem o nome
- * da Wellmix (Control Tower), mas o login externo nunca vê o Control Tower.
+ * da Wellmix (Dashboard), mas o login externo nunca vê o Dashboard.
  * No perfil externo a linha diz o que o login vê ali, como o menu dele: as
  * Pendências (se o perfil abre Pendências), só "Início" (se não abre) e, no
  * cliente, a vitrine ou as solicitações. As outras telas não mudam.
@@ -42,14 +42,14 @@ describe("nome da tela de entrada no gerenciador de acessos externos", () => {
     expect(screenName(t, "home")).toBe("Início (página de entrada do login)");
   });
 
-  it("nunca diz Control Tower; as outras telas seguem com o nome de sempre", () => {
+  it("nunca diz Dashboard; as outras telas seguem com o nome de sempre", () => {
     for (const key of ["type:trading", "role:customer", "role:agency"])
       expect(
         screenName(t, "home", { key, access: access(["home", "tasks"]) }),
-      ).not.toMatch(/control tower/i);
+      ).not.toMatch(/dashboard|control tower/i);
     expect(screenName(t, "tasks")).toBe("Pendências");
     expect(screenName(t, "orders")).toBe(t("nav.orders"));
-    expect(t("partnerAccess.home.hint")).toContain("Control Tower");
+    expect(t("partnerAccess.home.hint")).toContain("Dashboard");
   });
 
   it("en e zh também", () => {

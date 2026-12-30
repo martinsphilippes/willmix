@@ -7,30 +7,25 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { registryLabels } from "@/lib/registry-labels";
 import { REGISTRY_KINDS, type RegistryKind } from "@/lib/sankhya-registry";
 import {
+  canCreateLayout,
   canCreateRegistry,
   groupRegistry,
   listLayouts,
   registryWritable,
+  type LayoutRow,
 } from "@/lib/services/sankhya-registry";
 import {
   registrationLookups,
   type RegistrationLookups,
 } from "@/lib/services/sankhya-lookups";
-import {
-  Alert,
-  Badge,
-  PageHeader,
-  Table,
-  Td,
-  Th,
-  linkClass,
-  rowClass,
-} from "@/components/ui";
+import { Alert, PageHeader, Table, Td, Th, rowClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
-import { fallbackError } from "@/i18n/error-text";
+import { errorTextFor } from "@/i18n/error-text";
 import { RegistryCreateButton } from "@/components/registry-create";
+import { listManuals } from "@/lib/services/identity-manuals";
 import { refreshRegistryAction } from "../../actions/sankhya-registry";
+import { ManualDialog, ManualsAndLayouts } from "./_components/manuals";
 
 /*
  * Cadastros → Grupos de produto, Cód. da Linha e Layouts de embalagem
@@ -39,7 +34,8 @@ import { refreshRegistryAction } from "../../actions/sankhya-registry";
  * "Novo", que inclui lá (o código nasce no Sankhya). Quem abre Produtos vê;
  * cria o administrador e quem tem a tela Cadastrar produto. Tabela padrão do
  * portal (dono, 03/12/2026): todas as linhas, com busca, ordenação e
- * paginação do <Table>.
+ * paginação do <Table>. Os layouts ficam agrupados pelo Manual de identidade
+ * visual e são só do Marketing (dono, 30/12/2026).
  */
 
 export default async function RegistryPage({
@@ -48,9 +44,10 @@ export default async function RegistryPage({
 }: PageProps<"/app/registry/[kind]">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  requireScreen(user, "products");
-  if (!isWellmix(user)) notFound();
   const { kind: rawKind } = await params;
+  // Manuais e layouts: só o Marketing da Wellmix (dono, 30/12/2026).
+  requireScreen(user, rawKind === "layout" ? "visualIdentity" : "products");
+  if (!isWellmix(user)) notFound();
   const kind = REGISTRY_KINDS.find((k) => k === rawKind) as
     RegistryKind | undefined;
   if (!kind) notFound();
@@ -64,17 +61,31 @@ export default async function RegistryPage({
       lists: {},
     })),
   ]);
-  const canCreate = canCreateRegistry(user);
+  const canCreate =
+    kind === "layout" ? canCreateLayout(user) : canCreateRegistry(user);
   const labels = registryLabels(t);
+  const manualDone = ["saved", "moved", "removed"].find((k) => k === sp.manual);
   const brands = lookups.lists.brandWellmix?.options ?? [];
 
   const groups = kind === "group" ? await groupRegistry() : null;
-  const layouts = kind === "layout" ? await listLayouts() : null;
+  const [layouts, manuals] =
+    kind === "layout"
+      ? await Promise.all([listLayouts(), listManuals()])
+      : [null, []];
   const lines = kind === "line" ? lookups.lists.line : null;
 
   const groupRows = groups?.groups ?? [];
   const lineRows = lines?.options ?? [];
-  const layoutRows = layouts?.rows ?? [];
+  // Sankhya fora do ar: os nomes da última leitura guardada no portal.
+  const layoutRows: LayoutRow[] = layouts?.error
+    ? (lookups.lists.layout?.options ?? []).map((o) => ({
+        ...o,
+        brandCode: "",
+        brandName: null,
+        link: null,
+        active: true,
+      }))
+    : (layouts?.rows ?? []);
   const total =
     kind === "group"
       ? groupRows.length
@@ -108,11 +119,16 @@ export default async function RegistryPage({
         actions={
           canCreate ? (
             <div className="flex flex-wrap items-center gap-2">
+              {kind === "layout" ? <ManualDialog t={t} /> : null}
               {writable ? (
                 <RegistryCreateButton
                   kind={kind}
                   labels={labels}
-                  data={{ parents: groups?.parents ?? [], brands }}
+                  data={{
+                    parents: groups?.parents ?? [],
+                    brands,
+                    manuals: manuals.map((m) => ({ id: m.id, name: m.name })),
+                  }}
                 />
               ) : null}
               <form action={refreshRegistryAction}>
@@ -126,8 +142,17 @@ export default async function RegistryPage({
         }
       />
       <ActionError t={t}>
-        {errorCode ? fallbackError(t, errorCode) : null}
+        {errorCode
+          ? errorTextFor(t, errorCode, ["identityManual.error"])
+          : null}
       </ActionError>
+      {manualDone ? (
+        <div className="mb-3" role="status" data-identity-manual-done>
+          <Alert tone="success">
+            {t(`identityManual.${manualDone}` as DictionaryKey)}
+          </Alert>
+        </div>
+      ) : null}
       {typeof sp.refreshed === "string" ? (
         <div className="mb-3" role="status">
           <Alert tone="success">{t("registry.page.refreshed")}</Alert>
@@ -203,53 +228,14 @@ export default async function RegistryPage({
             </tbody>
           </Table>
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t("registry.col.code")}</Th>
-                <Th>{t("registry.col.layout")}</Th>
-                <Th>{t("registry.col.brandCode")}</Th>
-                <Th>{t("registry.brand")}</Th>
-                <Th>{t("registry.link")}</Th>
-                <Th>{t("registry.col.status")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {layoutRows.map((r) => (
-                <tr
-                  key={r.code}
-                  className={rowClass}
-                  data-registry-row={r.code}
-                >
-                  <Td className="tabular-nums">{r.code}</Td>
-                  <Td className="font-medium">{r.name}</Td>
-                  {codeCell(r.brandCode)}
-                  {nameCell(r.brandCode, r.brandName ?? null)}
-                  <Td className="max-w-xs truncate">
-                    {r.link && /^https?:\/\//i.test(r.link) ? (
-                      <a
-                        href={r.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={linkClass}
-                      >
-                        {r.link}
-                      </a>
-                    ) : (
-                      (r.link ?? "—")
-                    )}
-                  </Td>
-                  <Td>
-                    <Badge tone={r.active ? "success" : "neutral"}>
-                      {r.active ? t("registry.active") : t("registry.inactive")}
-                    </Badge>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <ManualsAndLayouts
+            t={t}
+            manuals={manuals}
+            layouts={layoutRows}
+            loaded={!layouts?.error}
+          />
         )}
-        {total === 0 ? (
+        {total === 0 && kind !== "layout" ? (
           <p className="mt-3 text-sm text-zinc-600" data-registry-empty>
             {t("registry.page.empty")}
           </p>

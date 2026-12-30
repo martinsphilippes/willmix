@@ -3,7 +3,7 @@ import { PASSWORD, login, saveFunction } from "./helpers";
 
 /*
  * Telas do Início por função (Equipe e acessos → Funções → Telas e links,
- * card "Início"). O administrador cria duas funções, desmarca o Control Tower
+ * card "Início"). O administrador cria duas funções, desmarca o Dashboard
  * e o Painel de SLA só numa delas e salva. Quem tem essa função não vê as
  * duas no menu, não abre o SLA pelo endereço e cai na primeira tela que abre;
  * quem tem a outra função continua com tudo. Funções novas, para não mexer
@@ -71,7 +71,7 @@ test("Início por função: menu e endereço seguem o que foi salvo", async ({
   const alfa = await createFunction(page, `Alfa ${tag}`);
   const beta = await createFunction(page, `Beta ${tag}`);
 
-  // Telas do Início vêm marcadas e editáveis; Alfa perde Control Tower e SLA.
+  // Telas do Início vêm marcadas e editáveis; Alfa perde Dashboard e SLA.
   await saveScreens(page, alfa, {
     "orders/orders": true,
     home: false,
@@ -91,7 +91,7 @@ test("Início por função: menu e endereço seguem o que foi salvo", async ({
   await createLogin(page, `Alfa ${tag}`, emailA, alfa);
   await createLogin(page, `Beta ${tag}`, emailB, beta);
 
-  // Alfa: sem Control Tower, o início vai às Pendências; SLA fora do menu e
+  // Alfa: sem Dashboard, o início vai às Pendências; SLA fora do menu e
   // recusado pelo endereço.
   await login(page, emailA);
   await page.goto("/app");

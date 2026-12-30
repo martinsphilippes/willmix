@@ -257,9 +257,7 @@ export const MENU_LINK_GROUPS: readonly MenuLinkGroup[] = [
       link("products/lines", "products", "nav.registryLines", [
         "/app/registry/line",
       ]),
-      link("products/layouts", "products", "nav.registryLayouts", [
-        "/app/registry/layout",
-      ]),
+      one("visualIdentity"),
       one("explore"),
     ],
   },

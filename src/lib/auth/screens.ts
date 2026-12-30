@@ -45,6 +45,9 @@ export const SCREENS = [
   "parties",
   "products",
   "lines",
+  // Manuais de identidade visual e layouts de embalagem (dono, 30/12/2026):
+  // só o Marketing da Wellmix abre e cadastra (a função Designer).
+  "visualIdentity",
   "explore",
   // "import" (a importação genérica, /app/import) saiu em 21/12/2026 (D7a):
   // a marca gravada nas funções antigas é ignorada (validScreens).
@@ -116,7 +119,9 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   // Famílias com as regras dos produtos (dono, 03/12/2026,
   // "Regras pela Família"): a tela das antigas Linhas ("lines").
   ["/app/registry/family", "lines"],
-  // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+  // Manuais e layouts de embalagem: só o Marketing (dono, 30/12/2026).
+  ["/app/registry/layout", "visualIdentity"],
+  // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026).
   ["/app/registry", "products"],
   ["/app/inventory", "products"],
   ["/app/booking", "booking"],
@@ -218,6 +223,7 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   parties: "nav.parties",
   products: "nav.products",
   lines: "nav.lines",
+  visualIdentity: "nav.registryLayouts",
   explore: "nav.explorePreview",
   dashboards: "nav.dashboards",
   partnerActivity: "nav.partnerActivity",
@@ -307,9 +313,15 @@ export const ROLE_SCREENS: Record<
   ocp: SUPPLIER_BASE,
 };
 
-/** Diretorias: tudo o que não é só do administrador. */
+/**
+ * Diretorias: tudo o que não é só do administrador, menos os Manuais e
+ * layouts, que são só do Marketing (dono, 30/12/2026).
+ */
 const DIRECTOR: readonly Screen[] = SCREENS.filter(
-  (s) => !ADMIN_ONLY.includes(s) && !WELLMIX_BASE.includes(s),
+  (s) =>
+    !ADMIN_ONLY.includes(s) &&
+    !WELLMIX_BASE.includes(s) &&
+    s !== "visualIdentity",
 );
 
 /**
@@ -416,7 +428,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
   finance: ["orders"],
   purchasing_director: DIRECTOR,
   executive_director: DIRECTOR,
-  designer: ["orders", "products", "marketing", "explore"],
+  designer: ["orders", "products", "visualIdentity", "marketing", "explore"],
   // Comex interno: acompanha o container (rastreio diário) e o embarque.
   comex_internal: ["orders", "containers", "freight", "history"],
   // Vendas (dono, 15/11/2026; docs/PURCHASE_DEMAND.md): encomendas, ofertas,
@@ -461,7 +473,7 @@ export const SCREEN_GROUPS: ReadonlyArray<{
   },
   {
     key: "nav.group.registry",
-    screens: ["parties", "products", "lines", "explore"],
+    screens: ["parties", "products", "lines", "visualIdentity", "explore"],
   },
   {
     key: "nav.group.management",

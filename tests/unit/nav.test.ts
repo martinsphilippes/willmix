@@ -20,7 +20,7 @@ import { ROLE_SCREENS } from "@/lib/auth/screens";
 import { dictionaries } from "@/i18n/dictionaries";
 
 /* Menu lateral (12/11/2026; blocos do mapa desde 14/11/2026,
-   docs/FLOW_MENU.md): Control Tower e Pendências no alto, blocos na ordem do
+   docs/FLOW_MENU.md): Dashboard e Pendências no alto, blocos na ordem do
    fluxo, Configurações/Equipe/Auditoria fixos embaixo; grupo com uma tela só
    vira link; grupo vazio some; telas fora do fluxo de hoje (MENU_HIDDEN) não
    aparecem para ninguém. O menu segue as telas do login
@@ -43,7 +43,7 @@ const view = (user: Parameters<typeof navFor>[0]) =>
 const hrefsOf = (user: Parameters<typeof navFor>[0]) =>
   flattenNav(navFor(user)).map((l) => l.href);
 const TOP = ["/app", "/app/tasks"];
-// Os dashboards do parceiro, dentro do Control Tower (dono, 30/12/2026;
+// Os dashboards do parceiro, dentro do Dashboard (dono, 30/12/2026;
 // docs/PARTNER_DASHBOARDS.md).
 const DASHBOARDS = [
   "/app/partner-dashboards/activity",
@@ -117,7 +117,7 @@ const SALES = [
 ];
 
 describe("menu lateral", () => {
-  it("admin: Control Tower e Pendências no alto, os blocos do mapa na ordem; ajustes embaixo", () => {
+  it("admin: Dashboard e Pendências no alto, os blocos do mapa na ordem; ajustes embaixo", () => {
     expect(view(ADMIN)).toEqual([
       TOWER,
       { link: "/app/tasks" },
@@ -165,7 +165,8 @@ describe("menu lateral", () => {
           // Famílias com as regras, no lugar de Linhas (dono,
           // 03/12/2026).
           "/app/registry/family",
-          // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+          // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026); Manuais e
+          // layouts, só o Marketing (dono, 30/12/2026).
           "/app/registry/group",
           "/app/registry/line",
           "/app/registry/layout",
@@ -304,6 +305,7 @@ describe("menu lateral", () => {
     expect(buyer).toContain("/app/flow/order/orders");
     expect(buyer).toContain("/app/products");
     expect(buyer).not.toContain("/app/registry/family");
+    expect(buyer).not.toContain("/app/registry/layout");
     expect(buyer).not.toContain("/app/finance");
     expect(buyer).not.toContain("/app/payables");
     expect(view({ role: "operator", functions: ["designer"] })).toEqual([
@@ -554,13 +556,13 @@ describe("barra lateral sem Mensagens e Notificações", () => {
     }
   });
 
-  it("admin: Control Tower e Pendências no alto, depois os mesmos grupos", () => {
+  it("admin: Dashboard e Pendências no alto, depois os mesmos grupos", () => {
     const full = navFor(ADMIN);
     const bar = sidebarNav(full);
     expect(
       bar.slice(0, 2).map((e) => (isNavGroup(e) ? e.key : e.href)),
     ).toEqual(["nav.controlTower", "/app/tasks"]);
-    // O nome do grupo abre o Control Tower.
+    // O nome do grupo abre o Dashboard.
     expect(bar[0]!.href).toBe("/app");
     expect(bar.filter(isNavGroup)).toEqual(full.filter(isNavGroup));
   });
@@ -939,7 +941,7 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
 });
 
 /* Comercial (dono, 19/12/2026; docs/FLOW_MENU.md, "Vendas vira Comercial"):
-   o grupo do menu acima do Trade Sales, o bloco do processo (Control Tower,
+   o grupo do menu acima do Trade Sales, o bloco do processo (Dashboard,
    marcos, "Voltar para") e a área do go-live têm o mesmo nome, nas três
    línguas; a função "Vendas" da equipe não muda. */
 describe("Solicitação de Container no menu (dono, 23/12/2026)", () => {

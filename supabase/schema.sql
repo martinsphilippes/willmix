@@ -2729,6 +2729,21 @@ create index if not exists "product_families_created" on public."product_familie
 create index if not exists "product_families_created_id" on public."product_families" ("createdAt", "id");
 create index if not exists "product_families_name_id" on public."product_families" ("name", "id");
 
+create table if not exists public."identity_manuals" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."identity_manuals" enable row level security;
+alter table public."identity_manuals" add column if not exists "name" text;
+alter table public."identity_manuals" add column if not exists "documentId" text;
+alter table public."identity_manuals" add column if not exists "layoutCodes" jsonb;
+alter table public."identity_manuals" add column if not exists "createdByUserId" text;
+alter table public."identity_manuals" add column if not exists "updatedByUserId" text;
+create index if not exists "identity_manuals_created" on public."identity_manuals" ("createdAt");
+create index if not exists "identity_manuals_created_id" on public."identity_manuals" ("createdAt", "id");
+create index if not exists "identity_manuals_name_id" on public."identity_manuals" ("name", "id");
+
 create table if not exists public."families" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

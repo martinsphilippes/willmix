@@ -23,6 +23,7 @@ import {
   type MemorialSource,
 } from "@/lib/cert-memorial";
 import { LANE_KEYS, baseKeyOf, itemIdOf, laneKey } from "@/lib/purchase-lanes";
+import { childSentValues } from "@/lib/product-registration";
 import { nameOfLabel, titleWithName } from "@/lib/placeholder-name";
 import { audit } from "./audit";
 import { formatDate } from "@/lib/dates";
@@ -126,7 +127,7 @@ async function sourcesOf(
         b.registration!.savedAt ?? "",
       ),
     ))
-    registration.set(r.productId!, r.registration!.values);
+    registration.set(r.productId!, childSentValues(r.registration!.values));
   const groups = [...registration.values()]
     .map((v) => v.group)
     .filter((g): g is string => !!g && /^\d+$/.test(g));

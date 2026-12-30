@@ -39,6 +39,8 @@ export interface RegistryCreateData {
   parents?: readonly GroupParentTuple[];
   /** Marcas Wellmix (Layout). */
   brands?: readonly { code: string; name: string }[];
+  /** Manuais de identidade visual que podem agregar o layout. */
+  manuals?: readonly { id: string; name: string }[];
   /** As Categorias do grupo que valem (as da família do book); nulo = todas. */
   categoryCodes?: readonly string[] | null;
 }
@@ -171,6 +173,7 @@ export function RegistryCreateDialog({
   const [collection, setCollection] = useState<Level | null>(null);
   const [subgroup, setSubgroup] = useState<Level | null>(null);
   const [brand, setBrand] = useState<SearchOption | null>(null);
+  const [manual, setManual] = useState<SearchOption | null>(null);
   // PDF do layout: sobe direto ao armazenamento ao cadastrar.
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -254,7 +257,13 @@ export function RegistryCreateDialog({
             }
           : kind === "line"
             ? { kind, name: clean }
-            : { kind, name: clean, brandCode: brand!.id, fileKey };
+            : {
+                kind,
+                name: clean,
+                brandCode: brand!.id,
+                fileKey,
+                manualId: manual?.id ?? null,
+              };
       const result = await createRegistryItemAction(input).catch(
         (): RegistryResult => ({ ok: false, error: "failed" }),
       );
@@ -410,6 +419,24 @@ export function RegistryCreateDialog({
                 onDeselect={() => setBrand(null)}
               />
             </div>
+            {data.manuals?.length ? (
+              <div className="block" data-registry-manual>
+                <span className={field}>{labels.manual}</span>
+                <SearchPicker
+                  options={data.manuals.map((m) => ({
+                    id: m.id,
+                    name: m.name,
+                  }))}
+                  marker="registry-picker"
+                  kind="manual"
+                  disabled={pending}
+                  ariaLabel={labels.manual}
+                  labels={labels.picker}
+                  onChoose={setManual}
+                  onDeselect={() => setManual(null)}
+                />
+              </div>
+            ) : null}
             <label className="block">
               <span className={field}>{labels.file}</span>
               <input

@@ -132,7 +132,7 @@ describe("tarefas das raias do pedido de compra", () => {
         "Foto em alta resolução",
         "Prazo de produção confirmado (dias)",
         // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix.
-        "Artwork",
+        "Layout da Embalagem",
         "Certificado (Inmetro)",
         "Arte final com o selo",
         "Artwork baixado pelo Supplier",

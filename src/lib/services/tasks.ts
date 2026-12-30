@@ -40,7 +40,11 @@ import {
   type SupplierStep,
 } from "@/lib/supplier-steps";
 import { blockedBy } from "@/lib/purchase-lanes";
-import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
+import {
+  currentLabel,
+  realName,
+  withoutPlaceholder,
+} from "@/lib/placeholder-name";
 import { isRoutedLaneKey } from "@/lib/purchase-lanes";
 import {
   MILESTONE_KEYS,
@@ -698,7 +702,7 @@ export function stageTaskDrafts(
           .map((r) => ({
             key: r.key,
             role: r.role,
-            label: r.label,
+            label: currentLabel(r),
             ...(r.step ? { step: r.step } : {}),
           })),
         title: `Embalagem: ${product.name}`,
@@ -737,7 +741,7 @@ export function stageTaskDrafts(
       out.push({
         kind: "requirement",
         title: `Pedido #${order.number}: ${stage.key}`,
-        detail: withoutPlaceholder(items.map((r) => r.label).join(", ")),
+        detail: withoutPlaceholder(items.map(currentLabel).join(", ")),
         // A assinatura do fornecedor leva direto ao documento do pedido; o
         // resto (o aceite do pedido de amostras, na mesma etapa), ao pedido.
         link:
@@ -755,7 +759,7 @@ export function stageTaskDrafts(
         items: items.map((r) => ({
           key: r.key,
           role: r.role,
-          label: r.label,
+          label: currentLabel(r),
           ...(r.step ? { step: r.step } : {}),
         })),
         ...(step ? { supplierStep: step } : {}),

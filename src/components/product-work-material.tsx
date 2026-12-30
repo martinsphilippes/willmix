@@ -3,14 +3,18 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Product } from "@/lib/db";
 import { isImage, isVideo } from "@/lib/product-media";
 import type { WorkMediaGroup } from "@/lib/services/product-work-material";
-import { Badge, Card } from "./ui";
+import type { ProductManual } from "@/lib/services/identity-manuals";
+import { Badge, Card, cx, linkClass } from "./ui";
 
 /*
  * Dados e fotos do produto na tela do trabalho da agência (dono,
  * 23/12/2026; docs/AGENCY_POOL.md). Nunca o preço nem o fornecedor.
  */
 
-const SHOWN = 8;
+/** Fotos de cada tipo antes do "ver mais". */
+const SHOWN = 6;
+const TILE =
+  "size-20 rounded-lg border border-zinc-200 bg-zinc-50 object-contain";
 
 const size = (...v: Array<number | null | undefined>) =>
   v.some((n) => n != null) ? `${v.map((n) => n ?? "—").join(" × ")} cm` : null;
@@ -18,7 +22,7 @@ const size = (...v: Array<number | null | undefined>) =>
 function Files({ t, group }: { t: Translate; group: WorkMediaGroup }) {
   const name = t(`productMedia.group.${group.group}` as DictionaryKey);
   const list = (files: WorkMediaGroup["files"]) => (
-    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <ul className="flex flex-wrap gap-2">
       {files.map((f) => (
         <li key={f.id} className="min-w-0" data-work-media={f.id}>
           {isVideo(f.mime) ? (
@@ -27,20 +31,20 @@ function Files({ t, group }: { t: Translate; group: WorkMediaGroup }) {
               controls
               preload="none"
               playsInline
-              className="aspect-square w-full rounded-lg border border-zinc-200 bg-black object-contain"
+              className="h-20 w-32 rounded-lg border border-zinc-200 bg-black object-contain"
             />
           ) : (
             <a href={f.href} target="_blank" rel="noopener" className="block">
               {isImage(f.mime) ? (
                 // eslint-disable-next-line @next/next/no-img-element -- arquivo servido pela API com controle de acesso
-                <img
-                  src={f.href}
-                  alt={name}
-                  loading="lazy"
-                  className="aspect-square w-full rounded-lg border border-zinc-200 bg-zinc-50 object-contain"
-                />
+                <img src={f.href} alt={name} loading="lazy" className={TILE} />
               ) : (
-                <span className="flex aspect-square w-full items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
+                <span
+                  className={cx(
+                    TILE,
+                    "flex items-center justify-center text-xs font-semibold text-zinc-600",
+                  )}
+                >
                   {t("productWork.file")}
                 </span>
               )}
@@ -52,7 +56,7 @@ function Files({ t, group }: { t: Translate; group: WorkMediaGroup }) {
     </ul>
   );
   return (
-    <section data-work-media-group={group.group}>
+    <section className="min-w-0" data-work-media-group={group.group}>
       <h4 className="mb-1.5 text-xs font-semibold text-zinc-700">
         {name} ({group.files.length})
       </h4>
@@ -74,6 +78,7 @@ export function ProductWorkMaterial({
   product,
   media,
   seal = null,
+  manual = null,
 }: {
   t: Translate;
   product: Product;
@@ -81,6 +86,8 @@ export function ProductWorkMaterial({
   media: WorkMediaGroup[];
   /** A arte leva o selo da certificação (nulo: não se aplica). */
   seal?: boolean | null;
+  /** O Manual de identidade visual do layout do produto (dono, 30/12/2026). */
+  manual?: ProductManual | null;
 }) {
   const pantones = product.colorPantones?.length
     ? product.colorPantones.map((c) => c.code)
@@ -166,7 +173,35 @@ export function ProductWorkMaterial({
             <p className="whitespace-pre-line text-zinc-900">{description}</p>
           </div>
         ) : null}
-        <div className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
+        {manual ? (
+          <div
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm"
+            data-work-manual
+          >
+            <span className="font-medium text-zinc-900">
+              {t("identityManual.one")}: {manual.name}
+            </span>
+            <span className="text-xs text-zinc-600">
+              {t("identityManual.work", { layout: manual.layout })}
+            </span>
+            {manual.href ? (
+              <a
+                href={manual.href}
+                target="_blank"
+                rel="noopener"
+                className={linkClass}
+              >
+                {t("identityManual.open")}
+              </a>
+            ) : (
+              <span className="text-xs text-zinc-500">
+                {t("identityManual.noFile")}
+              </span>
+            )}
+          </div>
+        ) : null}
+        {/* Os tipos de foto lado a lado, em miniatura (dono, 30/12/2026). */}
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-4 border-t border-zinc-100 pt-4">
           {media.length ? (
             media.map((g) => <Files key={g.group} t={t} group={g} />)
           ) : (
