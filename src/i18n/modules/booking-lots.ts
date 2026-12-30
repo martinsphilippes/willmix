@@ -79,6 +79,17 @@ export const pt = {
   "bookingLots.count": "{n} de {total} books",
   "bookingLots.empty":
     "Nenhum book carregado ainda. Clique em Importar book para subir a primeira planilha.",
+  "bookingLots.folders.root": "Suppliers",
+  "bookingLots.folders.hint":
+    "Os books em pastas por Supplier. A busca procura em todas as pastas.",
+  "bookingLots.folders.all": "Ver todos numa lista",
+  "bookingLots.folders.allTitle": "Todos os books",
+  "bookingLots.folders.none": "Sem Supplier",
+  "bookingLots.folders.count": "{n} books",
+  "bookingLots.folders.one": "1 book",
+  "bookingLots.folders.items": "{n} itens",
+  "bookingLots.folders.drafts": "{n} em rascunho",
+  "bookingLots.folders.last": "Último: {date}",
   "bookingLots.noMatch": "Nenhum book com esse texto.",
   "bookingLots.schemaMissing":
     "As tabelas do book ainda não foram publicadas no banco. Até lá não dá para subir planilhas.",
@@ -87,7 +98,7 @@ export const pt = {
   "bookingLots.col.status": "Status",
   "bookingLots.col.origin": "Origem",
   "bookingLots.col.supplier": "Supplier",
-  "bookingLots.col.date": "Data",
+  "bookingLots.col.date": "Data da visita",
   "bookingLots.col.fileName": "Planilha",
   "bookingLots.col.itemCount": "Itens",
   "bookingLots.col.pendingItems": "Incompletos",
@@ -127,14 +138,14 @@ export const pt = {
     "Ex.: vidro, plástico, utilidades. Use o mesmo nome dos books do mesmo tipo.",
   "bookingLots.import.itemTypeHintPrefix": "Tipo de item:",
   "bookingLots.import.submit": "Importar book",
-  "bookingLots.import.submitting": "Lendo a planilha…",
+  "bookingLots.import.submitting": "Buscando as fotos…",
   "bookingLots.import.columns.title": "Colunas lidas",
   "bookingLots.import.columns.body":
     "Fornecedor (nome, nº da loja, telefone e cidade), data, product number list, SKU/factory item code e description. Com * os obrigatórios para fechar o book: FOB/EXW*, coin US$/RMB*, price*, qty/box*, N.W./pc*, G.W./pc*, CBM*, size (cm) length*, width* e height*, capacity (ml)*, package*, material* e MOQ*. Qty/inner é opcional.",
   "bookingLots.import.columns.extra":
     "Também são guardados: color assortment, function/battery/110/220, purchase schedule, departure interval in days, purchase qty in pcs, foto e supplier business card, e qualquer outra coluna da planilha (só como informação, fora da tela).",
   "bookingLots.import.after":
-    "Depois de importar, o book abre em rascunho: confira o fornecedor e a data estimados, complete os itens e feche.",
+    "Depois de importar, o book abre em rascunho: confira o fornecedor e a data da visita estimados, complete os itens e feche.",
 
   "bookingLots.detail.title": "Book nº {n}",
   "bookingLots.detail.headingSupplier": "Book do Fornecedor {name}",
@@ -142,7 +153,7 @@ export const pt = {
   "bookingLots.detail.headingFactory": "Informações lançadas da Fábrica {name}",
   "bookingLots.detail.headingFactoryNone": "Fábrica não informada",
   "bookingLots.detail.created":
-    "Book carregado com {n} itens. Confira o fornecedor e a data, que vieram da planilha, e complete os itens.",
+    "Book carregado com {n} itens. Confira o fornecedor e a data da visita, que vieram da planilha, e complete os itens.",
   "bookingLots.detail.closed":
     "Book fechado. A previsão de preço de cada item está sendo pedida ao Sankhya.",
   "bookingLots.detail.moved": "Status alterado.",
@@ -158,8 +169,8 @@ export const pt = {
   "bookingLots.detail.supplierSearch": "Digite para buscar a fábrica",
   "bookingLots.detail.supplierNoMatch": "Nenhuma fábrica encontrada",
   "bookingLots.detail.supplierNone": "Sem fábrica",
-  "bookingLots.detail.date": "Data",
-  "bookingLots.detail.dateField": "Data do book",
+  "bookingLots.detail.date": "Data da visita",
+  "bookingLots.detail.dateField": "Data da visita",
   "bookingLots.detail.dateSheet": "Da planilha: {date}",
   "bookingLots.detail.file": "Planilha",
   "bookingLots.detail.owner": "Responsável",
@@ -183,7 +194,7 @@ export const pt = {
   "bookingLots.detail.pending": "Falta para fechar: {list}.",
   "bookingLots.detail.ready": "Tudo preenchido: o book pode ser fechado.",
   "bookingLots.pending.supplier": "a fábrica",
-  "bookingLots.pending.date": "a data",
+  "bookingLots.pending.date": "a data da visita",
   "bookingLots.pending.items": "itens incompletos ({n})",
   "bookingLots.pending.noItems": "itens",
   "bookingLots.pending.manufacturer": "a conferência do fabricante ({n} itens)",
@@ -275,9 +286,9 @@ export const pt = {
   "bookingLots.photos.reload": "Buscar as fotos na planilha",
   "bookingLots.photos.reloadPending": "Buscando as fotos…",
   "bookingLots.photos.reloadHint":
-    "{n} item(ns) sem foto. Lê de novo a planilha guardada e acrescenta as fotos que cada item ainda não tem, também as de outras colunas como fotos adicionais; nada mais muda.",
+    "{n} item(ns) sem foto. Leia novamente a planilha inserida e acrescente as fotos que ainda faltam em cada item. As fotos de outras colunas entram como fotos adicionais. Os demais dados do book não mudam.",
   "bookingLots.photos.reloadHintAll":
-    "Lê de novo a planilha guardada e acrescenta as fotos que cada item ainda não tem, também as de outras colunas como fotos adicionais; nada mais muda.",
+    "Leia novamente a planilha inserida e acrescente as fotos que ainda faltam em cada item. As fotos de outras colunas entram como fotos adicionais. Os demais dados do book não mudam.",
   "bookingLots.photos.reloaded":
     "Fotos buscadas na planilha: {photos} foto(s) acrescentada(s) em {filled} item(ns).",
   "bookingLots.photos.reloadedNone":
@@ -302,7 +313,7 @@ export const pt = {
   "bookingLots.error.supplier_required":
     "Escolha o fornecedor do book (ou cadastre o da planilha) antes de fechar.",
   "bookingLots.error.booking_date_required":
-    "Informe a data do book antes de fechar.",
+    "Informe a data da visita antes de fechar.",
   "bookingLots.error.booking_items_incomplete":
     "Há itens com campos obrigatórios vazios. Complete os campos marcados em cada item e feche de novo.",
   "bookingLots.incomplete.count":
@@ -432,6 +443,17 @@ export const en: typeof pt = {
   "bookingLots.count": "{n} of {total} books",
   "bookingLots.empty":
     "No books uploaded yet. Click Import book to upload the first spreadsheet.",
+  "bookingLots.folders.root": "Suppliers",
+  "bookingLots.folders.hint":
+    "Books in one folder per Supplier. The search looks in every folder.",
+  "bookingLots.folders.all": "See all in one list",
+  "bookingLots.folders.allTitle": "All books",
+  "bookingLots.folders.none": "No Supplier",
+  "bookingLots.folders.count": "{n} books",
+  "bookingLots.folders.one": "1 book",
+  "bookingLots.folders.items": "{n} items",
+  "bookingLots.folders.drafts": "{n} in draft",
+  "bookingLots.folders.last": "Latest: {date}",
   "bookingLots.noMatch": "No book matches this text.",
   "bookingLots.schemaMissing":
     "The book tables are not published in the database yet. Until then spreadsheets cannot be uploaded.",
@@ -440,7 +462,7 @@ export const en: typeof pt = {
   "bookingLots.col.status": "Status",
   "bookingLots.col.origin": "Origin",
   "bookingLots.col.supplier": "Supplier",
-  "bookingLots.col.date": "Date",
+  "bookingLots.col.date": "Visit date",
   "bookingLots.col.fileName": "Spreadsheet",
   "bookingLots.col.itemCount": "Items",
   "bookingLots.col.pendingItems": "Incomplete",
@@ -511,8 +533,8 @@ export const en: typeof pt = {
   "bookingLots.detail.supplierSearch": "Type to search the factory",
   "bookingLots.detail.supplierNoMatch": "No factory found",
   "bookingLots.detail.supplierNone": "No factory",
-  "bookingLots.detail.date": "Date",
-  "bookingLots.detail.dateField": "Book date",
+  "bookingLots.detail.date": "Visit date",
+  "bookingLots.detail.dateField": "Visit date",
   "bookingLots.detail.dateSheet": "From the spreadsheet: {date}",
   "bookingLots.detail.file": "Spreadsheet",
   "bookingLots.detail.owner": "Owner",
@@ -536,7 +558,7 @@ export const en: typeof pt = {
   "bookingLots.detail.pending": "Missing to close: {list}.",
   "bookingLots.detail.ready": "All filled in: the book can be closed.",
   "bookingLots.pending.supplier": "the factory",
-  "bookingLots.pending.date": "the date",
+  "bookingLots.pending.date": "the visit date",
   "bookingLots.pending.items": "incomplete items ({n})",
   "bookingLots.pending.noItems": "items",
   "bookingLots.pending.manufacturer": "the manufacturer check ({n} items)",
@@ -627,9 +649,9 @@ export const en: typeof pt = {
   "bookingLots.photos.reload": "Fetch the photos from the sheet",
   "bookingLots.photos.reloadPending": "Fetching the photos…",
   "bookingLots.photos.reloadHint":
-    "{n} item(s) without a photo. Reads the stored sheet again and adds the photos each item doesn't have yet, also those in other columns as additional photos; nothing else changes.",
+    "{n} item(s) without a photo. Read the inserted sheet again and add the photos each item is still missing. Photos from other columns are added as additional photos. The other book data does not change.",
   "bookingLots.photos.reloadHintAll":
-    "Reads the stored sheet again and adds the photos each item doesn't have yet, also those in other columns as additional photos; nothing else changes.",
+    "Read the inserted sheet again and add the photos each item is still missing. Photos from other columns are added as additional photos. The other book data does not change.",
   "bookingLots.photos.reloaded":
     "Photos fetched from the sheet: {photos} photo(s) added to {filled} item(s).",
   "bookingLots.photos.reloadedNone":
@@ -778,6 +800,16 @@ export const zh: typeof pt = {
   "bookingLots.searchPlaceholder": "供应商、产地、编号、表格、状态…",
   "bookingLots.count": "{n} / {total} 个 Book",
   "bookingLots.empty": "还没有上传 Book。点击“导入 Book”上传第一张表格。",
+  "bookingLots.folders.root": "供应商",
+  "bookingLots.folders.hint": "Book 按供应商分文件夹。搜索会查找所有文件夹。",
+  "bookingLots.folders.all": "在一个列表中查看全部",
+  "bookingLots.folders.allTitle": "全部 Book",
+  "bookingLots.folders.none": "无供应商",
+  "bookingLots.folders.count": "{n} 个 Book",
+  "bookingLots.folders.one": "1 个 Book",
+  "bookingLots.folders.items": "{n} 个商品",
+  "bookingLots.folders.drafts": "{n} 个草稿",
+  "bookingLots.folders.last": "最新：{date}",
   "bookingLots.noMatch": "没有符合此文字的 Book。",
   "bookingLots.schemaMissing":
     "Book 数据表尚未发布到数据库。在此之前无法上传表格。",
@@ -786,7 +818,7 @@ export const zh: typeof pt = {
   "bookingLots.col.status": "状态",
   "bookingLots.col.origin": "产地",
   "bookingLots.col.supplier": "供应商",
-  "bookingLots.col.date": "日期",
+  "bookingLots.col.date": "拜访日期",
   "bookingLots.col.fileName": "表格",
   "bookingLots.col.itemCount": "条目",
   "bookingLots.col.pendingItems": "不完整",
@@ -823,7 +855,7 @@ export const zh: typeof pt = {
     "例如：玻璃、塑料、日用品。同类型的 Book 请使用相同的名称。",
   "bookingLots.import.itemTypeHintPrefix": "产品类型：",
   "bookingLots.import.submit": "导入 Book",
-  "bookingLots.import.submitting": "正在读取表格…",
+  "bookingLots.import.submitting": "正在读取照片…",
   "bookingLots.import.columns.title": "读取的列",
   "bookingLots.import.columns.body":
     "供应商（名称、店铺号、电话和城市）、日期、product number list、SKU/factory item code 和 description。带 * 的为关闭 Book 的必填项：FOB/EXW*、coin US$/RMB*、price*、qty/box*、N.W./pc*、G.W./pc*、CBM*、size (cm) length*、width* 和 height*、capacity (ml)*、package*、material* 和 MOQ*。qty/inner 为选填。",
@@ -853,8 +885,8 @@ export const zh: typeof pt = {
   "bookingLots.detail.supplierSearch": "输入以搜索工厂",
   "bookingLots.detail.supplierNoMatch": "未找到工厂",
   "bookingLots.detail.supplierNone": "无工厂",
-  "bookingLots.detail.date": "日期",
-  "bookingLots.detail.dateField": "Book 日期",
+  "bookingLots.detail.date": "拜访日期",
+  "bookingLots.detail.dateField": "拜访日期",
   "bookingLots.detail.dateSheet": "表格中：{date}",
   "bookingLots.detail.file": "表格",
   "bookingLots.detail.owner": "负责人",
@@ -878,7 +910,7 @@ export const zh: typeof pt = {
   "bookingLots.detail.pending": "关闭前还缺：{list}。",
   "bookingLots.detail.ready": "已全部填写：可以关闭 Book。",
   "bookingLots.pending.supplier": "工厂",
-  "bookingLots.pending.date": "日期",
+  "bookingLots.pending.date": "拜访日期",
   "bookingLots.pending.items": "{n} 个不完整条目",
   "bookingLots.pending.noItems": "条目",
   "bookingLots.pending.manufacturer": "制造商核对（{n} 项）",
@@ -967,9 +999,9 @@ export const zh: typeof pt = {
   "bookingLots.photos.reload": "从表格重新读取照片",
   "bookingLots.photos.reloadPending": "正在读取照片…",
   "bookingLots.photos.reloadHint":
-    "{n} 个商品没有照片。重新读取已保存的表格，补上每个商品还没有的照片（其他列的图片作为附加照片），其他内容不变。",
+    "{n} 个商品没有照片。请重新读取已上传的表格，并补充每个商品缺少的照片。其他列的照片将作为附加照片。Book 的其他数据不变。",
   "bookingLots.photos.reloadHintAll":
-    "重新读取已保存的表格，补上每个商品还没有的照片（其他列的图片作为附加照片），其他内容不变。",
+    "请重新读取已上传的表格，并补充每个商品缺少的照片。其他列的照片将作为附加照片。Book 的其他数据不变。",
   "bookingLots.photos.reloaded":
     "已从表格读取照片：为 {filled} 个商品补上了 {photos} 张照片。",
   "bookingLots.photos.reloadedNone":

@@ -116,7 +116,7 @@ export const pt = {
   "settings.hint.afterSalesEnabled":
     "Ao concluir a entrega, abre a avaliação de pós-venda para o cliente (experiência, problemas, interesse em repor).",
   "settings.hint.certificationExpiryWarningDays":
-    "Dias de antecedência para avisar (Control Tower e ficha) que uma certificação vai vencer.",
+    "Dias de antecedência para avisar (Dashboard e ficha) que uma certificação vai vencer.",
   "settings.hint.dimensionTolerancePercent":
     "Divergência aceita nas dimensões (comprimento, largura, altura) entre a compra e a inspeção.",
   "settings.hint.cbmTolerancePercent":
@@ -239,7 +239,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.hint.afterSalesEnabled":
     "When delivery completes, opens the after-sales review for the customer (experience, problems, repurchase interest).",
   "settings.hint.certificationExpiryWarningDays":
-    "Days in advance to warn (Control Tower and product sheet) that a certification is about to expire.",
+    "Days in advance to warn (Dashboard and product sheet) that a certification is about to expire.",
   "settings.hint.dimensionTolerancePercent":
     "Accepted divergence in dimensions (length, width, height) between purchase and inspection.",
   "settings.hint.cbmTolerancePercent":
@@ -359,7 +359,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.hint.afterSalesEnabled":
     "交付完成后为客户打开售后评价（体验、问题、复购意向）。",
   "settings.hint.certificationExpiryWarningDays":
-    "认证到期前多少天在控制塔和产品档案中提醒。",
+    "认证到期前多少天在仪表盘和产品档案中提醒。",
   "settings.hint.dimensionTolerancePercent":
     "采购与验货之间尺寸（长、宽、高）允许的偏差。",
   "settings.hint.cbmTolerancePercent": "采购与验货之间 CBM 和毛重允许的偏差。",

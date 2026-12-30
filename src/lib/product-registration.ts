@@ -834,9 +834,35 @@ export function registrationDefaults(): RegistrationValues {
 const FIXED_NAMES: Record<string, string> = { UN: "UNIDADE" };
 export const fixedName = (value: string) => FIXED_NAMES[value] ?? value;
 
+/**
+ * O que é só do filho, no cadastro pelo produto pai (dono, 30/12/2026):
+ * guardado à parte dos campos do pai. Em branco, a descrição sai sozinha (a
+ * do pai com a variação) e a B2C é a do pai; o modelo é o Sortimento modelo
+ * do Sankhya (S ou N).
+ */
+export const CHILD_FIELDS = {
+  childDescr: { of: "descrPt", max: 100 },
+  childDescrSale: { of: "descrSale", max: 2000 },
+  childModel: { of: "assortmentModel", max: 1 },
+} as const;
+export type ChildField = keyof typeof CHILD_FIELDS;
+const CHILD_KEYS = Object.keys(CHILD_FIELDS) as ChildField[];
+
+function cleanChild(id: ChildField, raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  if (id === "childModel") return raw === "S" || raw === "N" ? raw : undefined;
+  const text =
+    id === "childDescrSale" ? raw.trim() : raw.replace(/\s+/g, " ").trim();
+  return text.slice(0, CHILD_FIELDS[id].max).trim() || undefined;
+}
+
 /** Só as chaves do catálogo, aparadas e no tamanho máximo. */
 export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
   const out: RegistrationValues = {};
+  for (const id of CHILD_KEYS) {
+    const own = cleanChild(id, raw[id]);
+    if (own) out[id] = own;
+  }
   for (const field of REGISTRATION_FIELDS) {
     // O gerado (SKU, DUN-14) não é guardado no rascunho: vem do produto. O
     // do Relatório de inspeção (medidas da master) também não.
@@ -1899,6 +1925,12 @@ export function registrationCompleteness(
  */
 export const VARIANT_FIELDS = ["requestedColor", "pantone"] as const;
 
+/** Fora do formulário do pai: o que se preenche em cada variação. */
+export const FAMILY_HIDDEN_FIELDS = [
+  ...VARIANT_FIELDS,
+  "assortmentModel",
+] as const;
+
 /** O nome do campo de uma variação no formulário (`f.var.<id>.<campo>`). */
 export const variantFieldId = (requestId: string, fieldId: string) =>
   `var.${requestId}.${fieldId}`;
@@ -1941,8 +1973,30 @@ export function parentDescription(
 }
 
 /**
+ * O que vai do filho para o portal e o Sankhya: o que é só dele no lugar do
+ * que veio do pai. Com a variação, a descrição em branco sai sozinha.
+ */
+export function childSentValues(
+  values: RegistrationValues,
+  variation?: string | null,
+  max = 100,
+): RegistrationValues {
+  const out = { ...values };
+  for (const id of CHILD_KEYS) {
+    if (values[id]) out[CHILD_FIELDS[id].of] = values[id];
+    delete out[id];
+  }
+  if (!values.childDescr) {
+    const descr = variationDescription(values.descrPt, variation, max);
+    if (descr) out.descrPt = descr;
+  }
+  return out;
+}
+
+/**
  * Os valores de um filho: os do pai (o formulário), com a cor solicitada e o
- * Pantone da variação (`var.<id>.<campo>` e `var.<id>.<campo>:name`).
+ * Pantone da variação (`var.<id>.<campo>` e `var.<id>.<campo>:name`) e o que
+ * é só dele (`CHILD_FIELDS`).
  */
 export function childValues(
   base: RegistrationValues,
@@ -1957,6 +2011,11 @@ export function childValues(
     if (typeof raw[key] === "string") out[id] = raw[key];
     if (typeof raw[nameKey(key)] === "string")
       out[nameKey(id)] = raw[nameKey(key)];
+  }
+  for (const id of CHILD_KEYS) {
+    const own = raw[variantFieldId(requestId, id)];
+    if (typeof own === "string") out[id] = own;
+    else delete out[id];
   }
   return cleanValues(out);
 }

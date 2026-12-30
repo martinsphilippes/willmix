@@ -2,12 +2,14 @@ import Link from "next/link";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Translate } from "@/i18n";
 import {
+  CHILD_FIELDS,
   MULTI_NAME_SEPARATOR,
   VARIANT_FIELDS,
   multiCodes,
   nameKey,
   variantFieldId,
   variationDescription,
+  type ChildField,
   type RegistrationValues,
 } from "@/lib/product-registration";
 import type { RegistrationVariantRow } from "@/lib/services/product-registration";
@@ -15,15 +17,27 @@ import type {
   ListKind,
   RegistrationLookups,
 } from "@/lib/services/sankhya-lookups";
-import { Badge, Card, Input, linkClass, Table, Td, Th } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  Input,
+  linkClass,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from "@/components/ui";
+import { ChildDescription } from "./child-description";
 import { MultiField } from "./lookup-fields";
 import { FreeTextField, freeTextShown } from "./free-text-field";
 import type { GroupLabels, MultiCreate } from "./lookup-fields";
 
 /*
  * Produto pai e produtos filhos (dono, 11/12/2026): o formulário de cima é o
- * do pai e vale para todas as variações; aqui, uma linha por variação com a
- * descrição que o filho terá, a cor solicitada e o Pantone dele. O que veio
+ * do pai e vale para todas as variações; aqui, uma linha por variação com o
+ * modelo (o Sortimento modelo do Sankhya), a descrição e a descrição B2C do
+ * filho, abertas para editar (dono, 30/12/2026), a cor solicitada e o Pantone
+ * dele. O que veio
  * pronto da Seleção (achado na lista do Sankhya) só aparece; o que falta
  * abre os dois campos para escolher.
  */
@@ -162,7 +176,13 @@ export function VariantFamily({
               <tr>
                 <Th>{t("productRegistration.family.col.number")}</Th>
                 <Th>{t("productRegistration.family.col.variation")}</Th>
-                <Th>{t("productRegistration.family.col.description")}</Th>
+                <Th title={t("productRegistration.family.modelHint")}>
+                  {t("productRegistration.family.col.model")}
+                </Th>
+                <Th className="min-w-56">
+                  {t("productRegistration.family.col.description")}
+                </Th>
+                <Th className="min-w-56">{field("descrSale")}</Th>
                 <Th className="min-w-56">{field("requestedColor")}</Th>
                 <Th className="min-w-56">{field("pantone")}</Th>
                 <Th>{t("productRegistration.family.col.product")}</Th>
@@ -172,6 +192,8 @@ export function VariantFamily({
               {rows.map((row) => {
                 const ready = complete(row.values);
                 const editable = !readOnly && !ready;
+                const own = (id: ChildField) =>
+                  `f.${variantFieldId(row.request.id, id)}`;
                 return (
                   <tr
                     key={row.request.id}
@@ -196,9 +218,77 @@ export function VariantFamily({
                         </span>
                       ) : null}
                     </Td>
-                    <Td>
-                      {variationDescription(parentDescription, row.variation) ??
-                        "—"}
+                    <Td data-registration-variant-model>
+                      {readOnly ? (
+                        t(
+                          row.values.childModel === "S"
+                            ? "productRegistration.yes"
+                            : "productRegistration.no",
+                        )
+                      ) : (
+                        <>
+                          {/* Desmarcada, vai N; marcada, o S vale por cima. */}
+                          <input
+                            type="hidden"
+                            name={own("childModel")}
+                            value="N"
+                          />
+                          <label className="flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap">
+                            <input
+                              type="checkbox"
+                              name={own("childModel")}
+                              value="S"
+                              defaultChecked={row.values.childModel === "S"}
+                              className="size-4 accent-brand-600"
+                              aria-label={`${t("productRegistration.family.col.model")} · ${row.variation}`}
+                            />
+                            {t("productRegistration.yes")}
+                          </label>
+                        </>
+                      )}
+                    </Td>
+                    <Td data-registration-variant-description>
+                      {readOnly ? (
+                        (row.values.childDescr ??
+                        variationDescription(
+                          parentDescription,
+                          row.variation,
+                        ) ??
+                        "—")
+                      ) : (
+                        <ChildDescription
+                          name={own("childDescr")}
+                          parent={parentDescription ?? ""}
+                          variation={row.variation}
+                          saved={row.values.childDescr ?? ""}
+                          labels={{
+                            field: `${t("productRegistration.family.col.description")} · ${row.variation}`,
+                            reset: t(
+                              "productRegistration.family.autoDescription",
+                            ),
+                          }}
+                        />
+                      )}
+                    </Td>
+                    <Td data-registration-variant-b2c>
+                      {readOnly ? (
+                        <span className="whitespace-pre-line">
+                          {row.values.childDescrSale ||
+                            t("productRegistration.family.b2cParent")}
+                        </span>
+                      ) : (
+                        <Textarea
+                          dense
+                          rows={2}
+                          name={own("childDescrSale")}
+                          defaultValue={row.values.childDescrSale ?? ""}
+                          maxLength={CHILD_FIELDS.childDescrSale.max}
+                          placeholder={t(
+                            "productRegistration.family.b2cParent",
+                          )}
+                          aria-label={`${field("descrSale")} · ${row.variation}`}
+                        />
+                      )}
                     </Td>
                     {VARIANT_FIELDS.map((id) => (
                       <Td

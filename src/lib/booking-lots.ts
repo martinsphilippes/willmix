@@ -23,6 +23,8 @@ import type { TurnParty } from "@/lib/turn";
  * Sem o INNER (peças por caixa inner): opcional desde 16/11/2026 (dono);
  * em branco fica sem valor (nulo, nunca zero) e não trava salvar, enviar
  * para conferência nem fechar. Preenchido, segue as regras de número.
+ * Sem a Capacidade (ml ou tamanho): opcional desde 30/12/2026 (dono), porque
+ * nem todo produto tem volume.
  */
 export const BOOKING_ITEM_REQUIRED = [
   "incoterm",
@@ -35,7 +37,6 @@ export const BOOKING_ITEM_REQUIRED = [
   "lengthCm",
   "widthCm",
   "heightCm",
-  "capacityMl",
   "packageType",
   "material",
   "moq",
@@ -463,17 +464,14 @@ export function bookVideoRequiredFor(
   );
 }
 
-/** Campos obrigatórios que faltam no item (o tamanho vale como capacidade). */
+/** Campos obrigatórios que faltam no item. */
 export function missingItemFields(
   item: Pick<BookingItem, BookingItemRequiredField> &
-    Partial<Pick<BookingItem, "sizeText" | "videoDocumentId">>,
+    Partial<Pick<BookingItem, "videoDocumentId">>,
   options: { video?: boolean } = {},
 ): BookingItemMissingField[] {
   const missing: BookingItemMissingField[] = BOOKING_ITEM_REQUIRED.filter(
-    (f) =>
-      f === "capacityMl"
-        ? bookingCapacityShown(item) === null
-        : !filled(item[f]),
+    (f) => !filled(item[f]),
   );
   if (options.video && !item.videoDocumentId) missing.push("video");
   return missing;
@@ -796,6 +794,75 @@ export type BookingLotSortKey = (typeof BOOKING_LOT_SORT_KEYS)[number];
 
 const fold = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** Pastas da lista de books (dono, 30/12/2026): todos numa lista só. */
+export const ALL_BOOKS_FOLDER = "all";
+/** A pasta dos books sem o Supplier informado. */
+export const NO_SUPPLIER_FOLDER = "none";
+
+const folderKey = (supplier: string) =>
+  fold(supplier).replace(/\s+/g, " ").trim() || NO_SUPPLIER_FOLDER;
+
+/** Uma pasta por Supplier, com o que mostra por fora. */
+export interface BookFolder {
+  key: string;
+  /** Vazio: os books sem Supplier. */
+  name: string;
+  books: number;
+  items: number;
+  drafts: number;
+  /** O book mais novo da pasta (texto pronto). */
+  lastText: string;
+}
+
+/**
+ * Os books em pastas por Supplier, como num drive (dono, 30/12/2026), em
+ * ordem alfabética e com os sem Supplier no fim. O mesmo nome com outra
+ * caixa ou acento cai na mesma pasta.
+ */
+export function bookFolders(rows: readonly BookingLotRow[]): BookFolder[] {
+  const map = new Map<string, BookFolder & { last: string }>();
+  for (const row of rows) {
+    const key = folderKey(row.supplier);
+    const f = map.get(key) ?? {
+      key,
+      name: row.supplier.trim(),
+      books: 0,
+      items: 0,
+      drafts: 0,
+      last: "",
+      lastText: "",
+    };
+    f.books += 1;
+    f.items += row.itemCount;
+    if (row.status === "draft") f.drafts += 1;
+    if (row.createdAt > f.last) {
+      f.last = row.createdAt;
+      f.lastText = row.createdText;
+    }
+    map.set(key, f);
+  }
+  const none = (f: BookFolder) => Number(f.key === NO_SUPPLIER_FOLDER);
+  return [...map.values()]
+    .sort((a, b) => none(a) - none(b) || a.name.localeCompare(b.name, "pt"))
+    .map((f) => ({
+      key: f.key,
+      name: f.name,
+      books: f.books,
+      items: f.items,
+      drafts: f.drafts,
+      lastText: f.lastText,
+    }));
+}
+
+/** Os books da pasta aberta (`all`: todos). */
+export const booksInFolder = (
+  rows: readonly BookingLotRow[],
+  folder: string,
+): BookingLotRow[] =>
+  folder === ALL_BOOKS_FOLDER
+    ? [...rows]
+    : rows.filter((row) => folderKey(row.supplier) === folder);
 
 /** Filtra pela busca: cada palavra tem de aparecer em algum campo da linha. */
 export function searchBookingLots(

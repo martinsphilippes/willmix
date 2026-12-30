@@ -1,6 +1,11 @@
 import { LOCALES, type Locale } from "@/lib/db/schema";
 import { dictionaries, type DictionaryKey } from "./dictionaries";
-import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
+import {
+  nameOfLabel,
+  realName,
+  titleWithName,
+  withoutPlaceholder,
+} from "@/lib/placeholder-name";
 
 export type Translate = ((
   key: DictionaryKey,
@@ -53,6 +58,11 @@ export function requirementLabel(
   }
   const key = `req.${requirement.key}` as DictionaryKey;
   const translated = t(key);
+  // O arquivo que a agência envia no Artwork, com o produto no rótulo: o nome
+  // de hoje também no que já foi gravado como "Arte · …" ou "Artwork · …"
+  // (dono, 30/12/2026).
+  if (translated === key && requirement.key.startsWith("art__"))
+    return titleWithName(t("req.art"), nameOfLabel(requirement.label));
   // Rótulo gravado com nome de exemplo ("… · Produto novo XPTO"): só o título.
   return translated === key
     ? withoutPlaceholder(requirement.label)

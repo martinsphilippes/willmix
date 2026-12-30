@@ -742,10 +742,19 @@ export async function setBookingLotMetaAction(form: FormData) {
   });
 }
 
-/** Volta para a lista ou para o book, conforme de onde veio o botão. */
+/** Volta para o book, a pasta do Supplier ou a lista, de onde veio o botão. */
 const lockBack = (form: FormData) => {
   const from = str(form, "from");
-  return ID.safeParse(from).success ? detail(from) : LIST;
+  if (ID.safeParse(from).success) return detail(from);
+  const folder = z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .safeParse(str(form, "folder"));
+  return folder.success
+    ? `${LIST}?folder=${encodeURIComponent(folder.data)}`
+    : LIST;
 };
 
 /** O analista pega o book para si. */

@@ -2342,14 +2342,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   expect((await page.goto(orderUrl))?.status()).toBe(404);
   expect((await page.goto(`${orderUrl}/purchase-order`))?.status()).toBe(404);
 
-  // 13. Painéis por área, auditoria e Control Tower da Wellmix.
+  // 13. Painéis por área, auditoria e Dashboard da Wellmix.
   await login(page, "admin@wellmix.com");
   await page.goto("/app/dashboards?area=production");
   await expect(page.locator("[data-dash-area=production]")).toBeVisible();
   await page.goto("/app/audit");
   await expect(page.locator("[data-audit-row]").first()).toBeVisible();
   await page.goto("/app");
-  await expect(page.getByText("Control Tower").first()).toBeVisible();
+  await expect(page.getByText("Dashboard").first()).toBeVisible();
   // O pedido do fluxo (criado depois da reconstrução e encerrado no passo 11)
   // está no resumo, já encerrado: o recálculo por evento acompanhou o fluxo.
   await page.goto("/app?filter=closed");

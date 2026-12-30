@@ -155,7 +155,7 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
   await expectArea(page, "Equipe Externa");
   // A tela de entrada (/app) no perfil externo (dono, 15/11/2026): o nome diz
   // o que o login vê ali (as Pendências dele, se o perfil abre Pendências),
-  // nunca "Control Tower", que é só da equipe Wellmix.
+  // nunca "Dashboard", que é só da equipe Wellmix.
   const homeName = page.locator('[data-access-screen-name="home"]');
   const tasksBlocked =
     (await page
@@ -165,7 +165,7 @@ test("links antigos de Parceiros abrem a mesma tela, com os filtros e os parâme
     tasksBlocked ? "Início" : "Início (Pendências do login)",
   );
   await expect(page.locator("[data-access-home-hint]")).toContainText(
-    "Na equipe Wellmix esta tela é o Control Tower",
+    "Na equipe Wellmix esta tela é o Dashboard",
   );
   await page.goto("/app/parties/access?profile=role:customer");
   await expect(homeName).toHaveText("Início (vitrine ou solicitações)");

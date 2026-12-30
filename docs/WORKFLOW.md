@@ -34,7 +34,7 @@ Wellmix (admin e operador) pode preencher qualquer requisito. Os demais só pree
 
 A Wellmix vê tudo. Cliente e fornecedor veem o andamento (etapas começadas ou concluídas). Um parceiro (agência, despachante, agente de carga, transportador) vê só a etapa em que tem o que fazer (mesmo antes de ela começar) e nunca os valores das etapas dos outros (`stageVisibleTo` em `src/lib/order-view.ts`); o despachante também lê o Embarque (BL, navio, chegada), de que precisa para desembaraçar. O cartão do pedido (cliente, fornecedor, valores, data) só aparece ao parceiro se sobrar algo útil (o despachante vê fornecedor, modalidade e NCM; agência e companhia marítima, o fornecedor; o transportador, nada dele). O transportador, em vez dele, vê **Carga e entrega** (`cargoViewForOrder`): mercadoria, caixas, volume e peso previstos na ficha de compra (como na cotação de frete), chegada do navio (com navio e data de embarque), liberação aduaneira e onde entregar (o cliente do pedido: endereço, cidade, contato). O transportador não vê o fornecedor em lugar nenhum (`canSeeSupplier`). Multas: o parceiro vê só as dele.
 
-## Control Tower: por etapa, com os pontos de ação em cima (`/app`)
+## Dashboard: por etapa, com os pontos de ação em cima (`/app`)
 
 Decisão do dono (11/11/2026): a torre mostra o **processo de hoje** (docs/PURCHASE_ORDER.md), por etapa, e não ação a ação. O fluxo antigo (solicitação do cliente, RFQ, cotação, ficha de compra) saiu da torre. Código: `src/lib/services/tower-board.ts` (quadrados e regras), `src/lib/tower-stages.ts` (etapas e pontos de ação), `src/components/tower-stages.tsx` (tela). O Progresso da lista de Pedidos usa a mesma regra de passos (`journey.ts`).
 

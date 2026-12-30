@@ -10,7 +10,7 @@ Cada analista da Wellmix vê o que está devendo, pelo prazo, nas solicitações
   2. os itens do pedido seguem **Prazo por marco**;
   3. as demais, "Prazo de cada atividade": dias corridos desde que a atividade começou (a resposta de mensagem conta dias úteis). Zero é no mesmo dia; vazio volta ao padrão, mostrado no campo;
   4. parcela ao Supplier e atividade de trade têm a data escolhida no próprio registro.
-- **O mesmo prazo em todo lugar**: Pendências, casos do menu, listas de nível 1, mesas, Control Tower e este painel. Quem completa o prazo das pendências é `withActivityDue` (`src/lib/services/activity-due.ts`); as listas usam `activityDueAt` com `activityDays()`.
+- **O mesmo prazo em todo lugar**: Pendências, casos do menu, listas de nível 1, mesas, Dashboard e este painel. Quem completa o prazo das pendências é `withActivityDue` (`src/lib/services/activity-due.ts`); as listas usam `activityDueAt` com `activityDays()`.
 - A atividade cujo marco ainda não começou mostra o prazo do marco em andamento, que é o que a segura.
 - Mudar o prazo vale na hora para o que já está aberto e não envia avisos. Os três acompanhamentos da produção também mudam aqui (`refreshFollowups` refaz a data guardada no resumo dos pedidos).
 - Teste: `tests/unit/activity-due.test.ts` (nenhuma pendência sem prazo; nenhuma tela com `dueAt={null}`).

@@ -37,7 +37,7 @@ export const pt = {
     "O cadastro do produto do book, enviado ao Sankhya.",
   "rollout.area.ncm": "NCM dos itens",
   "rollout.area.ncm.hint": "A classificação fiscal dos itens novos do book.",
-  "rollout.area.controlTower": "Control Tower",
+  "rollout.area.controlTower": "Dashboard",
   "rollout.area.controlTower.hint":
     "O início da equipe, com os cartões dos pedidos. Fechado, a equipe começa pelas Pendências.",
   "rollout.area.backlogOverview": "Overview do Backlog",
@@ -108,7 +108,7 @@ export const en = {
     "The book product registration, sent to Sankhya.",
   "rollout.area.ncm": "Item NCM",
   "rollout.area.ncm.hint": "Tax classification of the new book items.",
-  "rollout.area.controlTower": "Control Tower",
+  "rollout.area.controlTower": "Dashboard",
   "rollout.area.controlTower.hint":
     "The team's home, with the order cards. Closed, the team starts at Tasks.",
   "rollout.area.backlogOverview": "Backlog overview",
@@ -173,7 +173,7 @@ export const zh = {
     "Book 产品的建档，并发送到 Sankhya。",
   "rollout.area.ncm": "产品 NCM",
   "rollout.area.ncm.hint": "Book 新产品的税则归类。",
-  "rollout.area.controlTower": "Control Tower",
+  "rollout.area.controlTower": "仪表盘",
   "rollout.area.controlTower.hint":
     "团队首页，含订单卡片。关闭时，团队从待办开始。",
   "rollout.area.backlogOverview": "Backlog 总览",
