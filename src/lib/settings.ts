@@ -159,6 +159,12 @@ export const DEFAULT_SETTINGS = {
    * abrindo pelo endereço.
    */
   partnerAccountInMenu: false,
+  /*
+   * Financeiro com a Wellmix para os parceiros (dono, 30/12/2026;
+   * docs/PARTNER_DASHBOARDS.md): desligado, só a Wellmix vê os números do
+   * Sankhya. Nasce desligado: o dono liga quando os vencidos forem conferidos.
+   */
+  partnerFinanceOpen: false,
   /**
    * SLA da amostragem, em dias corridos: da aprovação da solicitação (ou da
    * reprovação da amostra) até o responsável enviar as fotos e vídeos

@@ -189,6 +189,9 @@ export const pt = {
   "pdash.state.done": "Concluída",
   "pdash.state.onTime": "No prazo",
   "pdash.state.after": "Depois do prazo",
+  "pdash.setting.open": "Financeiro com a Wellmix para os parceiros",
+  "pdash.setting.openHint":
+    "Sim: cada parceiro vê o próprio Financeiro com a Wellmix, e o Supplier vê os títulos do Sankhya no pedido. Não (o padrão): só a Wellmix vê. Vale acima de Acessos externos.",
   "pdash.order.title": "Situação no financeiro do Sankhya",
   "pdash.order.summary": "Pago {paid} · A pagar {due} · Previsto {forecast}",
   "pdash.close": "Fechar",
@@ -418,6 +421,9 @@ export const en: Record<keyof typeof pt, string> = {
   "pdash.state.done": "Completed",
   "pdash.state.onTime": "On time",
   "pdash.state.after": "After the due date",
+  "pdash.setting.open": "Finance with Wellmix for partners",
+  "pdash.setting.openHint":
+    "Yes: each partner sees their own Finance with Wellmix, and the Supplier sees the Sankhya titles in the order. No (the default): only Wellmix sees them. It overrides External access.",
   "pdash.order.title": "Status in Sankhya finance",
   "pdash.order.summary": "Paid {paid} · To be paid {due} · Forecast {forecast}",
   "pdash.close": "Close",
@@ -635,6 +641,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "pdash.state.done": "已完成",
   "pdash.state.onTime": "按时",
   "pdash.state.after": "超期完成",
+  "pdash.setting.open": "向合作伙伴开放“与 Wellmix 的财务”",
+  "pdash.setting.openHint":
+    "是：每个合作伙伴可查看自己与 Wellmix 的财务，Supplier 可在订单中查看 Sankhya 单据。否（默认）：仅 Wellmix 可见。优先于外部访问设置。",
   "pdash.order.title": "Sankhya 财务状况",
   "pdash.order.summary": "已付 {paid} · 应付 {due} · 预计 {forecast}",
   "pdash.close": "关闭",

@@ -11,6 +11,8 @@ Pedido do dono (30/12/2026): dois dashboards para todos os fornecedores da Wellm
 | Tabela de preços dos serviços (`/app/partner-dashboards/prices`)      | Quanto vale cada serviço                                       | Só a Wellmix com `partnerFinance`                                                                                           |
 | Quadro "Situação no financeiro do Sankhya" no passo Sinal e no pedido | O que deste pedido está pago, a pagar e previsto               | A Wellmix com o Financeiro e o Supplier do pedido                                                                           |
 
+**Chave para os parceiros** (dono, 30/12/2026): Configurações → Acesso e manutenção → "Financeiro com a Wellmix para os parceiros" (`partnerFinanceOpen`). Nasce **desligada**: só a Wellmix vê o Financeiro, até os vencidos do Sankhya serem conferidos. Desligada, a tela sai do menu e do endereço de todos os parceiros, com a planilha e o quadro do pedido, seja o que for que Acessos externos diga. Atividades do time não muda.
+
 Parceiro aqui é: Fornecedor (Supplier, Trading, Factory, GP), agências, despachante, transportadora, comex, agente de carga e OCP. Cliente e jurídico não têm estas telas. O parceiro nunca escolhe a empresa pelo endereço: a tela usa a do login (na Visão por perfil, as do perfil).
 
 ## Como se lê (as duas telas)

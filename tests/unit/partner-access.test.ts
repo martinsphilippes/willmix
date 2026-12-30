@@ -27,6 +27,10 @@ let trader: User;
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // O Financeiro aberto aos parceiros: aqui se confere o perfil inteiro (a
+  // chave das Configurações está em partner-finance-gate.test.ts).
+  const { setSetting } = await import("@/lib/settings");
+  await setSetting("partnerFinanceOpen", true);
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   operator = users.find((u) => u.email === "operador@wellmix.com")!;
   supplier = users.find((u) => u.email === "supplier.a@china.com")!;

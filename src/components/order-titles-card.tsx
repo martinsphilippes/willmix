@@ -20,7 +20,8 @@ const TONE = {
 /**
  * Situação do pedido no financeiro do Sankhya (dono, 30/12/2026;
  * docs/PARTNER_DASHBOARDS.md): os títulos do Supplier ligados ao pedido pela
- * NUNOTA ou pelo TRACK_ID. Vê quem abre o financeiro e o Supplier do pedido.
+ * NUNOTA ou pelo TRACK_ID. Vê quem abre o financeiro e o Supplier do pedido,
+ * este só com o Financeiro aberto aos parceiros (Configurações).
  * Sem título na cópia, o bloco não aparece.
  */
 export async function OrderTitlesCard({
@@ -35,7 +36,9 @@ export async function OrderTitlesCard({
   const wellmix = isWellmix(user);
   const allowed = wellmix
     ? canOpen(user, "finance")
-    : user.role === "supplier" && ownsParty(user, order.supplierId);
+    : user.role === "supplier" &&
+      canOpen(user, "partnerFinance") &&
+      ownsParty(user, order.supplierId);
   if (!allowed) return null;
   const titles = await orderTitles(order);
   if (!titles.length) return null;
