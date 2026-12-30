@@ -1801,6 +1801,44 @@ describe("produto pai: regras dos filhos (dono, 11/12/2026)", () => {
     });
   });
 
+  it("descrição, B2C e modelo só do filho valem no lugar dos do pai (dono, 30/12/2026)", async () => {
+    const lib = await import("@/lib/product-registration");
+    const parent = {
+      descrPt: "Caneca",
+      descrSale: "B2C do pai",
+      assortmentModel: "N",
+    };
+    const child = (raw: Record<string, string>) =>
+      lib.childSentValues(lib.childValues(parent, raw, "r1"), "Azul");
+    // Em branco: a descrição automática e a B2C do pai.
+    expect(
+      child({ "var.r1.childDescr": "", "var.r1.childDescrSale": "" }),
+    ).toMatchObject({ ...parent, descrPt: "Caneca - Azul" });
+    const own = child({
+      "var.r1.childDescr": "Caneca azul-marinho",
+      "var.r1.childDescrSale": "B2C do filho\nlinha 2",
+      "var.r1.childModel": "S",
+      "var.r2.childDescr": "de outro",
+    });
+    expect(own).toMatchObject({
+      descrPt: "Caneca azul-marinho",
+      descrSale: "B2C do filho\nlinha 2",
+      assortmentModel: "S",
+    });
+    expect(Object.keys(own).filter((k) => k.startsWith("child"))).toEqual([]);
+    // No rascunho, o do filho fica à parte: o pai não muda.
+    expect(
+      lib.childValues(parent, { "var.r1.childDescr": "X" }, "r1"),
+    ).toMatchObject({ descrPt: "Caneca", childDescr: "X" });
+    expect(lib.cleanValues({ childModel: "talvez" }).childModel).toBe(
+      undefined,
+    );
+    // A coluna do Sankhya de cada um.
+    const { values } = lib.sankhyaPayload(own, lib.resolveColumns(null), null);
+    expect(values.AD_SORT_MODELO).toBe("S");
+    expect(values.CARACTERISTICAS).toBe("B2C do filho\nlinha 2");
+  });
+
   it("o Pantone sem a palavra acha o da lista do Sankhya", async () => {
     const lib = await import("@/lib/product-registration");
     const out = lib.matchMultiNames(

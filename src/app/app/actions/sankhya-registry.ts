@@ -51,6 +51,10 @@ const schema = z.discriminatedUnion("kind", [
     kind: z.literal("layout"),
     name: name(LAYOUT_NAME_MAX),
     brandCode: CODE,
+    manualId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .nullish(),
     fileKey: z
       .string()
       .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
@@ -122,9 +126,12 @@ export async function refreshRegistryAction(form: FormData) {
   const kind = z.enum(REGISTRY_KINDS).catch("group").parse(str(form, "kind"));
   const back = `/app/registry/${kind}`;
   await run(back, async () => {
-    assertScreen(user, "products");
     const svc = await import("@/lib/services/sankhya-registry");
-    if (!svc.canCreateRegistry(user)) throw new Error("forbidden");
+    if (kind === "layout") assertScreen(user, "visualIdentity");
+    else {
+      assertScreen(user, "products");
+      if (!svc.canCreateRegistry(user)) throw new Error("forbidden");
+    }
     if (kind === "group") await svc.refreshGroups();
     else {
       const { registrationLookups } =

@@ -4,6 +4,9 @@
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
+- **Manuais de identidade visual** (dono, 30/12/2026): o nível acima dos layouts de embalagem, em Cadastros → Manuais e layouts (`/app/registry/layout`), só para o Marketing da Wellmix. Detalhe na seção de mesmo nome.
+- **O Layout da embalagem só se escolhe** (dono, 30/12/2026): no Cadastrar produto, o campo busca e usa um layout já cadastrado. "Criar novo layout" existe só em Manuais e layouts.
+- **O filho tem descrição, B2C e modelo próprios** (dono, 30/12/2026): no quadro "Variações: produtos filhos", a descrição do filho é aberta para editar (sem mexer, segue a do pai com a variação no fim; "Usar a descrição automática" desfaz), a Descrição B2C também (em branco, vai a do pai) e a caixa Variação de modelo leva o Sortimento Modelo do filho ao Sankhya (`AD_SORT_MODELO`, S ou N; o campo do pai saiu do formulário quando há filhos). Ficam em `registration.values` à parte dos campos do pai (`CHILD_FIELDS`, `childSentValues`, `src/lib/product-registration.ts`).
 - **Características na ficha do produto** (dono, 18/12/2026): na ficha do produto (`/app/products/<id>`, aba Cadastro), o quadro Características do Cadastrar produto abaixo de Fornecedores e negociação, lido do Sankhya na hora pelo CODPROD (TGFPRO e as sub-abas de composição, cor e Pantone; `readProductFeatures`, `src/lib/services/product-features.ts`) e gravado lá pelo "Salvar ficha", só o que mudou e antes de gravar a ficha (falhou, nada grava; `featureChanges`, `src/lib/product-features.ts`), com o digitado guardado por login até o Sankhya gravar e mostrado de volta na tela do erro (`form_drafts` `features:<produto>`); sem o Sankhya, sem código ou sem resposta, só o aviso, sem formulário. Material, Cor e Pantone (dono, 22/12/2026) e a Capacidade (dono, 23/12/2026) existem só nesse quadro e de lá alimentam o portal; no quadro Produto e na Ficha mestre, só no Novo produto e no produto sem código do Sankhya.
 - **Teste só pela Carga de teste** (dono, 24/12/2026): o quadro "Cópia de teste só no portal" e o botão "Criar a cópia de teste" saíram; para testar as etapas, docs/CARGA_TESTE.md. O que tem `portalOnly` (consulta, produto e pedidos) continua sem nunca ir ao Sankhya.
 - **Medidas da peça e o M3; embalagem e caixas só na inspeção** (dono, 15/12/2026): no Cadastrar produto, altura, largura e profundidade da peça obrigatórias e o M3 calculado delas pelo portal (`productM3`); embalagem individual e caixas master e inner só no Relatório de inspeção (`inspectionOnly`; colunas `innerLengthCm`… do relatório, `products.innerBox*Cm`, TGFVOA IN pela validação; docs/INSPECTION_SHEET.md, seção 8), e `ALTURA`/`LARGURA`/`ESPESSURA` do produto no Sankhya com a embalagem quando ela existe.
@@ -331,7 +334,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
 - **Grupo**: Categoria (só escolhe, entre as da família do book; com uma só, ela já vem), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
 - **Cód. da Linha**: só o nome.
-- **Layout da embalagem**: nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- **Layout da embalagem** (só em Manuais e layouts desde 30/12/2026): nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
 - Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.
 
 ### No Sankhya
@@ -359,9 +362,19 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - Alternativa em aberto: guardar o arquivo dentro do Sankhya (base64). Depende de a consultoria criar um campo de arquivo na `AD_LAYOUTS` e dizer como enviar.
 - Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`, a volta pelo login em `src/app/api/files/[id]/route.ts`.
 
+### Manuais de identidade visual
+
+Pedido do dono, 30/12/2026: "devemos ter um nível acima dos Layouts que os agrega, esta entidade é o Manual de identidade visual. E quem só tem acesso a esta tela é o pessoal de Marketing da Wellmix, que faz e gerencia estes cadastros".
+
+- **O manual** tem nome e o PDF. Existe só no portal (`identity_manuals`): o Sankhya não tem este cadastro. O layout continua nascendo no Sankhya, e o código dele entra no manual (`layoutCodes`); um layout fica em um manual só.
+- **A tela** (`/app/registry/layout`, no menu "Manuais e layouts") mostra um quadro por manual com os layouts dele e, no fim, os "Sem manual". O manual do layout se troca na linha. Excluir o manual não mexe nos layouts.
+- **Quem abre**: a tela de acesso própria `visualIdentity`, de fábrica só na função Designer (o Marketing) e no administrador. As diretorias, o Comprador e o Cadastro deixaram de ver os layouts. O administrador muda em Funções e acessos.
+- **A agência** abre o arquivo do manual em "Informações e fotos do produto", no Artwork pronto e na foto comercial, pelo layout que o Cadastrar produto gravou no produto (`productManual`). O arquivo segue interno: abre pelo trabalho, como as fotos (docs/AGENCY_POOL.md).
+- Código: `src/lib/services/identity-manuals.ts`, `src/app/app/actions/identity-manuals.ts`, `src/app/app/registry/[kind]/_components/manuals.tsx`. Testes: `tests/unit/identity-manuals.test.ts`, `tests/unit/agency-work.test.ts`.
+
 ### Em Cadastros
 
-Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra.
+Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra (os layouts, só o Marketing, desde 30/12/2026).
 
 A antiga tela **Linhas** (`/app/lines`) não era o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya. Elas nascem na carga e quando um grupo é escolhido ou criado. Desde 03/12/2026 (dono, "Regras pela Família"; docs/PARTNER_FAMILIES.md) a tela saiu: as regras (checklist, certificações, IA, agência e divisão) ficam na família, em Cadastros → Famílias (Categoria), e as três tabelas daqui usam a tabela padrão, com todas as linhas.
 

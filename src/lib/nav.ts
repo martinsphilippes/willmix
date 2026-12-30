@@ -538,8 +538,8 @@ export function navFor(
           // Famílias com as regras dos produtos (dono,
           // 03/12/2026, "Regras pela Família"; antes Linhas, /app/lines).
           ["lines", { href: "/app/registry/family", key: "nav.lines" }],
-          // Grupos, Cód. da Linha e Layouts de embalagem do Sankhya (dono,
-          // 01/12/2026): ver o que há lá e cadastrar.
+          // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026): ver o que
+          // há lá e cadastrar. Manuais e layouts: só o Marketing.
           [
             "products",
             { href: "/app/registry/group", key: "nav.registryGroups" },
@@ -549,7 +549,7 @@ export function navFor(
             { href: "/app/registry/line", key: "nav.registryLines" },
           ],
           [
-            "products",
+            "visualIdentity",
             { href: "/app/registry/layout", key: "nav.registryLayouts" },
           ],
           // A vitrine como o cliente vê (de volta ao menu em 16/11/2026):

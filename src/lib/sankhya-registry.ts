@@ -53,6 +53,8 @@ export interface CreateLayoutInput {
   fileKey: string | null;
   /** Endereço do portal (https://…), para montar o link do arquivo. */
   origin?: string | null;
+  /** O Manual de identidade visual que agrega o layout (só no portal). */
+  manualId?: string | null;
 }
 
 /**

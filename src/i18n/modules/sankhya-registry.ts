@@ -6,7 +6,7 @@
 export const pt = {
   "nav.registryGroups": "Grupos de produto",
   "nav.registryLines": "Cód. da Linha",
-  "nav.registryLayouts": "Layouts de embalagem",
+  "nav.registryLayouts": "Manuais e layouts",
   "productRegistration.lists.kind.layout": "Layout da embalagem",
   "registry.create.group": "Criar novo grupo",
   "registry.create.line": "Criar nova linha",
@@ -42,7 +42,7 @@ export const pt = {
   "registry.cancel": "Cancelar",
   "registry.done": "{name} cadastrado no Sankhya com o código {code}.",
   "registry.error.forbidden":
-    "Seu login não pode cadastrar aqui (só o administrador e quem tem a tela Cadastrar produto).",
+    "Seu login não pode cadastrar aqui: grupo e linha são de quem tem a tela Cadastrar produto; layout, de quem tem a tela Manuais e layouts.",
   "registry.error.sankhya_off":
     "O Sankhya não está aceitando inclusões agora (credencial ou execução no Sankhya desligada nas Configurações).",
   "registry.error.exists":
@@ -70,9 +70,9 @@ export const pt = {
   "registry.page.line.title": "Cód. da Linha",
   "registry.page.line.subtitle":
     "As linhas do Sankhya (o campo Cód. da Linha do produto). A nova linha é incluída no Sankhya.",
-  "registry.page.layout.title": "Layouts de embalagem",
+  "registry.page.layout.title": "Manuais de identidade visual e layouts",
   "registry.page.layout.subtitle":
-    "Os layouts de embalagem do Sankhya, com a marca e a arte. O novo layout é incluído no Sankhya.",
+    "Cada manual agrega os layouts de embalagem que seguem a identidade dele. O manual fica no portal, e a agência abre o arquivo dele no trabalho do produto; o layout é incluído no Sankhya. Só o Marketing da Wellmix abre esta tela.",
   "registry.page.search": "Buscar",
   "registry.page.refresh": "Atualizar do Sankhya",
   "registry.page.refreshed": "Lista lida de novo do Sankhya.",
@@ -97,12 +97,43 @@ export const pt = {
   "registry.hint.layout":
     "O layout é incluído no Sankhya, que dá o código. Informe a marca e envie o PDF do layout.",
   "registry.error.invalid": "Confira o que foi preenchido (nome e marca).",
+  "identityManual.one": "Manual de identidade visual",
+  "identityManual.new": "Novo manual",
+  "identityManual.edit": "Editar o manual {name}",
+  "identityManual.name": "Nome do manual",
+  "identityManual.file": "Arquivo do manual (PDF)",
+  "identityManual.fileKeep": "Em branco, fica o arquivo atual.",
+  "identityManual.save": "Gravar manual",
+  "identityManual.saved": "Manual gravado.",
+  "identityManual.moved": "Layout agrupado.",
+  "identityManual.open": "Abrir o manual",
+  "identityManual.noFile": "Sem arquivo",
+  "identityManual.none": "Sem manual",
+  "identityManual.noneHint":
+    "Layouts que ainda não estão em nenhum manual: escolha o manual na linha.",
+  "identityManual.empty": "Nenhum layout neste manual.",
+  "identityManual.noManuals":
+    "Nenhum manual cadastrado. Comece em Novo manual.",
+  "identityManual.count": "{n} layouts",
+  "identityManual.remove": "Excluir manual",
+  "identityManual.removeHint":
+    "Os layouts continuam no Sankhya e voltam para Sem manual.",
+  "identityManual.removed": "Manual excluído.",
+  "identityManual.missing": "Layout fora da lista do Sankhya",
+  "identityManual.work": "Layout {layout}",
+  "identityManual.error.identity_name_required": "Informe o nome do manual.",
+  "identityManual.error.identity_name_taken":
+    "Já existe um manual com este nome.",
+  "identityManual.error.identity_not_found":
+    "Este manual não existe mais. Atualize a tela.",
+  "identityManual.error.identity_file_pdf":
+    "O arquivo do manual tem de ser um PDF.",
 };
 
 export const en = {
   "nav.registryGroups": "Product groups",
   "nav.registryLines": "Line codes",
-  "nav.registryLayouts": "Packaging layouts",
+  "nav.registryLayouts": "Manuals and layouts",
   "productRegistration.lists.kind.layout": "Packaging layout",
   "registry.create.group": "Create new group",
   "registry.create.line": "Create new line",
@@ -139,7 +170,7 @@ export const en = {
   "registry.cancel": "Cancel",
   "registry.done": "{name} created in Sankhya with code {code}.",
   "registry.error.forbidden":
-    "Your login cannot create here (only the administrator and those with the Register product screen).",
+    "Your login cannot create here: groups and lines belong to those with the Register product screen; layouts, to those with the Manuals and layouts screen.",
   "registry.error.sankhya_off":
     "Sankhya is not accepting new records now (credentials or Sankhya execution turned off in Settings).",
   "registry.error.exists":
@@ -167,9 +198,9 @@ export const en = {
   "registry.page.line.title": "Line codes",
   "registry.page.line.subtitle":
     "The Sankhya lines (the product's Line code field). A new line is created in Sankhya.",
-  "registry.page.layout.title": "Packaging layouts",
+  "registry.page.layout.title": "Visual identity manuals and layouts",
   "registry.page.layout.subtitle":
-    "The Sankhya packaging layouts, with brand and artwork. A new layout is created in Sankhya.",
+    "Each manual groups the packaging layouts that follow its identity. The manual stays in the portal, and the agency opens its file in the product work; the layout is created in Sankhya. Only Wellmix Marketing opens this screen.",
   "registry.page.search": "Search",
   "registry.page.refresh": "Refresh from Sankhya",
   "registry.page.refreshed": "List read again from Sankhya.",
@@ -193,12 +224,41 @@ export const en = {
   "registry.hint.layout":
     "The layout is created in Sankhya, which assigns the code. Enter the brand and upload the layout PDF.",
   "registry.error.invalid": "Check what was filled in (name and brand).",
+  "identityManual.one": "Visual identity manual",
+  "identityManual.new": "New manual",
+  "identityManual.edit": "Edit manual {name}",
+  "identityManual.name": "Manual name",
+  "identityManual.file": "Manual file (PDF)",
+  "identityManual.fileKeep": "If blank, the current file stays.",
+  "identityManual.save": "Save manual",
+  "identityManual.saved": "Manual saved.",
+  "identityManual.moved": "Layout grouped.",
+  "identityManual.open": "Open the manual",
+  "identityManual.noFile": "No file",
+  "identityManual.none": "No manual",
+  "identityManual.noneHint":
+    "Layouts that are not in any manual yet: pick the manual on the row.",
+  "identityManual.empty": "No layouts in this manual.",
+  "identityManual.noManuals": "No manuals yet. Start with New manual.",
+  "identityManual.count": "{n} layouts",
+  "identityManual.remove": "Delete manual",
+  "identityManual.removeHint":
+    "The layouts stay in Sankhya and go back to No manual.",
+  "identityManual.removed": "Manual deleted.",
+  "identityManual.missing": "Layout not in the Sankhya list",
+  "identityManual.work": "Layout {layout}",
+  "identityManual.error.identity_name_required": "Enter the manual name.",
+  "identityManual.error.identity_name_taken":
+    "There is already a manual with this name.",
+  "identityManual.error.identity_not_found":
+    "This manual no longer exists. Refresh the screen.",
+  "identityManual.error.identity_file_pdf": "The manual file must be a PDF.",
 };
 
 export const zh = {
   "nav.registryGroups": "产品分组",
   "nav.registryLines": "产品线代码",
-  "nav.registryLayouts": "包装版式",
+  "nav.registryLayouts": "手册与版式",
   "productRegistration.lists.kind.layout": "包装版式",
   "registry.create.group": "新建分组",
   "registry.create.line": "新建产品线",
@@ -234,7 +294,7 @@ export const zh = {
   "registry.cancel": "取消",
   "registry.done": "{name} 已在 Sankhya 中创建，代码 {code}。",
   "registry.error.forbidden":
-    "您的账号无权在此创建（仅管理员和拥有“产品登记”页面的人员）。",
+    "您的账号无权在此创建：产品组和产品线由拥有“产品登记”页面的人员创建，版式由拥有“手册与版式”页面的人员创建。",
   "registry.error.sankhya_off":
     "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。",
   "registry.error.invalid": "请检查填写内容（名称和品牌）。",
@@ -261,9 +321,9 @@ export const zh = {
   "registry.page.line.title": "产品线代码",
   "registry.page.line.subtitle":
     "Sankhya 中的产品线（产品的产品线代码字段）。新产品线在 Sankhya 中创建。",
-  "registry.page.layout.title": "包装版式",
+  "registry.page.layout.title": "视觉识别手册与包装版式",
   "registry.page.layout.subtitle":
-    "Sankhya 中的包装版式及其品牌和图稿。新版式在 Sankhya 中创建。",
+    "每本手册汇集遵循其视觉识别的包装版式。手册保存在门户中，设计公司在产品工作中打开其文件；版式在 Sankhya 中创建。仅 Wellmix 市场部可打开此页面。",
   "registry.page.search": "搜索",
   "registry.page.refresh": "从 Sankhya 刷新",
   "registry.page.refreshed": "已从 Sankhya 重新读取列表。",
@@ -285,4 +345,29 @@ export const zh = {
     "文件上传仅在已发布的门户（Supabase 存储）中可用。",
   "registry.hint.layout":
     "版式在 Sankhya 中创建并由其编号。请填写品牌并上传版式 PDF。",
+  "identityManual.one": "视觉识别手册",
+  "identityManual.new": "新建手册",
+  "identityManual.edit": "编辑手册 {name}",
+  "identityManual.name": "手册名称",
+  "identityManual.file": "手册文件（PDF）",
+  "identityManual.fileKeep": "留空则保留当前文件。",
+  "identityManual.save": "保存手册",
+  "identityManual.saved": "手册已保存。",
+  "identityManual.moved": "版式已归组。",
+  "identityManual.open": "打开手册",
+  "identityManual.noFile": "无文件",
+  "identityManual.none": "未归入手册",
+  "identityManual.noneHint": "尚未归入任何手册的版式：请在该行选择手册。",
+  "identityManual.empty": "此手册中没有版式。",
+  "identityManual.noManuals": "尚无手册。请从“新建手册”开始。",
+  "identityManual.count": "{n} 个版式",
+  "identityManual.remove": "删除手册",
+  "identityManual.removeHint": "版式仍保留在 Sankhya 中，并回到“未归入手册”。",
+  "identityManual.removed": "手册已删除。",
+  "identityManual.missing": "版式不在 Sankhya 列表中",
+  "identityManual.work": "版式 {layout}",
+  "identityManual.error.identity_name_required": "请填写手册名称。",
+  "identityManual.error.identity_name_taken": "已有同名手册。",
+  "identityManual.error.identity_not_found": "该手册已不存在。请刷新页面。",
+  "identityManual.error.identity_file_pdf": "手册文件必须是 PDF。",
 };

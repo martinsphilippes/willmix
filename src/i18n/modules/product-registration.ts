@@ -106,8 +106,7 @@ export const pt = {
   "productRegistration.family.col.model": "Variação de modelo",
   "productRegistration.family.modelHint":
     "Marcada, o produto filho vai ao Sankhya com o Sortimento Modelo (AD_SORT_MODELO) em Sim.",
-  "productRegistration.family.autoDescription":
-    "Voltar para a descrição automática",
+  "productRegistration.family.autoDescription": "Usar a descrição automática",
   "productRegistration.family.b2cParent":
     "Em branco, vai a Descrição B2C do produto pai",
   "productRegistration.family.col.product": "Produto",
@@ -593,8 +592,7 @@ export const en = {
   "productRegistration.family.col.model": "Model variation",
   "productRegistration.family.modelHint":
     "When checked, the child product goes to Sankhya with Model assortment (AD_SORT_MODELO) set to Yes.",
-  "productRegistration.family.autoDescription":
-    "Back to the automatic description",
+  "productRegistration.family.autoDescription": "Use the automatic description",
   "productRegistration.family.b2cParent":
     "If blank, the parent product B2C description is used",
   "productRegistration.family.col.product": "Product",
@@ -1077,7 +1075,7 @@ export const zh = {
   "productRegistration.family.col.model": "款式变体",
   "productRegistration.family.modelHint":
     "勾选后，子产品在 Sankhya 中的款式混装（AD_SORT_MODELO）为“是”。",
-  "productRegistration.family.autoDescription": "恢复自动描述",
+  "productRegistration.family.autoDescription": "使用自动描述",
   "productRegistration.family.b2cParent": "留空则使用父产品的 B2C 描述",
   "productRegistration.family.col.product": "产品",
   "productRegistration.family.fromSelection": "来自选品",

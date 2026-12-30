@@ -157,7 +157,8 @@ describe("menu lateral", () => {
           // Famílias com as regras, no lugar de Linhas (dono,
           // 03/12/2026).
           "/app/registry/family",
-          // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+          // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026); Manuais e
+          // layouts, só o Marketing (dono, 30/12/2026).
           "/app/registry/group",
           "/app/registry/line",
           "/app/registry/layout",
@@ -295,6 +296,7 @@ describe("menu lateral", () => {
     expect(buyer).toContain("/app/flow/order/orders");
     expect(buyer).toContain("/app/products");
     expect(buyer).not.toContain("/app/registry/family");
+    expect(buyer).not.toContain("/app/registry/layout");
     expect(buyer).not.toContain("/app/finance");
     expect(buyer).not.toContain("/app/payables");
     expect(view({ role: "operator", functions: ["designer"] })).toEqual([

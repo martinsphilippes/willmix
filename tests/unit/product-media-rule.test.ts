@@ -47,6 +47,7 @@ const UPLOADS: Record<string, string> = {
   "src/lib/services/documents.ts": "a peça de envio",
   "src/lib/services/freight-tariff.ts": "tabela de frete",
   "src/lib/services/gp-book.ts": "produto",
+  "src/lib/services/identity-manuals.ts": "manual de identidade visual",
   "src/lib/services/layout-files.ts": "PDF do layout, do cadastro de layouts",
   "src/lib/services/marketing.ts": "produto",
   "src/lib/services/messages.ts": "conversa do pedido ou da empresa",
@@ -129,6 +130,7 @@ reason(
 reason(
   "documento, comprovante, planilha ou visita",
   "product_lines.manualDocumentId",
+  "identity_manuals.documentId",
   "payments.proofDocumentId",
   "penalties.evidenceDocumentId",
   "import_batches.fileDocumentId",

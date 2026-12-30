@@ -54,7 +54,14 @@ export class RegistryError extends Error {
   }
 }
 
-/** Quem cadastra: o administrador e a equipe com a tela Cadastrar produto. */
+/**
+ * Layouts de embalagem: só o Marketing da Wellmix cadastra, na tela Manuais e
+ * layouts (dono, 30/12/2026). O Cadastrar produto só escolhe um que existe.
+ */
+export const canCreateLayout = (user: User) =>
+  isWellmix(user) && canOpen(user, "visualIdentity");
+
+/** Grupo, linha e cor: o administrador e quem tem a tela Cadastrar produto. */
 export const canCreateRegistry = (user: User) =>
   isWellmix(user) && (isAdmin(user) || canOpen(user, "productRegistration"));
 
@@ -400,7 +407,7 @@ export async function signLayoutFile(
   user: User,
   name: string,
 ): Promise<{ key: string; url: string }> {
-  await assertCreate(user);
+  await assertCreate(user, canCreateLayout);
   const files = await import("./layout-files");
   try {
     return await files.signLayoutUpload(name);
@@ -417,7 +424,7 @@ export async function createLayout(
   user: User,
   input: CreateLayoutInput,
 ): Promise<LookupOption> {
-  await assertCreate(user);
+  await assertCreate(user, canCreateLayout);
   const name = validName(input.name, LAYOUT_NAME_MAX);
   if (!/^\d{1,12}$/.test(input.brandCode)) throw new RegistryError("invalid");
   const lookups = await registrationLookups();
@@ -449,6 +456,13 @@ export async function createLayout(
   );
   const option = { code, name };
   await appendLookupOption("layout", option);
+  // O layout já existe no Sankhya: o agrupamento que falhar se refaz na tela.
+  if (input.manualId)
+    await import("./identity-manuals")
+      .then((m) => m.moveLayout(user, code, input.manualId!))
+      .catch((error) =>
+        console.error("[sankhya-registry] manual do layout", error),
+      );
   await audit(
     user,
     "sankhya_registry.layout",

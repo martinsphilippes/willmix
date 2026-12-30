@@ -676,7 +676,7 @@ export const en: typeof pt = {
   "bookingLots.error.supplier_required":
     "Choose the book's supplier (or register the one from the spreadsheet) before closing.",
   "bookingLots.error.booking_date_required":
-    "Enter the book date before closing.",
+    "Enter the visit date before closing.",
   "bookingLots.error.booking_items_incomplete":
     "Some items have empty required fields. Complete the marked fields in each item and close again.",
   "bookingLots.incomplete.count":
@@ -1024,7 +1024,7 @@ export const zh: typeof pt = {
     "请选择启用的合作方：供应商、Supplier/Trading、Factory、GP 或其他可登录类型。",
   "bookingLots.error.supplier_required":
     "关闭前请选择 Book 的供应商（或登记表格中的供应商）。",
-  "bookingLots.error.booking_date_required": "关闭前请填写 Book 日期。",
+  "bookingLots.error.booking_date_required": "关闭前请填写拜访日期。",
   "bookingLots.error.booking_items_incomplete":
     "有条目的必填字段为空。请补全每个条目中标出的字段后再关闭。",
   "bookingLots.incomplete.count":
