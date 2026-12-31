@@ -464,6 +464,15 @@ describe("selo enviado: vai para a agência aplicar na arte", () => {
     });
     expect(await waiting(other)).toHaveLength(0);
     expect(await certTasks(maker, other)).toHaveLength(1);
+    // A Wellmix envia no lugar da agência: vale o dela, e a Wellmix confere.
+    await f.submitStep(maker, other.id, "cert_seal_art", {
+      documentId: (await doc(maker, other, "arte-v2.pdf")).id,
+    });
+    await f.submitStep(admin, other.id, "cert_seal_art", {
+      documentId: (await doc(admin, other, "arte-wellmix.pdf")).id,
+    });
+    expect(await waiting(other)).toHaveLength(0);
+    expect((await sealArt(other)).status).toBe("submitted");
   });
 });
 

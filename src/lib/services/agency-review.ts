@@ -202,7 +202,11 @@ export async function holdForReview(
   order: Order,
   submission: Submission,
 ): Promise<boolean> {
-  if (user.role !== "agency" || !user.partyId) return false;
+  if (user.role !== "agency" || !user.partyId) {
+    // A Wellmix enviou a arte com o selo no lugar dela: vale o envio novo.
+    if (submission.kind === "seal") await replaceEarlier(order.id, submission);
+    return false;
+  }
   await replaceEarlier(order.id, submission);
   if (await isArtValidator(user)) return false;
   const store = getStore();

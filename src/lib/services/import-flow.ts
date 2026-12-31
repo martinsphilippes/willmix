@@ -1172,7 +1172,7 @@ export async function submitStep(
   // Arte com o selo enviada pela agência: vale a validação do time dela, sem
   // a conferência da Wellmix (dono, 31/12/2026; docs/AGENCY_POOL.md).
   let approver: User | null = null;
-  if (key === "cert_seal_art" && user.role === "agency") {
+  if (key === "cert_seal_art") {
     approver = input.agencyApprover ?? null;
     if (!approver) {
       const { holdForReview } = await import("./agency-review");
@@ -1202,7 +1202,7 @@ export async function submitStep(
             rejectReason: null,
           })
         );
-      approver = user;
+      if (user.role === "agency") approver = user;
     }
   }
   const now = new Date().toISOString();
