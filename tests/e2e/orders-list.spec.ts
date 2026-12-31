@@ -1,16 +1,21 @@
 import { expect, test } from "./fixtures";
 import { login } from "./helpers";
+import { firstPurchase } from "./first-purchase";
 
 /*
  * Pedido → Pedidos, aba "Todos os pedidos" (dono, 17/12/2026; no lugar da
  * lista antiga de /app/orders): a tabela padrão de pedidos, a mesma de
  * "Todos no passo", só com pedidos (sem solicitações), os filhos embaixo do
- * pai e a busca no endereço. Roda depois do caminho principal (pedidos no
- * banco do teste).
+ * pai e a busca no endereço. O pedido é criado aqui: o teste não depende de
+ * outro ter rodado antes.
  */
+const TAG = `OL${Date.now().toString(36).toUpperCase()}`;
+
 test("Todos os pedidos: tabela padrão, só pedidos e busca", async ({
   page,
 }) => {
+  test.slow();
+  await firstPurchase(page, TAG, `Garrafa ${TAG}`);
   await login(page, "admin@wellmix.com");
   // Resumos refeitos (o formato do código pode ter mudado desde a última vez).
   await page.goto("/app/settings/summaries");
