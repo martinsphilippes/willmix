@@ -104,3 +104,19 @@ test("Wellmix monta a tabela de preços e abre o dashboard de um parceiro", asyn
   await row.locator("form button").click();
   await expect(row).toHaveCount(0);
 });
+
+test("Preços das agências: em Cadastros; sem a lista do Sankhya, avisa", async ({
+  page,
+}) => {
+  const path = "/app/registry/agency-rates";
+  for (const who of ["admin@wellmix.com", "agencia@design.com"]) {
+    await login(page, who);
+    await page.goto(path);
+    await expect(page.locator("[data-agency-rates-waiting]")).toBeVisible();
+  }
+  // Só a Wellmix compara as agências; o fornecedor não abre.
+  await expect(page.locator("[data-agency-rates-compare]")).toHaveCount(0);
+  await login(page, "supplier.a@china.com");
+  await page.goto(path);
+  await expect(page).not.toHaveURL(new RegExp(`${path}$`));
+});

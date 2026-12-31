@@ -431,6 +431,7 @@ const AGENCY_STEP_OF_KIND: Partial<Record<TaskKind, AgencyStep>> = {
   requirement: "art",
   art_fix: "art",
   photo_request: "art",
+  photo_request_review: "art",
   order_photo: "art",
   cert_step: "seal",
 };
@@ -1160,6 +1161,9 @@ export async function pendingTasksFor(
       ...(await (await import("./agency-lock")).orderPhotoTaskDrafts(user)).map(
         (draft) => finish(draft, now),
       ),
+      ...(
+        await (await import("./agency-review")).agencyReviewTaskDrafts(user)
+      ).map((draft) => finish(draft, now)),
     );
   // Carteira e atendimento (docs/TRADE_COMERCIAL.md): atender o cliente
   // acompanhado atrasado ou nunca atendido e cobrar a confirmação parada. De
@@ -2196,6 +2200,7 @@ export async function pendingTasksFor(
     }
   }
   if (supplier) await datesForSupplier(tasks);
+  if (agency) await dropInReview(tasks);
   // Agência: cada pendência entra na etapa dela (filtros da tela).
   if (agency)
     for (const task of tasks) {
@@ -2205,6 +2210,35 @@ export async function pendingTasksFor(
   // Toda pendência tem prazo (dono, 24/12/2026): a que chegou sem ele ganha
   // o das Configurações. Pelo prazo: as mais urgentes primeiro.
   return sortTasks(await withActivityDue(tasks, now));
+}
+
+/**
+ * A arte já enviada, que espera o time da agência, sai de "enviar a arte": a
+ * vez é de quem valida (docs/AGENCY_POOL.md).
+ */
+async function dropInReview(tasks: Task[]): Promise<void> {
+  const { requirementsInReview } = await import("./agency-review");
+  const sent = await requirementsInReview([
+    ...new Set(
+      tasks.flatMap((t) =>
+        t.kind === "requirement" && t.orderId ? [t.orderId] : [],
+      ),
+    ),
+  ]);
+  if (!sent.size) return;
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    const task = tasks[i];
+    if (task.kind !== "requirement" || !task.items) continue;
+    const left = task.items.filter(
+      (x) => !sent.has(`${task.orderId}|${x.key}`),
+    );
+    if (left.length === task.items.length) continue;
+    if (!left.length) tasks.splice(i, 1);
+    else {
+      task.items = left;
+      task.detail = withoutPlaceholder(left.map((x) => x.label).join(", "));
+    }
+  }
 }
 
 /**

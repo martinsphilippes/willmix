@@ -20,11 +20,7 @@ import {
   type AgencyPoolView,
   type LockRow,
 } from "./agency-lock";
-import {
-  canDecidePhoto,
-  photoPoolRows,
-  photoRequestPath,
-} from "./commercial-photo-request";
+import { photoPoolRows, photoRequestPath } from "./commercial-photo-request";
 import type { FlowCase } from "./flow";
 
 /*
@@ -47,7 +43,7 @@ export interface AgencyWorkRow {
   href: string | null;
   /**
    * `mine`: com quem vê; `other`: com outro login; `pool`: no bolsão;
-   * `review`: a foto espera a Wellmix.
+   * `review`: a foto espera a validação.
    */
   state: "mine" | "other" | "pool" | "review";
   who: string | null;
@@ -58,6 +54,8 @@ export interface AgencyWorkRow {
   products: number;
   /** Produtos que já podem ser feitos (só no bolsão). */
   ready: number;
+  /** Há envio do time esperando a validação de quem vê. */
+  toReview: boolean;
   /** Correções de arte abertas. */
   fixes: number;
   brief: string | null;
@@ -150,6 +148,11 @@ export async function agencyWork(
     getSettings(),
   ]);
   const days = activityDaysOf(settings);
+  const { ordersToReview, reviewDecider } = await import("./agency-review");
+  const [decider, toReview] = await Promise.all([
+    reviewDecider(user),
+    ordersToReview(user),
+  ]);
   const milestoneOf = new Map(milestones.map((m) => [m.orderId, m]));
   const photoWork = await commercialPhotoWork(orders);
   const itemsOf = (orderId: string) => ({
@@ -163,6 +166,7 @@ export async function agencyWork(
     returned: null,
     blockedUntil: null,
     canStart: false,
+    toReview: false,
     lock: null,
   };
   const rows: AgencyWorkRow[] = [];
@@ -179,6 +183,7 @@ export async function agencyWork(
       code: null,
       href: orderInStepHref(step, id),
       state: mine ? "mine" : "other",
+      toReview: toReview.has(id),
       who: nameOf(lock.userName, lock.agencyName),
       art: { done: lock.total - lock.open, total: lock.total },
       fixes: fixes.get(id) ?? 0,
@@ -186,7 +191,9 @@ export async function agencyWork(
       dueAt: lock.lock.dueAt,
       lock,
       actionable:
-        mine || (view.decides && lock.lock.extensionStatus === "pending"),
+        mine ||
+        toReview.has(id) ||
+        (view.decides && lock.lock.extensionStatus === "pending"),
     });
   }
   for (const order of linked) {
@@ -207,6 +214,7 @@ export async function agencyWork(
       code: null,
       href: orderInStepHref(step, order.id),
       state: "mine",
+      toReview: toReview.has(order.id),
       who: null,
       art: { done: total - open, total },
       fixes: toFix,
@@ -218,7 +226,8 @@ export async function agencyWork(
           milestoneDueDaysOf(settings)[artMilestone] ?? 0,
         ),
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
-      actionable: toFix > 0 || agencyWorkReady(reqs).length > 0,
+      actionable:
+        toFix > 0 || toReview.has(order.id) || agencyWorkReady(reqs).length > 0,
     });
   }
   const photoBusy = photos.some(
@@ -288,11 +297,7 @@ export async function agencyWork(
           ? activityDueAt("agency_pool", request.updatedAt, days)
           : request.dueAt,
       canStart: pool && view.worker && !view.busy && !photoBusy,
-      actionable: review
-        ? canDecidePhoto(user, request)
-        : pool
-          ? view.worker
-          : p.mine,
+      actionable: review ? decider.turn(request) : pool ? view.worker : p.mine,
     });
   }
   rows.sort(

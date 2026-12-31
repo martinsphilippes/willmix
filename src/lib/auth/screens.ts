@@ -48,6 +48,9 @@ export const SCREENS = [
   // Manuais de identidade visual e layouts de embalagem (dono, 30/12/2026):
   // só o Marketing da Wellmix abre e cadastra (a função Designer).
   "visualIdentity",
+  // Preços das agências por embalagem (dono, 30/12/2026;
+  // docs/AGENCY_RATES.md): a agência preenche a dela, a Wellmix compara.
+  "agencyRates",
   "explore",
   // "import" (a importação genérica, /app/import) saiu em 21/12/2026 (D7a):
   // a marca gravada nas funções antigas é ignorada (validScreens).
@@ -83,6 +86,7 @@ export const SCREEN_PARENT: Partial<Record<Screen, Screen>> = {
   productRegistration: "quotes",
   partnerActivity: "dashboards",
   partnerFinance: "finance",
+  agencyRates: "parties",
 };
 
 /**
@@ -121,6 +125,7 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/registry/family", "lines"],
   // Manuais e layouts de embalagem: só o Marketing (dono, 30/12/2026).
   ["/app/registry/layout", "visualIdentity"],
+  ["/app/registry/agency-rates", "agencyRates"],
   // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026).
   ["/app/registry", "products"],
   ["/app/inventory", "products"],
@@ -224,6 +229,7 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   products: "nav.products",
   lines: "nav.lines",
   visualIdentity: "nav.registryLayouts",
+  agencyRates: "nav.agencyRates",
   explore: "nav.explorePreview",
   dashboards: "nav.dashboards",
   partnerActivity: "nav.partnerActivity",
@@ -301,7 +307,7 @@ export const ROLE_SCREENS: Record<
     "marketing",
   ],
   supplier: [...SUPPLIER_BASE, "quotes", "account"],
-  agency: SUPPLIER_BASE,
+  agency: [...SUPPLIER_BASE, "agencyRates"],
   marketing_agency: SUPPLIER_BASE,
   broker: SUPPLIER_BASE,
   carrier: SUPPLIER_BASE,
@@ -352,6 +358,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "freightTariff",
     "containers",
     "parties",
+    "agencyRates",
     "products",
     "history",
     "afterSales",
@@ -374,6 +381,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "freightTariff",
     "containers",
     "parties",
+    "agencyRates",
     "products",
     "history",
     "afterSales",
@@ -422,6 +430,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "products",
     "lines",
     "parties",
+    "agencyRates",
     "explore",
   ],
   // Só o pedido: validar e pagar o numerário (docs/IMPORT_FLOW.md); o resto do financeiro é do admin.
@@ -473,7 +482,14 @@ export const SCREEN_GROUPS: ReadonlyArray<{
   },
   {
     key: "nav.group.registry",
-    screens: ["parties", "products", "lines", "visualIdentity", "explore"],
+    screens: [
+      "parties",
+      "products",
+      "lines",
+      "visualIdentity",
+      "agencyRates",
+      "explore",
+    ],
   },
   {
     key: "nav.group.management",

@@ -128,6 +128,10 @@ reason(
   "receivings.containerReturnDocumentId",
 );
 reason(
+  "espera a validação da agência; validada, entra pelo pedido",
+  "agency_reviews.documentId",
+);
+reason(
   "documento, comprovante, planilha ou visita",
   "product_lines.manualDocumentId",
   "identity_manuals.documentId",

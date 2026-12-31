@@ -473,6 +473,11 @@ export async function canAccessDocument(
       const { laneDocumentAccess } = await import("./cert-art-routing");
       if (await laneDocumentAccess(user, order, doc.requirementId)) return true;
     }
+    // Arte ou foto que espera a validação: o time da agência abre.
+    if (user.role === "agency") {
+      const { agencySeesReviewFile } = await import("./agency-review");
+      if (await agencySeesReviewFile(user, doc.id)) return true;
+    }
     // Artwork pronto (dono, 17/12/2026): o Supplier do pedido baixa o
     // artwork de cada produto (a arte e a arte com o selo).
     if (doc.requirementId && user.role === "supplier") {
@@ -483,6 +488,12 @@ export async function canAccessDocument(
     const request = await store.get("requests", doc.requestId);
     if (!request || !canViewRequest(user, request)) return false;
   } else {
+    // Foto comercial sem pedido: o time da agência que a fez abre.
+    if (user.role === "agency") {
+      const { agencySeesPhotoRequestFile } =
+        await import("./commercial-photo-request");
+      if (await agencySeesPhotoRequestFile(user, doc.id)) return true;
+    }
     // Certificado (compliance): o despachante abre qualquer um; o fornecedor, os
     // do próprio cadastro ou de produtos seus. Cliente não abre (isolamento).
     const [cert] = await store.list("certifications", {

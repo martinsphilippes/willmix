@@ -28,6 +28,7 @@ import {
   changeLoginEmailAction,
   setPartnerLoginActiveAction,
 } from "@/app/app/actions/access-state";
+import { setArtValidatorAction } from "@/app/app/actions/company-team";
 import { CompanyUserForm } from "@/components/company-user-form";
 import { CompanyUserPassword } from "@/components/company-user-password";
 
@@ -131,6 +132,9 @@ export default async function CompanyUsersPage({
               <Th>{t("companyUsers.login")}</Th>
               <Th>{t("companyUsers.col.kind")}</Th>
               <Th>{t("companyUsers.col.status")}</Th>
+              {party.type === "agency" ? (
+                <Th>{t("companyUsers.col.validator")}</Th>
+              ) : null}
               <Th>{t("companyUsers.col.created")}</Th>
               <Th>{t("companyUsers.col.manage")}</Th>
             </tr>
@@ -156,6 +160,45 @@ export default async function CompanyUsersPage({
                       ? t("companyUsers.status.provisional")
                       : t("companyUsers.status.on")}
                 </Td>
+                {party.type === "agency" ? (
+                  <Td>
+                    {l.master ? (
+                      t("companyUsers.validator.master")
+                    ) : (
+                      <form
+                        action={setArtValidatorAction}
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="userId" value={l.id} />
+                        <input
+                          type="hidden"
+                          name="on"
+                          value={l.artValidator ? "0" : "1"}
+                        />
+                        <span>
+                          {t(
+                            l.artValidator
+                              ? "companyUsers.validator.on"
+                              : "companyUsers.validator.off",
+                          )}
+                        </span>
+                        <SubmitButton
+                          variant="secondary"
+                          className="px-2.5 py-1 text-xs"
+                          data-company-user-validator={
+                            l.artValidator ? "off" : "on"
+                          }
+                        >
+                          {t(
+                            l.artValidator
+                              ? "companyUsers.validator.remove"
+                              : "companyUsers.validator.allow",
+                          )}
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </Td>
+                ) : null}
                 <Td>{formatDate(l.createdAt, t)}</Td>
                 <Td wrap>
                   {l.master ? (

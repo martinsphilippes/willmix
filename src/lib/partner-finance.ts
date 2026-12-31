@@ -307,6 +307,22 @@ export function readFacts(data: FinanceData, today: string): FinanceFact[] {
   );
 }
 
+/*
+ * Moeda da tela (dono, 30/12/2026): os valores vêm em reais e a chave mostra
+ * tudo em dólar ou RMB pela cotação do dia. É leitura: nada muda no título.
+ */
+export const VIEW_CURRENCIES = ["BRL", "USD", "CNY"] as const;
+export type ViewCurrency = (typeof VIEW_CURRENCIES)[number];
+export const isViewCurrency = (v: unknown): v is ViewCurrency =>
+  typeof v === "string" && (VIEW_CURRENCIES as readonly string[]).includes(v);
+
+/** As fatias com os reais divididos pela cotação (o valor na moeda fica). */
+export const factsIn = (
+  facts: readonly FinanceFact[],
+  rate: number,
+): FinanceFact[] =>
+  facts.map((f) => ({ ...f, brl: f.brl / rate, balance: f.balance / rate }));
+
 /** As fatias de um título, lidas (a tabela e a planilha usam o mesmo filtro). */
 export const titleFacts = (t: TitleLike, today: string): FinanceFact[] =>
   sliceTitle(t).map((x) => ({

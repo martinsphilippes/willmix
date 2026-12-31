@@ -170,6 +170,7 @@ describe("menu lateral", () => {
           "/app/registry/group",
           "/app/registry/line",
           "/app/registry/layout",
+          "/app/registry/agency-rates",
           "/app/explore",
         ],
       },
@@ -424,6 +425,7 @@ describe("menu lateral", () => {
         group: "nav.group.order",
         items: ["/app/flow/order/certification", "/app/flow/order/art"],
       },
+      { link: "/app/registry/agency-rates" },
     ]);
     expect(view({ role: "ocp" })).toEqual([
       ...partner,

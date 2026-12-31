@@ -10,10 +10,8 @@ import { getStore } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { productWorkMedia } from "@/lib/services/product-work-material";
 import { worksInPool } from "@/lib/services/agency-lock";
-import {
-  canDecidePhoto,
-  photoRequestDetail,
-} from "@/lib/services/commercial-photo-request";
+import { photoRequestDetail } from "@/lib/services/commercial-photo-request";
+import { reviewDecider } from "@/lib/services/agency-review";
 import { ActionError } from "@/components/action-error";
 import { PhotoInput } from "@/components/photo-input";
 import { productManual } from "@/lib/services/identity-manuals";
@@ -44,7 +42,7 @@ import { itemHistoryCard, partyChatCard } from "@/components/item-side";
 /*
  * Foto comercial sem pedido (dono, 22/12/2026; docs/AGENCY_POOL.md): o
  * produto, o que mudar, a foto de hoje e a nova. A agência (ou o Designer da
- * Wellmix) inicia e envia; a Wellmix aprova ou devolve.
+ * Wellmix) inicia e envia; o time da agência valida ou devolve.
  */
 
 export const dynamic = "force-dynamic";
@@ -91,7 +89,7 @@ export default async function PhotoRequestPage({
   const canStart = request.status === "pool" && (await worksInPool(user));
   const canSend = request.status === "in_progress" && row.mine;
   const decides =
-    request.status === "submitted" && canDecidePhoto(user, request);
+    request.status === "submitted" && (await reviewDecider(user)).can(request);
   const hidden = <input type="hidden" name="id" value={request.id} />;
   return (
     <div data-photo-request={request.status}>
@@ -188,7 +186,8 @@ export default async function PhotoRequestPage({
           )}
           <Card title={t("photoRequest.page.new")}>
             <div className="space-y-3">
-              {request.documentId && (isWellmix(user) || row.mine) ? (
+              {request.documentId &&
+              (isWellmix(user) || row.mine || decides) ? (
                 <Photo
                   id={request.documentId}
                   alt={t("photoRequest.page.new")}

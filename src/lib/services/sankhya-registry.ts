@@ -426,11 +426,7 @@ export async function createLayout(
 ): Promise<LookupOption> {
   await assertCreate(user, canCreateLayout);
   const name = validName(input.name, LAYOUT_NAME_MAX);
-  if (!/^\d{1,12}$/.test(input.brandCode)) throw new RegistryError("invalid");
   const lookups = await registrationLookups();
-  const brands = lookups.lists.brandWellmix?.options ?? [];
-  if (brands.length && !brands.some((b) => b.code === input.brandCode))
-    throw new RegistryError("invalid");
   if (lookups.lists.layout?.options.some((o) => sameRegistryName(o.name, name)))
     throw new RegistryError("exists");
   // O link é o endereço do portal que abre o PDF com o login (dono,
@@ -441,7 +437,6 @@ export async function createLayout(
   if (link.length > LAYOUT_LINK_MAX) throw new RegistryError("upload");
   const values: Record<string, string> = {
     DESCRICAO: name,
-    CODMARCAWELL: input.brandCode,
     ...(link ? { LINK: link } : {}),
     ATIVO: "S",
   };
@@ -478,13 +473,11 @@ export async function createLayout(
 export interface LayoutRow {
   code: string;
   name: string;
-  brandCode: string;
-  brandName: string | null;
   link: string | null;
   active: boolean;
 }
 
-/** Os layouts do Sankhya, com a marca e a arte (lidos na hora). */
+/** Os layouts do Sankhya, com o link do arquivo (lidos na hora). */
 export async function listLayouts(): Promise<{
   rows: LayoutRow[];
   error: string | null;
@@ -493,27 +486,18 @@ export async function listLayouts(): Promise<{
   if (!(await getSankhyaConfigStatus()).config)
     return { rows: [], error: "not_configured" };
   try {
-    const [{ executeQuery }, lookups] = await Promise.all([
-      client(),
-      registrationLookups(),
-    ]);
+    const { executeQuery } = await client();
     const { rows } = await executeQuery(
-      "SELECT CODIGO, DESCRICAO, CODMARCAWELL, LINK, ATIVO FROM AD_LAYOUTS ORDER BY DESCRICAO",
+      "SELECT CODIGO, DESCRICAO, LINK, ATIVO FROM AD_LAYOUTS ORDER BY DESCRICAO",
     );
-    const brands = lookups.lists.brandWellmix?.options ?? [];
     return {
       rows: rows
-        .map((r) => {
-          const brandCode = numericCode(r.CODMARCAWELL) ?? "";
-          return {
-            code: numericCode(r.CODIGO) ?? text(r.CODIGO),
-            name: text(r.DESCRICAO),
-            brandCode,
-            brandName: brands.find((b) => b.code === brandCode)?.name ?? null,
-            link: text(r.LINK) || null,
-            active: text(r.ATIVO).toUpperCase() !== "N",
-          };
-        })
+        .map((r) => ({
+          code: numericCode(r.CODIGO) ?? text(r.CODIGO),
+          name: text(r.DESCRICAO),
+          link: text(r.LINK) || null,
+          active: text(r.ATIVO).toUpperCase() !== "N",
+        }))
         .filter((r) => r.code),
       error: null,
     };

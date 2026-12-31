@@ -605,9 +605,11 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Qtd Pilha/Bateria Acessório", "QTD PILHA/ BATERIA ACESSÓRIO"],
     { column: "AD_QTDEBATERIA" },
   ),
-  // Embalagem.
+  // Embalagem: a situação, o layout e o tipo são obrigatórios para enviar
+  // ao Sankhya (dono, 30/12/2026).
   f("packageStatus", "packing", "text", ["Situação Embalagem"], {
     column: "AD_SITUACAOEMB",
+    required: "sankhya",
     max: 120,
   }),
   // Layout da embalagem (API do Sankhya, 01/12/2026): o código do layout
@@ -616,6 +618,7 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   f("packageLayout", "packing", "lookup", ["Layout da Embalagem"], {
     column: "AD_CODLAYOUT",
     lookup: "layout",
+    required: "sankhya",
     max: 12,
   }),
   f(
@@ -623,7 +626,12 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "packing",
     "lookup",
     ["Cód. Tipo Embalagem", "TIPO DE EMBALAGEM"],
-    { column: "AD_CODTIPOEMB", lookup: "packageType", max: 12 },
+    {
+      column: "AD_CODTIPOEMB",
+      lookup: "packageType",
+      required: "sankhya",
+      max: 12,
+    },
   ),
   f(
     "piecesPerPackage",

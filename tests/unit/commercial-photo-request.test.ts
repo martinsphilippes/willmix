@@ -3,8 +3,8 @@ import { withTempStore } from "./setup";
 
 /*
  * Foto comercial sem pedido (dono, 22/12/2026; docs/AGENCY_POOL.md): pedida na
- * ficha do produto, vai ao bolsão das agências, a Wellmix aprova ou devolve e
- * a aprovada vira a principal no portal e a foto do produto no Sankhya, que só
+ * ficha do produto, vai ao bolsão das agências, o time da agência valida ou
+ * devolve (dono, 30/12/2026) e a validada vira a principal no portal e a foto do produto no Sankhya, que só
  * conta como enviada depois de lida de volta.
  */
 withTempStore();
@@ -59,7 +59,10 @@ type User = import("@/lib/db").User;
 const PRODUCT = "prod-jarra";
 const BRIEF = "Trocar o fundo por branco liso";
 let admin: User;
+/** O login da agência que faz a foto; não valida. */
 let agency: User;
+/** O master da agência (o login mais antigo): valida. */
+let master: User;
 let other: User;
 let customer: User;
 let jpeg: Buffer;
@@ -68,7 +71,13 @@ beforeAll(async () => {
   const seeded = await seedDemo();
   const store = getStore();
   admin = seeded.users.find((u) => u.role === "admin")!;
-  agency = seeded.users.find((u) => u.role === "agency")!;
+  master = seeded.users.find((u) => u.role === "agency")!;
+  agency = await store.create("users", {
+    ...master,
+    id: undefined,
+    createdAt: undefined,
+    email: "designer@agencia.com",
+  } as never);
   customer = seeded.users.find((u) => u.role === "customer")!;
   const party = await store.create("parties", {
     type: "agency",
@@ -78,6 +87,7 @@ beforeAll(async () => {
   other = await store.create("users", {
     ...agency,
     id: undefined,
+    createdAt: undefined,
     email: "outra@agencia.com",
     partyId: party.id,
   } as never);
@@ -130,7 +140,7 @@ async function submitted() {
 
 async function approved() {
   const s = await submitted();
-  await svc.approvePhotoRequest(admin, s.id);
+  await svc.approvePhotoRequest(master, s.id);
   return s;
 }
 
@@ -197,16 +207,18 @@ describe("pedir e pegar", () => {
 describe("aprovar ou devolver", () => {
   it("devolve com o motivo e volta para quem fez", async () => {
     const { id } = await submitted();
-    expect((await svc.photoRequestTaskDrafts(admin))[0].kind).toBe(
+    // A vez é do master da agência; a Wellmix não aprova mais.
+    expect((await svc.photoRequestTaskDrafts(master))[0].kind).toBe(
       "photo_request_review",
     );
+    expect(await svc.photoRequestTaskDrafts(admin)).toEqual([]);
     await expect(svc.returnPhotoRequest(agency, id, BRIEF)).rejects.toThrow(
       "forbidden",
     );
-    await expect(svc.returnPhotoRequest(admin, id, "não")).rejects.toThrow(
+    await expect(svc.returnPhotoRequest(master, id, "não")).rejects.toThrow(
       "photo_note_short",
     );
-    await svc.returnPhotoRequest(admin, id, "A sombra ficou muito forte");
+    await svc.returnPhotoRequest(master, id, "A sombra ficou muito forte");
     expect(await get(id)).toMatchObject({
       status: "in_progress",
       workerUserId: agency.id,
@@ -214,7 +226,7 @@ describe("aprovar ou devolver", () => {
     });
   });
 
-  it("antes da aprovação só a Wellmix e quem enviou abrem o arquivo; depois é a principal", async () => {
+  it("antes da validação só a Wellmix e o time da agência abrem o arquivo; depois é a principal", async () => {
     const { id, doc } = await submitted();
     const canOpen = async (u: User) =>
       documents.canAccessDocument(
@@ -222,9 +234,10 @@ describe("aprovar ou devolver", () => {
         (await getStore().get("documents", doc.id))!,
       );
     expect(await canOpen(agency)).toBe(true);
+    expect(await canOpen(master)).toBe(true);
     expect(await canOpen(other)).toBe(false);
     expect(await canOpen(customer)).toBe(false);
-    await svc.approvePhotoRequest(admin, id);
+    await svc.approvePhotoRequest(master, id);
     expect((await getStore().get("products", PRODUCT))!).toMatchObject({
       primaryPhotoDocumentId: doc.id,
     });
@@ -232,6 +245,45 @@ describe("aprovar ou devolver", () => {
       status: "approved",
       sankhyaStatus: "pending",
     });
+  });
+});
+
+describe("quem valida envia direto", () => {
+  it("a foto do master já é a do produto e vai ao Sankhya", async () => {
+    const r = await svc.requestCommercialPhoto(admin, PRODUCT, BRIEF);
+    await svc.startPhotoRequest(master, r.id);
+    const doc = await photoDoc(master);
+    expect(await svc.submitPhotoRequest(master, r.id, doc.id)).toBe(true);
+    await svc.sendAfterApproval(master, r.id);
+    expect(await get(r.id)).toMatchObject({
+      status: "approved",
+      sankhyaStatus: "sent",
+    });
+  });
+
+  it("o login autorizado pelo master também; sem validador ativo, a Wellmix", async () => {
+    const { setArtValidator } = await import("@/lib/services/company-team");
+    await expect(setArtValidator(agency, master.id, true)).rejects.toThrow(
+      "forbidden",
+    );
+    await expect(setArtValidator(master, other.id, true)).rejects.toThrow(
+      "forbidden",
+    );
+    await setArtValidator(master, agency.id, true);
+    const { isArtValidator } = await import("@/lib/services/agency-review");
+    expect(await isArtValidator(agency)).toBe(true);
+    await setArtValidator(master, agency.id, false);
+    expect(await isArtValidator(agency)).toBe(false);
+
+    await getStore().update("users", master.id, { active: false });
+    try {
+      await submitted();
+      expect((await svc.photoRequestTaskDrafts(admin))[0].kind).toBe(
+        "photo_request_review",
+      );
+    } finally {
+      await getStore().update("users", master.id, { active: true });
+    }
   });
 });
 

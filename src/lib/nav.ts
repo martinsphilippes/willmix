@@ -378,6 +378,8 @@ const GRANTED_FROM_PARTNERS: Entry[] = [
   ["penalties", { href: "/app/penalties", key: "nav.penalties" }],
 ];
 
+const AGENCY_RATES_PATH = "/app/registry/agency-rates";
+
 /** O que o menu lê das Configurações (o layout passa; os testes usam o padrão). */
 export interface NavOptions {
   /**
@@ -588,6 +590,9 @@ export function navFor(
             "visualIdentity",
             { href: "/app/registry/layout", key: "nav.registryLayouts" },
           ],
+          // Situação x Tipo de embalagem por agência, com os melhores
+          // valores (dono, 30/12/2026; docs/AGENCY_RATES.md).
+          ["agencyRates", { href: AGENCY_RATES_PATH, key: "nav.agencyRates" }],
           // A vitrine como o cliente vê (de volta ao menu em 16/11/2026):
           // as funções que abrem a tela em Funções e acessos.
           ["explore", { href: "/app/explore", key: "nav.explorePreview" }],
@@ -703,6 +708,8 @@ export function navFor(
           ] as Entry[])
         : []),
       ["penalties", { href: "/app/penalties", key: "nav.penalties" }],
+      // A agência preenche o preço e o SLA dela (docs/AGENCY_RATES.md).
+      ["agencyRates", { href: AGENCY_RATES_PATH, key: "nav.agencyRates" }],
     ],
     // Telas do cliente liberadas na Gestão de telas.
     GRANTED_FROM_CUSTOMER,

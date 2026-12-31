@@ -258,6 +258,7 @@ export const MENU_LINK_GROUPS: readonly MenuLinkGroup[] = [
         "/app/registry/line",
       ]),
       one("visualIdentity"),
+      one("agencyRates"),
       one("explore"),
     ],
   },

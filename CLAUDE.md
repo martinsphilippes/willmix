@@ -109,7 +109,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 
 | Assunto                                            | Documento                                                                  |
 | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| Bolsão das agências; artes e tabela de preços      | `docs/AGENCY_POOL.md`, `docs/ARTWORK.md`                                   |
+| Bolsão das agências; artes; preços das agências    | `docs/AGENCY_POOL.md`, `docs/ARTWORK.md`, `docs/AGENCY_RATES.md`           |
 | Certificação e memorial                            | `docs/CERTIFICATION.md`                                                    |
 | Pré-produção e produção                            | `docs/PRODUCTION.md`                                                       |
 | Inspeção por produto e dados para o booking        | `docs/INSPECTION_SHEET.md`                                                 |

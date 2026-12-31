@@ -56,6 +56,7 @@ export function useDashState(
       }),
     clear: () => setState((s) => ({ ...s, picks: {} })),
     setPeriod: (period: string) => setState((s) => ({ ...s, period })),
+    setCurrency: (currency: string) => setState((s) => ({ ...s, currency })),
     setMetric: (metric: string) => setState((s) => ({ ...s, metric })),
   };
 }

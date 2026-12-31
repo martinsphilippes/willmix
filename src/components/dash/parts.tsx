@@ -581,11 +581,14 @@ export function PeriodPresets({
   value,
   onChange,
   label,
+  marker = "period",
 }: {
   options: Array<{ value: string; label: string }>;
   value: string;
   onChange: (value: string) => void;
   label: string;
+  /** Marca de cada botão nos testes. */
+  marker?: "period" | "currency";
 }) {
   return (
     <div
@@ -599,7 +602,7 @@ export function PeriodPresets({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          data-dash-period={o.value}
+          {...{ [`data-dash-${marker}`]: o.value }}
           className={cx(
             "rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-600",
             o.value === value

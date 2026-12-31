@@ -27,7 +27,6 @@ export interface RegistryLabels {
   newTag: string;
   /** Volta do nível novo para a lista. */
   pickExisting: string;
-  brand: string;
   manual: string;
   /** Coluna da lista: o endereço do arquivo. */
   link: string;
@@ -77,8 +76,7 @@ export function registryLabels(t: Translate): RegistryLabels {
     subgroup: t("registry.subgroup"),
     newTag: t("registry.newTag"),
     pickExisting: t("registry.pickExisting"),
-    brand: t("registry.brand"),
-    manual: t("identityManual.one"),
+    manual: t("registry.manual"),
     link: t("registry.link"),
     file: t("registry.file"),
     fileHint: t("registry.fileHint"),

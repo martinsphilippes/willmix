@@ -15,6 +15,8 @@ Pedido do dono (30/12/2026): dois dashboards para todos os fornecedores da Wellm
 
 Parceiro aqui é: Fornecedor (Supplier, Trading, Factory, GP), agências, despachante, transportadora, comex, agente de carga e OCP. Cliente e jurídico não têm estas telas. O parceiro nunca escolhe a empresa pelo endereço: a tela usa a do login (na Visão por perfil, as do perfil).
 
+**Ver em dólar ou em RMB** (dono, 30/12/2026): no Financeiro, a chave Moeda mostra os números em R$, US$ ou RMB, com a cotação do dia à vista (`factsIn`, `VIEW_CURRENCIES`, `src/lib/partner-finance.ts`; parâmetro `c`). É só a leitura: o saldo do Sankhya é em reais, dividido pela cotação de hoje, e não pela do dia de cada título. Sem cotação, a moeda não fica disponível. A planilha segue em reais e na moeda do título.
+
 ## Como se lê (as duas telas)
 
 1. **Diagnóstico**: um número grande por métrica, com a comparação e a evolução por mês. Clicar num número faz a tela toda ser lida por ele.

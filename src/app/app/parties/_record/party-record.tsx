@@ -428,6 +428,14 @@ export async function renderPartyRecord({
                 {t("partnerAccess.login.create")}
               </LinkButton>
             ) : null}
+            {party.type === "agency" && canOpen(user, "agencyRates") ? (
+              <LinkButton
+                href={`/app/registry/agency-rates?agency=${party.id}`}
+                data-party-agency-rates=""
+              >
+                {t("nav.agencyRates")}
+              </LinkButton>
+            ) : null}
             {party.type === "supplier" ? (
               <LinkButton href={`/app/account?supplier=${party.id}`}>
                 {t("nav.account")}

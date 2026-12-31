@@ -58,6 +58,7 @@ const PROFILE_EXTRA: Record<string, readonly Screen[]> = {
 export const LATE_SCREENS: readonly Screen[] = [
   "partnerActivity",
   "partnerFinance",
+  "agencyRates",
 ];
 
 /**

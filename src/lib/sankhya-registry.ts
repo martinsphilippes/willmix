@@ -44,8 +44,6 @@ export interface CreateGroupInput {
 
 export interface CreateLayoutInput {
   name: string;
-  /** Marca Wellmix (CODMARCAWELL). */
-  brandCode: string;
   /**
    * O PDF do layout já no armazenamento (a chave do envio): o link dele vai
    * ao Sankhya. Nulo: sem arquivo.

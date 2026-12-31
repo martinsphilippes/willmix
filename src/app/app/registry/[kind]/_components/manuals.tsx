@@ -132,7 +132,6 @@ function LayoutsTable({
         <tr>
           <Th>{t("registry.col.code")}</Th>
           <Th>{t("registry.col.layout")}</Th>
-          <Th>{t("registry.brand")}</Th>
           <Th>{t("registry.link")}</Th>
           <Th>{t("registry.col.status")}</Th>
           <Th>{t("identityManual.one")}</Th>
@@ -151,7 +150,6 @@ function LayoutsTable({
                 r.name || "—"
               )}
             </Td>
-            <Td>{r.brandName || r.brandCode || "—"}</Td>
             <Td className="max-w-xs truncate">
               {r.link && /^https?:\/\//i.test(r.link) ? (
                 <a
@@ -224,8 +222,6 @@ export function ManualsAndLayouts({
         byCode.get(code) ?? {
           code,
           name: "",
-          brandCode: "",
-          brandName: null,
           link: null,
           active: true,
           missing: loaded,

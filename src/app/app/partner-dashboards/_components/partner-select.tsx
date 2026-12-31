@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PartyPicker, type PartyPickerLabels } from "@/components/party-picker";
 
 /** A Wellmix escolhe de qual parceiro ver o dashboard (vazio: todos). */
@@ -17,6 +17,8 @@ export function PartnerSelect({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  // A moeda escolhida segue na troca de parceiro.
+  const currency = useSearchParams().get("c");
   return (
     <div className="w-72 max-w-full" data-dash-partner="">
       <PartyPicker
@@ -25,13 +27,13 @@ export function PartnerSelect({
         initial={party}
         ariaLabel={label}
         labels={labels}
-        onChoose={(option) =>
-          router.push(
-            option
-              ? `${pathname}?party=${encodeURIComponent(option.id)}`
-              : pathname,
-          )
-        }
+        onChoose={(option) => {
+          const params = new URLSearchParams();
+          if (option) params.set("party", option.id);
+          if (currency) params.set("c", currency);
+          const query = params.toString();
+          router.push(query ? `${pathname}?${query}` : pathname);
+        }}
       />
     </div>
   );

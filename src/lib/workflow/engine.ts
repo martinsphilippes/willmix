@@ -389,6 +389,8 @@ export interface SubmitInput {
   sampleOrder?: boolean;
   /** Só o envio do memorial de certificação completo conclui o item dele. */
   memorial?: boolean;
+  /** Só a validação do time da agência marca (services/agency-review.ts). */
+  agencyApproved?: boolean;
 }
 
 /**
@@ -540,6 +542,24 @@ export async function submitRequirement(
     }
   } else if (requirement.type === "text" || requirement.type === "date") {
     if (!input.value) throw new WorkflowError("value_required");
+  }
+  // A arte da agência enviada por quem não valida espera o time dela (dono,
+  // 30/12/2026; docs/AGENCY_POOL.md): o item segue aberto até lá.
+  if (user.role === "agency" && input.documentId && !input.agencyApproved) {
+    const { holdForReview, reviewKindOf } =
+      await import("@/lib/services/agency-review");
+    const kind = reviewKindOf(requirement, baseKeyOf(requirement.key));
+    if (
+      kind &&
+      (await holdForReview(user, order, {
+        kind,
+        orderItemId: itemIdOf(requirement.key),
+        requirementId: requirement.id,
+        documentId: input.documentId,
+        note: input.note,
+      }))
+    )
+      return requirement;
   }
   // Datas em ordem; uma chegada antiga, antes do embarque real, volta a ser pedida.
   const reopen =

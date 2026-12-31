@@ -4,6 +4,7 @@
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
+- **A embalagem é obrigatória para enviar ao Sankhya** (dono, 30/12/2026): Situação da embalagem, Tipo da embalagem e Layout da embalagem (`required: "sankhya"`).
 - **Manuais de identidade visual** (dono, 30/12/2026): o nível acima dos layouts de embalagem, em Cadastros → Manuais e layouts (`/app/registry/layout`), só para o Marketing da Wellmix. Detalhe na seção de mesmo nome.
 - **O Layout da embalagem só se escolhe** (dono, 30/12/2026): no Cadastrar produto, o campo busca e usa um layout já cadastrado. "Criar novo layout" existe só em Manuais e layouts.
 - **O filho tem descrição, B2C e modelo próprios** (dono, 30/12/2026): no quadro "Variações: produtos filhos", a descrição do filho é aberta para editar (sem mexer, segue a do pai com a variação no fim; "Usar a descrição automática" desfaz), a Descrição B2C também (em branco, vai a do pai) e a caixa Variação de modelo leva o Sortimento Modelo do filho ao Sankhya (`AD_SORT_MODELO`, S ou N; o campo do pai saiu do formulário quando há filhos). Ficam em `registration.values` à parte dos campos do pai (`CHILD_FIELDS`, `childSentValues`, `src/lib/product-registration.ts`).
@@ -334,7 +335,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
 - **Grupo**: Categoria (só escolhe, entre as da família do book; com uma só, ela já vem), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
 - **Cód. da Linha**: só o nome.
-- **Layout da embalagem** (só em Manuais e layouts desde 30/12/2026): nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- **Layout da embalagem** (só em Manuais e layouts desde 30/12/2026): nome e o PDF do layout (a Marca Wellmix saiu, dono, 30/12/2026) (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
 - Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.
 
 ### No Sankhya
@@ -343,7 +344,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta                                                                                                   |
 | Grupo         | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
-| Layout        | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera                                                                                         |
+| Layout        | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `LINK`, `ATIVO = S`); o Sankhya numera                                                                                                         |
 
 - Os nomes vão em maiúsculas, como o Sankhya guarda. O do grupo tem até 30 letras.
 - `ANALITICO` = S só no grupo (último nível); Coleção e Sub grupo vão com N. Se a view disser o contrário para o nível escolhido, nada é criado e a tela avisa.
@@ -366,7 +367,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 Pedido do dono, 30/12/2026: "devemos ter um nível acima dos Layouts que os agrega, esta entidade é o Manual de identidade visual. E quem só tem acesso a esta tela é o pessoal de Marketing da Wellmix, que faz e gerencia estes cadastros".
 
-- **O manual** tem nome e o PDF. Existe só no portal (`identity_manuals`): o Sankhya não tem este cadastro. O layout continua nascendo no Sankhya, e o código dele entra no manual (`layoutCodes`); um layout fica em um manual só.
+- **O manual** tem nome e o PDF, chamado na tela de "Manual de Identidade Visual". Existe só no portal (`identity_manuals`): o Sankhya não tem este cadastro. O layout continua nascendo no Sankhya, e o código dele entra no manual (`layoutCodes`); um layout fica em um manual só.
 - **A tela** (`/app/registry/layout`, no menu "Manuais e layouts") mostra um quadro por manual com os layouts dele e, no fim, os "Sem manual". O manual do layout se troca na linha. Excluir o manual não mexe nos layouts.
 - **Quem abre**: a tela de acesso própria `visualIdentity`, de fábrica só na função Designer (o Marketing) e no administrador. As diretorias, o Comprador e o Cadastro deixaram de ver os layouts. O administrador muda em Funções e acessos.
 - **A agência** abre o arquivo do manual em "Informações e fotos do produto", no Artwork pronto e na foto comercial, pelo layout que o Cadastrar produto gravou no produto (`productManual`). O arquivo segue interno: abre pelo trabalho, como as fotos (docs/AGENCY_POOL.md).

@@ -45,6 +45,7 @@ import { ShippingSummaryCard } from "./shipping-summary-card";
 import { ProductWorkMaterial } from "./product-work-material";
 import { productManual } from "@/lib/services/identity-manuals";
 import { productWorkMedia } from "@/lib/services/product-work-material";
+import { agencyReviewCard } from "./agency-review-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
@@ -1801,6 +1802,15 @@ export async function FlowOrderInStep({
               {...shippingNotice("boxes")}
             />
           ) : null}
+          {id === "order/art"
+            ? await agencyReviewCard({
+                t,
+                user,
+                order,
+                itemId: focusRow?.itemId ?? null,
+                returnTo: focusRow ? formReturnTo : returnTo,
+              })
+            : null}
           {focusProduct && focusFacts ? (
             <ProductWorkMaterial
               t={t}

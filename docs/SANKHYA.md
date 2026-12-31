@@ -243,7 +243,7 @@ Decisões 8 e 14: o que nasce ou muda no portal vai para o Sankhya, e os dois fi
 
 ### Foto do portal para o Sankhya (dono, 22/12/2026)
 
-A foto comercial pedida na ficha do produto e aprovada pela Wellmix (docs/AGENCY_POOL.md, "Foto comercial sem pedido") vai para `TGFPRO.IMAGEM`. Só essa: as outras fotos do portal não vão. Código: `sendProductPhoto` (`src/lib/integrations/sankhya-photo-send.ts`).
+A foto comercial feita pela agência e validada pelo time dela, pedida na ficha do produto ou enviada num pedido (dono, 30/12/2026; docs/AGENCY_POOL.md, "O time da agência valida"), vai para `TGFPRO.IMAGEM`. Só essa: as outras fotos do portal não vão. Código: `sendProductPhoto` (`src/lib/integrations/sankhya-photo-send.ts`).
 
 - **Caminho:** o arquivo (JPEG, até 2000 px) sobe por `/gateway/v1/mge/sessionUpload.mge?sessionkey=Produto_IMAGEM&fitem=S&salvar=S&useCache=N` (campo `arquivo`; `uploadSessionFile`) e o `CRUDServiceProvider.saveRecord` da entidade `Produto` grava `IMAGEM = $file.session.key{Produto_IMAGEM}`. A receita é da [comunidade de desenvolvedores](https://community.sankhya.com.br/developers/conectividade/post/dica-salvando-imagens-e-arquivos-no-banco-3nmywvLTtWA6rJT), não da documentação oficial, e **ainda não foi testada no Sankhya da Wellmix** (22/12/2026).
 - **Só conta como enviada depois de lida de volta:** a coluna precisa ter a foto enviada, ou outra versão (`NUVERSAOIMG`). Senão fica "O Sankhya não gravou: falta enviar", com o motivo.

@@ -228,6 +228,11 @@ async function assertPhotoAccess(
 
 export async function setPrimaryPhoto(user: User, photoId: string) {
   assertWellmix(user);
+  await makePrimaryPhoto(photoId);
+}
+
+/** Sem conferir quem pede: só para serviço que já conferiu. */
+export async function makePrimaryPhoto(photoId: string) {
   const store = getStore();
   const photo = await store.get("product_photos", photoId);
   if (!photo) throw new Error("photo_not_found");

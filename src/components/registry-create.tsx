@@ -37,8 +37,6 @@ import { DialogBox } from "./dialog-box";
 export interface RegistryCreateData {
   /** Categorias, Coleções e Sub grupos (Grupo). */
   parents?: readonly GroupParentTuple[];
-  /** Marcas Wellmix (Layout). */
-  brands?: readonly { code: string; name: string }[];
   /** Manuais de identidade visual que podem agregar o layout. */
   manuals?: readonly { id: string; name: string }[];
   /** As Categorias do grupo que valem (as da família do book); nulo = todas. */
@@ -172,7 +170,6 @@ export function RegistryCreateDialog({
   );
   const [collection, setCollection] = useState<Level | null>(null);
   const [subgroup, setSubgroup] = useState<Level | null>(null);
-  const [brand, setBrand] = useState<SearchOption | null>(null);
   const [manual, setManual] = useState<SearchOption | null>(null);
   // PDF do layout: sobe direto ao armazenamento ao cadastrar.
   const [file, setFile] = useState<File | null>(null);
@@ -195,7 +192,7 @@ export function RegistryCreateDialog({
   const ready =
     !!registryName(name) &&
     (kind === "line" ||
-      (kind === "layout" && !!brand) ||
+      kind === "layout" ||
       (kind === "group" &&
         !!category &&
         levelReady(collection) &&
@@ -260,7 +257,6 @@ export function RegistryCreateDialog({
             : {
                 kind,
                 name: clean,
-                brandCode: brand!.id,
                 fileKey,
                 manualId: manual?.id ?? null,
               };
@@ -402,23 +398,6 @@ export function RegistryCreateDialog({
         ) : null}
         {kind === "layout" ? (
           <>
-            <div className="block" data-registry-brand>
-              <span className={field}>{labels.brand}</span>
-              <SearchPicker
-                options={(data.brands ?? []).map((b) => ({
-                  id: b.code,
-                  name: b.name,
-                  code: b.code,
-                }))}
-                marker="registry-picker"
-                kind="brand"
-                disabled={pending}
-                ariaLabel={labels.brand}
-                labels={labels.picker}
-                onChoose={setBrand}
-                onDeselect={() => setBrand(null)}
-              />
-            </div>
             {data.manuals?.length ? (
               <div className="block" data-registry-manual>
                 <span className={field}>{labels.manual}</span>

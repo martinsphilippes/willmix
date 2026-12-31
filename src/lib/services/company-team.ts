@@ -48,6 +48,8 @@ export interface CompanyLogin {
   mustChangePassword: boolean;
   createdAt: string;
   master: boolean;
+  /** Valida a arte e a foto da agência, por autorização do master. */
+  artValidator: boolean;
 }
 
 /** Os logins da empresa do master, do mais antigo ao mais novo. */
@@ -69,6 +71,7 @@ export async function companyLogins(
         mustChangePassword: Boolean(u.mustChangePassword),
         createdAt: u.createdAt,
         master: u.id === master?.id,
+        artValidator: Boolean(u.artValidator),
       }))
       .sort((a, b) =>
         a.createdAt === b.createdAt
@@ -102,6 +105,36 @@ export async function createCompanyLogin(
     password: input.password,
     mustChangePassword: true,
   });
+}
+
+/**
+ * O master da agência autoriza (ou tira a autorização de) um usuário do time
+ * a validar as artes e as fotos (dono, 30/12/2026; docs/AGENCY_POOL.md).
+ */
+export async function setArtValidator(
+  user: User,
+  userId: string,
+  on: boolean,
+): Promise<void> {
+  const party = await masterParty(user);
+  const target = party ? await getStore().get("users", userId) : null;
+  if (
+    !party ||
+    party.type !== "agency" ||
+    !target ||
+    target.partyId !== party.id ||
+    target.id === user.id
+  )
+    throw new ForbiddenError();
+  if (Boolean(target.artValidator) === on) return;
+  await getStore().update("users", target.id, { artValidator: on });
+  await audit(
+    user,
+    "user.art_validator",
+    "user",
+    target.id,
+    `${on ? "Pode" : "Não pode mais"} validar as artes e fotos da agência: ${target.name}`,
+  );
 }
 
 /**

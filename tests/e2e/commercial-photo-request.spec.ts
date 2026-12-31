@@ -1,9 +1,10 @@
 import { expect, test } from "./fixtures";
-import { login } from "./helpers";
+import { login, PASSWORD } from "./helpers";
 
 /*
  * Foto comercial sem pedido (dono, 22/12/2026; docs/AGENCY_POOL.md): pedida
- * na ficha do produto, feita pela agência no bolsão, aprovada pela Wellmix.
+ * na ficha do produto, feita por um login da agência no bolsão e validada pelo master dela
+ * (dono, 30/12/2026), sem a aprovação da Wellmix.
  */
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -25,8 +26,28 @@ test("nova foto comercial: ficha do produto, bolsão, aprovação", async ({
     .click();
   await expect(card).toHaveAttribute("data-commercial-photo-request", "pool");
 
-  await page.context().clearCookies();
+  // O master da agência cria quem faz o trabalho; ele mesmo valida.
   await login(page, "agencia@design.com");
+  await page.goto("/app/company-users");
+  await expect(page.locator("[data-company-user-validator]")).toHaveCount(0);
+  const maker = "designer@agencia-e2e.com";
+  const form = page.locator("[data-company-user-form]");
+  await form.locator('input[name="name"]').fill("Quem faz");
+  await form.locator('input[name="login"]').fill(maker);
+  await form.locator('input[name="password"]').fill(PASSWORD);
+  await form.locator("[data-company-user-submit]").click();
+  await expect(page.locator("[data-company-user-created]")).toHaveText(maker);
+  await page.reload();
+  // A autorização liga e desliga na linha do usuário.
+  await page.locator('[data-company-user-validator="on"]').click();
+  await page.locator('[data-company-user-validator="off"]').click();
+  await expect(
+    page.locator('[data-company-user-validator="on"]'),
+  ).toBeVisible();
+
+  await login(page, maker);
+  await page.locator("[data-password-skip] button").click();
+  await expect(page.locator('[data-password-change="first"]')).toHaveCount(0);
   // O endereço antigo do bolsão leva ao passo Artwork (dono, 23/12/2026).
   await page.goto("/app/orders/agency-pool");
   await expect(page).toHaveURL(/\/app\/flow\/order\/art/);
@@ -50,12 +71,15 @@ test("nova foto comercial: ficha do produto, bolsão, aprovação", async ({
     .first()
     .setInputFiles({ name: "nova.png", mimeType: "image/png", buffer: PNG });
   await expect(screen).toHaveAttribute("data-photo-request", "submitted");
+  const approve = page.getByRole("button", { name: "Aprovar a foto" });
+  await expect(approve).toHaveCount(0);
 
-  await page.context().clearCookies();
+  await login(page, "agencia@design.com");
+  await page.goto(url);
+  await approve.click();
+  await expect(screen).toHaveAttribute("data-photo-request", "approved");
   await login(page, "admin@wellmix.com");
   await page.goto(url);
-  await page.getByRole("button", { name: "Aprovar a foto" }).click();
-  await expect(screen).toHaveAttribute("data-photo-request", "approved");
   // Sem o Sankhya (modo memória), fica à vista o que falta.
   await expect(page.locator("[data-photo-sankhya]")).toHaveAttribute(
     "data-photo-sankhya",

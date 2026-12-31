@@ -6,7 +6,7 @@ import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
 import { loginLabel } from "@/lib/auth/login-id";
 import { LOCALES } from "@/lib/db/schema";
-import { errorCode, requireUser, str } from "./helpers";
+import { errorCode, requireUser, runInPlace, str } from "./helpers";
 
 /*
  * Usuários da empresa (dono, 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15):
@@ -71,6 +71,21 @@ export async function createCompanyLoginAction(
       },
     };
   }
+}
+
+/** O master da agência autoriza um usuário a validar artes e fotos. */
+export async function setArtValidatorAction(form: FormData) {
+  const user = await requireUser();
+  await runInPlace("/app/company-users", async () => {
+    const { userId, on } = z
+      .object({
+        userId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/),
+        on: z.enum(["0", "1"]),
+      })
+      .parse({ userId: str(form, "userId"), on: str(form, "on") });
+    const { setArtValidator } = await import("@/lib/services/company-team");
+    await setArtValidator(user, userId, on === "1");
+  });
 }
 
 export interface CompanyPasswordState {

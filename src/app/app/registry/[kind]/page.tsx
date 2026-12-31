@@ -65,7 +65,6 @@ export default async function RegistryPage({
     kind === "layout" ? canCreateLayout(user) : canCreateRegistry(user);
   const labels = registryLabels(t);
   const manualDone = ["saved", "moved", "removed"].find((k) => k === sp.manual);
-  const brands = lookups.lists.brandWellmix?.options ?? [];
 
   const groups = kind === "group" ? await groupRegistry() : null;
   const [layouts, manuals] =
@@ -80,8 +79,6 @@ export default async function RegistryPage({
   const layoutRows: LayoutRow[] = layouts?.error
     ? (lookups.lists.layout?.options ?? []).map((o) => ({
         ...o,
-        brandCode: "",
-        brandName: null,
         link: null,
         active: true,
       }))
@@ -101,7 +98,7 @@ export default async function RegistryPage({
         ? (lines?.error ?? (lines ? null : "empty"))
         : (layouts?.error ?? null);
   // Uma informação por coluna (dono, 06/12/2026): o código e o nome do
-  // Sub grupo, da Coleção, da Categoria e da Marca em colunas separadas.
+  // Sub grupo, da Coleção e da Categoria em colunas separadas.
   const codeCell = (code: string | null | undefined) => (
     <Td className="whitespace-nowrap text-xs tabular-nums text-zinc-600">
       {code || "—"}
@@ -126,7 +123,6 @@ export default async function RegistryPage({
                   labels={labels}
                   data={{
                     parents: groups?.parents ?? [],
-                    brands,
                     manuals: manuals.map((m) => ({ id: m.id, name: m.name })),
                   }}
                 />

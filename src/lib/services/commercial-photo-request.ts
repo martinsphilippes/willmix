@@ -14,6 +14,7 @@ import {
   getStore,
   type CommercialPhotoRequest,
   type CommercialPhotoRequestStatus,
+  type Order,
   type Product,
   type User,
 } from "@/lib/db";
@@ -32,9 +33,10 @@ import type { TaskText } from "@/lib/task-text";
  * Foto comercial sem pedido (dono, 22/12/2026; docs/AGENCY_POOL.md, seção de
  * mesmo nome): na ficha do produto, a Wellmix pede uma nova foto comercial, a
  * mesma que se faz no passo Artwork. O pedido vai ao bolsão das agências, sem
- * pedido de compra; quem pega faz e envia, a Wellmix aprova ou devolve, e a
- * aprovada vira a foto principal do produto no portal e a foto do produto no
- * Sankhya (`sendProductPhoto`, src/lib/integrations/sankhya-photo-send.ts).
+ * pedido de compra; quem pega faz e envia, o time da agência valida ou devolve
+ * (dono, 30/12/2026; services/agency-review.ts), e a validada vira a foto
+ * principal do produto no portal e a foto do produto no Sankhya
+ * (`sendProductPhoto`, src/lib/integrations/sankhya-photo-send.ts).
  *
  * O prazo é o do bolsão (`agencyLockSlaDays`), conta só enquanto está com
  * quem faz e, vencido, o pedido volta ao bolsão. Um trabalho por login por
@@ -101,12 +103,6 @@ export const worksOnPhoto = (
     ? isWellmix(user)
     : user.role === "agency" && ownsParty(user, r.agencyId));
 
-/** Quem aprova ou devolve: quem valida a arte, nunca quem fez a foto. */
-export const canDecidePhoto = (
-  user: User,
-  r: Pick<CommercialPhotoRequest, "workerUserId">,
-) => isWellmix(user) && can(user, "art.validate") && r.workerUserId !== user.id;
-
 /** A agência abre o pedido no bolsão e o que está (ou esteve) com ela. */
 export const canOpenPhotoRequest = (
   user: User,
@@ -124,6 +120,15 @@ export async function agencySeesPhotoRequestProduct(
 ): Promise<boolean> {
   const rows = await listRequests({ productId });
   return rows.some((r) => isOpen(r) && canOpenPhotoRequest(user, r));
+}
+
+/** A foto enviada, ainda interna, abre para o time da agência que a fez. */
+export async function agencySeesPhotoRequestFile(
+  user: User,
+  documentId: string,
+): Promise<boolean> {
+  const rows = await listRequests({ documentId });
+  return rows.some((r) => !!r.agencyId && ownsParty(user, r.agencyId));
 }
 
 const nameOf = async (productId: string) =>
@@ -150,7 +155,7 @@ async function tell(
 }
 
 /** Os logins da Wellmix com a ação (Fazer a arte, Validar a arte). */
-async function wellmixHolders(action: "art.design" | "art.validate") {
+export async function wellmixHolders(action: "art.design" | "art.validate") {
   const [{ loadFunctionDefs }, users] = await Promise.all([
     import("./team-functions"),
     getStore().list("users", { filter: { active: true } }),
@@ -282,7 +287,7 @@ export async function sweepPhotoRequests(now = new Date()): Promise<number> {
   return late.length;
 }
 
-/** O login está fazendo uma foto (a enviada, que espera a Wellmix, não conta). */
+/** O login está fazendo uma foto (a enviada, que espera a validação, não conta). */
 export async function photoInProgressOf(userId: string): Promise<boolean> {
   await sweepPhotoRequests();
   return (await listRequests({ status: "in_progress" })).some(
@@ -332,12 +337,15 @@ export async function assertCanSubmitPhoto(user: User, id: string) {
   return request;
 }
 
-/** A foto pronta vai para a Wellmix aprovar (o relógio do prazo para). */
+/**
+ * A foto pronta. De quem valida pela agência, já fica aprovada; de outro
+ * login, espera o time dela (o relógio do prazo para). Devolve se aprovou.
+ */
 export async function submitPhotoRequest(
   user: User,
   id: string,
   documentId: string,
-) {
+): Promise<boolean> {
   const request = await assertCanSubmitPhoto(user, id);
   await getStore().update("commercial_photo_requests", id, {
     status: "submitted",
@@ -353,23 +361,29 @@ export async function submitPhotoRequest(
     request.productId,
     `Foto comercial enviada para aprovar: ${product}`,
   );
-  const approvers = await wellmixHolders("art.validate");
+  const { isArtValidator, reviewersOf } = await import("./agency-review");
+  if (await isArtValidator(user)) {
+    await approvePhotoRequest(user, id);
+    return true;
+  }
   await tell(
     "submitted",
-    { userIds: approvers.map((u) => u.id).filter((u) => u !== user.id) },
+    await reviewersOf(request.agencyId, user.id),
     photoRequestPath(id),
     { product },
     "action",
   );
+  return false;
 }
 
 /* ------------------------------------------------------------------------ */
-/* Aprovar ou devolver (a Wellmix)                                            */
+/* Aprovar ou devolver (o time da agência)                                    */
 /* ------------------------------------------------------------------------ */
 
 async function assertDecides(user: User, id: string) {
   const request = await requestById(id);
-  if (!canDecidePhoto(user, request)) throw new ForbiddenError();
+  const { reviewDecider } = await import("./agency-review");
+  if (!(await reviewDecider(user)).can(request)) throw new ForbiddenError();
   if (request.status !== "submitted" || !request.documentId)
     throw new PhotoRequestError("photo_not_waiting");
   return request;
@@ -413,43 +427,7 @@ export async function approvePhotoRequest(user: User, id: string) {
   const store = getStore();
   const product = await store.get("products", request.productId);
   if (!product) throw new PhotoRequestError("product_not_found");
-  const documentId = request.documentId!;
-  await store.update("documents", documentId, { visibility: "all" });
-  const photo = await store.create("product_photos", {
-    productId: product.id,
-    sourcingItemId: null,
-    orderId: null,
-    documentId,
-    kind: "commercial",
-    caption: null,
-    takenAt: null,
-    takenByUserId: request.workerUserId,
-    derivedFromPhotoId: null,
-    isPrimary: false,
-  });
-  const { setPrimaryPhoto } = await import("./sourcing");
-  await setPrimaryPhoto(user, photo.id);
-  // Foto aprovada antes e ainda sem chegar ao Sankhya: só a mais nova vai.
-  for (const old of await listRequests({ productId: product.id }))
-    if (old.sankhyaStatus === "pending" || old.sankhyaStatus === "failed")
-      await store.update("commercial_photo_requests", old.id, {
-        sankhyaStatus: "superseded",
-      });
-  await store.update("commercial_photo_requests", id, {
-    status: "approved",
-    decidedByUserId: user.id,
-    decidedAt: new Date().toISOString(),
-    decisionNote: null,
-    photoId: photo.id,
-    sankhyaStatus: product.portalOnly ? "not_applicable" : "pending",
-  });
-  await audit(
-    user,
-    "photo_request.approve",
-    "product",
-    product.id,
-    `Nova foto comercial aprovada; é a foto principal do produto: ${product.name}`,
-  );
+  await publish(user, request, product);
   await tell(
     "approved",
     {
@@ -465,6 +443,99 @@ export async function approvePhotoRequest(user: User, id: string) {
     { product: product.name },
     "done",
   );
+}
+
+/** A foto aprovada passa a ser a do produto, no portal e (na fila) no Sankhya. */
+async function publish(
+  user: User,
+  request: CommercialPhotoRequest,
+  product: Product,
+) {
+  const store = getStore();
+  const documentId = request.documentId!;
+  await store.update("documents", documentId, { visibility: "all" });
+  const photo = await store.create("product_photos", {
+    productId: product.id,
+    sourcingItemId: null,
+    orderId: null,
+    documentId,
+    kind: "commercial",
+    caption: null,
+    takenAt: null,
+    takenByUserId: request.workerUserId,
+    derivedFromPhotoId: null,
+    isPrimary: false,
+  });
+  const { makePrimaryPhoto } = await import("./sourcing");
+  await makePrimaryPhoto(photo.id);
+  // Foto aprovada antes e ainda sem chegar ao Sankhya: só a mais nova vai.
+  for (const old of await listRequests({ productId: product.id }))
+    if (old.sankhyaStatus === "pending" || old.sankhyaStatus === "failed")
+      await store.update("commercial_photo_requests", old.id, {
+        sankhyaStatus: "superseded",
+      });
+  await store.update("commercial_photo_requests", request.id, {
+    status: "approved",
+    decidedByUserId: user.id,
+    decidedAt: new Date().toISOString(),
+    decisionNote: null,
+    photoId: photo.id,
+    sankhyaStatus: product.portalOnly ? "not_applicable" : "pending",
+  });
+  await audit(
+    user,
+    "photo_request.approve",
+    "product",
+    product.id,
+    `Nova foto comercial aprovada; é a foto principal do produto: ${product.name}`,
+  );
+}
+
+/**
+ * Foto comercial feita num pedido e validada pela agência (dono, 30/12/2026):
+ * passa a ser a do produto, como a pedida na ficha. O arquivo ganha um
+ * documento do produto; o do pedido continua sendo a foto 7 da inspeção.
+ */
+export async function publishOrderPhoto(
+  user: User,
+  maker: User,
+  order: Order,
+  productId: string,
+  orderDocumentId: string,
+) {
+  const store = getStore();
+  const [product, source] = await Promise.all([
+    store.get("products", productId),
+    store.get("documents", orderDocumentId),
+  ]);
+  if (!product || !source) return;
+  const { shareDocumentFile } = await import("./documents");
+  const doc = await shareDocumentFile(maker, source, {
+    productId,
+    type: "photo",
+    visibility: "internal",
+  });
+  const now = new Date().toISOString();
+  const request = await store.create("commercial_photo_requests", {
+    productId,
+    status: "submitted",
+    brief: `Pedido #${order.number}`,
+    requestedByUserId: maker.id,
+    agencyId: maker.partyId,
+    workerUserId: maker.id,
+    lockedAt: now,
+    dueAt: null,
+    documentId: doc.id,
+    submittedAt: now,
+    decidedByUserId: null,
+    decidedAt: null,
+    decisionNote: null,
+    photoId: null,
+    sankhyaStatus: null,
+    sankhyaDetail: null,
+    sankhyaAt: null,
+  });
+  await publish(user, request, product);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -527,6 +598,25 @@ export async function sendPhotoToSankhya(user: User, id: string) {
   )
     throw new PhotoRequestError("photo_request_gone");
   return sendOne(user, request);
+}
+
+/**
+ * Logo depois de aprovar, por quem aprovou (também o validador da agência): a
+ * recusa do Sankhya fica no quadro e o job tenta de novo.
+ */
+export async function sendAfterApproval(user: User, id: string) {
+  if (isProfileView(user)) return;
+  const request = await requestById(id);
+  if (
+    request.status !== "approved" ||
+    request.decidedByUserId !== user.id ||
+    !request.photoId ||
+    request.sankhyaStatus !== "pending"
+  )
+    return;
+  await sendOne(user, request).catch((error) =>
+    console.error("[photo-request] envio na aprovação", id, error),
+  );
 }
 
 /**
@@ -666,10 +756,12 @@ export async function photoRequestTaskDrafts(user: User): Promise<
     ownerUserId: string | null;
   }>
 > {
+  const { reviewDecider } = await import("./agency-review");
+  const { turn } = await reviewDecider(user);
   const rows = (await openPhotoRequests()).filter(
     (r) =>
       (r.status === "in_progress" && worksOnPhoto(user, r)) ||
-      (r.status === "submitted" && canDecidePhoto(user, r)),
+      (r.status === "submitted" && turn(r)),
   );
   if (!rows.length) return [];
   const { translator } = await import("@/i18n");

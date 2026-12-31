@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dashQuery } from "@/components/dash/dash-query";
 import {
   missingTitleColumns,
   titleColumns,
@@ -9,6 +10,7 @@ import {
 import {
   ageOf,
   buildFinanceData,
+  factsIn,
   financeTotals,
   inMetric,
   metricValue,
@@ -191,5 +193,26 @@ describe("conta do dashboard Financeiro", () => {
       previous: { from: "2026-11-01", to: "2026-11-30" },
     });
     expect(periodRange("year", TODAY).previous.to).toBe("2025-12-30");
+  });
+});
+
+describe("a tela em dólar ou em RMB (dono, 30/12/2026)", () => {
+  it("divide os reais pela cotação do dia; o valor na moeda do título fica", () => {
+    const facts = titleFacts(titleFromRow(row())!, TODAY);
+    const inUsd = factsIn(facts, 5);
+    const sum = (rows: typeof facts, k: "brl" | "balance") =>
+      rows.reduce((n, f) => n + f[k], 0);
+    expect(sum(inUsd, "brl")).toBeCloseTo(sum(facts, "brl") / 5);
+    expect(sum(inUsd, "balance")).toBeCloseTo(sum(facts, "balance") / 5);
+    expect(inUsd.map((f) => f.currency)).toEqual(facts.map((f) => f.currency));
+  });
+
+  it("a moeda vai no endereço; em reais, fica fora", () => {
+    const state = { period: "12m", metric: "due", picks: {} };
+    const defaults = { period: "12m", metric: "due" };
+    expect(dashQuery({ ...state, currency: "USD" }, defaults, {})).toBe(
+      "c=USD",
+    );
+    expect(dashQuery({ ...state, currency: "BRL" }, defaults, {})).toBe("");
   });
 });

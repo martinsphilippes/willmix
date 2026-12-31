@@ -288,10 +288,9 @@ describe("Cód. da Linha e Layout da embalagem", () => {
     });
   });
 
-  it("o layout vai na AD_LAYOUTS com a marca e o link do portal que abre o PDF, e o produto leva o código em AD_CODLAYOUT", async () => {
+  it("o layout vai na AD_LAYOUTS com o link do portal que abre o PDF, e o produto leva o código em AD_CODLAYOUT", async () => {
     const option = await svc.createLayout(admin, {
       name: "caixa vermelha",
-      brandCode: "11",
       fileKey: "abc_caixa_pdf",
       origin: "https://portal.test",
     });
@@ -300,7 +299,6 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       entity: "AD_LAYOUTS",
       values: {
         DESCRICAO: "CAIXA VERMELHA",
-        CODMARCAWELL: "11",
         LINK: "https://portal.test/api/files/doc-abc_caixa_pdf",
         ATIVO: "S",
       },
@@ -310,17 +308,15 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       option,
     );
     await expect(
-      svc.createLayout(admin, { name: "x", brandCode: "11", fileKey: "arte" }),
+      svc.createLayout(admin, { name: "x", fileKey: "arte" }),
     ).rejects.toMatchObject({ code: "upload" });
     // Sem arquivo: o layout vai sem o link.
     await svc.createLayout(admin, {
       name: "sem arte",
-      brandCode: "11",
       fileKey: null,
     });
     expect(erp.saves.at(-1)?.values).toEqual({
       DESCRICAO: "SEM ARTE",
-      CODMARCAWELL: "11",
       ATIVO: "S",
     });
     // O link assinado do envio: só quem cadastra, com o armazenamento.
@@ -336,16 +332,11 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       code: "upload_off",
     });
     files.off = false;
-    await expect(
-      svc.createLayout(admin, { name: "x", brandCode: "99", fileKey: null }),
-    ).rejects.toMatchObject({ code: "invalid" });
     expect(await svc.listLayouts()).toEqual({
       rows: [
         {
           code: "7",
           name: "CAIXA AZUL",
-          brandCode: "11",
-          brandName: "WELLKIDS",
           link: "https://arte.test/a.pdf",
           active: true,
         },

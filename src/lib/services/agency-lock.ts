@@ -234,6 +234,8 @@ async function expireLock(lock: AgencyLock, order: Order | null, now: Date) {
         }
       : {}),
   });
+  const { supersedeReviews } = await import("./agency-review");
+  await supersedeReviews(lock.orderId);
   if (!order) return;
   if (isWellmixLock(lock)) {
     if (order.designerUserId === lock.userId)
@@ -375,9 +377,20 @@ export async function orderPhotoTaskDrafts(user: User) {
         requirements: requirements.filter((r) => r.orderId === order.id),
       })),
   );
+  // A foto já enviada, que espera o time da agência, não é mais de quem fez.
+  const { waitingReviews } = await import("./agency-review");
+  const sent = new Set(
+    (await waitingReviews([...photos.keys()])).flatMap((r) =>
+      r.kind === "photo" && r.orderItemId ? [r.orderItemId] : [],
+    ),
+  );
   const waiting = locks.flatMap((lock) => {
     const order = orders.find((o) => o.id === lock.orderId);
-    const photo = photos.get(lock.orderId);
+    const work = photos.get(lock.orderId);
+    const photo = work && {
+      ...work,
+      missing: work.missing.filter((i) => !sent.has(i.id)),
+    };
     return order && photo?.missing.length ? [{ lock, order, photo }] : [];
   });
   if (!waiting.length) return [];
