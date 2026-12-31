@@ -12,6 +12,7 @@ import {
 } from "@/lib/db";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
+import { isAgencyWorkKey } from "@/lib/agency-lock";
 import { audit } from "@/lib/services/audit";
 import { lineWithRules, linesWithRules } from "@/lib/services/family-rules";
 import { notify, notifyWellmix } from "@/lib/services/notifications";
@@ -412,6 +413,26 @@ async function assertLaneAssignee(
  * O item está liberado pelo marco (fase 5d, docs/MILESTONES.md)? Recusa com
  * o mesmo código de antes (`stage_not_active`), que as telas já traduzem.
  */
+/**
+ * O arquivo que veio de um parceiro, a Wellmix não troca nem exclui (dono,
+ * 31/12/2026; `file-owner.ts`). A arte, o Designer que assumiu o pedido refaz.
+ */
+async function assertOwnFile(
+  user: User,
+  order: Order,
+  requirement: Requirement,
+  extra: readonly string[] = [],
+) {
+  const { assertFilesMine, tookOverArt } =
+    await import("@/lib/services/file-owner");
+  if (isAgencyWorkKey(requirement.key) && tookOverArt(user, order)) return;
+  await assertFilesMine(
+    user,
+    [requirement.documentId, ...extra],
+    (code) => new WorkflowError(code),
+  );
+}
+
 async function assertReleased(order: Order, requirement: Requirement) {
   const found = await orderRelease(order.id);
   if (!found || !requirementReleased(order, requirement, found.release))
@@ -526,6 +547,8 @@ export async function submitRequirement(
   // depois continua aceito.
   await assertReleased(order, requirement);
 
+  if (input.documentId && input.documentId !== requirement.documentId)
+    await assertOwnFile(user, order, requirement);
   if (requirement.type === "file" || requirement.type === "photo") {
     if (!input.documentId) throw new WorkflowError("document_required");
   } else if (requirement.type === "number") {
@@ -732,6 +755,7 @@ export async function clearRequirementDocument(
   await assertReleased(order, requirement);
   if (requirement.type !== "photo" && requirement.type !== "file")
     throw new WorkflowError("not_a_file");
+  await assertOwnFile(user, order, requirement);
   const documentId = requirement.documentId;
   await store.update("requirements", requirement.id, {
     status: "pending",
@@ -817,6 +841,12 @@ export async function clearRequirement(user: User, requirementId: string) {
           filter: { requirementId: requirement.id },
         })
       : [];
+  await assertOwnFile(
+    user,
+    order,
+    requirement,
+    files.map((d) => d.id),
+  );
   const before = {
     status: requirement.status,
     value: requirement.value,

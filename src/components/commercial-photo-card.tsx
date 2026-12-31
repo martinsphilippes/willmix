@@ -5,6 +5,7 @@ import {
   COMMERCIAL_PHOTO_MAX,
   canSendCommercialPhoto,
 } from "@/lib/services/commercial-photo";
+import { lockedFiles, tookOverArt } from "@/lib/services/file-owner";
 import { Badge, Card } from "@/components/ui";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { PhotoInput } from "@/components/photo-input";
@@ -21,7 +22,7 @@ type T = Awaited<ReturnType<typeof getT>>;
  * foto comercial padrão do produto. Ela vira a foto 7 da inspeção (o
  * Supplier e a Wellmix conferem se é o mesmo produto). Não segura o passo; segura o login de quem fez a arte (docs/AGENCY_POOL.md).
  */
-export function CommercialPhotoCard({
+export async function CommercialPhotoCard({
   t,
   user,
   order,
@@ -37,6 +38,10 @@ export function CommercialPhotoCard({
   const photos = item.commercialPhotoIds ?? [];
   const canSend =
     canSendCommercialPhoto(user, order) && isOrderOpen(order.status);
+  // A que veio da agência, a Wellmix só vê (dono, 31/12/2026).
+  const locked = tookOverArt(user, order)
+    ? new Set<string>()
+    : await lockedFiles(user, photos);
   const hidden = (
     <>
       <input type="hidden" name="orderId" value={order.id} />
@@ -81,7 +86,7 @@ export function CommercialPhotoCard({
                     {t("commercialPhoto.current")}
                   </span>
                 ) : null}
-                {canSend ? (
+                {canSend && !locked.has(id) ? (
                   <form
                     action={removeCommercialPhotoAction}
                     className="absolute -top-2 -right-2"
@@ -101,7 +106,7 @@ export function CommercialPhotoCard({
         ) : (
           <p className="text-sm text-zinc-500">{t("commercialPhoto.empty")}</p>
         )}
-        {canSend && photos.length < COMMERCIAL_PHOTO_MAX ? (
+        {canSend && !locked.size && photos.length < COMMERCIAL_PHOTO_MAX ? (
           <form
             action={addCommercialPhotoAction}
             className="mt-3 max-w-xs"

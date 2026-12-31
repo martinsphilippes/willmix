@@ -1782,9 +1782,12 @@ export function leafGroups(tree: GroupTree): string[] {
 /* ------------------------------------------------------------------------ */
 
 /** "dd/MM/yyyy[ HH:mm:ss]" ou ISO → "yyyy-mm-dd" (o campo de data). */
-function isoDate(raw: string): string | null {
+export function isoDate(raw: string): string | null {
   const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(raw);
   if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  // O Explorador de banco do Sankhya devolve "31122027 00:00:00".
+  const glued = /^(\d{2})(\d{2})(\d{4})(?:\s|$)/.exec(raw);
+  if (glued) return `${glued[3]}-${glued[2]}-${glued[1]}`;
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
   return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : null;
 }

@@ -23,6 +23,7 @@ import {
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { listByIds } from "@/lib/db/lookup";
 import { audit } from "./audit";
+import { assertFilesMine } from "./file-owner";
 import { notify, notifyWellmix } from "./notifications";
 
 /*
@@ -265,7 +266,11 @@ async function fileFor(
   kind: ShippingFileKind,
   sent: string | null,
 ): Promise<string | null> {
-  const own = sent ?? view.docs[kind]?.documentId;
+  const before = view.docs[kind]?.documentId;
+  // O arquivo que veio do parceiro, a Wellmix não troca (dono, 31/12/2026).
+  if (sent && sent !== before)
+    await assertFilesMine(user, [before], (code) => new ShippingDocError(code));
+  const own = sent ?? before;
   if (own) return own;
   const source = kind === "bl" ? await agentFileOf(view.order.id) : null;
   if (!source) return null;

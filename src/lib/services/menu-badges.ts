@@ -58,10 +58,8 @@ async function artworkCount(
     const { worksInPool } = await import("./agency-lock");
     if (!(await worksInPool(user))) return null;
     const mine = casesInStep(findStep("order", "art")!, [...cases]);
-    const { agencyWork, agencyWorkCount, casesOutsideWork } =
-      await import("./agency-work");
-    const work = await agencyWork(user, mine);
-    return agencyWorkCount(work, casesOutsideWork(work, mine));
+    const { agencyWork, agencyWorkCount } = await import("./agency-work");
+    return agencyWorkCount(await agencyWork(user, mine));
   } catch (error) {
     console.error("artworkCount failed", error);
     return null;

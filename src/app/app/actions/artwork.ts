@@ -61,7 +61,7 @@ export async function fixArtIssueAction(form: FormData) {
     const issue = await getStore().get("art_issues", issueId);
     const order = issue ? await getStore().get("orders", issue.orderId) : null;
     if (!issue || !order || order.id !== orderId) throw new Error("not_found");
-    if (!svc.canFixArt(user, order)) throw new Error("forbidden");
+    if (!svc.canSendFix(user, order)) throw new Error("forbidden");
     assertScreen(user, "orders");
     const file = await oneFile(form, "file");
     let documentId: string | null = null;

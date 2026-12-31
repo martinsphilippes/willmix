@@ -12,6 +12,7 @@ import {
   type DieCutProduct,
 } from "@/lib/die-cut-step";
 import { isOrderSupplier } from "./order-signature";
+import { assertFilesMine } from "./file-owner";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
 
 /*
@@ -191,6 +192,11 @@ export async function addDieCutPhotos(
     throw new DieCutPhotoError("die_cut_send_first");
   if (!input.files.length && !input.uploadedIds.length)
     throw new DieCutPhotoError("photo_required");
+  await assertFilesMine(
+    user,
+    [requirement.documentId],
+    (code) => new DieCutPhotoError(code),
+  );
   const { uploadDocument, registerUploadedPhoto } = await import("./documents");
   const target = {
     orderId,
@@ -243,6 +249,7 @@ export async function removeDieCutPhoto(
   const doc = await store.get("documents", documentId);
   if (!doc || doc.requirementId !== requirement.id)
     throw new DieCutPhotoError("not_found");
+  await assertFilesMine(user, [doc.id], (code) => new DieCutPhotoError(code));
   if (doc.id === requirement.documentId) {
     const others = (
       await store.list("documents", {

@@ -1542,6 +1542,9 @@ export async function saveSettingsAction(form: FormData) {
       } else if (key === "carrierItapoaName" || key === "carrierDefaultName") {
         // Transportadora padrão pelo porto (mapa E12?): o nome do cadastro.
         value = String(raw).trim().slice(0, 120);
+      } else if (key === "importedByText") {
+        // "Importado por" da embalagem (docs/ARTWORK.md).
+        value = String(raw).trim().slice(0, 600);
       } else if (key === "inquiryBrokerTerms") {
         // Termos do nome do produto da regra do despachante, um por linha.
         const text = String(raw).trim();

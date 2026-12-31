@@ -33,6 +33,7 @@ import { getSettings } from "@/lib/settings";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
+import { assertFilesMine, lockedFiles, tookOverArt } from "./file-owner";
 import { notify, type NotifyTarget } from "./notifications";
 import { isSchemaMissing } from "@/lib/db/errors";
 import {
@@ -1130,6 +1131,17 @@ export async function submitStep(
   }
   if (current && tpl.validator && current.status === "validated")
     throw new ImportFlowError("already_validated");
+  // O arquivo que veio do parceiro, a Wellmix não troca (dono, 31/12/2026).
+  if (
+    input.documentId &&
+    input.documentId !== current?.documentId &&
+    !(key === "cert_seal_art" && tookOverArt(user, order))
+  )
+    await assertFilesMine(
+      user,
+      [current?.documentId],
+      (code) => new ImportFlowError(code),
+    );
   // Passo com escolhas (divergência): a escolha vai no início do valor.
   const choice = tpl.choices ? (input.choice ?? null) : null;
   if (tpl.choices && !replacing && !tpl.choices.includes(choice ?? ""))
@@ -1811,6 +1823,15 @@ export async function importFlowView(
         await import("./freight-booking")
       ).answeredInBooking(user, [order.id])
     ).has(order.id);
+  // O arquivo que veio do parceiro, a Wellmix não troca: sem formulário.
+  const locked = await lockedFiles(
+    user,
+    steps.map((s) => s.documentId),
+  );
+  const partnerFile = (step: ImportStep | null) =>
+    !!step?.documentId &&
+    locked.has(step.documentId) &&
+    !(step.key === "cert_seal_art" && tookOverArt(user, order));
   return Promise.all(
     shown.map(async (tpl) => {
       const step = steps.find((s) => s.key === tpl.key) ?? null;
@@ -1841,6 +1862,7 @@ export async function importFlowView(
           tpl.key !== "samples_brazil_received" &&
           isReady &&
           !(tpl.validator && step?.status === "validated") &&
+          !partnerFile(step) &&
           // Memorial e selo: só a certificadora (OCP) do pedido; quem mais
           // vê o passo só acompanha (situação e arquivo).
           doesStep(user, order, tpl.key) &&

@@ -66,8 +66,8 @@ export const ART_DOC_TYPES = [
 ] as const;
 
 /**
- * Corrige a arte: a Wellmix (que confere e pode corrigir) e, de fora, a
- * agência que travou o pedido (D6b).
+ * Trabalha com a arte do pedido (abre o briefing, o material e as correções):
+ * a Wellmix e, de fora, a agência que travou o pedido (D6b).
  */
 export function canFixArt(user: User, order: Order): boolean {
   if (isWellmix(user)) return true;
@@ -75,6 +75,13 @@ export function canFixArt(user: User, order: Order): boolean {
     user.role === "agency" && !!user.partyId && ownsParty(user, order.agencyId)
   );
 }
+
+/**
+ * Envia a arte corrigida: quem faz a arte. Com o pedido numa agência, só ela
+ * (dono, 31/12/2026): a Wellmix aponta o erro e confere a correção.
+ */
+export const canSendFix = (user: User, order: Order) =>
+  canFixArt(user, order) && !(isWellmix(user) && order.agencyId);
 
 async function loadOrder(orderId: string) {
   const order = await getStore().get("orders", orderId);
@@ -160,7 +167,7 @@ export async function fixArtIssue(
   const issue = await store.get("art_issues", issueId);
   if (!issue) throw new ArtworkError("not_found");
   const order = await loadOrder(issue.orderId);
-  if (!canFixArt(user, order)) throw new ForbiddenError();
+  if (!canSendFix(user, order)) throw new ForbiddenError();
   if (issue.status !== "open") throw new ArtworkError("invalid_status");
   const fixNote = input.fixNote.trim();
   if (!fixNote) throw new ArtworkError("note_required");
@@ -290,7 +297,7 @@ export async function artworkView(
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     })),
     open: issues.filter((i) => i.status !== "accepted").length,
-    canFix: canFixArt(user, order),
+    canFix: canSendFix(user, order),
     canReview: wellmix && can(user, "art.validate"),
     maker:
       ctx && route

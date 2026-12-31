@@ -9,6 +9,7 @@ import {
   dailyRunning,
   getSankhyaDaily,
 } from "@/lib/services/sankhya-daily";
+import { readSupplierLots } from "@/lib/services/supplier-lot";
 import { sankhyaDailyStartAction } from "../../actions/sankhya-integration";
 import { one } from "./_shared";
 import { formatDateTime } from "@/lib/dates";
@@ -26,10 +27,11 @@ type Params = Record<string, string | string[] | undefined>;
 const START_REASONS = ["started", "mode", "running", "busy", "no_user"];
 
 export async function DailyCard({ t, q }: { t: Translate; q: Params }) {
-  const [daily, server, images] = await Promise.all([
+  const [daily, server, images, lots] = await Promise.all([
     getSankhyaDaily(),
     getServerLoad(),
     getFullLoadProgress("productImages"),
+    readSupplierLots(),
   ]);
   const running = dailyRunning(daily);
   const fmt = (iso: string | null | undefined) => formatDateTime(iso, t);
@@ -120,6 +122,18 @@ export async function DailyCard({ t, q }: { t: Translate; q: Params }) {
                   : "sankhyaLoad.daily.images.never",
               { date: fmt(images.updatedAt) },
             )}
+          </p>
+          <p className="text-xs text-zinc-600" data-supplier-lots>
+            {lots.field
+              ? t("serviceOrder.lots.found", {
+                  field: lots.field,
+                  matched: String(lots.matched),
+                  total: String(lots.total),
+                  date: fmt(lots.checkedAt),
+                })
+              : lots.checkedAt
+                ? t("serviceOrder.lots.missing", { date: fmt(lots.checkedAt) })
+                : t("serviceOrder.lots.never")}
           </p>
         </div>
         {!running && !server.active ? (

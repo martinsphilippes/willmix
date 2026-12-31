@@ -55,9 +55,25 @@ export async function bulkFillLane(
   const { canSubmitRequirement } = await import("@/lib/workflow/engine");
   const targets: Requirement[] = [];
   let skipped = 0;
+  // O arquivo que veio do parceiro, a Wellmix não troca (dono, 31/12/2026).
+  const { lockedFiles } = await import("./file-owner");
+  const locked =
+    kind === "number"
+      ? new Set<string>()
+      : await lockedFiles(
+          user,
+          itemIds.map(
+            (id) => byKey.get(laneKey(input.lane, id))?.documentId ?? null,
+          ),
+        );
   for (const itemId of itemIds) {
     const r = byKey.get(laneKey(input.lane, itemId));
-    if (r && canSubmitRequirement(user, order, r)) targets.push(r);
+    if (
+      r &&
+      canSubmitRequirement(user, order, r) &&
+      !(r.documentId && locked.has(r.documentId))
+    )
+      targets.push(r);
     else skipped++;
   }
   if (!targets.length) throw new BulkFillError("bulk_nothing_open");

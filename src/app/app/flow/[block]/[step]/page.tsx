@@ -199,21 +199,16 @@ export default async function FlowStepPage({
       <OrdersViewToggle view="list" t={t} listHref={base} />
     ) : null;
   // Os trabalhos da agência (dono, 23/12/2026; docs/AGENCY_POOL.md): no
-  // passo Artwork, o que está com ela e o bolsão são a aba Pendências.
+  // passo Artwork, a aba Pendências é uma tabela só, com o que está com ela,
+  // o bolsão e o que espera quem vê (dono, 31/12/2026).
   const work =
     stepId(step) === "order/art" && (wellmix || user.role === "agency")
       ? await (await import("@/lib/services/agency-work")).agencyWork(user, all)
       : null;
-  const pending = work
-    ? (await import("@/lib/services/agency-work")).casesOutsideWork(work, all)
-    : all;
   const pendingCount = work
-    ? (await import("@/lib/services/agency-work")).agencyWorkCount(
-        work,
-        pending,
-      )
+    ? (await import("@/lib/services/agency-work")).agencyWorkCount(work)
     : all.length;
-  const tasks = filter ? pending.filter((x) => x.due === filter) : pending;
+  const tasks = filter ? all.filter((x) => x.due === filter) : all;
   const workTouches =
     work && current === "pending"
       ? await (
@@ -442,6 +437,11 @@ export default async function FlowStepPage({
         actions={headerActions}
       />
       {tabs}
+      {saved === "1" ? (
+        <div className="mb-3">
+          <Alert tone="success">{t("flow.work.saved")}</Alert>
+        </div>
+      ) : null}
       {work ? (
         <div className="mb-4">
           <AgencyWorkNotice
@@ -451,18 +451,14 @@ export default async function FlowStepPage({
           />
           <AgencyWorkTable t={t} work={work} touches={workTouches} />
         </div>
-      ) : null}
-      {/* Com os trabalhos na tabela, só o que sobrar fica embaixo. */}
-      {work && !pending.length ? null : (
+      ) : (
         <>
           <nav
             aria-label={t("flow.cases.filter")}
             className="mb-3 flex flex-wrap gap-2 text-sm"
           >
             {[null, ...DUES].map((d) => {
-              const n = d
-                ? pending.filter((x) => x.due === d).length
-                : pending.length;
+              const n = d ? all.filter((x) => x.due === d).length : all.length;
               const active = d === filter;
               return (
                 <a
@@ -481,11 +477,6 @@ export default async function FlowStepPage({
               );
             })}
           </nav>
-          {saved === "1" ? (
-            <div className="mb-3">
-              <Alert tone="success">{t("flow.work.saved")}</Alert>
-            </div>
-          ) : null}
           {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
           em todo passo, uma linha por pedido, como a Consulta; o pedido abre
           os produtos ou os itens dele no passo. */}

@@ -101,6 +101,8 @@ import * as partyRecord from "./party-record";
 import * as emailNotices from "./email-notices";
 import * as agencyRates from "./agency-rates";
 import * as agencyReview from "./agency-review";
+import * as fileOwner from "./file-owner";
+import * as serviceOrder from "./service-order";
 import * as partnerDashboards from "./partner-dashboards";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
@@ -472,6 +474,8 @@ export const modulesPt = {
   ...emailNotices.pt,
   ...agencyRates.pt,
   ...agencyReview.pt,
+  ...fileOwner.pt,
+  ...serviceOrder.pt,
   ...partnerDashboards.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
@@ -708,6 +712,8 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...emailNotices.en,
   ...agencyRates.en,
   ...agencyReview.en,
+  ...fileOwner.en,
+  ...serviceOrder.en,
   ...partnerDashboards.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
@@ -944,5 +950,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...emailNotices.zh,
   ...agencyRates.zh,
   ...agencyReview.zh,
+  ...fileOwner.zh,
+  ...serviceOrder.zh,
   ...partnerDashboards.zh,
 };

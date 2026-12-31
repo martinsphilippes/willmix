@@ -366,6 +366,12 @@ export const DEFAULT_SETTINGS = {
    */
   inquiryTradeChinaCode: "61139",
   /**
+   * "Importado por" da embalagem, igual ao da ordem de serviço do marketing
+   * (dono, 31/12/2026; docs/ARTWORK.md): vai à agência com os dados do produto.
+   */
+  importedByText:
+    "Wellmix Import. de Utilidades Ltda. Rod. BR 470 Ingo Hering, 11089 - Galpão 01 Núcleo Hugo de Almeida Navegantes/SC CEP: 88370-888 - CNPJ: 09.517.464/0003-06 - SAC: sac@wellmix.com.br",
+  /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
    * diário, enquanto a encomenda espera o cliente; depois do último, o

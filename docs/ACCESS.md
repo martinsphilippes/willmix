@@ -21,6 +21,14 @@ Uma única lista de **telas** e uma única regra que diz quais telas cada login 
 5. Página fora do permitido: volta ao início com o aviso "Você não tem acesso a X; peça ao administrador" (não é erro técnico). Server Action fora do permitido: recusada (`forbidden`), como já acontece com papéis.
 6. Dentro da tela, as regras existentes continuam valendo (quem aprova nível, quem valida numerário, quem é designer, isolamento por empresa e por login). Preços de compra (FOB), preço ao cliente e margem na **solicitação** continuam com quem abre Solicitações: é o trabalho de compra.
 
+### O arquivo é de quem o enviou (dono, 31/12/2026)
+
+Cada um vê e faz só o que lhe cabe. Um arquivo enviado pela agência, pelo fornecedor, pela certificadora ou por outro parceiro não é trocado, acrescentado nem excluído pela Wellmix, nem pelo administrador (`src/lib/services/file-owner.ts`, erro `file_from_partner`). Para mudar, a Wellmix recusa ou aponta o erro, e o parceiro envia de novo.
+
+- Vale nos itens dos passos do pedido, no die cut, na foto comercial, na arte e na correção dela, nos passos do embarque e da certificação, no draft de BL e nos documentos do embarque. O botão some e o servidor recusa.
+- A agência recebe os arquivos da Certificação e não envia nem troca certificado, memorial, registro ou selo.
+- Como foi lido (para o dono conferir): a Wellmix continua registrando o primeiro envio no lugar de quem ainda não mandou, e mexe só nesse, que é dela; o Designer da Wellmix que assumiu o pedido no bolsão refaz a arte; as fotos do Book e do cadastro do produto seguem com a Wellmix, que é a dona do cadastro.
+
 ## 4. Matriz função → telas (operador Wellmix)
 
 | Tela                                                                             | Comprador | Ger. produto | Planner | Cadastro | Dir. compras | Dir. executiva | Designer |

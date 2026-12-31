@@ -1825,13 +1825,24 @@ export async function similarProduct(
   const store = getStore();
   const product = await store.get("products", productId);
   if (!product) return null;
+  return { product, ...(await productRegistrationValues(product)) };
+}
+
+/**
+ * Os campos do cadastro de um produto, do Sankhya por cima dos do portal. Sem
+ * checar o papel: quem chama escolhe o que mostrar (a tela do Artwork mostra
+ * à agência só os da ordem de serviço; `service-order.ts`).
+ */
+export async function productRegistrationValues(
+  product: Product,
+): Promise<Omit<SimilarProduct, "product">> {
   const portal = portalProductValues(product);
   if (!product.sankhyaCode || !/^\d{1,12}$/.test(product.sankhyaCode))
-    return { product, values: portal, fromSankhya: false };
+    return { values: portal, fromSankhya: false };
   try {
     const { getSankhyaConfigStatus } = await settings();
     if (!(await getSankhyaConfigStatus()).config)
-      return { product, values: portal, fromSankhya: false };
+      return { values: portal, fromSankhya: false };
     const [dictionary, overrides, lookups] = await Promise.all([
       readProductDictionary(),
       readFieldOverrides(),
@@ -1851,7 +1862,7 @@ export async function similarProduct(
       `SELECT ${wanted.join(", ")} FROM TGFPRO WHERE CODPROD = ${Number(product.sankhyaCode)}`,
     );
     const row = result.rows[0];
-    if (!row) return { product, values: portal, fromSankhya: false };
+    if (!row) return { values: portal, fromSankhya: false };
     const fromErp = valuesFromSankhyaRow(row, columns, (field, code) =>
       field.lookup && field.lookup !== "group"
         ? (lookups.lists[field.lookup]?.options.find((o) => o.code === code)
@@ -1860,13 +1871,12 @@ export async function similarProduct(
     );
     const extra = await similarExtras(product.sankhyaCode, lookups.lists);
     return {
-      product,
       values: { ...portal, ...fromErp, ...extra },
       fromSankhya: true,
     };
   } catch (error) {
     console.error("[product-registration] semelhante no Sankhya", error);
-    return { product, values: portal, fromSankhya: false };
+    return { values: portal, fromSankhya: false };
   }
 }
 
