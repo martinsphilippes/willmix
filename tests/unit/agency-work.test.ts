@@ -13,7 +13,7 @@ const { seedDemo } = await import("@/lib/seed");
 const locks = await import("@/lib/services/agency-lock");
 const photos = await import("@/lib/services/commercial-photo-request");
 const documents = await import("@/lib/services/documents");
-const { agencyWork, agencyWorkCount, casesOutsideWork } =
+const { agencyWork, agencyWorkCount } =
   await import("@/lib/services/agency-work");
 const { opensWorkFile, workFileHref } =
   await import("@/lib/services/product-work-material");
@@ -36,8 +36,7 @@ let photoId: string;
 const load = async (user: User) => {
   const u = { ...user };
   const cases = casesInStep(findStep("order", "art")!, await flowCasesFor(u));
-  const work = await agencyWork(u, cases);
-  return { work, rest: casesOutsideWork(work, cases) };
+  return { work: await agencyWork(u, cases), cases };
 };
 const tokenOf = (href: string) =>
   new URL(href, "https://x.y").searchParams.get("work");
@@ -139,19 +138,63 @@ describe("trabalhos da agência no passo Artwork", () => {
     ).toMatchObject({ state: "other", actionable: false });
   });
 
-  it("o trabalho não se repete embaixo e o balão do menu é o número da aba", async () => {
-    const { work, rest } = await load(agency);
-    expect(rest.some((c) => c.kind === "photo_request")).toBe(false);
-    expect(rest.some((c) => c.orderId === orderId)).toBe(false);
-    const viewer = { ...agency };
-    const badges = await menuBadgesFor(
-      viewer,
-      translator("pt"),
-      await menuLinksFor(viewer),
-    );
-    expect(badges["/app/flow/order/art"]?.badge).toBe(
-      agencyWorkCount(work, rest),
-    );
+  it("uma linha por pedido, para a agência e para o administrador, e o balão do menu é o número da aba (dono, 31/12/2026)", async () => {
+    for (const user of [agency, admin]) {
+      const { work, cases } = await load(user);
+      const keys = work.rows.map((r) => r.key);
+      expect(new Set(keys).size).toBe(keys.length);
+      // Nenhuma pendência do passo fica sem linha.
+      for (const c of cases)
+        if (c.orderId) expect(keys).toContain(`order-${c.orderId}`);
+      const viewer = { ...user };
+      const badges = await menuBadgesFor(
+        viewer,
+        translator("pt"),
+        await menuLinksFor(viewer),
+      );
+      expect(badges["/app/flow/order/art"]?.badge ?? 0).toBe(
+        agencyWorkCount(work),
+      );
+    }
+  });
+
+  it("o que espera a Wellmix entra na linha do pedido, não numa segunda tabela", async () => {
+    const base = {
+      kind: "requirement",
+      title: "Pedido",
+      detail: "",
+      link: `/app/orders/${orderId}`,
+      dueAt: null,
+      overdue: false,
+      group: "PACKAGING",
+      due: "none",
+      daysLeft: null,
+    };
+    const cases = [
+      // A arte é de quem está com o trabalho; validar, de quem vê.
+      {
+        ...base,
+        orderId,
+        items: [
+          { key: "art__it0", label: "Arte 0" },
+          { key: "art_review__it1", label: "Validar a arte 1" },
+        ],
+      },
+      // Um pedido só com pendência, fora do bolsão: ganha a própria linha.
+      {
+        ...base,
+        orderId: "pedido-que-nao-se-acha",
+        items: [{ key: "art_review__it9", label: "Validar a arte 9" }],
+      },
+    ] as never;
+    const { rows } = await agencyWork({ ...admin }, cases);
+    const own = rows.filter((r) => r.id === orderId);
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatchObject({ state: "other", actionable: true });
+    expect(own[0].pending[0].items).toEqual([
+      { key: "art_review__it1", label: "Validar a arte 1" },
+    ]);
+    expect(rows.filter((r) => r.key.startsWith("case-"))).toHaveLength(1);
   });
 });
 
@@ -273,7 +316,7 @@ describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
     const [lock] = await store.list("agency_locks", {
       filter: { orderId: first.order.id },
     });
-    const { work, rest } = await load(agency);
+    const { work } = await load(agency);
     expect(work.view.busy).toBe(true);
     expect(work.rows.find((r) => r.id === first.order.id)).toMatchObject({
       state: "mine",
@@ -284,7 +327,6 @@ describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
     expect(work.rows.find((r) => r.id === second.order.id)!.canStart).toBe(
       false,
     );
-    expect(rest.some((c) => c.kind === "order_photo")).toBe(false);
     const { pendingTasksFor } = await import("@/lib/services/tasks");
     const task = (await pendingTasksFor({ ...agency })).find(
       (t) => t.kind === "order_photo",

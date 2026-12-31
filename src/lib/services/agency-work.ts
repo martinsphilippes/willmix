@@ -10,7 +10,7 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { isSameLogin, partyFilter, userFilter } from "@/lib/auth/profile-view";
 import { getStore, type Order, type User } from "@/lib/db";
 import { isOrderOpen } from "@/lib/order-status";
-import { findStep, itemsInStep, orderInStepHref } from "@/lib/flow";
+import { caseHref, findStep, itemsInStep, orderInStepHref } from "@/lib/flow";
 import { isRetiredInspectionItem } from "@/lib/purchase-lanes";
 import { activityDaysOf, activityDueAt, plusDays } from "@/lib/activity-due";
 import { milestoneOfStep } from "@/lib/milestones";
@@ -60,6 +60,8 @@ export interface AgencyWorkRow {
   fixes: number;
   brief: string | null;
   returned: string | null;
+  /** O que mais espera quem vê neste pedido, fora a arte e a foto. */
+  pending: FlowCase[];
   sinceAt: string | null;
   dueAt: string | null;
   lock: LockRow | null;
@@ -79,6 +81,27 @@ export interface AgencyWork {
 /** O login e a agência; uma vez só quando os dois têm o mesmo nome. */
 const nameOf = (...names: Array<string | null | undefined>) =>
   [...new Set(names.filter(Boolean))].join(" · ") || null;
+
+/** Já contadas na linha: a foto comercial e a correção da arte. */
+const IN_ROW: ReadonlySet<string> = new Set([
+  "photo_request",
+  "photo_request_review",
+  "order_photo",
+  "art_fix",
+]);
+
+/**
+ * O que a pendência ainda tem além da arte (que a linha já mostra em "Artes
+ * feitas" e no que fazer); nulo quando não sobra nada.
+ */
+function besidesArt(c: FlowCase): FlowCase | null {
+  if (IN_ROW.has(c.kind)) return null;
+  if (c.kind !== "requirement") return c;
+  const items = itemsInStep(findStep("order", "art")!, c);
+  if (!items.length) return c;
+  const rest = items.filter((i) => !isAgencyWorkKey(i.key));
+  return rest.length ? { ...c, items: rest } : null;
+}
 
 const RANK: Record<AgencyWorkRow["state"], number> = {
   mine: 0,
@@ -118,25 +141,31 @@ export async function agencyWork(
       fixes.set(c.orderId, (fixes.get(c.orderId) ?? 0) + 1);
   const locked = new Set(view.locks.map((l) => l.lock.orderId));
   const linked = await linkedOrders(user, view.worker, locked);
-  const orderIds = [
+  const listed = new Set([
     ...view.locks.map((l) => l.lock.orderId),
     ...view.pool.map((p) => p.orderId),
     ...linked.map((o) => o.id),
-  ];
+  ]);
+  // Pedidos do passo fora do bolsão e das travas: só têm pendências.
+  const casesOf = new Map<string, FlowCase[]>();
+  for (const c of cases)
+    if (c.orderId)
+      casesOf.set(c.orderId, [...(casesOf.get(c.orderId) ?? []), c]);
+  const extraIds = [...casesOf.keys()].filter((id) => !listed.has(id));
+  const orderIds = [...listed, ...extraIds];
+  const reqIds = [...linked.map((o) => o.id), ...extraIds];
   const store = getStore();
   const { commercialPhotoWork } = await import("./commercial-photo");
   // O prazo de cada trabalho (dono, 24/12/2026; docs/SLA_PANEL.md): com a
   // agência sem trava, o do marco do Artwork; no bolsão, o de iniciar.
   const artMilestone = milestoneOfStep("order/art")!;
-  const [items, orders, linkedReqs, milestones, settings] = await Promise.all([
+  const [items, orders, readReqs, milestones, settings] = await Promise.all([
     orderIds.length
       ? store.list("order_items", { filter: { orderId: orderIds } })
       : [],
     orderIds.length ? store.list("orders", { filter: { id: orderIds } }) : [],
-    linked.length
-      ? store.list("requirements", {
-          filter: { orderId: linked.map((o) => o.id) },
-        })
+    reqIds.length
+      ? store.list("requirements", { filter: { orderId: reqIds } })
       : [],
     orderIds.length
       ? store
@@ -168,7 +197,22 @@ export async function agencyWork(
     canStart: false,
     toReview: false,
     lock: null,
+    pending: [] as FlowCase[],
   };
+  const artOf = (orderId: string) => {
+    const reqs = readReqs.filter((r) => r.orderId === orderId);
+    const open = agencyWorkOpen(reqs).length;
+    const total = reqs.filter(
+      (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),
+    ).length;
+    return { reqs, open, total };
+  };
+  const milestoneDue = (order: Order) =>
+    milestoneOf.get(order.id)?.dueAt ??
+    plusDays(
+      milestoneOf.get(order.id)?.startedAt ?? order.createdAt,
+      milestoneDueDaysOf(settings)[artMilestone] ?? 0,
+    );
   const rows: AgencyWorkRow[] = [];
   for (const lock of view.locks) {
     const id = lock.lock.orderId;
@@ -197,11 +241,7 @@ export async function agencyWork(
     });
   }
   for (const order of linked) {
-    const reqs = linkedReqs.filter((r) => r.orderId === order.id);
-    const open = agencyWorkOpen(reqs).length;
-    const total = reqs.filter(
-      (r) => isAgencyWorkKey(r.key) && !isRetiredInspectionItem(r),
-    ).length;
+    const { reqs, open, total } = artOf(order.id);
     const toFix = fixes.get(order.id) ?? 0;
     if (!open && !toFix) continue;
     rows.push({
@@ -219,12 +259,7 @@ export async function agencyWork(
       art: { done: total - open, total },
       fixes: toFix,
       sinceAt: milestoneOf.get(order.id)?.startedAt ?? null,
-      dueAt:
-        milestoneOf.get(order.id)?.dueAt ??
-        plusDays(
-          milestoneOf.get(order.id)?.startedAt ?? order.createdAt,
-          milestoneDueDaysOf(settings)[artMilestone] ?? 0,
-        ),
+      dueAt: milestoneDue(order),
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
       actionable:
         toFix > 0 || toReview.has(order.id) || agencyWorkReady(reqs).length > 0,
@@ -300,6 +335,81 @@ export async function agencyWork(
       actionable: review ? decider.turn(request) : pool ? view.worker : p.mine,
     });
   }
+  // O pedido que não está no bolsão nem travado: já com a agência (visto
+  // pela Wellmix), com a arte pronta esperando a validação ou o selo.
+  const agencyIds = [
+    ...new Set(
+      orders
+        .filter((o) => extraIds.includes(o.id) && o.agencyId)
+        .map((o) => o.agencyId!),
+    ),
+  ];
+  const agencies = agencyIds.length
+    ? await store.list("parties", { filter: { id: agencyIds } })
+    : [];
+  for (const id of extraIds) {
+    const order = orders.find((o) => o.id === id);
+    if (!order) continue;
+    const mine = casesOf.get(id)!;
+    const rest = mine.map(besidesArt).filter((c): c is FlowCase => !!c);
+    const { open, total } = artOf(id);
+    const toFix = fixes.get(id) ?? 0;
+    // A arte e a correção são de quem faz a arte; sem ninguém, de quem vê.
+    const maker = !!(order.agencyId || order.designerUserId) && !view.worker;
+    if (!rest.length && !toFix && !open) continue;
+    const acts = rest.length > 0 || toReview.has(id) || !maker;
+    rows.push({
+      ...base,
+      ...itemsOf(id),
+      key: `order-${id}`,
+      origin: "order",
+      id,
+      label: `#${order.number}`,
+      code: null,
+      href: orderInStepHref(step, id),
+      state: acts ? "mine" : "other",
+      toReview: toReview.has(id),
+      who: agencies.find((a) => a.id === order.agencyId)?.name ?? null,
+      art: { done: total - open, total },
+      fixes: toFix,
+      sinceAt: milestoneOf.get(id)?.startedAt ?? null,
+      dueAt: milestoneDue(order),
+      actionable: acts,
+    });
+  }
+  // As outras pendências na linha do pedido.
+  for (const row of rows) {
+    if (row.origin !== "order") continue;
+    row.pending = (casesOf.get(row.id) ?? [])
+      .map(besidesArt)
+      .filter((c): c is FlowCase => !!c);
+    if (row.pending.length) row.actionable = true;
+  }
+  // Pendência sem pedido (ou de um que não se acha): não se perde.
+  cases.forEach((c, n) => {
+    if (c.orderId && orders.some((o) => o.id === c.orderId)) return;
+    const rest = besidesArt(c);
+    if (!rest) return;
+    rows.push({
+      ...base,
+      key: `case-${n}`,
+      origin: "order",
+      id: `case-${n}`,
+      label: c.orderNumber ? `#${c.orderNumber}` : c.title,
+      code: null,
+      href: caseHref(step, c),
+      state: "mine",
+      who: null,
+      art: null,
+      photo: { done: 0, total: 0 },
+      products: 0,
+      fixes: 0,
+      pending: [rest],
+      sinceAt: c.sinceAt ?? null,
+      dueAt: c.dueAt,
+      actionable: true,
+    });
+  });
   rows.sort(
     (a, b) =>
       RANK[a.state] - RANK[b.state] ||
@@ -308,33 +418,6 @@ export async function agencyWork(
   return { view, photoBusy, rows };
 }
 
-/** As pendências do passo que a tabela dos trabalhos não mostra. */
-export function casesOutsideWork(
-  { view, rows }: AgencyWork,
-  cases: readonly FlowCase[],
-): FlowCase[] {
-  const step = findStep("order", "art")!;
-  const covered = new Set(
-    view.worker
-      ? rows
-          .filter((r) => r.origin === "order" && r.state !== "pool")
-          .map((r) => r.id)
-      : [],
-  );
-  return cases.filter((c) => {
-    if (
-      c.kind === "photo_request" ||
-      c.kind === "photo_request_review" ||
-      c.kind === "order_photo"
-    )
-      return false;
-    if (!c.orderId || !covered.has(c.orderId)) return true;
-    if (c.kind === "art_fix") return false;
-    const items = c.kind === "requirement" ? itemsInStep(step, c) : [];
-    return !items.length || items.some((i) => !isAgencyWorkKey(i.key));
-  });
-}
-
 /** O número da aba Pendências e do balão do menu: os dois sempre iguais. */
-export const agencyWorkCount = (work: AgencyWork, rest: readonly unknown[]) =>
-  work.rows.filter((r) => r.actionable).length + rest.length;
+export const agencyWorkCount = (work: AgencyWork) =>
+  work.rows.filter((r) => r.actionable).length;

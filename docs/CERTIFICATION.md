@@ -3,6 +3,7 @@
 ## A regra que vale hoje
 
 - **A agência valida a arte com o selo** (dono, 31/12/2026): o master dela ou quem ele autorizar; a Wellmix não confere de novo (docs/AGENCY_POOL.md, "O time da agência valida").
+- **A agência só recebe os arquivos da certificação** (dono, 31/12/2026): não envia nem troca certificado, memorial, registro ou selo; e a Wellmix não troca o que veio da certificadora (docs/ACCESS.md, "O arquivo é de quem o enviou").
 - **Memorial de certificação por produto** (dono, 06/12/2026): a planilha MEMORIAL_CERTIFICAÇÃO por produto no passo Certificação; o que o portal tem (cadastro, Cadastrar produto, grupo do Sankhya, foto do book) vem preenchido e o que falta (EVA, ímã, cordão, laser, grampo, saco plástico, fecho metálico, pó/gel, restrição de idade, pilha inclusa…) a Wellmix informa e envia; a certificadora devolve registro, número, link, validade e lote; planilha CSV em `/api/orders/<id>/cert-memorial` (`src/lib/cert-memorial.ts`, `src/lib/services/cert-memorial.ts`, tabela `cert_memorials`). Decisões do dono (06/12/2026, seção "Decisões do dono"): o "Certificado (Inmetro)" espera o item `cert_memorial_item__<item>`; quem envia o memorial é o responsável pelo pedido (Compras, quem cadastra o produto e cria o pedido; `laneRoute` → `internalRoute`); as perguntas que faltavam entram já no Cadastrar produto (seção Certificações, `MEMORIAL_QUESTIONS`, campos `cm*` só do portal); e a certificação devolvida com o número vira a certificação do produto, válida por um ano sem a validade informada.
 
 <!-- fim da regra -->

@@ -4,6 +4,28 @@
 
 **A regra que vale (dono, 21/12/2026, D6b):** só quem travou o pedido no bolsão das agências faz a arte: a agência que travou ou o Designer da Wellmix (quem tem a função Designer), que trava como uma agência e recebe as mesmas pendências. Sem trava, ninguém recebe a arte. A Wellmix não escolhe mais o designer do pedido no cartão Artes, e a chave "Arte feita pela agência" saiu. Detalhe em docs/AGENCY_POOL.md, "Designer da Wellmix no bolsão"; o que está abaixo sobre escolher o designer ou a Wellmix fazer a arte sem trava ficou como histórico.
 
+## Os dados da ordem de serviço (dono, 31/12/2026)
+
+Em "Informações e fotos do produto" (o Artwork do pedido e a atualização de foto), a agência vê o que a planilha ORDEM DE SERVIÇO MARKETING trazia. Serviço em `src/lib/services/service-order.ts`, tela em `src/components/product-work-material.tsx`. O cadastro é lido do Sankhya na hora, guardado por 12 horas (`settings`, `sankhya.serviceOrder.<CODPROD>`), e completado pelo portal; com o Sankhya fora do ar, vale a última cópia.
+
+| Na ordem de serviço                                            | De onde vem                                                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Cód. Wellmix, descrição, EAN 13, EAN 13 inner                  | cadastro do produto                                                                        |
+| Embalagem e Serviço(s)                                         | Tipo (`AD_CODTIPOEMB`) e Situação da embalagem (`AD_SITUACAOEMB`)                          |
+| Total do serviço                                               | a tabela da agência em Preços das agências, pela mesma combinação; só ela e a Wellmix veem |
+| Lote                                                           | o lote do fornecedor, do Sankhya (docs/SANKHYA.md, "Lote do fornecedor")                   |
+| Composição, cores, Pantone, marca, características, sortimento | cadastro do produto no Sankhya                                                             |
+| Peças por embalagem e por display                              | `AD_QTDEPECASEMB` e `AD_QTDEEMBDISP`                                                       |
+| Altura, largura e espessura                                    | da embalagem (`ALTURA`, `LARGURA`, `ESPESSURA`) e da peça (`AD_EMB*`)                      |
+| Alimentação, pilhas e baterias, som, luz, movimento            | cadastro do produto no Sankhya                                                             |
+| Certificado, registro, validade, Anatel                        | `AD_CERTIFICADO*`; sem eles, a certificação do produto no portal                           |
+| País de origem                                                 | `CODPAIS`                                                                                  |
+| Importado por                                                  | texto em Configurações, grupo do importador (`importedByText`)                             |
+| Track ID e Nr. Único                                           | o pedido                                                                                   |
+| Links do Die Cut, da foto HD e da arte                         | os próprios arquivos, na mesma tela                                                        |
+
+Não há campo no Sankhya nem no portal para Obs Marketing, Ocorrência Marketing, Controle MKT e Link Rotulagem: esperam a resposta do dono. O nome do fornecedor e o preço de compra nunca aparecem.
+
 ## Material completo, briefing e agência (dono, 17/12/2026; vale por cima)
 
 A arte de cada produto espera o die cut **e** a foto em alta do fornecedor (antes, só o die cut); com o material na mão, a vez é da Wellmix escrever o briefing; a arte e a arte final aparecem sempre com a agência no "Com quem está", também no pedido sem agência, que ganha o atalho para designá-la em Parceiros do pedido. Detalhes em docs/FLOW_MENU.md, "Arte: material completo, briefing e agência". Testes: `tests/unit/art-lanes.test.ts`, `tests/unit/step-products.test.ts` e `tests/unit/packaging.test.ts`.

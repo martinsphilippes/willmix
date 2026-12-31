@@ -6,6 +6,7 @@ import { isAgencyWorkKey } from "@/lib/agency-lock";
 import { isOrderOpen } from "@/lib/order-status";
 import { itemIdOf } from "@/lib/purchase-lanes";
 import { audit } from "./audit";
+import { assertFilesMine, tookOverArt } from "./file-owner";
 
 /*
  * Foto comercial do produto, enviada pela agência no passo Artwork junto com
@@ -42,13 +43,20 @@ async function context(user: User, orderId: string, itemId: string) {
   return { order, item };
 }
 
+/** A foto que veio da agência, a Wellmix não acrescenta nem tira. */
+async function assertMine(user: User, order: Order, ids: readonly string[]) {
+  if (tookOverArt(user, order)) return;
+  await assertFilesMine(user, ids, (code) => new CommercialPhotoError(code));
+}
+
 export async function assertCanSendCommercialPhoto(
   user: User,
   orderId: string,
   itemId: string,
   count: number,
 ) {
-  const { item } = await context(user, orderId, itemId);
+  const { order, item } = await context(user, orderId, itemId);
+  await assertMine(user, order, item.commercialPhotoIds ?? []);
   // As que esperam o time da agência também ocupam lugar.
   const { waitingReviews } = await import("./agency-review");
   const waiting = (await waitingReviews([orderId])).filter(
@@ -73,6 +81,7 @@ export async function addCommercialPhotos(
     throw new CommercialPhotoError("commercial_photo_no_file");
   const { order, item } = await context(user, orderId, itemId);
   const current = item.commercialPhotoIds ?? [];
+  await assertMine(user, order, current);
   if (current.length + documentIds.length > COMMERCIAL_PHOTO_MAX)
     throw new CommercialPhotoError("commercial_photo_full");
   if (user.role === "agency" && !approvedBy) {
@@ -181,6 +190,7 @@ export async function removeCommercialPhoto(
   const current = item.commercialPhotoIds ?? [];
   if (!current.includes(documentId))
     throw new CommercialPhotoError("not_found");
+  await assertMine(user, order, [documentId]);
   await getStore().update("order_items", item.id, {
     commercialPhotoIds: current.filter((id) => id !== documentId),
   });

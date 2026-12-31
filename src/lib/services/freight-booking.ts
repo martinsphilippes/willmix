@@ -54,6 +54,7 @@ import type { StepEventData, StepEventKind } from "@/lib/step-events";
 import { listedPort, parsePortList } from "@/lib/ports";
 import { getSettings, milestoneDueDaysOf } from "@/lib/settings";
 import { audit } from "./audit";
+import { assertFilesMine } from "./file-owner";
 import { familyIndex } from "./families";
 import { notify, notifyWellmix } from "./notifications";
 import { referenceContainer } from "./request-occupancy";
@@ -1831,6 +1832,14 @@ export async function answerBooking(
       DOCUMENT_FIELD[d.kind],
       input.documents[d.kind] ?? d.documentId,
     ]),
+  );
+  // O draft que veio do agente, a Wellmix não troca (dono, 31/12/2026).
+  await assertFilesMine(
+    user,
+    bookingDocuments(detail.booking)
+      .filter((d) => (input.documents[d.kind] ?? d.documentId) !== d.documentId)
+      .map((d) => d.documentId),
+    (code) => new FreightBookingError(code),
   );
   for (const documentId of Object.values(documents)) {
     const doc = documentId ? await store.get("documents", documentId) : null;

@@ -390,6 +390,10 @@ async function tickRegistry(
         }),
       },
     ).catch(() => undefined);
+  // O lote de cada fornecedor, conferido com a planilha do dono.
+  await import("./supplier-lot")
+    .then((m) => m.refreshSupplierLots())
+    .catch((error) => console.error("[sankhya-daily] lote", error));
   // Os pedidos vêm em seguida, mesmo com um cadastro de fora.
   return beginCopy(done, user, now);
 }

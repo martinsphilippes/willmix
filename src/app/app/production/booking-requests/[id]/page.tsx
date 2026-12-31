@@ -1,3 +1,4 @@
+import { lockedFiles } from "@/lib/services/file-owner";
 import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import { can } from "@/lib/auth/function-access";
 import { ActionError } from "@/components/action-error";
@@ -172,6 +173,10 @@ export default async function BookingRequestPage({
   ];
   const documentOf = (kind: string) =>
     documents.find((d) => d.kind === kind)?.documentId ?? null;
+  const partnerFiles = await lockedFiles(
+    user,
+    documents.map((d) => d.documentId),
+  );
   // Por aéreo, o conhecimento é o AWB.
   const documentName = (kind: string) =>
     tk(
@@ -746,7 +751,10 @@ export default async function BookingRequestPage({
                         <span className="mb-1 block font-medium text-zinc-700">
                           {documentName(kind)}
                         </span>
-                        <Input type="file" name={kind} required={!stored} />
+                        {/* O que veio do agente, a Wellmix não troca. */}
+                        {partnerFiles.has(stored ?? "") ? null : (
+                          <Input type="file" name={kind} required={!stored} />
+                        )}
                         {stored ? (
                           <span className="block text-xs text-zinc-500">
                             {t("freightBooking.document.keep")}

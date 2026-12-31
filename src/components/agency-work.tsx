@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -8,11 +9,13 @@ import {
 } from "@/app/app/actions/agency-lock";
 import { startPhotoRequestAction } from "@/app/app/actions/commercial-photo-request";
 import { EXTENSION_MAX_DAYS } from "@/lib/agency-lock";
+import { caseHref, findStep } from "@/lib/flow";
 import { lockDueText } from "@/lib/booking-locks";
 import type { AgencyPoolView, LockRow } from "@/lib/services/agency-lock";
 import type { AgencyWork, AgencyWorkRow } from "@/lib/services/agency-work";
 import type { StepTouchCells } from "@/lib/services/step-touch";
 import { ActionError } from "./action-error";
+import { caseDetail } from "./flow-cases";
 import { StepTouchHeads, StepTouchTds } from "./step-touch-cells";
 import { SubmitButton } from "./submit-button";
 import { completion } from "@/lib/completion";
@@ -40,6 +43,8 @@ import {
  * no bolsão, a origem (Pedido ou Atualização de produto), com quem está,
  * quanto falta e o prazo. O Iniciar trabalho e a postergação ficam na linha.
  */
+
+const ART_STEP = findStep("order", "art")!;
 
 const STATE_TONE = {
   mine: "success",
@@ -211,6 +216,17 @@ function Todo({ t, row }: { t: Translate; row: AgencyWorkRow }) {
           {t("agencyWork.todo.fix", { n: row.fixes })}
         </li>
       ) : null}
+      {row.pending.map((c, i) => (
+        <li key={`p${i}`} className="font-semibold text-amber-800">
+          <Link
+            href={caseHref(ART_STEP, c)}
+            className="hover:underline"
+            data-agency-work-pending={c.kind}
+          >
+            {caseDetail(c, ART_STEP, t)}
+          </Link>
+        </li>
+      ))}
       {row.returned ? (
         <li className="font-semibold text-red-700">
           {t("photoRequest.page.returned", { note: row.returned })}

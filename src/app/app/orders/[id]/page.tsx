@@ -1,3 +1,4 @@
+import { isAgencyWorkKey } from "@/lib/agency-lock";
 import { orderItemCodes } from "@/lib/services/product-codes";
 import Link from "next/link";
 import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
@@ -748,6 +749,17 @@ export default async function OrderPage({
     users.find((u) => u.id === uid)?.name ?? "—";
   const docById = (did: string | null) =>
     documents.find((d) => d.id === did) ?? null;
+  // O arquivo que veio de um parceiro, a Wellmix não troca nem exclui.
+  const fileOwner = await import("@/lib/services/file-owner");
+  const partnerFiles = await fileOwner.lockedFiles(
+    user,
+    requirements
+      .filter(
+        (r) => !(isAgencyWorkKey(r.key) && fileOwner.tookOverArt(user, order)),
+      )
+      .map((r) => r.documentId),
+    documents,
+  );
   const visibleDocs = documents.filter((d) => canSeeDoc(user, d));
   const visiblePayments = payments.filter((p) =>
     wellmix
@@ -1510,6 +1522,7 @@ export default async function OrderPage({
             : undefined
         }
         doc={docById(r.documentId)}
+        partnerFile={!!r.documentId && partnerFiles.has(r.documentId)}
         submittedBy={userName(r.submittedByUserId)}
         // Cliente: das ações de outra empresa, só a situação (dono,
         // 06/12/2026: sem arquivo, valor nem quem enviou).
@@ -4572,6 +4585,7 @@ function RequirementRow({
   user,
   t,
   doc,
+  partnerFile,
   submittedBy,
   statusOnly = false,
   open,
@@ -4621,6 +4635,8 @@ function RequirementRow({
   user: User;
   t: Translate;
   doc: Document | null;
+  /** O arquivo veio de um parceiro: a Wellmix não troca nem exclui. */
+  partnerFile: boolean;
   submittedBy: string;
   /** Só a situação (o cliente nas ações de outra empresa). */
   statusOnly?: boolean;
@@ -4632,9 +4648,10 @@ function RequirementRow({
   // A "Ficha de compra" antiga (saiu em 21/12/2026, D7b): sem formulário.
   const isSheet = r.key === "purchase_sheet";
   // Arte e certificado do pedido de compra: o login que recebe a tarefa.
-  const allowed = lane
-    ? lane.canAct && canSubmitRequirement(user, order as never, r)
-    : canSubmitRequirement(user, order as never, r);
+  const allowed =
+    !partnerFile &&
+    (!lane || lane.canAct) &&
+    canSubmitRequirement(user, order as never, r);
   const canAct = open && !waiting && r.status !== "done" && allowed;
   /* Foto/arquivo enviado: dá para excluir e mandar outro enquanto a etapa está aberta. */
   const canClear =
@@ -4645,6 +4662,7 @@ function RequirementRow({
   const canRemeasure =
     remeasure &&
     r.status === "done" &&
+    !partnerFile &&
     canSubmitRequirement(user, order as never, r);
   /* Inspeção cega: a nota da revisão traz os valores esperados; fora da Wellmix vira texto
      genérico enquanto pendente e some quando resolvida (a reprovação mostra a observação da Wellmix). */

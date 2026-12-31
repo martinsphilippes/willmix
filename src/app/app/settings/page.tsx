@@ -1017,6 +1017,17 @@ export default async function SettingsPage({
                   defaultValue={String(s.inquiryTradeChinaCode)}
                 />
               </Field>
+              <Field
+                label={t("serviceOrder.settings.importedBy")}
+                hint={t("serviceOrder.settings.importedByHint")}
+              >
+                <Textarea
+                  name="importedByText"
+                  rows={4}
+                  maxLength={600}
+                  defaultValue={String(s.importedByText)}
+                />
+              </Field>
             </div>
           </Group>
           <Group title={t("settingsTabs.group.contract")}>

@@ -255,6 +255,8 @@ export default async function PhotoRequestPage({
           <div className="mt-3">
             <ProductWorkMaterial
               t={t}
+              user={user}
+              work={{ agencyId: request.agencyId }}
               product={full}
               media={await productWorkMedia(full, {
                 kind: "photo",

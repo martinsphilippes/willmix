@@ -48,6 +48,7 @@ import { productWorkMedia } from "@/lib/services/product-work-material";
 import { agencyReviewCard } from "./agency-review-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
 import { StepFlowBar } from "./step-flow-bar";
+import { isAgencyWorkKey } from "@/lib/agency-lock";
 import { AGENCY_POOL_HREF } from "@/lib/assign-href";
 import { BulkFillNotice } from "./step-bulk-fill-notice";
 import { stepProductLanes } from "@/lib/step-products";
@@ -454,9 +455,23 @@ export async function FlowOrderInStep({
   const live = (r: Requirement) =>
     !!release && requirementReleased(order, r, release);
   // Quem pode enviar a ação (e refazer a já feita enquanto o marco deixa).
+  // O arquivo que veio da agência ou de outro parceiro, a Wellmix não troca,
+  // não acrescenta nem exclui (dono, 31/12/2026; `file-owner.ts`).
+  const { lockedFiles, tookOverArt } =
+    await import("@/lib/services/file-owner");
+  const locked = await lockedFiles(
+    user,
+    mine.map((r) => r.documentId),
+    docs,
+  );
+  const partnerFile = (r: Requirement) =>
+    !!r.documentId &&
+    locked.has(r.documentId) &&
+    !(isAgencyWorkKey(r.key) && tookOverArt(user, order));
   const mayRedo = (r: Requirement) =>
     live(r) &&
     canSubmitRequirement(user, order, r) &&
+    !partnerFile(r) &&
     (!routing ||
       !ctx ||
       !isRoutedLaneKey(r.key) ||
@@ -1815,6 +1830,8 @@ export async function FlowOrderInStep({
           {focusProduct && focusFacts ? (
             <ProductWorkMaterial
               t={t}
+              user={user}
+              work={{ order }}
               product={focusProduct}
               media={focusMedia}
               seal={focusFacts.seal}
@@ -1923,15 +1940,15 @@ export async function FlowOrderInStep({
               <ArtPair name="send">
                 {/* Foto comercial da agência, além do artwork (dono, 20/12/2026):
               vira a foto 7 da inspeção. */}
-                {commercialItem && commercialItem.orderId === order.id ? (
-                  <CommercialPhotoCard
-                    t={t}
-                    user={user}
-                    order={order}
-                    item={commercialItem}
-                    returnTo={formReturnTo}
-                  />
-                ) : null}
+                {commercialItem && commercialItem.orderId === order.id
+                  ? await CommercialPhotoCard({
+                      t,
+                      user,
+                      order,
+                      item: commercialItem,
+                      returnTo: formReturnTo,
+                    })
+                  : null}
                 {actionsCard}
               </ArtPair>
             </>

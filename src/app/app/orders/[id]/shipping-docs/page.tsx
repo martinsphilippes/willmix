@@ -1,3 +1,4 @@
+import { lockedFiles } from "@/lib/services/file-owner";
 import { orderItemCodes } from "@/lib/services/product-codes";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -55,6 +56,10 @@ export default async function ShippingDocsPage({
   const t = await getT();
   const codes = await orderItemCodes([id]);
   const { order, docs, load, open, can } = view;
+  const partnerFiles = await lockedFiles(
+    user,
+    Object.values(docs).map((d) => d?.documentId),
+  );
   // O draft de BL do agente de carga, enquanto o BL definitivo não entra.
   const agentBl =
     can.bl && !docs.bl?.documentId ? await agentFileOf(order.id) : null;
@@ -221,6 +226,7 @@ export default async function ShippingDocsPage({
           kind="packing_list"
           orderId={order.id}
           doc={docs.packing_list}
+          partnerFile={partnerFiles.has(docs.packing_list?.documentId ?? "")}
           open={open.packing_list}
           can={can.packing_list}
           suggestion={view.suggestion}
@@ -233,6 +239,7 @@ export default async function ShippingDocsPage({
           kind="invoice"
           orderId={order.id}
           doc={docs.invoice}
+          partnerFile={partnerFiles.has(docs.invoice?.documentId ?? "")}
           open={open.invoice}
           can={can.invoice}
           suggestion={view.suggestion}
@@ -246,6 +253,7 @@ export default async function ShippingDocsPage({
           kind="bl"
           orderId={order.id}
           doc={docs.bl}
+          partnerFile={partnerFiles.has(docs.bl?.documentId ?? "")}
           open={open.bl}
           can={can.bl}
           suggestion={view.suggestion}
@@ -285,6 +293,7 @@ function DocCard({
   orderId,
   codes,
   doc,
+  partnerFile,
   open,
   can,
   suggestion,
@@ -299,6 +308,8 @@ function DocCard({
   /** Código de cada produto, em cinza embaixo do nome (P17). */
   codes: ReadonlyMap<string, string>;
   doc: ShippingDoc | null;
+  /** O arquivo veio do parceiro: a Wellmix não troca. */
+  partnerFile: boolean;
   open: boolean;
   can: boolean;
   suggestion: ShippingDocLine[];
@@ -499,25 +510,28 @@ function DocCard({
                   {kind === "invoice" && currency ? (
                     <input type="hidden" name="currency" value={currency} />
                   ) : null}
-                  <Field
-                    label={t(
-                      agentFile
-                        ? "shippingDocs.fileReplace"
-                        : kind === "packing_list" || doc?.documentId
-                          ? "shippingDocs.fileOptional"
-                          : "shippingDocs.file",
-                    )}
-                  >
-                    <Input
-                      type="file"
-                      name="file"
-                      required={
-                        kind !== "packing_list" &&
-                        !doc?.documentId &&
-                        !agentFile
-                      }
-                    />
-                  </Field>
+                  {/* O que veio do parceiro, a Wellmix não troca. */}
+                  {partnerFile ? null : (
+                    <Field
+                      label={t(
+                        agentFile
+                          ? "shippingDocs.fileReplace"
+                          : kind === "packing_list" || doc?.documentId
+                            ? "shippingDocs.fileOptional"
+                            : "shippingDocs.file",
+                      )}
+                    >
+                      <Input
+                        type="file"
+                        name="file"
+                        required={
+                          kind !== "packing_list" &&
+                          !doc?.documentId &&
+                          !agentFile
+                        }
+                      />
+                    </Field>
+                  )}
                 </div>
                 <SubmitButton>{t(SUBMIT[kind])}</SubmitButton>
               </>
