@@ -6,8 +6,8 @@ import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
  * certificadora (OCP) vinculada a ele, que envia o selo e o memorial (só ela;
  * dono, 14/11/2026); o selo vai para quem faz a arte da embalagem (quem
  * travou o pedido no bolsão: a agência ou o Designer da Wellmix; sem trava,
- * ninguém; dono, 21/12/2026, D6b), que envia a arte com o selo; a Wellmix
- * confere.
+ * ninguém; dono, 21/12/2026, D6b), que envia a arte com o selo. A da agência,
+ * o time dela valida (dono, 31/12/2026); a do Designer, a Wellmix confere.
  */
 withTempStore();
 
@@ -34,6 +34,8 @@ let comex: User;
 let agency: User;
 /** Designer da Wellmix (função Designer): trava no bolsão como uma agência. */
 let designer: User;
+/** Login da agência que não valida. */
+let maker: User;
 
 /** Pedido novo: solicitação → pedido; nasce na mão da certificadora (aviso do selo). */
 async function newOrder(): Promise<Order> {
@@ -55,6 +57,22 @@ async function newOrder(): Promise<Order> {
   await f.notifySealRequested(order);
   return order;
 }
+
+const review = await import("@/lib/services/agency-review");
+const sealArt = async (order: Order) =>
+  (
+    await getStore().list("import_steps", {
+      filter: { orderId: order.id, key: "cert_seal_art" },
+    })
+  )[0];
+const waiting = (order: Order) =>
+  getStore().list("agency_reviews", {
+    filter: { orderId: order.id, kind: "seal", status: "waiting" },
+  });
+const toValidate = async (user: User, order: Order) =>
+  (await pendingTasksFor(user))
+    .filter((t) => t.kind === "photo_request_review" && t.orderId === order.id)
+    .map((t) => [t.text?.title, t.link]);
 
 async function doc(user: User, order: Order, name: string) {
   return getStore().create("documents", {
@@ -347,64 +365,105 @@ describe("selo enviado: vai para a agência aplicar na arte", () => {
     expect(await f.sealStateFor(agency, order)).toBe("ready");
   });
 
-  it("a agência envia a arte com o selo; só a Wellmix valida; recusa volta para a agência", async () => {
+  it("quem não valida envia e espera o time da agência; a Wellmix não recebe nada", async () => {
     await expect(
       f.submitStep(ocp, order.id, "cert_seal_art", {
         documentId: (await doc(ocp, order, "arte-ocp.pdf")).id,
       }),
     ).rejects.toThrow();
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte-com-selo.pdf")).id,
+    maker = await getStore().create("users", {
+      ...agency,
+      id: undefined,
+      createdAt: undefined,
+      email: "designer@agencia.com",
+      name: "Quem faz",
+    } as never);
+    const sent = await doc(maker, order, "arte-com-selo.pdf");
+    await f.submitStep(maker, order.id, "cert_seal_art", {
+      documentId: sent.id,
     });
-    expect(await certTasks(agency, order)).toHaveLength(0);
+    // O passo segue aberto: nada anda antes da validação.
+    expect((await sealArt(order)).status).toBe("pending");
     expect(await f.sealStateFor(agency, order)).toBe("sent");
-    const validate = await certTasks(admin, order);
-    expect(validate.map((t) => t.kind)).toEqual(["cert_validate"]);
-    expect(validate[0].text?.title).toBe("tasks.seal.validate.title");
-    expect((await certTasks(operator, order)).map((t) => t.kind)).toEqual([
-      "cert_validate",
+    for (const user of [maker, admin, operator])
+      expect(await certTasks(user, order)).toHaveLength(0);
+    expect(await toValidate(admin, order)).toHaveLength(0);
+    expect(await toValidate(maker, order)).toHaveLength(0);
+    expect(await toValidate(agency, order)).toEqual([
+      ["agencyReview.task.seal", `/app/flow/order/certification/${order.id}`],
     ]);
-    for (const user of [agency, ocp])
-      await expect(
-        f.validateStep(user, order.id, "cert_seal_art", "validated", null),
-      ).rejects.toThrow();
-    await expect(
-      f.validateStep(admin, order.id, "cert_seal_art", "rejected", null),
-    ).rejects.toThrow("reason_required");
-    const before = (await inbox(agency, order)).length;
-    await f.validateStep(
-      admin,
-      order.id,
-      "cert_seal_art",
-      "rejected",
-      "Selo pequeno demais",
-    );
-    expect(await inbox(agency, order)).toHaveLength(before + 1);
-    expect(await certTasks(agency, order)).toHaveLength(1);
-    // A tela do briefing diz que a arte com o selo é para refazer.
-    expect(await f.sealStateFor(agency, order)).toBe("rejected");
+    expect(await canAccessDocument(agency, sent)).toBe(true);
+    expect(await canAccessDocument(ocp, sent)).toBe(false);
   });
 
-  it("arte reenviada e validada: tudo concluído, sem pendência para ninguém", async () => {
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte-com-selo-v2.pdf")).id,
-    });
-    await f.validateStep(
-      operator,
-      order.id,
-      "cert_seal_art",
-      "validated",
-      null,
+  it("devolvida, volta para quem faz; validada, conclui sem a Wellmix", async () => {
+    const [first] = await waiting(order);
+    await expect(
+      review.decideAgencyReview(maker, first.id, "approve"),
+    ).rejects.toThrow();
+    await review.decideAgencyReview(
+      agency,
+      first.id,
+      "return",
+      "Selo pequeno demais",
     );
+    expect(await f.sealStateFor(agency, order)).toBe("rejected");
+    expect(await certTasks(maker, order)).toHaveLength(1);
+    const again = await doc(maker, order, "arte-com-selo-v2.pdf");
+    await f.submitStep(maker, order.id, "cert_seal_art", {
+      documentId: again.id,
+    });
+    const [second] = await waiting(order);
+    await review.decideAgencyReview(agency, second.id, "approve");
+    const step = await sealArt(order);
+    expect([
+      step.status,
+      step.documentId,
+      step.submittedByUserId,
+      step.validatedByUserId,
+    ]).toEqual(["validated", again.id, maker.id, agency.id]);
     const view = await f.importFlowView(admin, order, "certification");
     expect(
       view
         .filter((v) => v.template.key.startsWith("cert_seal"))
         .every((v) => v.done),
     ).toBe(true);
-    for (const user of [admin, operator, ocp, agency])
+    for (const user of [admin, operator, ocp, agency, maker]) {
       expect(await certTasks(user, order)).toHaveLength(0);
+      expect(await toValidate(user, order)).toHaveLength(0);
+    }
     expect(await f.sealStateFor(agency, order)).toBe("done");
+  });
+
+  it("agência sem quem valide: a Wellmix valida", async () => {
+    const other = await newOrder();
+    await f.submitStep(ocp, other.id, "cert_seal", {
+      documentId: (await doc(ocp, other, "selo.pdf")).id,
+    });
+    await getStore().update("users", agency.id, { active: false });
+    await f.submitStep(maker, other.id, "cert_seal_art", {
+      documentId: (await doc(maker, other, "arte.pdf")).id,
+    });
+    expect(await toValidate(admin, other)).toHaveLength(1);
+    const [row] = await waiting(other);
+    await review.decideAgencyReview(admin, row.id, "approve");
+    expect((await sealArt(other)).status).toBe("validated");
+    await getStore().update("users", agency.id, { active: true });
+  });
+
+  it("selo trocado com a arte esperando: o envio antigo deixa de valer", async () => {
+    const other = await newOrder();
+    await f.submitStep(ocp, other.id, "cert_seal", {
+      documentId: (await doc(ocp, other, "selo.pdf")).id,
+    });
+    await f.submitStep(maker, other.id, "cert_seal_art", {
+      documentId: (await doc(maker, other, "arte.pdf")).id,
+    });
+    await f.submitStep(ocp, other.id, "cert_seal", {
+      documentId: (await doc(ocp, other, "selo-v2.pdf")).id,
+    });
+    expect(await waiting(other)).toHaveLength(0);
+    expect(await certTasks(maker, other)).toHaveLength(1);
   });
 });
 
@@ -419,7 +478,15 @@ describe("selo trocado depois da arte", () => {
     await f.submitStep(agency, order.id, "cert_seal_art", {
       documentId: (await doc(agency, order, "arte-v1.pdf")).id,
     });
-    await f.validateStep(admin, order.id, "cert_seal_art", "validated", null);
+  });
+
+  it("quem valida pela agência envia e já vale", async () => {
+    const step = await sealArt(order);
+    expect([step.status, step.validatedByUserId]).toEqual([
+      "validated",
+      agency.id,
+    ]);
+    expect(await certTasks(admin, order)).toHaveLength(0);
   });
 
   it("reenviar sem mudar nada não reabre a arte nem avisa de novo", async () => {
@@ -665,8 +732,6 @@ describe("painel de certificação", () => {
     await f.submitStep(agency, order.id, "cert_seal_art", {
       documentId: (await doc(agency, order, "arte.pdf")).id,
     });
-    expect(await count()).toBe(base + 1);
-    await f.validateStep(admin, order.id, "cert_seal_art", "validated", null);
     expect(await count()).toBe(base);
   });
 });

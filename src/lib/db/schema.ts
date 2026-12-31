@@ -4498,7 +4498,13 @@ export interface AgencyLock extends BaseRow {
   extensionDecidedAt: string | null;
 }
 
-export const AGENCY_REVIEW_KINDS = ["art", "art_final", "photo"] as const;
+export const AGENCY_REVIEW_KINDS = [
+  "art",
+  "art_final",
+  "photo",
+  /** A arte com o selo, na Certificação (dono, 31/12/2026). */
+  "seal",
+] as const;
 export const AGENCY_REVIEW_STATUSES = [
   "waiting",
   "approved",
