@@ -24,14 +24,17 @@ export async function agencyReviewCard({
   order,
   itemId,
   returnTo,
+  step = "art",
 }: {
   t: Awaited<ReturnType<typeof getT>>;
   user: User;
   order: Order;
   itemId: string | null;
   returnTo: string;
+  /** A tela do passo: a arte com o selo é validada na Certificação. */
+  step?: "art" | "certification";
 }) {
-  const rows = await reviewsOfOrder(user, order, itemId);
+  const rows = await reviewsOfOrder(user, order, itemId, step);
   if (!rows.length) return null;
   return (
     <Card title={t("agencyReview.title")}>
@@ -104,7 +107,9 @@ export async function agencyReviewCard({
                         {t(
                           review.kind === "photo"
                             ? "agencyReview.approveHint.photo"
-                            : "agencyReview.approveHint.art",
+                            : review.kind === "seal"
+                              ? "agencyReview.approveHint.seal"
+                              : "agencyReview.approveHint.art",
                         )}
                       </p>
                     </form>

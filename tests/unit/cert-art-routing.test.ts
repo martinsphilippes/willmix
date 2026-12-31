@@ -364,14 +364,14 @@ describe("tudo designado: cada tarefa no login certo", () => {
     expect(shape(await tasksOf(agency, order))).toEqual(apply);
   });
 
-  it("arte com o selo enviada: a validação vai para o analista; o servidor confere quem valida", async () => {
+  it("arte com o selo enviada pela Wellmix: a validação vai para o analista; o servidor confere quem valida", async () => {
     await expect(
       f.submitStep(supplierA, order.id, "cert_seal_art", {
         documentId: (await doc(supplierA, order, "x.pdf")).id,
       }),
     ).rejects.toThrow();
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte-com-selo.pdf")).id,
+    await f.submitStep(admin, order.id, "cert_seal_art", {
+      documentId: (await doc(admin, order, "arte-com-selo.pdf")).id,
     });
     expect(await tasksOf(agency, order)).toHaveLength(0);
     expect(shape(await tasksOf(analyst, order))).toEqual([
@@ -400,7 +400,7 @@ describe("tudo designado: cada tarefa no login certo", () => {
       filter: { orderId: order.id, key: "cert_seal_art" },
     });
     expect([steps[0].submittedByUserId, steps[0].validatedByUserId]).toEqual([
-      agency.id,
+      admin.id,
       analyst.id,
     ]);
   });

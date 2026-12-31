@@ -497,7 +497,8 @@ export const IMPORT_STEPS: StepTemplate[] = [
   },
   // Selo de certificação: a certificadora envia o selo do pedido desde que
   // ele nasce; quem faz a arte (agência ou Wellmix) aplica o selo na arte da
-  // embalagem, que corre em paralelo, e a Wellmix confere.
+  // embalagem, que corre em paralelo. A da agência, o time dela valida
+  // (dono, 31/12/2026); a do Designer da Wellmix, a Wellmix confere.
   {
     key: "cert_seal",
     actor: "ocp",
@@ -1049,6 +1050,11 @@ export interface SubmitInput {
    * documentos do pedido e na auditoria.
    */
   replace?: boolean;
+  /**
+   * Arte com o selo já validada pelo time da agência: quem validou. Só
+   * services/agency-review.ts marca.
+   */
+  agencyApprover?: User;
 }
 
 /** Documentos com "Substituir arquivo" no quadro do alto: o selo e o memorial. */
@@ -1090,7 +1096,7 @@ export async function submitStep(
   orderId: string,
   key: ImportStepKey,
   input: SubmitInput,
-) {
+): Promise<ImportStep> {
   const order = await loadOrder(orderId);
   const tpl = stepTemplate(key);
   if (!(await canSubmitStep(user, order, key))) throw new ForbiddenError();
@@ -1163,17 +1169,53 @@ export async function submitStep(
     if (!doc || doc.orderId !== orderId)
       throw new ImportFlowError("file_required");
   }
+  // Arte com o selo enviada pela agência: vale a validação do time dela, sem
+  // a conferência da Wellmix (dono, 31/12/2026; docs/AGENCY_POOL.md).
+  let approver: User | null = null;
+  if (key === "cert_seal_art") {
+    approver = input.agencyApprover ?? null;
+    if (!approver) {
+      const { holdForReview } = await import("./agency-review");
+      if (
+        await holdForReview(user, order, {
+          kind: "seal",
+          orderItemId: null,
+          requirementId: null,
+          documentId: documentId!,
+        })
+      )
+        // O passo segue aberto até a validação.
+        return (
+          current ??
+          store.create("import_steps", {
+            orderId,
+            key,
+            status: "pending",
+            value: null,
+            amount: null,
+            currency: null,
+            documentId: null,
+            submittedByUserId: null,
+            submittedAt: null,
+            validatedByUserId: null,
+            validatedAt: null,
+            rejectReason: null,
+          })
+        );
+      if (user.role === "agency") approver = user;
+    }
+  }
   const now = new Date().toISOString();
   const data = {
-    status: "submitted" as const,
+    status: approver ? ("validated" as const) : ("submitted" as const),
     value,
     amount: money ? (input.amount ?? null) : null,
     currency: money ? (input.currency || "BRL").slice(0, 3) : null,
     documentId,
     submittedByUserId: user.id,
     submittedAt: now,
-    validatedByUserId: null,
-    validatedAt: null,
+    validatedByUserId: approver?.id ?? null,
+    validatedAt: approver ? now : null,
     rejectReason: null,
     ...(key === "booking" &&
     (input.bookingDate !== undefined || input.containerCount !== undefined)
@@ -1208,7 +1250,15 @@ export async function submitStep(
     replacing ? { documentId } : null,
   );
   const link = stepLink(orderId, tpl);
-  if (tpl.validator)
+  if (approver)
+    await audit(
+      approver,
+      "import.step_validated",
+      "order",
+      orderId,
+      `${auditLabel(tpl)}: ${key} validado pelo time da agência`,
+    );
+  else if (tpl.validator)
     await notify(await validatorTarget(order, tpl.validator, user, key), {
       link,
       kind: "action",
@@ -1408,6 +1458,9 @@ async function handOverSeal(
     return;
   const link = stepLink(order.id, stepTemplate("cert_seal_art"), "do");
   const art = steps.find((s) => s.key === "cert_seal_art");
+  // A arte à espera do time da agência também leva o selo antigo.
+  if (replaced)
+    await (await import("./agency-review")).supersedeReviews(order.id, "seal");
   if (
     replaced &&
     (art?.status === "submitted" || art?.status === "validated")
@@ -1558,6 +1611,10 @@ export async function sealStateFor(
   const art = steps.find((s) => s.key === "cert_seal_art");
   if (isDone(art)) return "done";
   if (art?.status === "submitted") return "sent";
+  // Com o time da agência: esperando a validação dele, ou devolvida.
+  const { sealReviewState } = await import("./agency-review");
+  const review = await sealReviewState(order);
+  if (review) return review === "waiting" ? "sent" : "rejected";
   // Recusada pela Wellmix ou reaberta por selo trocado: refazer.
   return art?.status === "rejected" ? "rejected" : "ready";
 }
@@ -1676,6 +1733,14 @@ export interface StepAssignee {
   missing: MissingAssignment | null;
 }
 
+/** Arte com o selo do pedido com agência: quem valida é o time dela. */
+const agencyChecksSeal = (
+  order: Pick<Order, "agencyId">,
+  key: ImportStepKey,
+  step: ImportStep | null | undefined,
+) =>
+  key === "cert_seal_art" && !!order.agencyId && step?.status !== "submitted";
+
 /** Passos que o usuário vê, com o que ele pode fazer em cada um. */
 export async function importFlowView(
   user: User,
@@ -1757,7 +1822,15 @@ export async function importFlowView(
       return {
         template: purchaseBl
           ? { ...tpl, after: undefined }
-          : { ...tpl, after: pendingAfterOf(tpl.key, steps, order) },
+          : {
+              ...tpl,
+              after: pendingAfterOf(tpl.key, steps, order),
+              // Pedido com agência: o time dela valida. O que já está com a
+              // Wellmix (enviado por ela, ou antes de 31/12/2026) segue nela.
+              ...(agencyChecksSeal(order, tpl.key, step)
+                ? { validator: "agency" as const }
+                : {}),
+            },
         step,
         ready: isReady,
         done,
@@ -1975,6 +2048,13 @@ export async function importTasks(
     }
     return out;
   }
+  // Já enviada e com o time da agência: sai de "aplicar o selo".
+  const sealsWaiting =
+    user.role === "agency"
+      ? await (
+          await import("./agency-review")
+        ).sealsInReview(open.map((o) => o.id))
+      : new Set<string>();
   for (const order of open) {
     const steps = rows.filter((r) => r.orderId === order.id);
     const phase = importPhase(order, phaseOf.get(order.id));
@@ -1994,6 +2074,7 @@ export async function importTasks(
       if (!stepApplies(order, tpl.key, lpco, steps, !noSealArt.has(order.id)))
         continue;
       const step = steps.find((s) => s.key === tpl.key);
+      if (tpl.key === "cert_seal_art" && sealsWaiting.has(order.id)) continue;
       if (cert) {
         const candidate = certCandidate(order, tpl, step, steps, gate);
         const task = candidate && routeCert(order, tpl, candidate, ctx);
@@ -2405,6 +2486,7 @@ export async function laterStepsFor(
       );
       const validating =
         !!validateRoute &&
+        !agencyChecksSeal(order, tpl.key, step) &&
         reaches(user, validateRoute) &&
         !ownsUser(user, step?.submittedByUserId) &&
         (tpl.key !== "cert_seal_art" || canValidateArt(user, ctx));

@@ -61,7 +61,7 @@ export async function sendForSignature(
 
 /**
  * Fase 5d (docs/MILESTONES.md): o Contrato espera o marco Certificação, e o
- * passo "selo aplicado na arte" só conclui com a conferência da Wellmix.
+ * passo "selo aplicado na arte" enviado pela Wellmix só conclui com a conferência.
  * Sem quem valide além de quem enviou, o administrador da demonstração.
  */
 export async function validateSealArt(

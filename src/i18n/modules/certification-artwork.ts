@@ -32,7 +32,7 @@ export const pt = {
   "importFlow.error.schema_pending":
     "Este passo ainda não está liberado no sistema. Avise a Wellmix e tente de novo depois.",
   "certFlow.sealHint":
-    "Selo de certificação: a certificadora (OCP) do pedido envia o selo. Quem faz a arte da embalagem (a agência do pedido ou a Wellmix) baixa o selo, aplica na arte e envia a arte com o selo. A Wellmix confere.",
+    "Selo de certificação: a certificadora (OCP) do pedido envia o selo. Quem faz a arte da embalagem (a agência do pedido ou a Wellmix) baixa o selo, aplica na arte e envia a arte com o selo. A da agência, o time dela valida; a da Wellmix, a Wellmix confere.",
   "certFlow.sheetNote": "Certificação pedida na ficha: {note}",
   "certFlow.dossier.hint":
     "Para gerar o selo, o pedido completo está aqui: os itens com foto e código, a ficha de compra (dados técnicos, preço e fotos) e os arquivos do pedido.",
@@ -212,7 +212,7 @@ export const en: Record<keyof typeof pt, string> = {
   "importFlow.error.schema_pending":
     "This step is not available in the system yet. Tell Wellmix and try again later.",
   "certFlow.sealHint":
-    "Certification seal: the order's certifier (OCP) sends the seal. Whoever makes the packaging artwork (the order's agency or Wellmix) downloads the seal, applies it to the artwork and sends the artwork with the seal. Wellmix checks it.",
+    "Certification seal: the order's certifier (OCP) sends the seal. Whoever makes the packaging artwork (the order's agency or Wellmix) downloads the seal, applies it to the artwork and sends the artwork with the seal. The agency's own team approves its artwork; Wellmix checks its own.",
   "certFlow.sheetNote": "Certification requested on the sheet: {note}",
   "certFlow.dossier.hint":
     "To issue the seal, the complete order is here: the items with photo and code, the purchase sheet (technical data, price and photos) and the order files.",
@@ -392,7 +392,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "importFlow.error.schema_pending":
     "此步骤尚未在系统中开通。请通知 Wellmix，稍后再试。",
   "certFlow.sealHint":
-    "认证标志：由订单的认证机构（OCP）提交认证标志。负责包装设计稿的一方（订单的设计公司或 Wellmix）下载标志，放入设计稿，并提交带标志的设计稿。由 Wellmix 核对。",
+    "认证标志：由订单的认证机构（OCP）提交认证标志。负责包装设计稿的一方（订单的设计公司或 Wellmix）下载标志，放入设计稿，并提交带标志的设计稿。设计公司的设计稿由其团队审核；Wellmix 的由 Wellmix 核对。",
   "certFlow.sheetNote": "采购单要求的认证：{note}",
   "certFlow.dossier.hint":
     "出具标志所需的完整订单资料都在这里：带照片和编码的产品明细、采购单（技术数据、价格和照片）以及订单文件。",

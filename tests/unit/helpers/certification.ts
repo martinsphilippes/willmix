@@ -5,7 +5,8 @@ import type { User } from "@/lib/db";
  * inteiro, com os passos do cartão Certificação (memorial, selo e arte com
  * o selo; laboratório e registro só quando começados). Nos testes que percorrem o pedido de compra de
  * uma linha que exige certificação, a certificadora do pedido envia os dela,
- * a agência aplica o selo na arte e a Wellmix (o login dado) valida.
+ * a agência aplica o selo na arte, que já vale quando quem envia valida por
+ * ela (dono, 31/12/2026); a da Wellmix, o login dado valida.
  */
 export async function completeCertification(wellmix: User, orderId: string) {
   const { getStore } = await import("@/lib/db");
@@ -40,12 +41,13 @@ export async function completeCertification(wellmix: User, orderId: string) {
     )[0];
     const tpl = flow.stepTemplate(key as never);
     if (have?.status === "validated") continue;
-    if (have?.status !== "submitted")
-      await flow.submitStep(who, orderId, key as never, {
+    let sent = have;
+    if (sent?.status !== "submitted")
+      sent = await flow.submitStep(who, orderId, key as never, {
         value,
         documentId: await file(who, key),
       });
-    if (tpl.validator)
+    if (tpl.validator && sent.status === "submitted")
       await flow.validateStep(
         wellmix,
         orderId,

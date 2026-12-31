@@ -30,9 +30,14 @@ async function newProductLinks(page: Page) {
   const group = sidebar(page).locator('[data-nav-group="Backlog"]');
   await expect(group).toBeVisible();
   const toggle = group.locator("button").first();
-  if ((await toggle.getAttribute("aria-expanded")) === "false")
-    await toggle.click();
-  await expect(group.locator("[data-nav-link]").first()).toBeVisible();
+  // Antes de a tela ficar pronta o clique se perde: repete até abrir.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) === "false")
+      await toggle.click();
+    await expect(group.locator("[data-nav-link]").first()).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
   const entry = group.locator("[data-nav-subgroup-toggle]");
   if (
     (await entry.count()) &&

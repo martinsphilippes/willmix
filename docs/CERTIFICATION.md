@@ -2,6 +2,7 @@
 
 ## A regra que vale hoje
 
+- **A agência valida a arte com o selo** (dono, 31/12/2026): o master dela ou quem ele autorizar; a Wellmix não confere de novo (docs/AGENCY_POOL.md, "O time da agência valida").
 - **Memorial de certificação por produto** (dono, 06/12/2026): a planilha MEMORIAL_CERTIFICAÇÃO por produto no passo Certificação; o que o portal tem (cadastro, Cadastrar produto, grupo do Sankhya, foto do book) vem preenchido e o que falta (EVA, ímã, cordão, laser, grampo, saco plástico, fecho metálico, pó/gel, restrição de idade, pilha inclusa…) a Wellmix informa e envia; a certificadora devolve registro, número, link, validade e lote; planilha CSV em `/api/orders/<id>/cert-memorial` (`src/lib/cert-memorial.ts`, `src/lib/services/cert-memorial.ts`, tabela `cert_memorials`). Decisões do dono (06/12/2026, seção "Decisões do dono"): o "Certificado (Inmetro)" espera o item `cert_memorial_item__<item>`; quem envia o memorial é o responsável pelo pedido (Compras, quem cadastra o produto e cria o pedido; `laneRoute` → `internalRoute`); as perguntas que faltavam entram já no Cadastrar produto (seção Certificações, `MEMORIAL_QUESTIONS`, campos `cm*` só do portal); e a certificação devolvida com o número vira a certificação do produto, válida por um ano sem a validade informada.
 
 <!-- fim da regra -->
@@ -12,13 +13,13 @@
 - **Todo pedido precisa do selo de certificação** (decisão do dono, 10/11/2026): as duas linhas do selo aparecem no cartão **Certificação** de todo pedido, desde que ele nasce (não esperam a Preparação).
 - Memorial, laudo e registro aparecem no cartão quando há OCP designado, quando a ficha da cotação/pedido marca "Precisa de certificação" ou quando algum deles já começou.
 
-| Passo                                                     | Faz                              | Valida  | Vê (além da Wellmix) | Depois de |
-| --------------------------------------------------------- | -------------------------------- | ------- | -------------------- | --------- |
-| Memorial descritivo (arquivo)                             | OCP do pedido (só ela)           | —       | OCP                  | —         |
-| Ensaio em laboratório (laboratório/nº do laudo + arquivo) | despachante (13/11/2026)         | —       | OCP                  | memorial  |
-| Número de registro (nº + certificado)                     | despachante (13/11/2026)         | Wellmix | OCP, comex           | laudo     |
-| **Selo de certificação** (arquivo + nº opcional)          | OCP do pedido (só ela)           | —       | OCP, agência         | —         |
-| **Selo aplicado na arte** (arte com o selo)               | agência (sem agência, a Wellmix) | Wellmix | agência, OCP         | selo      |
+| Passo                                                     | Faz                              | Valida                                   | Vê (além da Wellmix) | Depois de |
+| --------------------------------------------------------- | -------------------------------- | ---------------------------------------- | -------------------- | --------- |
+| Memorial descritivo (arquivo)                             | OCP do pedido (só ela)           | —                                        | OCP                  | —         |
+| Ensaio em laboratório (laboratório/nº do laudo + arquivo) | despachante (13/11/2026)         | —                                        | OCP                  | memorial  |
+| Número de registro (nº + certificado)                     | despachante (13/11/2026)         | Wellmix                                  | OCP, comex           | laudo     |
+| **Selo de certificação** (arquivo + nº opcional)          | OCP do pedido (só ela)           | —                                        | OCP, agência         | —         |
+| **Selo aplicado na arte** (arte com o selo)               | agência (sem agência, a Wellmix) | time da agência; a da Wellmix, a Wellmix | agência, OCP         | selo      |
 
 Usa o mesmo mecanismo dos passos de embarque (docs/IMPORT_FLOW.md):
 
@@ -35,14 +36,14 @@ O pedido nascia e a certificadora não tinha o que fazer: o primeiro passo (memo
 
 ### 2. Objetivo
 
-O pedido, assim que é gerado, cai no login da certificadora para ela gerar o selo. O selo fica anexado ao pedido e vai sozinho para quem faz a arte da embalagem, que o aplica na arte que já está sendo criada em paralelo. A Wellmix acompanha e confere.
+O pedido, assim que é gerado, cai no login da certificadora para ela gerar o selo. O selo fica anexado ao pedido e vai sozinho para quem faz a arte da embalagem, que o aplica na arte que já está sendo criada em paralelo. A arte da agência é validada pelo time dela (dono, 31/12/2026); a do Designer da Wellmix, pela Wellmix.
 
 ### 3. Como funciona
 
 1. **Pedido gerado** (sinal confirmado da solicitação cujo fornecedor ganhou a RFQ; ver "Booking e previsão de preço" abaixo): a certificadora do pedido recebe o aviso "gerar o selo de certificação" e a pendência em Minhas pendências, com o pedido ainda em "Conferência".
 2. **Certificadora** abre o pedido, vê o cartão Certificação e envia o **arquivo do selo** (o número do selo ou do registro é opcional).
 3. **Quem faz a arte** (a agência do pedido) recebe o aviso e a pendência "aplicar o selo de certificação na arte". Baixa o selo no cartão Certificação (ou no zip "Baixar todas as artes"), aplica na arte e envia a **arte com o selo**.
-4. **Wellmix** recebe a pendência "validar o selo aplicado na arte": confere e valida, ou recusa com o motivo (a pendência volta para quem fez).
+4. **Validação** (dono, 31/12/2026): a arte com o selo da agência é validada pelo master dela ou por quem ele autorizar, na própria tela da Certificação; o que um deles envia já vale, e o passo só anda depois da validação. Devolvida, volta para quem fez, com o motivo. A Wellmix só valida quando a arte é do Designer dela ou quando a agência não tem quem valide (docs/AGENCY_POOL.md, "O time da agência valida").
 5. Concluído: o pedido sai de "Certificação pendente" no Dashboard quando o selo foi enviado e a arte com o selo conferida (e, com certificação pedida, quando memorial, laudo e registro também estão concluídos).
 
 A arte não espera o selo: o briefing de embalagem continua nascendo na RFQ. Na tela do briefing (onde a agência trabalha) e no cartão do pedido a agência vê desde cedo que haverá um selo e em que pé ele está.
@@ -95,14 +96,15 @@ Sem tabela e sem coluna nova: dois valores novos no enum `import_steps.key` (`ce
 
 ### 8. Avisos e pendências
 
-| Quando                                  | Para quem       | Aviso                  | Pendência                         |
-| --------------------------------------- | --------------- | ---------------------- | --------------------------------- |
-| Pedido gerado (ou OCP designado depois) | certificadora   | gerar o selo           | Gerar o selo de certificação      |
-| Selo enviado                            | quem faz a arte | selo disponível        | Aplicar o selo na arte            |
-| Selo trocado                            | quem faz a arte | selo trocado           | Aplicar o selo na arte (reaberta) |
-| Arte com o selo enviada                 | Wellmix         | validar                | Validar o selo aplicado na arte   |
-| Arte recusada                           | quem faz a arte | recusado + motivo      | Aplicar o selo na arte            |
-| Pedido sem certificadora                | Wellmix         | vincular certificadora | Vincular a certificadora (OCP)    |
+| Quando                                  | Para quem        | Aviso                  | Pendência                         |
+| --------------------------------------- | ---------------- | ---------------------- | --------------------------------- |
+| Pedido gerado (ou OCP designado depois) | certificadora    | gerar o selo           | Gerar o selo de certificação      |
+| Selo enviado                            | quem faz a arte  | selo disponível        | Aplicar o selo na arte            |
+| Selo trocado                            | quem faz a arte  | selo trocado           | Aplicar o selo na arte (reaberta) |
+| Arte com o selo enviada pela agência    | quem valida nela | validar                | Validar a arte com o selo         |
+| Arte com o selo enviada pela Wellmix    | Wellmix          | validar                | Validar o selo aplicado na arte   |
+| Arte recusada                           | quem faz a arte  | recusado + motivo      | Aplicar o selo na arte            |
+| Pedido sem certificadora                | Wellmix          | vincular certificadora | Vincular a certificadora (OCP)    |
 
 As pendências de certificação aparecem com o tipo "Certificação" e abrem direto na tarefa: o selo e o memorial a enviar, no quadro em destaque do cartão (`#certification-featured`); aplicar o selo e as validações, na linha do passo (`#certification-step-<passo>`); a de designar a certificadora, em Parceiros do pedido. Os avisos usam os mesmos links. Quem recebe cada uma: seção 13. A recusa de uma ação (arquivo que falta, formato não aceito, passo anterior por fazer) aparece dentro do próprio cartão. Arquivo grande (a arte com o selo) sobe direto ao armazenamento, até 50 MB, e o botão só envia depois que o arquivo terminou de subir.
 
@@ -127,7 +129,7 @@ Na ordem do fluxo, o selo fica depois dele: Booking e previsão de preço → so
 1. **Todo pedido precisa de selo**: feito (regra da seção 4).
 2. **Sem trava na aprovação da arte por enquanto**: travas ficam para depois.
 3. **Booking**: decidido (10/11/2026, com a tela Booking no ar): a certificadora recebe **quando o pedido é criado**, não antes. O selo não depende de nenhuma etapa do Booking.
-4. **Quem confere o selo na arte**: a Wellmix (confirmado).
+4. **Quem confere o selo na arte**: o time da agência (dono, 31/12/2026; até então, a Wellmix). A do Designer da Wellmix segue com a Wellmix.
 5. **A certificadora vê o pedido completo**, fotos e tudo o mais: feito (seção 6).
 
 ### 11.1a Pedido de compra: certificação pela linha (dono, 13/11/2026)
@@ -136,7 +138,7 @@ No pedido de compra (`orders.flow = "supplier_request"`) vale o mapa do processo
 
 ### 11.2 Ainda em aberto
 
-0. Registro das respostas do dono de 10/11/2026 sobre o fluxo com a RFQ em espera (docs/historico/QUOTE_FLOW.md): a faca continua sendo pedida ao fornecedor **depois da confirmação** da cotação, como hoje; o selo é enviado pela certificadora, aplicado na arte por quem faz a arte e conferido pela Wellmix (o que já está feito aqui).
+0. Registro das respostas do dono de 10/11/2026 sobre o fluxo com a RFQ em espera (docs/historico/QUOTE_FLOW.md): a faca continua sendo pedida ao fornecedor **depois da confirmação** da cotação, como hoje; o selo é enviado pela certificadora, aplicado na arte por quem faz a arte e validado como na seção 13.
 1. **Preço e cliente para a certificadora**: resolvido (dono, 10/11/2026): ela vê **tudo do pedido** (cliente, fornecedor, FOB, preço dos itens, a ficha inteira com o bloco Preço e o documento do pedido, só para ler; não assina). **Revisto em 15/11/2026** (docs/LINHA_DE_VISAO.md, seção 7): a certificadora não vê o preço de compra (FOB, preço dos itens e o bloco Preço da ficha saem da tela) e **não abre o documento do pedido** (tela e PDF). O dono vai pedir depois o que tirar: campo da ficha sai incluindo o nome em `CERTIFIER_HIDDEN_FIELDS` (`purchase-sheet.ts`); o resto, nas condições `certifier` de `orders/[id]/page.tsx` e em `canViewOrderDocument`. Ficam fora o financeiro da Wellmix (preço de venda, margem, pagamentos), que não é dado do pedido para ela.
 2. **Quem gera e quem anexa o selo** (dono, 10/11/2026): a certificadora gera o selo; a agência anexa o selo ao produto/pedido (a arte com o selo) para o pedido seguir. É o que os passos `cert_seal` e `cert_seal_art` já fazem.
 
@@ -157,13 +159,14 @@ Cada tarefa dos cartões **Certificação** e **Artes** do pedido vai para o log
 | Enviar o memorial descritivo                       | a certificadora (OCP) do pedido (dono, 14/11/2026)         | o analista: "Vincular a certificadora (OCP)" (a mesma do selo, uma só por pedido)                           |
 | Validar o memorial                                 | ninguém desde 14/11/2026: o envio da certificadora conclui | —                                                                                                           |
 | Aplicar o selo na arte (só depois do selo enviado) | o designer do pedido (login da Wellmix ou da agência)      | a agência, quando é ela quem faz a arte; senão quem tem a função Designer; senão o analista; senão a equipe |
-| Validar o selo aplicado na arte                    | o analista, se pode validar arte (ação "Validar a arte")   | quem tem a ação; quem enviou nunca valida o próprio envio                                                   |
+| Validar o selo aplicado na arte (agência)          | o master da agência ou quem ele autorizou                  | sem ninguém ativo que valide, quem tem a ação "Validar a arte" na Wellmix                                   |
+| Validar o selo aplicado na arte (Wellmix)          | o analista, se pode validar arte (ação "Validar a arte")   | quem tem a ação; quem enviou nunca valida o próprio envio                                                   |
 | Corrigir a arte (não conformidade, cartão Artes)   | igual a "aplicar o selo na arte"                           | igual                                                                                                       |
 | Conferir a correção da arte                        | quem apontou a não conformidade, se pode validar arte      | quem valida a arte (como acima)                                                                             |
 
 - **Só no login certo**: a pendência aparece só para quem a recebe. Os outros logins da Wellmix não a veem em Minhas pendências; o acompanhamento fica no cartão do pedido e no Painel de SLA, que mostra as da equipe toda, cada uma com quem a recebeu como dono. O fornecedor não recebe nenhuma destas.
 - **Visão interna**: no cartão Certificação, a Wellmix vê em cada passo aberto com quem ele está ("Com: …" ou "Para validar: …"); no cartão Artes, "Quem faz a arte: …". O que falta designar aparece em destaque, com o link de onde designar: certificadora → Parceiros do pedido; designer → cartão Artes; analista → Equipe e acessos ("Distribuir agora"). A pendência sem dono certo também diz o que falta.
-- **O servidor confere** antes de gravar: o memorial e o selo, só a certificadora (OCP) do pedido (nem a Wellmix, nem o administrador, nem o despachante; o arquivo nem sobe para quem não pode enviar); a arte com o selo, quem faz a arte (o designer do pedido, a agência quando é ela quem faz a arte, a Wellmix); validar a arte com o selo e conferir a correção da arte, só quem tem a ação "Validar a arte" (o administrador sempre), como a validação da arte do pedido de compra. Quem enviou não valida o próprio passo (exceto o administrador).
+- **O servidor confere** antes de gravar: o memorial e o selo, só a certificadora (OCP) do pedido (nem a Wellmix, nem o administrador, nem o despachante; o arquivo nem sobe para quem não pode enviar); a arte com o selo, quem faz a arte (o designer do pedido, a agência quando é ela quem faz a arte, a Wellmix); validar a arte com o selo enviada pela Wellmix e conferir a correção da arte, só quem tem a ação "Validar a arte" (o administrador sempre), como a validação da arte do pedido de compra. Quem enviou não valida o próprio passo (exceto o administrador).
 - **Selo para baixar**: quem aplica o selo baixa o arquivo na linha "Selo aplicado na arte" ("Baixar o selo"), no quadro do alto ou no zip das artes.
 - **Trocar o responsável**: as pendências são calculadas na hora a partir do pedido. Designar ou trocar a certificadora, a agência, o designer ou o analista muda o dono da pendência aberta, sem criar outra; o que já foi feito continua com quem fez e quem validou. No pedido de compra, as quatro tarefas das raias (arte, validação, certificado e arte final) seguem a regra delas (abaixo).
 - **Raias do pedido de compra (dono, 14/11/2026)**: as quatro tarefas da Preparação também vão para um login só: arte e arte final com o selo para o designer do pedido; validação da arte para o operador responsável pelo pedido; certificado (Inmetro) para a **certificadora (OCP)** do pedido, não para o despachante. Sem a certificadora, ninguém envia o certificado e a gestão interna vê "Responsável não definido". O selo e o memorial deste cartão também passaram para a certificadora (seção 14). Detalhes em docs/PURCHASE_ORDER.md, seção 2, "Quem faz cada tarefa".

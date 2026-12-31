@@ -1608,15 +1608,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     "SELO-E2E-1",
   );
   // 6e. Agência: com a arte validada e o certificado, a arte final com o
-  // selo; e aplica o selo na arte, que a Wellmix confere (fase 5d,
+  // selo; e aplica o selo na arte, que já vale: quem envia valida pela agência (dono,
+  // 31/12/2026; fase 5d,
   // docs/MILESTONES.md: o Contrato espera o marco Certificação inteiro).
   await login(page, "agencia@design.com");
   await fillMyRequirements(page, orderUrl);
   await sendStep(page, orderUrl, "certification", "cert_seal_art", {
     file: true,
   });
-  await login(page, "admin@wellmix.com");
-  await validateStep(page, orderUrl, "certification", "cert_seal_art");
   // Artwork pronto (dono, 17/12/2026): o Supplier baixa o artwork (a arte com
   // o selo); o download fecha o item "Artwork baixado pelo Supplier".
   await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);

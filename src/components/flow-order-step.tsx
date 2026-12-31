@@ -1802,13 +1802,14 @@ export async function FlowOrderInStep({
               {...shippingNotice("boxes")}
             />
           ) : null}
-          {id === "order/art"
+          {id === "order/art" || id === "order/certification"
             ? await agencyReviewCard({
                 t,
                 user,
                 order,
                 itemId: focusRow?.itemId ?? null,
                 returnTo: focusRow ? formReturnTo : returnTo,
+                step: id === "order/art" ? "art" : "certification",
               })
             : null}
           {focusProduct && focusFacts ? (

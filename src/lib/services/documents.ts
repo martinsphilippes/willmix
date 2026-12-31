@@ -431,7 +431,13 @@ export async function canAccessDocument(
     // Embarque e desembaraço: só quem vê o passo (numerário e DI ficam com a
     // Wellmix e o comex; o fornecedor vê só a invoice e o BL, por exemplo).
     const { canAccessStepDocument } = await import("./import-flow");
-    return canAccessStepDocument(user, doc.id);
+    if (await canAccessStepDocument(user, doc.id)) return true;
+    // A arte com o selo que espera a validação: o time da agência abre.
+    if (user.role !== "agency" || !doc.orderId) return false;
+    const order = await store.get("orders", doc.orderId);
+    if (!order || !canViewOrder(user, order)) return false;
+    const { agencySeesReviewFile } = await import("./agency-review");
+    return agencySeesReviewFile(user, doc.id);
   }
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
