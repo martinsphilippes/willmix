@@ -19,6 +19,9 @@ import {
   SERVICE_ROLES,
   serviceRoleOf,
 } from "@/lib/partner-roles";
+import { fxRateOf } from "@/lib/fx-convert";
+import { VIEW_CURRENCIES } from "@/lib/partner-finance";
+import { getFxRates } from "@/lib/services/fx";
 import { partnerActivity } from "@/lib/services/partner-activity";
 import { partnerServiceTotals } from "@/lib/services/partner-services";
 import {
@@ -100,14 +103,52 @@ export default async function PartnerFinancePage({
   const query = dashQuery(state, { period: "12m", metric: "due" }, keep);
   const q = (one(sp.q) ?? "").trim().slice(0, 60);
 
-  const [load, summary, size, facts] = await Promise.all([
+  const [load, summary, size, fx, facts] = await Promise.all([
     readTitleLoad(),
     code || all ? readFinanceSummary(all ? ALL_SUPPLIERS : code!) : null,
     currentPageSize(),
+    getFxRates(),
     partnerActivity(user, (id) =>
       party ? id === party.id : wellmix || ownsParty(user, id),
     ),
   ]);
+  // A chave de moeda: só as que têm cotação, com o dia dela à vista.
+  const currencies = VIEW_CURRENCIES.flatMap((currency) => {
+    const rate = fxRateOf(currency, fx.rates);
+    if (!rate) return [];
+    const values = {
+      unit: t(`pdash.finance.currency.${currency}` as DictionaryKey),
+      rate: new Intl.NumberFormat(t.intl, {
+        style: "currency",
+        currency: "BRL",
+        maximumFractionDigits: 4,
+      }).format(rate),
+      day: fx.day ? formatDate(fx.day, t.intl) : "",
+      source: fx.source
+        ? t(`pricing.fx.source.${fx.source}` as DictionaryKey)
+        : "",
+    };
+    const note =
+      currency === "BRL"
+        ? null
+        : t(
+            fx.status === "today"
+              ? "pdash.finance.fx.today"
+              : fx.status === "stale"
+                ? "pdash.finance.fx.stale"
+                : "pdash.finance.fx.manual",
+            values,
+          );
+    return [{ currency, rate, note }];
+  });
+  const view =
+    currencies.find((c) => c.currency === state.currency) ?? currencies[0]!;
+  const inView = (brl: number | null | undefined) =>
+    formatMoney(
+      brl === null || brl === undefined ? null : brl / view.rate,
+      view.currency,
+      t.intl,
+    );
   const services = await partnerServiceTotals(
     facts.facts,
     party ? [serviceRoleOf(party)] : SERVICE_ROLES,
@@ -212,6 +253,7 @@ export default async function PartnerFinancePage({
           initial={state}
           keep={keep}
           single={!!party}
+          fx={currencies}
         />
       ) : all || party ? (
         <Card>
@@ -361,7 +403,17 @@ export default async function PartnerFinancePage({
                 <Th>{t("pdash.col.order")}</Th>
                 {th("due", t("pdash.col.due"))}
                 <Th>{t("pdash.col.state")}</Th>
-                {th("amount", t("pdash.col.amount"), true)}
+                {th(
+                  "amount",
+                  view.currency === "BRL"
+                    ? t("pdash.col.amount")
+                    : t("pdash.col.amountIn", {
+                        currency: t(
+                          `pdash.finance.currency.${view.currency}` as DictionaryKey,
+                        ),
+                      }),
+                  true,
+                )}
                 <Th className="text-right">{t("pdash.col.amountCurrency")}</Th>
                 <Th className="text-right">{t("pdash.col.paid")}</Th>
                 {th("open", t("pdash.col.open"), true)}
@@ -396,20 +448,14 @@ export default async function PartnerFinancePage({
                         {t(`pdash.flow.${s}` as DictionaryKey)}
                       </Badge>
                     </Td>
-                    <Td className="text-right">
-                      {formatMoney(r.amountBrl, "BRL", t.intl)}
-                    </Td>
+                    <Td className="text-right">{inView(r.amountBrl)}</Td>
                     <Td className="text-right">
                       {r.currency && r.currency !== "BRL"
                         ? formatMoney(r.amountCurrency, r.currency, t.intl)
                         : "—"}
                     </Td>
-                    <Td className="text-right">
-                      {formatMoney(r.paidBrl, "BRL", t.intl)}
-                    </Td>
-                    <Td className="text-right">
-                      {formatMoney(r.openBrl, "BRL", t.intl)}
-                    </Td>
+                    <Td className="text-right">{inView(r.paidBrl)}</Td>
+                    <Td className="text-right">{inView(r.openBrl)}</Td>
                   </tr>
                 );
               })}
@@ -525,7 +571,7 @@ export default async function PartnerFinancePage({
                       }
                       href={
                         partyOf.has(r.supplierCode)
-                          ? `${PATH}?party=${encodeURIComponent(partyOf.get(r.supplierCode)!.id)}`
+                          ? `${PATH}?party=${encodeURIComponent(partyOf.get(r.supplierCode)!.id)}${view.currency === "BRL" ? "" : `&c=${view.currency}`}`
                           : null
                       }
                       code={r.supplierCode}
@@ -533,7 +579,7 @@ export default async function PartnerFinancePage({
                   </Td>
                   {money.map(([k, field]) => (
                     <Td key={k} className="text-right">
-                      {formatMoney(r[field], "BRL", t.intl)}
+                      {inView(r[field])}
                     </Td>
                   ))}
                 </tr>

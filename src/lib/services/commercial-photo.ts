@@ -49,7 +49,15 @@ export async function assertCanSendCommercialPhoto(
   count: number,
 ) {
   const { item } = await context(user, orderId, itemId);
-  if ((item.commercialPhotoIds?.length ?? 0) + count > COMMERCIAL_PHOTO_MAX)
+  // As que esperam o time da agência também ocupam lugar.
+  const { waitingReviews } = await import("./agency-review");
+  const waiting = (await waitingReviews([orderId])).filter(
+    (r) => r.kind === "photo" && r.orderItemId === itemId,
+  ).length;
+  if (
+    (item.commercialPhotoIds?.length ?? 0) + waiting + count >
+    COMMERCIAL_PHOTO_MAX
+  )
     throw new CommercialPhotoError("commercial_photo_full");
 }
 
@@ -58,6 +66,8 @@ export async function addCommercialPhotos(
   orderId: string,
   itemId: string,
   documentIds: string[],
+  /** Quem validou pela agência; sem ele, o envio ainda pode esperar. */
+  approvedBy: User | null = null,
 ) {
   if (!documentIds.length)
     throw new CommercialPhotoError("commercial_photo_no_file");
@@ -65,8 +75,21 @@ export async function addCommercialPhotos(
   const current = item.commercialPhotoIds ?? [];
   if (current.length + documentIds.length > COMMERCIAL_PHOTO_MAX)
     throw new CommercialPhotoError("commercial_photo_full");
+  if (user.role === "agency" && !approvedBy) {
+    const { holdForReview } = await import("./agency-review");
+    let held = false;
+    for (const documentId of documentIds)
+      held =
+        (await holdForReview(user, order, {
+          kind: "photo",
+          orderItemId: item.id,
+          requirementId: null,
+          documentId,
+        })) || held;
+    if (held) return;
+  }
   await getStore().update("order_items", item.id, {
-    commercialPhotoIds: [...current, ...documentIds],
+    commercialPhotoIds: [...new Set([...current, ...documentIds])],
   });
   await audit(
     user,
@@ -75,6 +98,17 @@ export async function addCommercialPhotos(
     order.id,
     `Foto comercial da agência enviada no Artwork: ${item.name}`,
   );
+  // Validada pela agência, já é a foto do produto (dono, 30/12/2026).
+  if (user.role === "agency" && item.productId) {
+    const { publishOrderPhoto } = await import("./commercial-photo-request");
+    await publishOrderPhoto(
+      approvedBy ?? user,
+      user,
+      order,
+      item.productId,
+      documentIds.at(-1)!,
+    );
+  }
 }
 
 export interface CommercialPhotoWork {

@@ -7,6 +7,7 @@ import {
   FINANCE_DIMS,
   isFinanceMetric,
   isPeriod,
+  isViewCurrency,
   type Picks,
 } from "@/lib/partner-finance";
 import type { DashState } from "@/components/dash/dash-query";
@@ -34,10 +35,12 @@ export function readPicks(sp: Params, dims: readonly string[]): Picks {
 export const readFinanceState = (sp: Params): DashState => {
   const p = one(sp.p);
   const m = one(sp.m);
+  const c = one(sp.c);
   return {
     period: isPeriod(p) ? p : "12m",
     metric: isFinanceMetric(m) ? m : "due",
     picks: readPicks(sp, FINANCE_DIMS),
+    currency: isViewCurrency(c) ? c : "BRL",
   };
 };
 

@@ -201,6 +201,11 @@ function Todo({ t, row }: { t: Translate; row: AgencyWorkRow }) {
           {line}
         </li>
       ))}
+      {row.toReview ? (
+        <li className="font-semibold text-amber-800">
+          {t("agencyWork.todo.review")}
+        </li>
+      ) : null}
       {row.fixes ? (
         <li className="font-semibold text-red-700">
           {t("agencyWork.todo.fix", { n: row.fixes })}

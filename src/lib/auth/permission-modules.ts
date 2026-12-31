@@ -114,7 +114,14 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
   {
     key: "registry",
     label: "nav.group.registry",
-    screens: ["parties", "products", "lines", "visualIdentity", "explore"],
+    screens: [
+      "parties",
+      "products",
+      "lines",
+      "visualIdentity",
+      "agencyRates",
+      "explore",
+    ],
     actions: ["supplierSheet.review", "materials.manage"],
   },
   {

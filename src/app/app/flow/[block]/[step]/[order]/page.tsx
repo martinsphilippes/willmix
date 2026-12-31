@@ -233,6 +233,7 @@ export default async function FlowOrderStepPage({
             {errorTextFor(t, str("error")!.slice(0, 60), [
               "orders.error",
               "dieCut.error",
+              "agencyReview.error",
             ])}
           </ActionError>
         </div>

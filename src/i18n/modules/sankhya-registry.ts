@@ -34,7 +34,7 @@ export const pt = {
   "registry.subgroup": "Sub grupo",
   "registry.newTag": "a criar",
   "registry.pickExisting": "Escolher um que já existe",
-  "registry.brand": "Marca Wellmix",
+  "registry.manual": "Manual que agrupa o layout",
   "registry.link": "Arquivo do layout",
   "registry.summary": "Será criado no Sankhya: {path}",
   "registry.save": "Cadastrar no Sankhya",
@@ -63,7 +63,6 @@ export const pt = {
   "registry.col.subgroupCode": "Cód. sub grupo",
   "registry.col.collectionCode": "Cód. coleção",
   "registry.col.categoryCode": "Cód. categoria",
-  "registry.col.brandCode": "Cód. marca",
   "registry.page.group.title": "Grupos de produto",
   "registry.page.group.subtitle":
     "Os grupos do Sankhya que recebem produto, com Sub grupo, Coleção e Categoria. O novo grupo é incluído no Sankhya.",
@@ -84,7 +83,7 @@ export const pt = {
   "registry.page.count": "{n} no Sankhya",
   "registry.page.empty": "Nada para mostrar.",
 
-  "registry.file": "Arquivo do layout (PDF)",
+  "registry.file": "Manual de Identidade Visual (PDF)",
   "registry.fileHint":
     "O PDF fica guardado no portal e o link que vai para o Sankhya abre o arquivo com o login do portal. Pode ficar em branco.",
   "registry.uploading": "Enviando o arquivo…",
@@ -95,8 +94,8 @@ export const pt = {
   "registry.error.upload_off":
     "O envio do arquivo só funciona no portal publicado (armazenamento do Supabase).",
   "registry.hint.layout":
-    "O layout é incluído no Sankhya, que dá o código. Informe a marca e envie o PDF do layout.",
-  "registry.error.invalid": "Confira o que foi preenchido (nome e marca).",
+    "O layout é incluído no Sankhya, que dá o código. Envie o PDF do Manual de Identidade Visual.",
+  "registry.error.invalid": "Confira o que foi preenchido (o nome).",
   "identityManual.one": "Manual de identidade visual",
   "identityManual.new": "Novo manual",
   "identityManual.edit": "Editar o manual {name}",
@@ -162,7 +161,7 @@ export const en = {
   "registry.subgroup": "Subgroup",
   "registry.newTag": "to create",
   "registry.pickExisting": "Pick an existing one",
-  "registry.brand": "Wellmix brand",
+  "registry.manual": "Manual that groups the layout",
   "registry.link": "Layout file",
   "registry.summary": "Will be created in Sankhya: {path}",
   "registry.save": "Create in Sankhya",
@@ -191,7 +190,6 @@ export const en = {
   "registry.col.subgroupCode": "Subgroup code",
   "registry.col.collectionCode": "Collection code",
   "registry.col.categoryCode": "Category code",
-  "registry.col.brandCode": "Brand code",
   "registry.page.group.title": "Product groups",
   "registry.page.group.subtitle":
     "The Sankhya groups that take products, with Subgroup, Collection and Category. A new group is created in Sankhya.",
@@ -212,7 +210,7 @@ export const en = {
   "registry.page.count": "{n} in Sankhya",
   "registry.page.empty": "Nothing to show.",
 
-  "registry.file": "Layout file (PDF)",
+  "registry.file": "Visual Identity Manual (PDF)",
   "registry.fileHint":
     "The PDF is kept in the portal and the link sent to Sankhya opens the file with the portal login. May be left blank.",
   "registry.uploading": "Uploading the file…",
@@ -222,8 +220,8 @@ export const en = {
   "registry.error.upload_off":
     "File upload only works on the published portal (Supabase storage).",
   "registry.hint.layout":
-    "The layout is created in Sankhya, which assigns the code. Enter the brand and upload the layout PDF.",
-  "registry.error.invalid": "Check what was filled in (name and brand).",
+    "The layout is created in Sankhya, which assigns the code. Upload the Visual Identity Manual PDF.",
+  "registry.error.invalid": "Check what was filled in (the name).",
   "identityManual.one": "Visual identity manual",
   "identityManual.new": "New manual",
   "identityManual.edit": "Edit manual {name}",
@@ -286,7 +284,7 @@ export const zh = {
   "registry.subgroup": "子分组",
   "registry.newTag": "待创建",
   "registry.pickExisting": "选择已有的",
-  "registry.brand": "Wellmix 品牌",
+  "registry.manual": "所属手册",
   "registry.link": "版式文件",
   "registry.summary": "将在 Sankhya 中创建：{path}",
   "registry.save": "在 Sankhya 中创建",
@@ -297,7 +295,7 @@ export const zh = {
     "您的账号无权在此创建：产品组和产品线由拥有“产品登记”页面的人员创建，版式由拥有“手册与版式”页面的人员创建。",
   "registry.error.sankhya_off":
     "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。",
-  "registry.error.invalid": "请检查填写内容（名称和品牌）。",
+  "registry.error.invalid": "请检查填写内容（名称）。",
   "registry.error.exists": "已存在同名记录，请从列表中选择。",
   "registry.error.parent": "所选上级不存在或不属于上一层，请关闭后重试。",
   "registry.error.level":
@@ -314,7 +312,6 @@ export const zh = {
   "registry.col.subgroupCode": "子分组代码",
   "registry.col.collectionCode": "系列代码",
   "registry.col.categoryCode": "类别代码",
-  "registry.col.brandCode": "品牌代码",
   "registry.page.group.title": "产品分组",
   "registry.page.group.subtitle":
     "Sankhya 中可挂产品的分组及其子分组、系列和类别。新分组在 Sankhya 中创建。",
@@ -334,7 +331,7 @@ export const zh = {
   "registry.page.count": "Sankhya 中 {n} 条",
   "registry.page.empty": "暂无内容。",
 
-  "registry.file": "版式文件（PDF）",
+  "registry.file": "视觉识别手册（PDF）",
   "registry.fileHint":
     "PDF 保存在门户中，发送到 Sankhya 的链接需登录门户后打开文件。可留空。",
   "registry.uploading": "正在上传文件…",
@@ -344,7 +341,7 @@ export const zh = {
   "registry.error.upload_off":
     "文件上传仅在已发布的门户（Supabase 存储）中可用。",
   "registry.hint.layout":
-    "版式在 Sankhya 中创建并由其编号。请填写品牌并上传版式 PDF。",
+    "版式在 Sankhya 中创建并由其编号。请上传视觉识别手册 PDF。",
   "identityManual.one": "视觉识别手册",
   "identityManual.new": "新建手册",
   "identityManual.edit": "编辑手册 {name}",

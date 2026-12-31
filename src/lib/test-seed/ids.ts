@@ -51,6 +51,7 @@ const SYSTEM_TABLES: ReadonlySet<string> = new Set([
   "supplier_title_summaries",
   "supplier_title_loads",
   "partner_service_prices",
+  "agency_rates",
   "project_docs",
   // Sugestão da equipe: fala da tela, não do item (docs/SUGESTOES.md).
   "suggestions",
@@ -73,6 +74,7 @@ const LOG_TABLES: ReadonlySet<string> = new Set([
   "training_progress",
   "booking_locks",
   "agency_locks",
+  "agency_reviews",
   "order_summaries",
   "order_milestones",
 ]);

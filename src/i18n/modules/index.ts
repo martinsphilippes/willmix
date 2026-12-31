@@ -99,6 +99,8 @@ import * as familyRules from "./family-rules";
 import * as purchaseCalendar from "./purchase-calendar";
 import * as partyRecord from "./party-record";
 import * as emailNotices from "./email-notices";
+import * as agencyRates from "./agency-rates";
+import * as agencyReview from "./agency-review";
 import * as partnerDashboards from "./partner-dashboards";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
@@ -468,6 +470,8 @@ export const modulesPt = {
   ...purchaseCalendar.pt,
   ...partyRecord.pt,
   ...emailNotices.pt,
+  ...agencyRates.pt,
+  ...agencyReview.pt,
   ...partnerDashboards.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
@@ -702,6 +706,8 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...purchaseCalendar.en,
   ...partyRecord.en,
   ...emailNotices.en,
+  ...agencyRates.en,
+  ...agencyReview.en,
   ...partnerDashboards.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
@@ -936,5 +942,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...purchaseCalendar.zh,
   ...partyRecord.zh,
   ...emailNotices.zh,
+  ...agencyRates.zh,
+  ...agencyReview.zh,
   ...partnerDashboards.zh,
 };

@@ -266,7 +266,13 @@ async function inOrders(
       .filter((i) => i.orderId === orderId)
       .every((i) => i.productId === productId);
 
+  // A arte que espera o time da agência ainda não é do produto.
+  const { waitingReviews } = await import("./agency-review");
+  const inReview = new Set(
+    (await safe(waitingReviews(orderIds))).map((r) => r.documentId),
+  );
   for (const d of docs) {
+    if (inReview.has(d.id)) continue;
     const requirement = d.requirementId
       ? requirementOf.get(d.requirementId)
       : null;

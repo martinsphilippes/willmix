@@ -26,6 +26,7 @@ alter table public."users" add column if not exists "screens" jsonb;
 alter table public."users" add column if not exists "mustChangePassword" boolean;
 alter table public."users" add column if not exists "screenExceptions" jsonb;
 alter table public."users" add column if not exists "loginSuspended" boolean;
+alter table public."users" add column if not exists "artValidator" boolean;
 alter table public."users" add column if not exists "sellerCode" text;
 create unique index if not exists "users_email_unique" on public."users" ("email");
 create index if not exists "users_by_manager" on public."users" ("managerUserId");
@@ -1486,6 +1487,24 @@ create index if not exists "partner_service_prices_by_role" on public."partner_s
 create index if not exists "partner_service_prices_created" on public."partner_service_prices" ("createdAt");
 create index if not exists "partner_service_prices_created_id" on public."partner_service_prices" ("createdAt", "id");
 
+create table if not exists public."agency_rates" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."agency_rates" enable row level security;
+alter table public."agency_rates" add column if not exists "agencyId" text;
+alter table public."agency_rates" add column if not exists "packageStatus" text;
+alter table public."agency_rates" add column if not exists "packageType" text;
+alter table public."agency_rates" add column if not exists "price" double precision;
+alter table public."agency_rates" add column if not exists "currency" text;
+alter table public."agency_rates" add column if not exists "slaServices" bigint;
+alter table public."agency_rates" add column if not exists "slaMinutes" bigint;
+alter table public."agency_rates" add column if not exists "updatedByUserId" text;
+create unique index if not exists "agency_rates_agency_rate_unique" on public."agency_rates" ("agencyId", "packageStatus", "packageType");
+create index if not exists "agency_rates_created" on public."agency_rates" ("createdAt");
+create index if not exists "agency_rates_created_id" on public."agency_rates" ("createdAt", "id");
+
 create table if not exists public."sankhya_stage_rows" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
@@ -2410,6 +2429,31 @@ create index if not exists "agency_locks_by_user" on public."agency_locks" ("use
 create index if not exists "agency_locks_by_status" on public."agency_locks" ("status");
 create index if not exists "agency_locks_created" on public."agency_locks" ("createdAt");
 create index if not exists "agency_locks_created_id" on public."agency_locks" ("createdAt", "id");
+
+create table if not exists public."agency_reviews" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."agency_reviews" enable row level security;
+alter table public."agency_reviews" add column if not exists "agencyId" text;
+alter table public."agency_reviews" add column if not exists "orderId" text;
+alter table public."agency_reviews" add column if not exists "orderItemId" text;
+alter table public."agency_reviews" add column if not exists "requirementId" text;
+alter table public."agency_reviews" add column if not exists "documentId" text;
+alter table public."agency_reviews" add column if not exists "visibility" text;
+alter table public."agency_reviews" add column if not exists "kind" text;
+alter table public."agency_reviews" add column if not exists "note" text;
+alter table public."agency_reviews" add column if not exists "submittedByUserId" text;
+alter table public."agency_reviews" add column if not exists "status" text;
+alter table public."agency_reviews" add column if not exists "decidedByUserId" text;
+alter table public."agency_reviews" add column if not exists "decidedAt" timestamptz;
+alter table public."agency_reviews" add column if not exists "decisionNote" text;
+create index if not exists "agency_reviews_by_order" on public."agency_reviews" ("orderId");
+create index if not exists "agency_reviews_by_status" on public."agency_reviews" ("status");
+create index if not exists "agency_reviews_by_document" on public."agency_reviews" ("documentId");
+create index if not exists "agency_reviews_created" on public."agency_reviews" ("createdAt");
+create index if not exists "agency_reviews_created_id" on public."agency_reviews" ("createdAt", "id");
 
 create table if not exists public."commercial_photo_requests" (
   "id" text primary key,

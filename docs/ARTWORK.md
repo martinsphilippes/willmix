@@ -1,5 +1,7 @@
 # Artes do pedido e tabela de preços (Fase F)
 
+**A validação é do time da agência (dono, 30/12/2026):** a Wellmix não aprova a arte nem a foto da agência. Quem valida é o master dela ou quem ele autorizar (docs/AGENCY_POOL.md, "O time da agência valida"). O preço por Situação e Tipo da embalagem está em docs/AGENCY_RATES.md.
+
 **A regra que vale (dono, 21/12/2026, D6b):** só quem travou o pedido no bolsão das agências faz a arte: a agência que travou ou o Designer da Wellmix (quem tem a função Designer), que trava como uma agência e recebe as mesmas pendências. Sem trava, ninguém recebe a arte. A Wellmix não escolhe mais o designer do pedido no cartão Artes, e a chave "Arte feita pela agência" saiu. Detalhe em docs/AGENCY_POOL.md, "Designer da Wellmix no bolsão"; o que está abaixo sobre escolher o designer ou a Wellmix fazer a arte sem trava ficou como histórico.
 
 ## Material completo, briefing e agência (dono, 17/12/2026; vale por cima)

@@ -50,7 +50,6 @@ const schema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("layout"),
     name: name(LAYOUT_NAME_MAX),
-    brandCode: CODE,
     manualId: z
       .string()
       .regex(/^[A-Za-z0-9_-]{1,64}$/)

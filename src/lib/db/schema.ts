@@ -958,6 +958,12 @@ export interface User extends BaseRow {
    */
   loginSuspended?: boolean | null;
   /**
+   * Valida a arte e a foto da agência (dono, 30/12/2026;
+   * docs/AGENCY_POOL.md): o master da agência autoriza. O próprio master
+   * valida sempre, sem esta marca.
+   */
+  artValidator?: boolean | null;
+  /**
    * Código do vendedor no Sankhya (TGFVEN.CODVEND) deste login: liga a
    * carteira dos clientes daquele RCA à pessoa (docs/TRADE_COMERCIAL.md).
    * Só o administrador grava. Opcional.
@@ -4492,6 +4498,38 @@ export interface AgencyLock extends BaseRow {
   extensionDecidedAt: string | null;
 }
 
+export const AGENCY_REVIEW_KINDS = ["art", "art_final", "photo"] as const;
+export const AGENCY_REVIEW_STATUSES = [
+  "waiting",
+  "approved",
+  "returned",
+  "superseded",
+] as const;
+
+/**
+ * Arte ou foto comercial de um pedido que espera a validação do time da
+ * agência (dono, 30/12/2026; docs/AGENCY_POOL.md, "O time da agência
+ * valida"): enviada por um login que não valida.
+ */
+export interface AgencyReview extends BaseRow {
+  agencyId: string;
+  orderId: string;
+  orderItemId: string | null;
+  /** O item da arte; nulo na foto comercial. */
+  requirementId: string | null;
+  documentId: string;
+  /** A visibilidade que o arquivo volta a ter quando validado. */
+  visibility: Visibility;
+  kind: (typeof AGENCY_REVIEW_KINDS)[number];
+  note: string | null;
+  submittedByUserId: string;
+  status: (typeof AGENCY_REVIEW_STATUSES)[number];
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  /** O motivo da devolução. */
+  decisionNote: string | null;
+}
+
 /**
  * Pedido de nova foto comercial de um produto, sem pedido de compra (dono,
  * 22/12/2026; docs/AGENCY_POOL.md, "Foto comercial sem pedido"): nasce na
@@ -6111,6 +6149,26 @@ export interface PartnerServicePrice extends BaseRow {
 }
 
 /**
+ * Preço e SLA que a agência cobra por Situação da embalagem
+ * (AD_SITUACAOEMB) e Tipo de embalagem (AD_CODTIPOEMB) do Sankhya (dono,
+ * 30/12/2026; docs/AGENCY_RATES.md). Uma linha por agência e combinação; sem
+ * valor nem SLA, a combinação conta como não preenchida.
+ */
+export interface AgencyRate extends BaseRow {
+  agencyId: string;
+  /** Valor de AD_SITUACAOEMB. */
+  packageStatus: string;
+  /** Código de AD_CODTIPOEMB (AD_TIPOSEMBALAGEM). */
+  packageType: string;
+  price: number | null;
+  currency: string | null;
+  /** SLA: tantos serviços (`slaServices`) em tantos minutos (`slaMinutes`). */
+  slaServices: number | null;
+  slaMinutes: number | null;
+  updatedByUserId: string | null;
+}
+
+/**
  * Indicadores prontos de uma tela (docs/RESUMOS.md): uma linha por conjunto
  * (ex.: "tower" = os quadrados, etapas, visões gerais e totais da Control
  * Tower), com o id igual à chave. Derivado: refeito a cada gravação que muda
@@ -6461,6 +6519,8 @@ export interface Tables {
   supplier_title_summaries: SupplierTitleSummary;
   supplier_title_loads: SupplierTitleLoad;
   partner_service_prices: PartnerServicePrice;
+  agency_rates: AgencyRate;
+  agency_reviews: AgencyReview;
   sankhya_stage_rows: SankhyaStageRow;
   sankhya_projection: SankhyaProjectionRow;
   freight_tariffs: FreightTariff;
@@ -6621,6 +6681,7 @@ export const TABLES: Record<TableName, TableDef> = {
       mustChangePassword: bool(),
       screenExceptions: json(),
       loginSuspended: bool(),
+      artValidator: bool(),
       sellerCode: str(20),
     },
     indexes: [
@@ -8017,6 +8078,26 @@ export const TABLES: Record<TableName, TableDef> = {
     },
     indexes: [{ key: "by_role", type: "key", columns: ["role"] }],
   },
+  agency_rates: {
+    label: "Preços e SLA das agências por embalagem",
+    columns: {
+      agencyId: id(true),
+      packageStatus: str(120, true),
+      packageType: str(20, true),
+      price: float(),
+      currency: str(10),
+      slaServices: int(),
+      slaMinutes: int(),
+      updatedByUserId: id(false),
+    },
+    indexes: [
+      {
+        key: "agency_rate_unique",
+        type: "unique",
+        columns: ["agencyId", "packageStatus", "packageType"],
+      },
+    ],
+  },
   sankhya_stage_rows: {
     label: "Cópia bruta das views de pedido do Sankhya (análise)",
     columns: {
@@ -8876,6 +8957,29 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_status", type: "key", columns: ["status"] },
+    ],
+  },
+  agency_reviews: {
+    label: "Artes e fotos à espera da validação da agência",
+    columns: {
+      agencyId: id(),
+      orderId: id(),
+      orderItemId: id(false),
+      requirementId: id(false),
+      documentId: id(),
+      visibility: str(20, true),
+      kind: enumOf(AGENCY_REVIEW_KINDS),
+      note: text(),
+      submittedByUserId: id(),
+      status: enumOf(AGENCY_REVIEW_STATUSES),
+      decidedByUserId: id(false),
+      decidedAt: datetime(),
+      decisionNote: str(1000),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+      { key: "by_document", type: "key", columns: ["documentId"] },
     ],
   },
   commercial_photo_requests: {

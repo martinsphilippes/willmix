@@ -4,7 +4,8 @@
 
 - Bolsão das agências (dono, 18/12/2026; vale por cima do que fala da Wellmix designar a agência): a Wellmix não vincula mais a agência ao pedido (nem pela família nem pela única agência ativa; `assignPartnerAction` recusa `agencyId`); toda agência vê os pedidos sem agência com arte pronta para começar na aba Pendências do passo Artwork (`/app/flow/order/art`), o login que clica em "Iniciar trabalho" trava o pedido para a agência dele (`agency_locks`, `orders.agencyId`) e o prazo conta (`agencyLockSlaDays`, padrão 5 dias); um trabalho por login por vez; nas últimas 24 h pode pedir a postergação, que a Wellmix autoriza ou não na mesma tabela; vencido o prazo, o pedido volta ao bolsão e a agência fica 24 h sem travá-lo de novo; quem entrega as artes e as fotos comerciais de todos os produtos fica vinculada (`src/lib/agency-lock.ts`, `src/lib/services/agency-lock.ts`, job `/api/jobs/agency-locks`, `sweepAgencyLocks`). Nos testes, a agência entra no pedido por `agencyTakesOrder` (`tests/unit/setup.ts`).
 
-- **Foto comercial sem pedido** (dono, 22/12/2026): na ficha do produto, aba Fotos e medições, a Wellmix pede uma nova foto comercial; o trabalho entra no bolsão, sem pedido de compra, a Wellmix aprova ou devolve e a aprovada vira a foto principal no portal e a foto do produto no Sankhya. Detalhe na seção de mesmo nome.
+- **O time da agência valida; a Wellmix não aprova mais** (dono, 30/12/2026): o Layout da Embalagem e a foto comercial que a agência envia são validados por ela mesma, pelo login master ou por quem ele autorizar. Validados, já valem no pedido e no produto. Detalhe na seção "O time da agência valida".
+- **Foto comercial sem pedido** (dono, 22/12/2026): na ficha do produto, aba Fotos e medições, a Wellmix pede uma nova foto comercial; o trabalho entra no bolsão, sem pedido de compra, o time da agência valida ou devolve e a validada vira a foto principal no portal e a foto do produto no Sankhya. Detalhe na seção de mesmo nome.
 
 - **Os trabalhos ficam no passo Artwork** (dono, 23/12/2026): a tela à parte do bolsão saiu. A aba **Pendências** de `/app/flow/order/art` tem uma tabela só com o que está com a agência e o que espera no bolsão: a origem (**Pedido** ou **Atualização de produto**), com quem está, o que fazer, artes feitas, fotos comerciais, prazo e postergação, com "Iniciar trabalho" e "Abrir o trabalho" na linha. O histórico fica em "Todos no passo". O número da aba é o mesmo do balão do menu. A agência não tem mais "Pedidos" no menu.
 - **Com o trabalho iniciado, a agência vê o que já temos do produto** (dono, 23/12/2026): dados (códigos, medidas da peça, da embalagem e da caixa, material, cores, selo) e as fotos e vídeos de todas as etapas, por tipo, na tela em que ela envia o Artwork e a foto comercial. Nunca o preço, o fornecedor, as conversas nem as ocorrências. Detalhe na seção "Telas".
@@ -34,9 +35,23 @@ Pedido do dono (18/12/2026). Vale por cima do que os outros documentos dizem sob
 
 - **O pedido com a arte pronta e sem a foto** continua travado com o login, no mesmo prazo, na tabela dos trabalhos e nas Pendências ("Pedido #n: enviar a foto comercial", `order_photo`), até a última foto. Conta uma foto por produto com arte; as variações do mesmo item do book contam juntas, e a foto do pedido pai ou de outra entrega serve (`commercialPhotoWork`).
 - **Vencido o prazo sem a foto**, o pedido volta ao bolsão, só pela foto, e outra agência a entrega. O pedido que nunca passou pelo bolsão (arte feita fora dele) não entra na fila só pela falta da foto.
-- **Vale nos dois sentidos:** quem está com um pedido não inicia uma atualização de produto, e quem está com uma foto não inicia um pedido. A foto já enviada, que espera a aprovação da Wellmix, não segura.
+- **Vale nos dois sentidos:** quem está com um pedido não inicia uma atualização de produto, e quem está com uma foto não inicia um pedido. A foto já enviada, que espera a validação do time da agência, não segura; a do pedido segura até ser validada.
 - A falta da foto não segura a Pré-produção do pedido (docs/INSPECTION_SHEET.md, 10.8).
 - Código: `sweepAgencyLocks`, `poolOrders`, `assertFreeForWork` e `orderPhotoTaskDrafts` em `src/lib/services/agency-lock.ts`; `photoInProgressOf` em `src/lib/services/commercial-photo-request.ts`. Sem coluna nova.
+
+## O time da agência valida (dono, 30/12/2026)
+
+"Depois que a agência envia a nova arte (validada) não há mais aprovação por parte da Wellmix e a arte é automaticamente atualizada no produto. (...) a arte vai ser validada pelo próprio time da Agência, a princípio indo esta etapa de aprovação para o usuário master da agência, ou aquele que este usuário der permissão de validar trabalhos."
+
+1. **Quem valida:** o login master da agência (o mais antigo do cadastro, docs/EQUIPE_ACESSOS.md, seção 15) e quem ele autorizar em Usuários da empresa, na coluna "Valida arte e foto" (`users.artValidator`).
+2. **O que quem valida envia já vale**, sem outro passo. O que outro login envia espera: o arquivo fica interno (só o time da agência e a Wellmix abrem), o item do pedido segue aberto e a pendência passa para quem valida.
+3. **Vale para** o Layout da Embalagem, o layout com o selo (`art_final`), a foto comercial do pedido e a foto da "Atualização de produto".
+4. **Validar ou devolver:** no quadro "Validação do time da agência", no passo Artwork do pedido, ou na tela da foto. A devolução pede o que corrigir (mínimo de 10 letras) e volta para quem fez. O reenvio toma o lugar do anterior.
+5. **Validado:** o layout fecha o item, em nome de quem fez. A foto comercial, do pedido ou da atualização, vira a foto principal do produto no portal e vai ao Sankhya no lugar da atual (docs/SANKHYA.md, "Foto do portal para o Sankhya").
+6. **O prazo do pedido não para:** a validação é parte do trabalho da agência. Vencido o prazo, o que esperava deixa de valer e o pedido volta ao bolsão.
+7. **Exceções:** agência sem nenhum validador ativo, ou trabalho do Designer da Wellmix: quem valida é a Wellmix, quem tem "Validar a arte" (`art.validate`), nunca quem fez. O Layout que o Designer da Wellmix envia no pedido segue sem validação. O administrador pode decidir por uma agência, sem que isso entre nas Pendências dele. A foto do pedido enviada pela Wellmix fica só no pedido, como antes.
+
+Código: `src/lib/services/agency-review.ts`, `src/app/app/actions/agency-review.ts`, `src/components/agency-review-card.tsx`; tabela `agency_reviews`; textos `src/i18n/modules/agency-review.ts`; pendência `photo_request_review`. Teste: `tests/unit/agency-review.test.ts`.
 
 ## Como foi lido (para o dono conferir)
 
@@ -96,12 +111,12 @@ Com a trava, o pedido ganha `orders.agencyId`, e tudo o que já lia esse campo (
 
 1. **Pedir:** ficha do produto, aba Fotos e medições, quadro "Foto comercial": o que precisa mudar (mínimo de 10 letras) e "Solicitar nova foto comercial". Quem tem a tela Produtos. Um pedido aberto por produto; dá para cancelar enquanto não for aprovado.
 2. **Fazer:** o pedido aparece na tabela do passo Artwork com a origem "Atualização de produto" e conta na aba, no balão do menu e no atalho das Pendências. A agência ou o Designer da Wellmix clica em "Iniciar trabalho" e envia a foto na tela dela (`/app/orders/agency-pool/photo/<id>`). Antes de iniciar, a agência vê o produto (nome, códigos e fotos de vitrine); com o trabalho iniciado, os dados e as fotos de todas as etapas (seção "Telas"). Nunca o preço.
-3. **Prazo:** o do bolsão (`agencyLockSlaDays`). Vencido, volta ao bolsão. Não conta enquanto espera a Wellmix, e recomeça quando a foto é devolvida. Um trabalho por login por vez: a foto segura também o próximo pedido. Sem postergação e sem o bloqueio de 24 h.
-4. **Aprovar ou devolver:** quem tem "Validar a arte" (`art.validate`), nunca quem fez a foto. A devolução pede o motivo e volta para quem fez.
-5. **Aprovada:** vira foto comercial e principal do produto no portal e fica "Falta enviar ao Sankhya" até o Sankhya confirmar (docs/SANKHYA.md, "Foto do portal para o Sankhya"). Até a aprovação, só a Wellmix e quem enviou abrem o arquivo.
+3. **Prazo:** o do bolsão (`agencyLockSlaDays`). Vencido, volta ao bolsão. Não conta enquanto espera a validação, e recomeça quando a foto é devolvida. Um trabalho por login por vez: a foto segura também o próximo pedido. Sem postergação e sem o bloqueio de 24 h.
+4. **Validar ou devolver:** o time da agência (dono, 30/12/2026; seção "O time da agência valida"). A devolução pede o motivo e volta para quem fez.
+5. **Aprovada:** vira foto comercial e principal do produto no portal e fica "Falta enviar ao Sankhya" até o Sankhya confirmar (docs/SANKHYA.md, "Foto do portal para o Sankhya"). Até a aprovação, só a Wellmix e o time da agência abrem o arquivo.
 
-A foto comercial de um pedido, enviada no passo Artwork (docs/INSPECTION_SHEET.md, 10.8), continua igual: fica no item do pedido e não muda o cadastro.
+A foto comercial de um pedido, enviada no passo Artwork (docs/INSPECTION_SHEET.md, 10.8), fica no item do pedido e, validada pela agência, também vira a foto do produto no portal e no Sankhya (dono, 30/12/2026; antes, não mudava o cadastro).
 
-Pendências: `photo_request` (quem está com a foto) e `photo_request_review` (quem aprova). Código: `src/lib/services/commercial-photo-request.ts`, `src/app/app/actions/commercial-photo-request.ts`, `src/app/app/products/_components/commercial-photo-request-card.tsx`; tabela `commercial_photo_requests`; textos `src/i18n/modules/photo-request.ts`; o job `/api/jobs/agency-locks` vence o prazo e reenvia ao Sankhya. Testes: `tests/unit/commercial-photo-request.test.ts`, `tests/e2e/commercial-photo-request.spec.ts`.
+Pendências: `photo_request` (quem está com a foto) e `photo_request_review` (quem valida). Código: `src/lib/services/commercial-photo-request.ts`, `src/app/app/actions/commercial-photo-request.ts`, `src/app/app/products/_components/commercial-photo-request-card.tsx`; tabela `commercial_photo_requests`; textos `src/i18n/modules/photo-request.ts`; o job `/api/jobs/agency-locks` vence o prazo e reenvia ao Sankhya. Testes: `tests/unit/commercial-photo-request.test.ts`, `tests/e2e/commercial-photo-request.spec.ts`.
 
 Na mesma aba, cada foto e vídeo do produto diz a etapa de onde veio (docs/PRODUCT_MEDIA.md) e se é de um tipo que conta para as 5 da Ficha mestre.

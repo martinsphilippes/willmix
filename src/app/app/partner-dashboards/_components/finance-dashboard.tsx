@@ -29,6 +29,7 @@ import {
   PERIODS,
   addMonthsTo,
   dimOf,
+  factsIn,
   inMetric,
   metricValue,
   passes,
@@ -39,6 +40,7 @@ import {
   type FinanceDim,
   type FinanceFact,
   type FinanceMetric,
+  type ViewCurrency,
   type Period,
 } from "@/lib/partner-finance";
 
@@ -58,6 +60,7 @@ export function FinanceDashboard({
   initial,
   keep,
   single,
+  fx,
 }: {
   data: FinanceData;
   /** O dia de hoje em Brasília (AAAA-MM-DD). */
@@ -68,17 +71,24 @@ export function FinanceDashboard({
   keep: Record<string, string>;
   /** Um fornecedor só (abre o pedido); senão, todos (abre o fornecedor). */
   single: boolean;
+  /** As moedas da chave: R$ por unidade de cada uma e o aviso da cotação. */
+  fx: Array<{ currency: ViewCurrency; rate: number; note: string | null }>;
 }) {
   const tx = txOf(texts);
   const dash = useDashState(initial, DEFAULTS, keep);
   const { picks } = dash.state;
   const metric = dash.state.metric as FinanceMetric;
   const period = dash.state.period as Period;
-  const facts = useMemo(() => readFacts(data, today), [data, today]);
+  // Sem a cotação da moeda pedida no endereço, a tela fica em reais.
+  const view = fx.find((x) => x.currency === dash.state.currency) ?? fx[0]!;
+  const facts = useMemo(
+    () => factsIn(readFacts(data, today), view.rate),
+    [data, today, view.rate],
+  );
   const { current, previous } = periodRange(period, today);
   const months = timelineMonths(current, today);
-  const money = (n: number) => formatMoney(n, "BRL", locale);
-  const short = (n: number) => shortMoney(n, "BRL", locale);
+  const money = (n: number) => formatMoney(n, view.currency, locale);
+  const short = (n: number) => shortMoney(n, view.currency, locale);
   const names = new Map(data.suppliers.map((s) => [s.code, s.name ?? s.code]));
 
   const labelOf = (dim: FinanceDim, key: string): string => {
@@ -234,6 +244,23 @@ export function FinanceDashboard({
         <span className="text-xs text-zinc-500">
           {tx("finance.periodHint")}
         </span>
+        {fx.length > 1 ? (
+          <PeriodPresets
+            marker="currency"
+            label={tx("finance.currency")}
+            value={view.currency}
+            onChange={dash.setCurrency}
+            options={fx.map((x) => ({
+              value: x.currency,
+              label: tx(`finance.currency.${x.currency}`),
+            }))}
+          />
+        ) : null}
+        {view.note ? (
+          <span className="text-xs text-zinc-500" data-dash-fx="">
+            {view.note}
+          </span>
+        ) : null}
         {chips.map(({ d, key }) => (
           <FilterChip
             key={`${d}:${key}`}
@@ -280,7 +307,9 @@ export function FinanceDashboard({
         </div>
         <ChartCard
           title={tx("finance.timeline")}
-          hint={tx("finance.timelineHint")}
+          hint={tx("finance.timelineHint", {
+            currency: tx(`finance.currency.${view.currency}`),
+          })}
         >
           <Columns
             marker="timeline"

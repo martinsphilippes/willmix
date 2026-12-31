@@ -79,6 +79,17 @@ export const pt = {
     "Quanto a Wellmix deve, o que já pagou e o que vem pela frente?",
   "pdash.finance.periodHint":
     "O período vale para o pago. O resto é a posição de hoje.",
+  "pdash.finance.currency": "Moeda da tela",
+  "pdash.finance.currency.BRL": "R$ Real",
+  "pdash.finance.currency.USD": "US$ Dólar",
+  "pdash.finance.currency.CNY": "RMB",
+  "pdash.finance.fx.today":
+    "Pela cotação do dia ({day}, {source}): 1 {unit} = {rate}. O pago também sai na cotação de hoje.",
+  "pdash.finance.fx.stale":
+    "Sem a cotação de hoje: usando a de {day} ({source}): 1 {unit} = {rate}.",
+  "pdash.finance.fx.manual":
+    "Pelo câmbio manual das Configurações: 1 {unit} = {rate}.",
+  "pdash.col.amountIn": "Valor em {currency}",
   "pdash.finance.phase1": "Como está a conta hoje",
   "pdash.finance.phase1Hint": "Clique em um número para ler a tela por ele.",
   "pdash.finance.phase2": "De onde vem esse valor",
@@ -100,7 +111,7 @@ export const pt = {
   "pdash.finance.paidBefore": "Pago no período anterior",
   "pdash.finance.timeline": "O que foi pago e o que vem, mês a mês",
   "pdash.finance.timelineHint":
-    "O pago fica no mês do pagamento; o resto, no mês do vencimento. Valores em reais.",
+    "O pago fica no mês do pagamento; o resto, no mês do vencimento. Valores em {currency}.",
   "pdash.finance.undated": "{n} sem data de vencimento, fora do gráfico.",
   "pdash.finance.by.age": "{metric} por prazo",
   "pdash.finance.by.cur": "{metric} por moeda do título",
@@ -311,6 +322,17 @@ export const en: Record<keyof typeof pt, string> = {
     "How much does Wellmix owe, what has it paid and what comes next?",
   "pdash.finance.periodHint":
     "The period applies to what was paid. The rest is today's position.",
+  "pdash.finance.currency": "Screen currency",
+  "pdash.finance.currency.BRL": "R$ Real",
+  "pdash.finance.currency.USD": "US$ Dollar",
+  "pdash.finance.currency.CNY": "RMB",
+  "pdash.finance.fx.today":
+    "At today's rate ({day}, {source}): 1 {unit} = {rate}. Paid amounts also use today's rate.",
+  "pdash.finance.fx.stale":
+    "No rate for today: using {day} ({source}): 1 {unit} = {rate}.",
+  "pdash.finance.fx.manual":
+    "At the manual rate in Settings: 1 {unit} = {rate}.",
+  "pdash.col.amountIn": "Amount in {currency}",
   "pdash.finance.phase1": "Where the account stands today",
   "pdash.finance.phase1Hint": "Click a number to read the screen by it.",
   "pdash.finance.phase2": "Where this amount comes from",
@@ -332,7 +354,7 @@ export const en: Record<keyof typeof pt, string> = {
   "pdash.finance.paidBefore": "Paid in the previous period",
   "pdash.finance.timeline": "What was paid and what is coming, month by month",
   "pdash.finance.timelineHint":
-    "Paid amounts sit in the payment month; the rest in the due month. Amounts in reais.",
+    "Paid amounts sit in the payment month; the rest in the due month. Amounts in {currency}.",
   "pdash.finance.undated": "{n} without a due date, not in the chart.",
   "pdash.finance.by.age": "{metric} by due range",
   "pdash.finance.by.cur": "{metric} by title currency",
@@ -536,6 +558,16 @@ export const zh: Record<keyof typeof pt, string> = {
   "pdash.flow.owed": "供应商应付",
   "pdash.finance.question": "Wellmix 应付多少、已付多少、接下来还有哪些？",
   "pdash.finance.periodHint": "期间仅适用于已付金额，其余为今日状况。",
+  "pdash.finance.currency": "显示币种",
+  "pdash.finance.currency.BRL": "R$ 雷亚尔",
+  "pdash.finance.currency.USD": "US$ 美元",
+  "pdash.finance.currency.CNY": "RMB",
+  "pdash.finance.fx.today":
+    "按当日汇率（{day}，{source}）：1 {unit} = {rate}。已付金额也按今日汇率换算。",
+  "pdash.finance.fx.stale":
+    "今日汇率暂缺，使用 {day} 的汇率（{source}）：1 {unit} = {rate}。",
+  "pdash.finance.fx.manual": "按设置中的手动汇率：1 {unit} = {rate}。",
+  "pdash.col.amountIn": "金额（{currency}）",
   "pdash.finance.phase1": "今日账户状况",
   "pdash.finance.phase1Hint": "点击某个数字，页面将按该数字展示。",
   "pdash.finance.phase2": "金额来源",
@@ -556,7 +588,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "pdash.finance.paidBefore": "上一期间已付",
   "pdash.finance.timeline": "逐月已付与待付",
   "pdash.finance.timelineHint":
-    "已付按付款月份，其余按到期月份。金额为雷亚尔。",
+    "已付按付款月份，其余按到期月份。金额币种：{currency}。",
   "pdash.finance.undated": "{n} 无到期日，未计入图表。",
   "pdash.finance.by.age": "{metric}（按期限）",
   "pdash.finance.by.cur": "{metric}（按单据币种）",

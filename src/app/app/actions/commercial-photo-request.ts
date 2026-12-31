@@ -71,7 +71,7 @@ export async function submitPhotoRequestAction(form: FormData) {
     // Antes de guardar o arquivo: quem não pode enviar não deixa arquivo solto.
     const request = await s.assertCanSubmitPhoto(user, id);
     const documents = await import("@/lib/services/documents");
-    // Interna até a aprovação: só a Wellmix e quem enviou abrem.
+    // Interna até a aprovação: só a Wellmix e o time da agência abrem.
     const target = {
       productId: request.productId,
       type: "photo" as const,
@@ -83,7 +83,8 @@ export async function submitPhotoRequestAction(form: FormData) {
     const doc = file
       ? await documents.uploadDocument(user, file, target)
       : await documents.registerUploadedPhoto(user, key, target);
-    await s.submitPhotoRequest(user, id, doc.id);
+    if (await s.submitPhotoRequest(user, id, doc.id))
+      await s.sendAfterApproval(user, id);
   });
 }
 
@@ -98,12 +99,7 @@ export async function decidePhotoRequestAction(form: FormData) {
       return;
     }
     await s.approvePhotoRequest(user, id);
-    // A aprovação já vale no portal: a recusa do Sankhya fica no quadro
-    // ("falta enviar ao Sankhya") e o job tenta de novo.
-    await s.sendPhotoToSankhya(user, id).catch((error) => {
-      if (!(error instanceof s.PhotoRequestError))
-        console.error("[photo-request] envio na aprovação", id, error);
-    });
+    await s.sendAfterApproval(user, id);
   });
 }
 
