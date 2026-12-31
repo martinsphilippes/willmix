@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, resolve } from "node:path";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -488,7 +488,9 @@ export async function revealRow(row: Locator) {
  */
 // E2E_DATA_DIR: a pasta do servidor desta rodada, quando a suíte roda em
 // partes ao mesmo tempo (um servidor e uma pasta por parte).
-const FAMILY_FILE = join(
+// `resolve`, e não `join`: a pasta pode vir com o endereço completo, e o
+// `join` a procurava dentro do projeto, não achava e voltava à memória.
+const FAMILY_FILE = resolve(
   process.cwd(),
   process.env.E2E_DATA_DIR ?? ".data-e2e",
   "e2e-families.json",
