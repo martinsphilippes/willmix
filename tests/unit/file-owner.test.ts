@@ -119,11 +119,13 @@ describe("a Wellmix diante do arquivo do parceiro", () => {
     const mine = await upload(admin);
     await expect(
       engine.submitRequirement(admin, r.id, { documentId: mine.id }),
-    ).rejects.toThrow(LOCKED);
-    await expect(engine.clearRequirementDocument(admin, r.id)).rejects.toThrow(
-      LOCKED,
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      engine.clearRequirementDocument(admin, r.id),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(engine.clearRequirement(admin, r.id)).rejects.toBeInstanceOf(
+      ForbiddenError,
     );
-    await expect(engine.clearRequirement(admin, r.id)).rejects.toThrow(LOCKED);
     expect((await getStore().get("requirements", r.id))!.documentId).toBe(
       doc.id,
     );
@@ -144,10 +146,10 @@ describe("a Wellmix diante do arquivo do parceiro", () => {
         files: [extra],
         uploadedIds: [],
       }),
-    ).rejects.toThrow(LOCKED);
+    ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       dieCut.removeDieCutPhoto(admin, order.id, r.id, doc.id),
-    ).rejects.toThrow(LOCKED);
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("não acrescenta nem tira a foto comercial da agência", async () => {
@@ -158,10 +160,10 @@ describe("a Wellmix diante do arquivo do parceiro", () => {
     const other = await upload(admin);
     await expect(
       photo.addCommercialPhotos(admin, order.id, itemId, [other.id]),
-    ).rejects.toThrow(LOCKED);
+    ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       photo.removeCommercialPhoto(admin, order.id, itemId, sent.id),
-    ).rejects.toThrow(LOCKED);
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("a arte com a agência, só ela corrige", async () => {

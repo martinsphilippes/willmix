@@ -70,6 +70,18 @@ test("o master do parceiro cria um usuário da mesma empresa", async ({
   await row.locator('[data-company-user-toggle="on"]').click();
   await expect(row.locator('[data-company-user-toggle="off"]')).toBeVisible();
 
+  // O master define o que a pessoa vê e faz (dono, 02/01/2027): fecha uma
+  // tela e deixa só a consulta.
+  await row.locator("[data-company-user-access-open]").click();
+  const access = page.locator("[data-company-user-access-form]:visible");
+  await access
+    .locator('input[name="screen"][value="partnerActivity"]')
+    .uncheck();
+  await access.locator('input[name="mode"][value="view"]').check();
+  await access.locator("[data-company-user-access-save]").click();
+  await expect(page.locator("[data-company-users-saved]")).toBeVisible();
+  await expect(row.locator('[data-company-user-access="view"]')).toBeVisible();
+
   // Senha provisória nova: a tela mostra a senha gravada.
   await row.locator("[data-company-user-reset] summary").click();
   await row
@@ -93,4 +105,14 @@ test("o master do parceiro cria um usuário da mesma empresa", async ({
   await expect(
     page.locator("[data-company-user]", { hasText: newLogin }),
   ).toHaveCount(1);
+
+  // Quem só consulta: o aviso, sem a tela fechada e com os envios travados.
+  await login(page, newLogin, "novasenha456");
+  await page.locator("[data-password-skip] button").click();
+  await expect(page.locator("[data-view-only-banner]")).toBeVisible();
+  await expect(
+    page.locator("nav a[href^='/app/partner-dashboards/activity']"),
+  ).toHaveCount(0);
+  await page.goto("/app/partner-dashboards/activity");
+  await expect(page).not.toHaveURL(/partner-dashboards/);
 });

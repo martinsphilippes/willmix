@@ -1036,7 +1036,7 @@ export async function FlowOrderInStep({
               title={requirementLabel(t, r)}
               by={who(r)}
               optional={r.required === false}
-              // A Wellmix registrando no lugar de quem é de fora: dito.
+              // Parceiro que o pedido não tem: a Wellmix registra, e está dito.
               onBehalf={
                 act &&
                 !!partyOfRole(r.role) &&

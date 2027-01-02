@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   addLegacyInspectionItems,
@@ -81,7 +82,9 @@ async function fillStage(
         uploadedByUserId: user.id,
         visibility: "all",
       });
-      await submitRequirement(user, req.id, { documentId: doc.id });
+      await submitRequirement(await actorOf(user, req.id), req.id, {
+        documentId: doc.id,
+      });
     } else {
       const value =
         values[req.key] ??
@@ -90,7 +93,10 @@ async function fillStage(
           : req.type === "date"
             ? "2026-10-01"
             : "ok");
-      await submitRequirement(user, req.id, { value, signature: true });
+      await submitRequirement(await actorOf(user, req.id), req.id, {
+        value,
+        signature: true,
+      });
     }
   }
   return groupOf(orderId, stageKey);

@@ -2,6 +2,7 @@ import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { can, holdersOf, type ActionKey } from "@/lib/auth/function-access";
+import { inPartnersPlace } from "@/lib/auth/partner-acts";
 import { canOpen } from "@/lib/auth/screens";
 import {
   ForbiddenError,
@@ -37,7 +38,7 @@ import { loadFunctionDefs } from "./team-functions";
  * - E27: o Financeiro (com o Agente de carga do pedido) registra a
  *   mitigação; a Trading aprova o Acordo de Divergência, que fecha o lote.
  *
- * O administrador age por todos (também pela Trading, quando ela não tem
+ * O administrador age pela equipe (e pela Trading só no pedido sem ela,
  * login). Os passos antigos da divergência por pedido (import_steps) ficam
  * como estão nos pedidos que já os têm.
  */
@@ -167,8 +168,11 @@ async function canDo(user: User, order: Order, step: LotStepKey) {
   return list.length === 0 || list.some((u) => ownsUser(user, u.id));
 }
 
+// A concordância é do fornecedor do pedido; o administrador só decide no
+// pedido sem ele (dono, 02/01/2027; docs/ACCESS.md).
 const canApprove = (user: User, order: Order) =>
-  isAdmin(user) || isTrading(user, order);
+  isTrading(user, order) ||
+  (isAdmin(user) && !inPartnersPlace(user, order, "supplier"));
 
 /* ---- Leitura ------------------------------------------------------------ */
 

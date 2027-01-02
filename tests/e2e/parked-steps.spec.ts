@@ -68,11 +68,9 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         0,
       );
       await page.goto(step);
-      await expect(page.locator("[data-production-plan]")).toBeVisible();
-      // A Wellmix registra os dados da produção no lugar do fornecedor.
-      await expect(page.locator("[data-production-plan]")).toContainText(
-        "você registra no lugar dela",
-      );
+      // Os dados da produção são só do fornecedor (dono, 02/01/2027): a
+      // Wellmix acompanha.
+      await expect(page.locator("[data-production-plan] form")).toHaveCount(0);
       expect(await chatParties(page)).toEqual(["supplier"]);
       // Decisão 1 (dono, 08/12/2026; mapa R1 forn:R): o fornecedor abre
       // Produção → Produção, só com os pedidos dele, e registra pelo mesmo

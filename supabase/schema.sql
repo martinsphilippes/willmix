@@ -27,6 +27,7 @@ alter table public."users" add column if not exists "mustChangePassword" boolean
 alter table public."users" add column if not exists "screenExceptions" jsonb;
 alter table public."users" add column if not exists "loginSuspended" boolean;
 alter table public."users" add column if not exists "artValidator" boolean;
+alter table public."users" add column if not exists "viewOnly" boolean;
 alter table public."users" add column if not exists "sellerCode" text;
 create unique index if not exists "users_email_unique" on public."users" ("email");
 create index if not exists "users_by_manager" on public."users" ("managerUserId");

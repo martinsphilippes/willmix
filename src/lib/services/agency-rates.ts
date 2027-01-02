@@ -98,7 +98,8 @@ export async function saveAgencyRates(
 ): Promise<number> {
   assertScreen(user, "agencyRates");
   const data = input.parse(raw);
-  if (!isWellmix(user) && !ownsParty(user, data.agencyId))
+  // A agência preenche a dela; a Wellmix só compara (dono, 02/01/2027).
+  if (user.role !== "agency" || !ownsParty(user, data.agencyId))
     throw new Error("forbidden");
   const store = getStore();
   const agency = await store.get("parties", data.agencyId);

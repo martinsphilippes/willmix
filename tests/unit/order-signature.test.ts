@@ -401,39 +401,27 @@ describe("documento do pedido com duas assinaturas", () => {
     expect(audits).toHaveLength(2);
   });
 
-  it("sem a assinatura do fornecedor a etapa da arte não conclui; o administrador registra a que veio por fora", async () => {
+  it("sem a assinatura do fornecedor a etapa da arte não conclui; ninguém da Wellmix assina no lugar dele", async () => {
     const order = await readyOrder("Quadro por fora");
     await signOrderAs(admin, order.id);
     // Arte aprovada antes do contrato (fase 5d): da etapa só falta a
     // assinatura do fornecedor.
     expect((await stageOf(order.id, "PACKAGING")).status).toBe("active");
-    const { hash, canRegisterSupplier } = (await sig.getOrderSignatureView(
-      admin,
-      order.id,
-    ))!;
-    expect(canRegisterSupplier).toBe(true);
-    // Só o administrador registra a assinatura recebida por fora.
-    await expect(
-      sig.signOrderDocument(operator, order.id, {
-        name: "Li Wei",
-        agree: true,
-        hash,
-        onBehalfOfSupplier: true,
-      }),
-    ).rejects.toThrow();
-    await sig.signOrderDocument(admin, order.id, {
-      name: "Li Wei",
-      agree: true,
-      hash,
-      onBehalfOfSupplier: true,
-    });
     const view = (await sig.getOrderSignatureView(admin, order.id))!;
-    expect(view.supplier).toMatchObject({
-      side: "supplier",
-      name: "Li Wei",
-      onBehalf: true,
-      userName: admin.name,
-    });
+    expect(view.canSign).toBeNull();
+    // A assinatura do fornecedor é só dele (dono, 02/01/2027).
+    for (const user of [admin, operator])
+      await expect(
+        sig.signOrderDocument(user, order.id, {
+          name: "Li Wei",
+          agree: true,
+          hash: view.hash,
+        }),
+      ).rejects.toThrow();
+    expect((await reqOf(order.id, "order_signed_supplier")).status).toBe(
+      "pending",
+    );
+    await signOrderAs(supplierA, order.id);
     expect((await stageOf(order.id, "PACKAGING")).status).toBe("done");
   });
 

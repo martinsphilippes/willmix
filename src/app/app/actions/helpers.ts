@@ -14,10 +14,32 @@ import {
  * src/app/app/actions/*.ts). Este arquivo NÃO é "use server": só ajuda.
  */
 
-export async function requireUser(): Promise<User> {
+/**
+ * O login da ação. Quem só consulta (o master da empresa parceira marcou;
+ * docs/EQUIPE_ACESSOS.md, seção 15) não grava: volta à tela com o motivo.
+ * `consult`: a ação só lê ou é da própria pessoa (abrir a conversa, marcar
+ * como lido, trocar a senha) e vale também para quem só consulta.
+ */
+export async function requireUser(
+  options: { consult?: boolean } = {},
+): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.viewOnly && !options.consult)
+    redirect(withQuery(await pageOfAction(), "error", "view_only"));
   return user;
+}
+
+/** A tela de onde a ação veio (só endereço do portal). */
+async function pageOfAction(): Promise<string> {
+  try {
+    const { headers } = await import("next/headers");
+    const from = new URL((await headers()).get("referer") ?? "");
+    if (/^\/app(\/|$)/.test(from.pathname)) return from.pathname + from.search;
+  } catch {
+    // Sem o endereço de origem: o início.
+  }
+  return "/app";
 }
 
 /**

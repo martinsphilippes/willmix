@@ -143,6 +143,8 @@ export async function recordStepTouch(
 ): Promise<StepTouch | null> {
   // Visão por perfil do administrador: só nos itens de teste.
   if (isProfileView(user) && !viewActsOn(user, ctx.subjectId)) return null;
+  // Quem só consulta não conclui o passo da empresa ao abrir ou baixar.
+  if (user.viewOnly) return null;
   const store = getStore();
   const row = {
     kind: input.kind,
@@ -205,7 +207,7 @@ export function recordStepDeskAccess(
   // Visão por perfil do administrador: só nos itens de teste.
   if (isProfileView(user))
     rows = rows.filter((r) => viewActsOn(user, r.subjectId));
-  if (!rows.length) return;
+  if (!rows.length || user.viewOnly) return;
   later(async () => {
     try {
       const store = getStore();

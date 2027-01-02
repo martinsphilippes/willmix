@@ -97,10 +97,10 @@ export function ProductionCard({
           (Date.parse(track.etd) - Date.parse(track.etdOriginal)) / 86_400_000,
         )
       : 0;
-  // Quem mexe nos dados da produção: a Wellmix ou o fornecedor do pedido
-  // (o cartão só aparece para os dois).
+  // Quem mexe nos dados da produção: só o fornecedor do pedido; a Wellmix
+  // acompanha (dono, 02/01/2027).
   const supplier = !wellmix && user.role === "supplier";
-  const canPlan = wellmix || supplier;
+  const canPlan = supplier;
   const whoSupplier = t("role.supplier");
   const whoAnalyst = t("production.who.analyst");
 
@@ -164,7 +164,7 @@ export function ProductionCard({
   );
 
   /* 1. Dados da produção e ETD (Mapa R1 e R11: o fornecedor informa; a
-     Wellmix também pode). A mudança do ETD é no cartão ETD do pedido. */
+     Wellmix acompanha). A mudança do ETD é no cartão ETD do pedido. */
   if (show("plan")) {
     const planFacts = view.startAuto
       ? t(
@@ -174,90 +174,91 @@ export function ProductionCard({
           { days: String(view.startAuto.days) },
         )
       : null;
-    open.push(
-      <StepActionBlock
-        key="plan"
-        t={t}
-        title={t(
-          track?.etd ? "production.act.planUpdate" : "production.act.plan",
-        )}
-        by={whoSupplier}
-        onBehalf={wellmix}
-        facts={planFacts}
-        data={{ "data-production-plan": true }}
-      >
-        {canPlan ? (
-          <form action={saveProductionPlanAction} className="space-y-2">
-            {hidden}
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label={t("production.mode")}>
-                <Select name="mode" defaultValue={track?.mode ?? ""}>
-                  <option value="">{t("common.select")}</option>
-                  <option value="factory">
-                    {t("production.mode.factory")}
-                  </option>
-                  <option value="trade">{t("production.mode.trade")}</option>
-                </Select>
-              </Field>
-              <Field label={t("production.start")}>
-                <Input
-                  type="date"
-                  name="productionStartAt"
-                  defaultValue={dateValue(track?.productionStartAt)}
-                  disabled={!!view.startAuto}
-                  data-production-start={view.startAuto ? "auto" : "manual"}
-                />
-              </Field>
-              <Field
-                label={t("production.etd")}
-                hint={
-                  track?.etdOriginal && delayDays !== 0
-                    ? t("production.etdShift", {
-                        original: formatDate(track.etdOriginal, t),
-                        days: String(delayDays),
-                      })
-                    : undefined
-                }
-              >
-                <Input
-                  type="date"
-                  name={track?.etd ? undefined : "etd"}
-                  defaultValue={dateValue(track?.etd)}
-                  disabled={!!track?.etd}
-                  data-production-etd
-                />
-              </Field>
-              <Field
-                label={t("production.factoryName")}
-                hint={
-                  own?.name && !track?.factoryName
-                    ? t("production.factoryAuto")
-                    : t("production.factoryHint")
-                }
-              >
-                <Input
-                  name="factoryName"
-                  maxLength={160}
-                  defaultValue={track?.factoryName ?? own?.name ?? ""}
-                  title={t("production.factoryHint")}
-                  data-production-factory
-                />
-              </Field>
-              <Field label={t("production.factoryAddress")}>
-                <Input
-                  name="factoryAddress"
-                  maxLength={1000}
-                  defaultValue={track?.factoryAddress ?? own?.address ?? ""}
-                />
-              </Field>
-            </div>
-            <SubmitButton variant="secondary" data-production-save>
-              {t("production.save")}
-            </SubmitButton>
-          </form>
-        ) : null}
-      </StepActionBlock>,
-    );
+    // Já informado: para quem só acompanha, a tabela embaixo basta.
+    if (canPlan || !track?.etd)
+      open.push(
+        <StepActionBlock
+          key="plan"
+          t={t}
+          title={t(
+            track?.etd ? "production.act.planUpdate" : "production.act.plan",
+          )}
+          by={whoSupplier}
+          facts={planFacts}
+          data={{ "data-production-plan": true }}
+        >
+          {canPlan ? (
+            <form action={saveProductionPlanAction} className="space-y-2">
+              {hidden}
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <Field label={t("production.mode")}>
+                  <Select name="mode" defaultValue={track?.mode ?? ""}>
+                    <option value="">{t("common.select")}</option>
+                    <option value="factory">
+                      {t("production.mode.factory")}
+                    </option>
+                    <option value="trade">{t("production.mode.trade")}</option>
+                  </Select>
+                </Field>
+                <Field label={t("production.start")}>
+                  <Input
+                    type="date"
+                    name="productionStartAt"
+                    defaultValue={dateValue(track?.productionStartAt)}
+                    disabled={!!view.startAuto}
+                    data-production-start={view.startAuto ? "auto" : "manual"}
+                  />
+                </Field>
+                <Field
+                  label={t("production.etd")}
+                  hint={
+                    track?.etdOriginal && delayDays !== 0
+                      ? t("production.etdShift", {
+                          original: formatDate(track.etdOriginal, t),
+                          days: String(delayDays),
+                        })
+                      : undefined
+                  }
+                >
+                  <Input
+                    type="date"
+                    name={track?.etd ? undefined : "etd"}
+                    defaultValue={dateValue(track?.etd)}
+                    disabled={!!track?.etd}
+                    data-production-etd
+                  />
+                </Field>
+                <Field
+                  label={t("production.factoryName")}
+                  hint={
+                    own?.name && !track?.factoryName
+                      ? t("production.factoryAuto")
+                      : t("production.factoryHint")
+                  }
+                >
+                  <Input
+                    name="factoryName"
+                    maxLength={160}
+                    defaultValue={track?.factoryName ?? own?.name ?? ""}
+                    title={t("production.factoryHint")}
+                    data-production-factory
+                  />
+                </Field>
+                <Field label={t("production.factoryAddress")}>
+                  <Input
+                    name="factoryAddress"
+                    maxLength={1000}
+                    defaultValue={track?.factoryAddress ?? own?.address ?? ""}
+                  />
+                </Field>
+              </div>
+              <SubmitButton variant="secondary" data-production-save>
+                {t("production.save")}
+              </SubmitButton>
+            </form>
+          ) : null}
+        </StepActionBlock>,
+      );
 
     if (track) {
       done.push(

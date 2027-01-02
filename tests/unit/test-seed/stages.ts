@@ -1,3 +1,4 @@
+import { actorOf } from "../helpers/actor";
 import type { Order, User } from "@/lib/db/schema";
 import { approveMilestones } from "../helpers/approvals";
 import { completeCertification } from "../helpers/certification";
@@ -198,7 +199,7 @@ async function submit(
         input.file,
       )
     : undefined;
-  await engine.submitRequirement(user, req.id, {
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
     value: input.value ?? null,
     documentId,
   });
@@ -366,7 +367,7 @@ export async function certify(w: World, id: string) {
   const engine = await import("@/lib/workflow/engine");
   for (const r of await requirementsOf(id))
     if (r.key.startsWith("cert_memorial_item__") && r.status !== "done")
-      await engine.submitRequirement(w.admin, r.id, {
+      await engine.submitRequirement(await actorOf(w.admin, r.id), r.id, {
         value: "sent",
         memorial: true,
       });

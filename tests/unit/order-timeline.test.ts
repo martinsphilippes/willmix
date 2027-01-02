@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { designerTakesOrder, withTempStore } from "./setup";
@@ -178,7 +179,9 @@ async function submit(
 ) {
   const req = await requirementOf(order, base);
   if (value !== undefined) {
-    await engine.submitRequirement(user, req.id, { value });
+    await engine.submitRequirement(await actorOf(user, req.id), req.id, {
+      value,
+    });
     return;
   }
   const documentId = (
@@ -188,7 +191,10 @@ async function submit(
       type: "attachment",
     })
   ).id;
-  await engine.submitRequirement(user, req.id, { value: null, documentId });
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
+    value: null,
+    documentId,
+  });
 }
 
 /** Mesmas entradas da tela do pedido para a linha do tempo do login. */
@@ -420,10 +426,14 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       "lane_prerequisite",
     );
     const memorial = await requirementOf(order, "cert_memorial_item");
-    await engine.submitRequirement(buyer, memorial.id, {
-      value: "sent",
-      memorial: true,
-    });
+    await engine.submitRequirement(
+      await actorOf(buyer, memorial.id),
+      memorial.id,
+      {
+        value: "sent",
+        memorial: true,
+      },
+    );
     await submit(ocp, order, "certificate");
     await submit(designer, order, "art_final");
     const rows = await rowsOf(designer, order);

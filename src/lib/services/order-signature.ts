@@ -338,7 +338,6 @@ export interface OrderSignatureView {
    * Administrador da Wellmix: pode registrar a assinatura que o fornecedor
    * deu por fora (depois da assinatura da Wellmix).
    */
-  canRegisterSupplier: boolean;
   /**
    * Pedido novo: o documento ainda não foi enviado para assinatura (falta a
    * arte, o selo ou o aperto do botão). Enquanto isso ninguém assina.
@@ -491,7 +490,6 @@ export async function getOrderSignatureView(
   // Pedido de compra: o pedido de amostras vem antes da assinatura da Wellmix.
   const samplesPending =
     !!reqs.samples && reqs.samples.status !== "done" && !wellmix;
-  let canRegisterSupplier = false;
   let supplierBlocked = false;
   // Pedido novo: antes do "Enviar para assinatura" ninguém assina.
   const awaitingSend = !!reqs.send && reqs.send.status !== "done" && !wellmix;
@@ -516,7 +514,6 @@ export async function getOrderSignatureView(
         (await itemReleased(reqs.wellmix))
       )
         canSign = "wellmix";
-      canRegisterSupplier = supplierOpen && isAdmin(user);
     } else if (supplierOpen && isOrderSupplier(user, order)) {
       canSign = "supplier";
     }
@@ -542,7 +539,6 @@ export async function getOrderSignatureView(
     wellmix,
     supplier,
     canSign,
-    canRegisterSupplier,
     supplierBlocked,
     awaitingSend,
     sendBlockers,
@@ -559,11 +555,6 @@ export interface SignOrderInput {
   agree: boolean;
   /** Versão do documento que a pessoa viu na tela. */
   hash: string;
-  /**
-   * Administrador da Wellmix registrando a assinatura que o fornecedor deu
-   * por fora: `name` é o nome de quem assinou pelo fornecedor.
-   */
-  onBehalfOfSupplier?: boolean;
   /**
    * O documento em PDF baixado, assinado e anexado de volta (PDF ou foto).
    * Com ele, a assinatura é "por arquivo"; sem ele, é o aceite no portal.
@@ -635,10 +626,8 @@ export async function signOrderDocument(
   if (name.length < 3 || name.length > 120)
     throw new OrderSignatureError("signature_name_required");
   if (!input.agree) throw new OrderSignatureError("signature_agree_required");
-  const onBehalf = input.onBehalfOfSupplier === true;
-  if (onBehalf && !isAdmin(user)) throw new ForbiddenError();
-  const side: OrderSignature["side"] =
-    isWellmix(user) && !onBehalf ? "wellmix" : "supplier";
+  // A assinatura do fornecedor é só dele (dono, 02/01/2027).
+  const side: OrderSignature["side"] = isWellmix(user) ? "wellmix" : "supplier";
   // Assinatura da Wellmix: só quem tem a permissão "Assinar o contrato".
   if (side === "wellmix" && !can(user, "contract.sign"))
     throw new ForbiddenError();
@@ -705,7 +694,6 @@ export async function signOrderDocument(
     hash,
     method: documentId ? "file" : "accept",
     ...(documentId ? { documentId } : {}),
-    ...(onBehalf ? { onBehalf: true } : {}),
   };
   // Conclui o item pela regra das etapas (papel, etapa aberta, avanço).
   // O arquivo assinado fica ligado ao item (aparece no pedido como anexo dele).
@@ -721,11 +709,9 @@ export async function signOrderDocument(
     order.id,
     `Documento do pedido #${order.number} assinado ${
       side === "wellmix" ? "pela Wellmix" : "pelo fornecedor"
-    } por ${name}${
-      onBehalf ? ` (recebida por fora, registrada por ${user.name})` : ""
-    } (versão ${hash.slice(0, 12)})`,
+    } por ${name} (versão ${hash.slice(0, 12)})`,
     null,
-    { side, name, hash, onBehalf, method: signature.method, documentId },
+    { side, name, hash, method: signature.method, documentId },
   );
   if (side === "wellmix") {
     // Assinar é conferir e liberar: o fornecedor já pode assinar em seguida.

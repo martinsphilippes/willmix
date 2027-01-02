@@ -3,6 +3,7 @@ import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
+import { inPartnersPlace } from "@/lib/auth/partner-acts";
 import {
   getStore,
   type Order,
@@ -69,7 +70,12 @@ const isOrderAgent = (user: User, order: Order) =>
 
 /** Quem faz cada documento (a Wellmix pode agir no lugar de quem falta). */
 export function canDo(user: User, order: Order, kind: ShippingDocKind) {
-  if (isWellmix(user)) return true;
+  if (isWellmix(user))
+    return !inPartnersPlace(
+      user,
+      order,
+      kind === "bl" ? "logistics" : "supplier",
+    );
   return kind === "bl"
     ? isOrderAgent(user, order)
     : isOrderSupplier(user, order);

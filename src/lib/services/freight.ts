@@ -308,7 +308,7 @@ export interface FreightAnswerInput {
   notes: string | null;
 }
 
-/** Companhia marítima (ou a Wellmix por ela) informa o frete. */
+/** O agente de carga informa o frete: só ele (dono, 02/01/2027). */
 export async function answerFreight(
   user: User,
   freightId: string,
@@ -317,7 +317,7 @@ export async function answerFreight(
   const store = getStore();
   const fq = await store.get("freight_quotes", freightId);
   if (!fq) throw new FreightError("not_found");
-  if (!canViewFreight(user, fq)) throw new ForbiddenError();
+  if (isWellmix(user) || !canViewFreight(user, fq)) throw new ForbiddenError();
   if (fq.status === "cancelled") throw new FreightError("closed");
   const order = await store.get("orders", fq.orderId);
   if (!order || order.status === "CANCELLED") throw new FreightError("closed");
@@ -390,7 +390,10 @@ export async function getFreightView(
     orderNumber: order.number,
     items: items.map(({ name, quantity, unit }) => ({ name, quantity, unit })),
     sheet: items.length === 1 ? (sheet ?? null) : null,
-    canAnswer: freight.status !== "cancelled" && order.status !== "CANCELLED",
+    canAnswer:
+      !isWellmix(user) &&
+      freight.status !== "cancelled" &&
+      order.status !== "CANCELLED",
   };
 }
 

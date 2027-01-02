@@ -643,15 +643,14 @@ export function ReceivingCard({
 
   let finance: ReactNode = null;
   if (returning) {
-    // E20: RIC (a transportadora emite; a Wellmix registra no lugar dela).
+    // E20: RIC (o terminal emite; o recebimento da Wellmix registra o número).
     if (!ricDone && !closed) {
       open.push(
         <StepActionBlock
           key="ric"
           t={t}
           title={t("receiving.step.ric")}
-          by={t("role.carrier")}
-          onBehalf
+          by={operator}
           data={{ "data-receiving-ric": "" }}
         >
           {ricForm}

@@ -31,7 +31,6 @@ export async function signOrderDocumentAction(form: FormData) {
         .string()
         .regex(/^[a-f0-9]{64}$/)
         .parse(str(form, "hash")),
-      onBehalfOfSupplier: str(form, "onBehalf") === "1",
       // PDF baixado, assinado e anexado de volta (opcional: sem ele, aceite).
       signedFile: await oneFile(form, "signedFile"),
       // Arquivo grande: já subiu direto ao armazenamento; vem só o id.
@@ -88,8 +87,7 @@ export async function reopenSupplierSignatureAction(form: FormData) {
 /**
  * Contrato assinado e carimbado pela tabela do passo (dono, 17/12/2026;
  * docs/FLOW_MENU.md, "Contrato antes da Embalagem"): na lista dos pedidos,
- * quem assina (a Wellmix, o fornecedor do pedido ou o administrador pelo
- * fornecedor) sobe o arquivo assinado sem abrir a página do contrato. A
+ * quem assina (a Wellmix ou o fornecedor do pedido) sobe o arquivo assinado sem abrir a página do contrato. A
  * versão é a do documento de agora (o PDF baixado da mesma linha); o resto
  * (quem assina, a ordem, o pedido de amostras) o serviço confere como sempre.
  */
@@ -114,18 +112,12 @@ export async function uploadSignedContractAction(form: FormData) {
     const { getStore } = await import("@/lib/db");
     const order = await getStore().get("orders", id);
     if (!order) throw new OrderSignatureError("order_not_found");
-    const onBehalf = str(form, "onBehalf") === "1";
-    // Pelo fornecedor: o nome de quem assinou é o da empresa dele.
-    const supplierName = onBehalf
-      ? ((await getStore().get("parties", order.supplierId))?.name ?? "")
-      : "";
     const file = await oneFile(form, "signedFile");
     if (!file || !file.size) throw new Error("signature_file_required");
     await signOrderDocument(user, id, {
-      name: (onBehalf ? supplierName : user.name) || user.name,
+      name: user.name,
       agree: true,
       hash: orderDocumentHash(await buildOrderDocument(order)),
-      onBehalfOfSupplier: onBehalf,
       signedFile: file,
     });
     const url = new URL(back, "http://x");

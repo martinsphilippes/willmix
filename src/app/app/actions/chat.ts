@@ -49,7 +49,7 @@ const contextSchema = z.object({
 
 /** Com quem dá para conversar e os itens do pedido. */
 export async function chatContextAction(input: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(user, async () => {
     const parsed = contextSchema.parse(input);
     const { chatContext } = await import("@/lib/services/messages");
@@ -70,7 +70,7 @@ const openSchema = z.object({
 
 /** Abre (ou acha) o assunto: pedido inteiro, item do pedido ou solicitação. */
 export async function chatOpenAction(input: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(user, async () => {
     const parsed = openSchema.parse(input);
     const { openTopic } = await import("@/lib/services/messages");
@@ -83,7 +83,7 @@ export async function chatOpenAction(input: unknown) {
  * tradução para o idioma da tela de quem lê.
  */
 export async function chatThreadAction(topicId: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(user, async () => {
     const id = ID.parse(topicId);
     const t = await getT();
@@ -102,7 +102,7 @@ export async function chatThreadAction(topicId: unknown) {
 
 /** "Traduzir" / "Tentar de novo" numa mensagem (o serviço confere o acesso). */
 export async function chatTranslateAction(messageId: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(user, async () => {
     const id = ID.parse(messageId);
     const { translateMessageFor } = await import("@/lib/services/messages");
@@ -179,7 +179,7 @@ export async function chatSendFileAction(form: FormData) {
 
 /** Marca o assunto como lido (a tela mostrou mensagens novas). */
 export async function chatReadAction(topicId: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(user, async () => {
     const id = ID.parse(topicId);
     const { markTopicRead } = await import("@/lib/services/messages");

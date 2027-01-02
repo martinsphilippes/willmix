@@ -9,7 +9,7 @@ export const pt = {
   "companyUsers.subtitle": "Logins de {company} no portal",
   "companyUsers.new.title": "Novo usuário",
   "companyUsers.new.hint":
-    "O usuário novo entra com os mesmos acessos que você: as mesmas telas e os mesmos dados da empresa. Só você, o usuário master, cria e gerencia os usuários.",
+    "O usuário novo entra com os mesmos acessos que você: as mesmas telas e os mesmos dados da empresa. Depois de criar, use Acessos para definir o que a pessoa vê e faz. Só você, o usuário master, cria e gerencia os usuários.",
   "companyUsers.name": "Nome",
   "companyUsers.login": "Login",
   "companyUsers.loginHint": "O e-mail da pessoa ou um nome de usuário.",
@@ -55,6 +55,26 @@ export const pt = {
     "Só o usuário master da empresa cria e gerencia os usuários.",
   "companyUsers.error.user_role_mismatch":
     "O tipo da sua empresa ainda não tem perfil de login. Fale com a Wellmix.",
+  "companyUsers.col.access": "Acessos",
+  "companyUsers.access.open": "Acessos",
+  "companyUsers.access.title": "O que {name} vê e faz",
+  "companyUsers.access.hint":
+    "Marque as telas que a pessoa abre. Ela nunca abre uma tela que a empresa não tem.",
+  "companyUsers.access.screens": "Telas",
+  "companyUsers.access.mode": "Nas telas abertas, a pessoa",
+  "companyUsers.access.act": "Vê e faz",
+  "companyUsers.access.view": "Só consulta",
+  "companyUsers.access.viewHint":
+    "Só consulta: abre, baixa e lê, mas não envia, não responde e não muda nada.",
+  "companyUsers.access.save": "Salvar acessos",
+  "companyUsers.access.saved": "Acessos de {name} gravados.",
+  "companyUsers.access.master": "Tudo (master)",
+  "companyUsers.access.all": "Todas as telas",
+  "companyUsers.access.some": "{n} de {total} telas",
+  "companyUsers.viewOnly.banner":
+    "Seu acesso é só de consulta: você vê as telas, mas não envia nem muda nada. Para fazer, fale com o usuário master da sua empresa.",
+  "companyUsers.viewOnly.blocked":
+    "Nada foi gravado: o seu acesso é só de consulta.",
 };
 
 export const en: typeof pt = {
@@ -63,7 +83,7 @@ export const en: typeof pt = {
   "companyUsers.subtitle": "Logins of {company} in the portal",
   "companyUsers.new.title": "New user",
   "companyUsers.new.hint":
-    "The new user gets the same access as you: the same screens and the same company data. Only you, the master user, can create and manage users.",
+    "The new user gets the same access as you: the same screens and the same company data. After creating the user, use Access to set what the person sees and does. Only you, the master user, can create and manage users.",
   "companyUsers.name": "Name",
   "companyUsers.login": "Login",
   "companyUsers.loginHint": "The person's e-mail or a user name.",
@@ -109,6 +129,26 @@ export const en: typeof pt = {
     "Only the company's master user can create and manage users.",
   "companyUsers.error.user_role_mismatch":
     "Your company type has no login profile yet. Contact Wellmix.",
+  "companyUsers.col.access": "Access",
+  "companyUsers.access.open": "Access",
+  "companyUsers.access.title": "What {name} sees and does",
+  "companyUsers.access.hint":
+    "Tick the screens the person can open. They never open a screen your company does not have.",
+  "companyUsers.access.screens": "Screens",
+  "companyUsers.access.mode": "On the open screens, the person",
+  "companyUsers.access.act": "Sees and does",
+  "companyUsers.access.view": "View only",
+  "companyUsers.access.viewHint":
+    "View only: opens, downloads and reads, but does not send, reply or change anything.",
+  "companyUsers.access.save": "Save access",
+  "companyUsers.access.saved": "Access of {name} saved.",
+  "companyUsers.access.master": "Everything (master)",
+  "companyUsers.access.all": "All screens",
+  "companyUsers.access.some": "{n} of {total} screens",
+  "companyUsers.viewOnly.banner":
+    "Your access is view only: you see the screens, but you cannot send or change anything. To do so, talk to your company’s master user.",
+  "companyUsers.viewOnly.blocked":
+    "Nothing was saved: your access is view only.",
 };
 
 export const zh: typeof pt = {
@@ -117,7 +157,7 @@ export const zh: typeof pt = {
   "companyUsers.subtitle": "{company} 在门户的登录账号",
   "companyUsers.new.title": "新用户",
   "companyUsers.new.hint":
-    "新用户拥有与您相同的权限：相同的页面和相同的公司数据。只有您（主用户）可以创建和管理用户。",
+    "新用户拥有与您相同的权限：相同的页面和相同的公司数据。创建后，请在“权限”中设置对方可查看和操作的内容。只有您（主用户）可以创建和管理用户。",
   "companyUsers.name": "姓名",
   "companyUsers.login": "登录名",
   "companyUsers.loginHint": "对方的邮箱或用户名。",
@@ -159,4 +199,23 @@ export const zh: typeof pt = {
   "companyUsers.error.forbidden": "只有公司的主用户可以创建和管理用户。",
   "companyUsers.error.user_role_mismatch":
     "贵公司的类型尚无登录配置。请联系 Wellmix。",
+  "companyUsers.col.access": "权限",
+  "companyUsers.access.open": "权限",
+  "companyUsers.access.title": "{name} 可查看和操作的内容",
+  "companyUsers.access.hint":
+    "勾选对方可以打开的页面。对方无法打开贵公司没有的页面。",
+  "companyUsers.access.screens": "页面",
+  "companyUsers.access.mode": "在已开放的页面上，对方",
+  "companyUsers.access.act": "可查看和操作",
+  "companyUsers.access.view": "仅查看",
+  "companyUsers.access.viewHint":
+    "仅查看：可打开、下载和阅读，但不能发送、回复或更改任何内容。",
+  "companyUsers.access.save": "保存权限",
+  "companyUsers.access.saved": "{name} 的权限已保存。",
+  "companyUsers.access.master": "全部（主用户）",
+  "companyUsers.access.all": "所有页面",
+  "companyUsers.access.some": "{total} 个页面中的 {n} 个",
+  "companyUsers.viewOnly.banner":
+    "您的权限为仅查看：可以查看页面，但不能发送或更改任何内容。如需操作，请联系贵公司的主用户。",
+  "companyUsers.viewOnly.blocked": "未保存任何内容：您的权限为仅查看。",
 };

@@ -10,6 +10,15 @@ import {
 } from "@/lib/db";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { isProfileView } from "@/lib/auth/profile-view";
+import {
+  canMasterClose,
+  SCREEN_GROUPS,
+  SCREEN_LABEL,
+  SCREENS,
+  screensFor,
+  type Screen,
+} from "@/lib/auth/screens";
+import { translator } from "@/i18n";
 import { masterOf } from "@/lib/company-team";
 import { loginLabel } from "@/lib/auth/login-id";
 import { hashPassword } from "@/lib/auth/password";
@@ -50,7 +59,19 @@ export interface CompanyLogin {
   master: boolean;
   /** Valida a arte e a foto da agência, por autorização do master. */
   artValidator: boolean;
+  /** Só consulta: vê as telas e não grava nada. */
+  viewOnly: boolean;
+  /** As telas que o master pode fechar, e se estão abertas para a pessoa. */
+  screens: { screen: Screen; open: boolean }[];
 }
+
+/** As telas da empresa que o master distribui (as que ele mesmo abre). */
+const teamScreens = (master: User): Screen[] => {
+  const own = screensFor(master);
+  return SCREEN_GROUPS.flatMap((g) => g.screens).filter(
+    (s) => own.has(s) && canMasterClose(s),
+  );
+};
 
 /** Os logins da empresa do master, do mais antigo ao mais novo. */
 export async function companyLogins(
@@ -60,6 +81,7 @@ export async function companyLogins(
   if (!party) throw new ForbiddenError();
   const team = await teamOf(party.id);
   const master = masterOf(team);
+  const offered = teamScreens(user);
   return {
     party,
     logins: team
@@ -72,6 +94,11 @@ export async function companyLogins(
         createdAt: u.createdAt,
         master: u.id === master?.id,
         artValidator: Boolean(u.artValidator),
+        viewOnly: Boolean(u.viewOnly),
+        screens: offered.map((screen) => ({
+          screen,
+          open: !closedScreens(u).includes(screen),
+        })),
       }))
       .sort((a, b) =>
         a.createdAt === b.createdAt
@@ -123,7 +150,9 @@ export async function setArtValidator(
     party.type !== "agency" ||
     !target ||
     target.partyId !== party.id ||
-    target.id === user.id
+    target.id === user.id ||
+    // Quem só consulta não valida: antes, o master libera o fazer.
+    (on && target.viewOnly)
   )
     throw new ForbiddenError();
   if (Boolean(target.artValidator) === on) return;
@@ -135,6 +164,54 @@ export async function setArtValidator(
     target.id,
     `${on ? "Pode" : "Não pode mais"} validar as artes e fotos da agência: ${target.name}`,
   );
+}
+
+const closedScreens = (user: User): Screen[] => {
+  const removed = user.screenExceptions?.removed;
+  return SCREENS.filter((s) => removed?.includes(s));
+};
+
+/**
+ * O master define o que cada pessoa do time vê e faz (dono, 02/01/2027;
+ * docs/EQUIPE_ACESSOS.md, seção 15): as telas abertas, entre as da empresa, e
+ * se a pessoa faz ou só consulta. Fica gravado o que ele fechou: tela nova da
+ * empresa nasce aberta. Nunca vale para o próprio master nem abre tela que a
+ * empresa não tem.
+ */
+export async function setCompanyLoginAccess(
+  user: User,
+  userId: string,
+  input: { screens: readonly string[]; viewOnly: boolean },
+): Promise<User> {
+  const party = await masterParty(user);
+  const target = party ? await getStore().get("users", userId) : null;
+  if (!party || !target || target.partyId !== party.id || target.id === user.id)
+    throw new ForbiddenError();
+  const offered = teamScreens(user);
+  const removed = offered.filter((s) => !input.screens.includes(s));
+  const before = closedScreens(target);
+  const same =
+    removed.length === before.length &&
+    removed.every((s) => before.includes(s)) &&
+    Boolean(target.viewOnly) === input.viewOnly;
+  if (same) return target;
+  const updated = await getStore().update("users", target.id, {
+    screenExceptions: removed.length ? { added: [], removed } : null,
+    viewOnly: input.viewOnly,
+    // Validar arte e foto é fazer: quem só consulta perde a autorização.
+    ...(input.viewOnly && target.artValidator ? { artValidator: false } : {}),
+  });
+  const t = translator("pt");
+  await audit(
+    user,
+    "user.company_access",
+    "user",
+    target.id,
+    `Acessos de ${target.name}: ${input.viewOnly ? "só consulta" : "vê e faz"}; telas fechadas: ${
+      removed.map((s) => t(SCREEN_LABEL[s])).join(", ") || "nenhuma"
+    }`,
+  );
+  return updated;
 }
 
 /**

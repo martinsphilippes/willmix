@@ -17,8 +17,7 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const ok = (secret && bearer === secret) || (await cronTokenOk(bearer));
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const { pushPendingRegistrationFields } = await import(
-    "@/lib/services/product-registration"
-  );
+  const { pushPendingRegistrationFields } =
+    await import("@/lib/services/product-registration");
   return NextResponse.json(await pushPendingRegistrationFields());
 }

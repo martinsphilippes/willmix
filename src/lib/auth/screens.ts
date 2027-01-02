@@ -623,9 +623,25 @@ export function screensFor(
   }
   // Externo: o perfil configurado na Gestão de telas (guardado nesta
   // requisição) ou, sem ele, a lista de fábrica do papel.
+  // Menos o que o master da empresa fechou para esta pessoa (dono,
+  // 02/01/2027; docs/EQUIPE_ACESSOS.md, seção 15): nunca abre nada a mais.
   const resolved = access ?? accessOf(user);
-  if (resolved?.external) return new Set(validScreens(resolved.external));
-  return new Set(ROLE_SCREENS[user.role as keyof typeof ROLE_SCREENS] ?? []);
+  const set = new Set<Screen>(
+    resolved?.external
+      ? validScreens(resolved.external)
+      : (ROLE_SCREENS[user.role as keyof typeof ROLE_SCREENS] ?? []),
+  );
+  for (const screen of closedByMaster(user)) set.delete(screen);
+  return set;
+}
+
+/** Telas que o master fecha para alguém do time: todas, menos o Início. */
+export const canMasterClose = (screen: Screen) => screen !== "home";
+
+/** O que o master da empresa parceira fechou para este login. */
+function closedByMaster(user: Who): Screen[] {
+  const value = user.screenExceptions as { removed?: unknown } | null;
+  return validScreens(value?.removed).filter(canMasterClose);
 }
 
 /** Telas que aparecem no menu: as que o login abre, menos as escondidas. */

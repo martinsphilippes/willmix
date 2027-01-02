@@ -303,11 +303,16 @@ Regras:
 
 ## 15. Usuário master da equipe externa cria os usuários da empresa (dono, 19/12/2026)
 
-O **primeiro login** criado para um parceiro é o **usuário master** daquela empresa. Ele ganha, no menu da conta (ao lado de "Trocar senha"), o item **Usuários da empresa** (`/app/company-users`), com a lista dos logins da empresa (Nome, Login, Tipo, Situação, Criado em) e o quadro **Novo usuário** (nome, login por e-mail ou nome de usuário, senha provisória sugerida e idioma). Criado o usuário, a tela mostra o login e a senha para o master passar à pessoa, que troca a senha no primeiro acesso.
+O **primeiro login** criado para um parceiro é o **usuário master** daquela empresa. Ele ganha, no menu da conta (ao lado de "Trocar senha"), o item **Usuários da empresa** (`/app/company-users`), com a lista dos logins da empresa (Nome, Login, Tipo, Situação, Acessos, Criado em) e o quadro **Novo usuário** (nome, login por e-mail ou nome de usuário, senha provisória sugerida e idioma). Criado o usuário, a tela mostra o login e a senha para o master passar à pessoa, que troca a senha no primeiro acesso.
 
 Regras:
 
-- **Mesmos acessos do master, menos criar usuários**: o login novo nasce preso ao mesmo cadastro, com o papel do tipo da empresa. Abre as mesmas telas (o perfil de login do tipo, seção 5) e vê os mesmos dados da empresa. Só o master (e a Wellmix, como sempre) cria usuários: o login criado não vê o item do menu, o endereço dá "não encontrado" e a ação é recusada.
+- **Nasce com os acessos do master, menos criar usuários**: o login novo fica preso ao mesmo cadastro, com o papel do tipo da empresa. Abre as mesmas telas (o perfil de login do tipo, seção 5) e vê os mesmos dados da empresa. Só o master (e a Wellmix, como sempre) cria usuários: o login criado não vê o item do menu, o endereço dá "não encontrado" e a ação é recusada.
+- **O master define o que cada pessoa vê e faz** (dono, 02/01/2027): na coluna **Acessos**, o botão abre a lista das telas da empresa, para marcar as que a pessoa abre, e a escolha entre **Vê e faz** e **Só consulta**.
+  - A pessoa nunca abre uma tela que a empresa não tem. O Início não fecha. Fica gravado o que foi fechado (`users.screenExceptions.removed`); tela nova da empresa nasce aberta.
+  - **Só consulta** (`users.viewOnly`): abre, lê e baixa, com um aviso no alto do portal e os botões travados. O servidor recusa toda gravação em `requireUser`; valem só ler a conversa, marcar como lido, ver o vídeo e trocar a própria senha. Abrir ou baixar não conclui o passo da empresa. Na agência, quem só consulta perde a autorização de validar.
+  - O usuário novo nasce com os acessos do master, e vale na próxima página. O próprio master nunca fica limitado. Auditoria `user.company_access`.
+  - Serviço `setCompanyLoginAccess`; testes `tests/unit/company-team.test.ts`, `tests/unit/view-only.test.ts` e `tests/e2e/company-users.spec.ts`.
 - **Quem é o master**: o login mais antigo do cadastro, pela data de criação (`masterOf`, `src/lib/company-team.ts`), também o que o portal criou sozinho para o Supplier (`autoSupplierLogin`). Quem é o master não é gravado.
 - **Quem valida na agência** (dono, 30/12/2026): só nas agências, a coluna "Valida arte e foto", em que o master autoriza outros logins a validar o trabalho do time (`users.artValidator`, `setArtValidator`; docs/AGENCY_POOL.md, "O time da agência valida").
 - **Master desativado**: ninguém da empresa cria usuários; a vez não passa sozinha para o segundo login. A Wellmix cria os logins (Equipe Externa) ou reativa o master.

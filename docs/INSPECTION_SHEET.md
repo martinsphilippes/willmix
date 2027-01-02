@@ -98,8 +98,8 @@ Regras:
 
 1. **Fornecedor** envia as fotos (cada uma grava na hora) e digita os dados;
    "Salvar" guarda o rascunho e "Salvar e enviar para validação" envia **as
-   linhas completas** (as incompletas ficam em rascunho). A Wellmix pode
-   preencher no lugar dele.
+   linhas completas** (as incompletas ficam em rascunho). Só ele
+   preenche; a Wellmix confere.
 2. Linha enviada não muda mais.
 3. **Wellmix** valida cada linha ("Validar", ou "Validar todas as enviadas")
    ou **devolve** com o que corrigir; o fornecedor é avisado, a linha volta a

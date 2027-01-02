@@ -33,6 +33,7 @@ import {
   compareInspection,
   isInspectionMeasureKey,
 } from "@/lib/services/inspection";
+import { inPartnersPlace } from "@/lib/auth/partner-acts";
 import { openReview, resolveReviews } from "@/lib/services/reviews";
 
 import { isMoneyRequirement, parseMoneyValue } from "./money";
@@ -452,6 +453,19 @@ export function canSubmitRequirement(
     // Ações que dependem de permissão (Equipe → Funções e acessos): validar
     // a arte do pedido de compra e assinar o contrato pela Wellmix.
     const key = requirement.key ?? "";
+    // O que é do parceiro, só ele registra (dono, 02/01/2027).
+    const base = baseKeyOf(key);
+    // "Enviar para assinatura" põe o contrato na fila da própria Wellmix.
+    const owner = !isRoutedLaneKey(key)
+      ? key === ORDER_SIGN_SEND
+        ? null
+        : requirement.role
+      : base === LANE_KEYS.certificate
+        ? "ocp"
+        : base === LANE_KEYS.art || base === LANE_KEYS.artFinal
+          ? "agency"
+          : null;
+    if (owner && inPartnersPlace(user, order, owner)) return false;
     // As fotos e o vídeo da amostra são do Supplier (dono, 23/12/2026).
     if (isSampleMediaKey(key)) return false;
     if (baseKeyOf(key) === LANE_KEYS.artReview)
@@ -499,7 +513,13 @@ export async function submitRequirement(
   const step = stepOfItem(requirement) ?? "";
   // Pedido pausado (canal cinza ou vermelho): só depois de o admin retomar.
   if (order.pausedAt) throw new WorkflowError("order_paused");
-  if (!canSubmitRequirement(user, order, requirement))
+  // Pedido sem amostras: o aceite do fornecedor não se aplica e o serviço o
+  // fecha pela decisão da Wellmix; não é aceite em nome dele.
+  const notApplicable =
+    input.sampleOrder === true &&
+    input.value === "not_applicable" &&
+    isWellmix(user);
+  if (!notApplicable && !canSubmitRequirement(user, order, requirement))
     throw new ForbiddenError();
   // Fase 5b: marcos do pedido em sombra, depois da resposta.
   queueMilestoneSync(order.id);
@@ -817,7 +837,11 @@ export async function clearRequirement(user: User, requirementId: string) {
   const order = await store.get("orders", requirement.orderId);
   if (!order) throw new WorkflowError("order_not_found");
   if (order.pausedAt) throw new WorkflowError("order_paused");
-  if (!canSubmitRequirement(user, order, requirement))
+  // Desfazer a decisão de um parceiro é da Wellmix; decidir no lugar, não.
+  const undo =
+    requirement.type === "approval" &&
+    inPartnersPlace(user, order, requirement.role);
+  if (!undo && !canSubmitRequirement(user, order, requirement))
     throw new ForbiddenError();
   const { clearImpact, clearableNow } = await import("@/lib/requirement-clear");
   const autoMoqLeadTime =

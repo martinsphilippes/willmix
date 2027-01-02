@@ -46,15 +46,15 @@ export class ProductionError extends Error {}
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Quem mexe na produção: Wellmix ou o fornecedor do pedido. */
-export function canEditProduction(user: User, order: Order): boolean {
-  if (isWellmix(user)) return true;
-  return (
-    user.role === "supplier" &&
-    !!user.partyId &&
-    ownsParty(user, order.supplierId)
-  );
-}
+/** Dados da produção e correção do SKU: só o fornecedor do pedido. */
+export const isProductionSupplier = (user: User, order: Order) =>
+  user.role === "supplier" &&
+  !!user.partyId &&
+  ownsParty(user, order.supplierId);
+
+/** Quem pede a mudança do ETD: a Wellmix ou o fornecedor do pedido. */
+export const canEditProduction = (user: User, order: Order) =>
+  isWellmix(user) || isProductionSupplier(user, order);
 
 async function loadOrder(orderId: string) {
   const order = await getStore().get("orders", orderId);
@@ -207,10 +207,10 @@ export interface PlanInput {
   etd?: string | null;
 }
 
-/** Fábrica/trade, início da produção e ETD (Wellmix ou fornecedor). */
+/** Fábrica/trade, início da produção e ETD (só o fornecedor). */
 export async function savePlan(user: User, orderId: string, input: PlanInput) {
   const order = await loadOrder(orderId);
-  if (!canEditProduction(user, order)) throw new ForbiddenError();
+  if (!isProductionSupplier(user, order)) throw new ForbiddenError();
   const store = getStore();
   const track = await ensureTrack(user, orderId);
   const patch: Partial<ProductionTrack> = { updatedByUserId: user.id };
@@ -718,7 +718,7 @@ export async function respondSku(
   const row = await store.get("sku_inspections", inspectionId);
   if (!row) throw new ProductionError("not_found");
   const order = await loadOrder(row.orderId);
-  if (!canEditProduction(user, order)) throw new ForbiddenError();
+  if (!isProductionSupplier(user, order)) throw new ForbiddenError();
   const latest = latestByItem(await inspectionsOf(order.id)).get(
     row.orderItemId,
   );

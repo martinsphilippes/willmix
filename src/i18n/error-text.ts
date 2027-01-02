@@ -8,6 +8,7 @@ import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
  */
 export function fallbackError(t: Translate, code: string | null | undefined) {
   if (!code || code === "unexpected") return t("common.unexpected");
+  if (code === "view_only") return t("companyUsers.viewOnly.blocked");
   return `${t("common.error")} (${code})`;
 }
 

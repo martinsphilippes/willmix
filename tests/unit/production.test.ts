@@ -198,15 +198,21 @@ describe("produção do pedido", () => {
     expect(pr.followupsDue((await pr.getTrack(order.id))!)).toEqual([]);
   });
 
+  it("os dados da produção são só do fornecedor: a Wellmix não preenche", async () => {
+    await expect(
+      pr.savePlan(admin, order.id, { mode: "factory" }),
+    ).rejects.toThrow("forbidden");
+  });
+
   it("inspeção agendada: trade precisa do endereço da fábrica", async () => {
-    await pr.savePlan(admin, order.id, { mode: "trade" });
+    await pr.savePlan(supplierA, order.id, { mode: "trade" });
     await expect(
       pr.scheduleInspection(admin, order.id, {
         at: "2026-11-25T12:00:00.000Z",
         note: null,
       }),
     ).rejects.toThrow("factory_required");
-    await pr.savePlan(admin, order.id, {
+    await pr.savePlan(supplierA, order.id, {
       factoryName: "Ningbo Plastics",
       factoryAddress: "Ningbo, Zhejiang",
     });
@@ -316,7 +322,7 @@ describe("fábrica entra sozinha quando o fornecedor fabrica", () => {
       factoryAddress: null,
     });
     // Salvar como fábrica com os campos em branco: preenche sozinho.
-    await pr.savePlan(admin, order.id, {
+    await pr.savePlan(supplierA, order.id, {
       mode: "factory",
       factoryName: null,
       factoryAddress: null,
@@ -325,7 +331,7 @@ describe("fábrica entra sozinha quando o fornecedor fabrica", () => {
     expect(saved.factoryName).toBe(party.name);
     expect(saved.factoryAddress).toBe("88 Factory Road, Shenzhen, CN");
     // O que foi digitado vale; trade não é preenchido com o fornecedor.
-    await pr.savePlan(admin, order.id, {
+    await pr.savePlan(supplierA, order.id, {
       mode: "trade",
       factoryName: "Outra Fábrica",
       factoryAddress: null,

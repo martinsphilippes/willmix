@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { agencyTakesOrder, withTempStore } from "./setup";
@@ -113,7 +114,7 @@ async function submit(
         })
       ).id
     : undefined;
-  await engine.submitRequirement(user, req.id, {
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
     value: input.value ?? null,
     documentId,
   });

@@ -964,6 +964,12 @@ export interface User extends BaseRow {
    */
   artValidator?: boolean | null;
   /**
+   * Só consulta (dono, 02/01/2027; docs/EQUIPE_ACESSOS.md, seção 15): o
+   * master da empresa parceira deixou a pessoa ver, sem gravar nada. Ausente
+   * ou falso: vê e faz.
+   */
+  viewOnly?: boolean | null;
+  /**
    * Código do vendedor no Sankhya (TGFVEN.CODVEND) deste login: liga a
    * carteira dos clientes daquele RCA à pessoa (docs/TRADE_COMERCIAL.md).
    * Só o administrador grava. Opcional.
@@ -6688,6 +6694,7 @@ export const TABLES: Record<TableName, TableDef> = {
       screenExceptions: json(),
       loginSuspended: bool(),
       artValidator: bool(),
+      viewOnly: bool(),
       sellerCode: str(20),
     },
     indexes: [

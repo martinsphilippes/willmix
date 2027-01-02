@@ -15,7 +15,9 @@ import type { User } from "@/lib/db/schema";
  */
 export function accessStamp(
   user: Pick<User, "role"> &
-    Partial<Pick<User, "functions" | "screens" | "screenExceptions">>,
+    Partial<
+      Pick<User, "functions" | "screens" | "screenExceptions" | "viewOnly">
+    >,
 ): string {
   const screens = [...screensFor(user)].sort().join(",");
   const menu = [...menuScreensFor(user)].sort().join(",");
@@ -27,7 +29,10 @@ export function accessStamp(
   // Go-live gradual: mudou a fase, o menu das sessões abertas é refeito.
   const lens = rolloutOf(user);
   const phase = lens ? `|fase:${[...lens.areas].sort().join(",")}` : "";
-  return fnv1a(`${user.role}|${screens}|${menu}|${actions}${links}${phase}`);
+  const only = user.viewOnly ? "|consulta" : "";
+  return fnv1a(
+    `${user.role}|${screens}|${menu}|${actions}${links}${phase}${only}`,
+  );
 }
 
 /** Hash curto (FNV-1a de 32 bits, em base 36): só para comparar igual ou diferente. */

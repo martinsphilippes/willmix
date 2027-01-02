@@ -30,7 +30,7 @@ O pedido nascia e seguia para a produção sem um registro de que as duas partes
 8. **O pedido só segue com as duas**: "Pedido pré-aprovado" não conclui sem a da Wellmix; a Preparação não conclui sem a do fornecedor.
 9. Os itens de assinatura não têm o "Confirmar" comum (`signature_required`): só a página do documento os conclui.
 10. Se o pedido mudar depois de uma assinatura (quantidade, preço…), a versão muda e a tela avisa que aquela assinatura é de uma **versão anterior**. Se mudar enquanto a pessoa lê, o envio é recusado e ela relê (`signature_document_changed`).
-11. **Assinatura recebida por fora** (papel, e-mail): só o **administrador** registra, com o nome de quem assinou pelo fornecedor; fica marcado quem registrou.
+11. **Assinatura recebida por fora** (papel, e-mail): o fornecedor anexa o arquivo assinado com o login dele. A Wellmix, o administrador inclusive, não registra por ele (dono, 02/01/2027). Nos contratos antigos registrados assim, a tela segue mostrando quem registrou.
 12. A página imprime (Ctrl/⌘ + P) para guardar em PDF.
 
 ## 2a. A folha do pedido no modelo da Wellmix
@@ -135,7 +135,7 @@ Decisão do dono: a assinatura do documento sai do começo do pedido e vai para 
 
 - **Trava (decisão do dono)**: o envio só é aceito com a arte enviada **e** o selo já aplicado nela (a arte com o selo enviada e não recusada). Sem um deles, o botão não aparece e a linha diz o que falta; a tentativa é recusada com `sign_send_art_required` ou `sign_send_seal_required` (`signSendBlockers`).
 - Antes do envio ninguém assina (`signature_not_sent`); o documento aparece como **"Em preparação"** (`awaiting_send`). O fornecedor vê o aviso de que assina depois da arte e do selo.
-- Quem envia: o papel do item "Arte" (`artRole`: a agência do pedido; sem agência, a Wellmix). A Wellmix sempre pode. Ao enviar, a Wellmix recebe o aviso para assinar.
+- Quem envia: o papel do item "Arte" (`artRole`: a agência do pedido; sem agência, a Wellmix). A Wellmix também pode: o envio só põe o contrato na vez dela de assinar (docs/ACCESS.md). Ao enviar, a Wellmix recebe o aviso para assinar.
 - Pendências: o envio só vira pendência com a arte enviada e o selo aplicado; a assinatura da Wellmix, depois do envio; a do fornecedor, depois da Wellmix.
 - Tabela "Etapas do pedido": a linha "Documento do pedido (assinaturas)" fica debaixo de "Arte e embalagem", depois de "Artes da embalagem" e antes de "Produção e inspeção".
 - O pedido só vai ao Sankhya depois das duas assinaturas (como antes), agora mais adiante no fluxo.
@@ -147,7 +147,7 @@ Decisão do dono: a assinatura do documento sai do começo do pedido e vai para 
 Correção do dono: o fornecedor baixava o PDF e não achava onde devolver assinado. Três causas, três consertos:
 
 - **A assinatura da Wellmix libera o pedido.** O item "Pedido conferido e liberado ao fornecedor" (`ORDER_CONFIRMED`, mesma etapa da assinatura dela) conclui junto, em nome de quem assinou (`releaseOrderBySignature`). Antes, sem esse item marcado à parte, a Preparação não abria: o fornecedor era avisado para assinar e a tela não mostrava onde. Pedido que já estava assim é liberado ao abrir o documento; se a liberação não for possível, um aviso diz a cada lado o que falta (`supplierBlocked`).
-- **Quadro "Sua vez de assinar" no topo**, com as duas opções lado a lado para o fornecedor: **1) assinar no portal** (nome + "li e concordo") e **2) enviar o documento assinado** (baixa o PDF, assina, carimba e escolhe o arquivo; escolher já registra a assinatura). A Wellmix vê só a opção do portal. O administrador continua registrando a assinatura recebida por fora, no quadro Assinaturas.
+- **Quadro "Sua vez de assinar" no topo**, com as duas opções lado a lado para o fornecedor: **1) assinar no portal** (nome + "li e concordo") e **2) enviar o documento assinado** (baixa o PDF, assina, carimba e escolhe o arquivo; escolher já registra a assinatura). A Wellmix vê só a opção do portal.
 - **Arquivo grande** (foto do celular, PDF escaneado): acima de 4 MB sobe direto ao armazenamento (`FileAutoInput`, `uploadedFileId` → `signedFileKey`), sem passar pelo teto da requisição na Vercel. Só PDF ou foto; outro tipo é recusado e apagado.
 
 ## 3. Casos especiais

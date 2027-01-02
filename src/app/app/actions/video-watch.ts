@@ -38,7 +38,7 @@ async function guarded<T>(
 }
 
 export async function openVideoWatchAction(requestId: string) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guarded(async () => {
     const svc = await import("@/lib/services/video-watch");
     return svc.openVideoWatch(user, ID.parse(requestId));
@@ -51,7 +51,7 @@ export async function beatVideoWatchAction(input: {
   position: number;
   duration: number;
 }) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guarded(async () => {
     const data = z
       .object({
@@ -77,7 +77,7 @@ export async function endVideoWatchAction(input: {
   position: number;
   duration: number;
 }) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guarded(async () => {
     const data = z
       .object({ watchId: ID, position: SECONDS, duration: SECONDS })
@@ -91,7 +91,7 @@ export async function endVideoWatchAction(input: {
 }
 
 export async function closeVideoWatchAction(watchId: string) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guarded(async () => {
     const svc = await import("@/lib/services/video-watch");
     return svc.closeVideoWatch(user, ID.parse(watchId));

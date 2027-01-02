@@ -123,6 +123,7 @@ export default async function NotificationsPage({
               {unread > 0 ? (
                 <form action={markNotificationsReadAction}>
                   <SubmitButton
+                    consult
                     variant="secondary"
                     title={t("notifications.markAllRead")}
                     aria-label={`${t("notifications.markAllRead")} (${unread})`}
@@ -133,6 +134,7 @@ export default async function NotificationsPage({
               ) : null}
               <form action={deleteAllNotificationsAction}>
                 <SubmitButton
+                  consult
                   variant="secondary"
                   confirmText={t("notifications.deleteAllConfirm")}
                   data-notifications-delete-all
@@ -317,6 +319,7 @@ function NotificationRow({ n, t }: { n: Notification; t: Translate }) {
               <input type="hidden" name="id" value={n.id} />
               {mine ? (
                 <SubmitButton
+                  consult
                   variant={!read ? "primary" : "secondary"}
                   className="min-h-8 px-3 py-1 text-xs"
                   data-notification-open={n.id}
