@@ -7,9 +7,11 @@ import { getStore, type Product, type User } from "@/lib/db";
 import { ProfileViewReadonlyError } from "@/lib/db/cached-store";
 import {
   FEATURE_FIELDS,
+  LAYOUT_ID,
   featureChanges,
   featureColumnsPayload,
   featureSubTabs,
+  layoutEmptied,
   pickFeatureValues,
   typedFeatureValues,
 } from "@/lib/product-features";
@@ -40,7 +42,8 @@ import {
  * mostra campos vazios no lugar do que o Sankhya tem, nem grava às cegas.
  */
 
-export type ProductFeaturesErrorCode = "off" | "no_code" | "failed";
+export type ProductFeaturesErrorCode =
+  "off" | "no_code" | "failed" | "layout_required";
 
 export class ProductFeaturesError extends Error {
   constructor(
@@ -153,7 +156,15 @@ export async function readProductFeatures(
           state: "error",
           detail: `CODPROD ${code} não achado no Sankhya`,
         };
-      Object.assign(raw, valuesFromSankhyaRow(row, columns));
+      Object.assign(
+        raw,
+        valuesFromSankhyaRow(row, columns, (field, value) =>
+          field.id === LAYOUT_ID
+            ? (lookups.lists.layout?.options.find((o) => o.code === value)
+                ?.name ?? null)
+            : null,
+        ),
+      );
     }
     for (const field of FEATURE_FIELDS) {
       if (field.type !== "multi" || !field.subEntity) continue;
@@ -181,6 +192,79 @@ export async function readProductFeatures(
   }
 }
 
+/** Os cadastros do Cadastrar produto deste produto. */
+const registrationsOf = async (productId: string) =>
+  (
+    await getStore().list("supplier_requests", { filter: { productId } })
+  ).filter((r) => !!r.registration);
+
+export interface PortalLayout {
+  values: RegistrationValues;
+  options: RegistrationLookups["lists"]["layout"];
+}
+
+/** Fora do Sankhya: sem CODPROD ou só do portal. */
+const outOfSankhya = (product: Pick<Product, "sankhyaCode" | "portalOnly">) =>
+  !!product.portalOnly || !hasFeatureCode(product);
+
+/**
+ * O Layout do produto que não está no Sankhya: o do Cadastrar produto ou, sem
+ * ele, o escolhido na ficha (`products.packageLayoutCode`). Nulo: produto do
+ * Sankhya, que tem o layout dele lá.
+ */
+export async function readPortalLayout(
+  product: Pick<
+    Product,
+    | "id"
+    | "sankhyaCode"
+    | "portalOnly"
+    | "packageLayoutCode"
+    | "packageLayoutName"
+  >,
+): Promise<PortalLayout | null> {
+  if (!outOfSankhya(product)) return null;
+  const [latest] = (await registrationsOf(product.id))
+    .filter((r) => r.registration!.values?.[LAYOUT_ID])
+    .sort((a, b) =>
+      (b.registration!.savedAt ?? "").localeCompare(
+        a.registration!.savedAt ?? "",
+      ),
+    );
+  const all: Record<string, string | null | undefined> = latest?.registration!
+    .values ?? {
+    [LAYOUT_ID]: product.packageLayoutCode,
+    [nameKey(LAYOUT_ID)]: product.packageLayoutName,
+  };
+  const values: RegistrationValues = {};
+  for (const key of [LAYOUT_ID, nameKey(LAYOUT_ID)])
+    if (all[key]) values[key] = all[key]!;
+  const lookups = await registrationLookups().catch(() => null);
+  return { values, options: lookups?.lists.layout };
+}
+
+/**
+ * O Layout trocado também no Cadastrar produto: a aba "Cadastro no Sankhya",
+ * o manual que a agência abre e um reenvio ao Sankhya leem de lá, e o
+ * reenvio desfaria a troca.
+ */
+async function writeRegistrationLayout(
+  productId: string,
+  next: RegistrationValues,
+): Promise<void> {
+  const rows = await registrationsOf(productId);
+  for (const row of rows)
+    await getStore().update("supplier_requests", row.id, {
+      registration: {
+        ...row.registration!,
+        values: {
+          ...row.registration!.values,
+          [LAYOUT_ID]: next[LAYOUT_ID] ?? "",
+          [nameKey(LAYOUT_ID)]: next[nameKey(LAYOUT_ID)] ?? "",
+        },
+      },
+    });
+}
+
 /**
  * Grava no Sankhya o que a pessoa mudou no bloco: a base é o que a ficha
  * mostrou ao abrir. Sem mudança, não chama o Sankhya. Falhou: nada da ficha
@@ -203,6 +287,27 @@ export async function saveProductFeatures(
     pickFeatureValues(next),
   );
   if (!changed.length) return { changed, skipped: [] };
+  if (layoutEmptied(base, next))
+    throw new ProductFeaturesError("layout_required");
+  // Fora do Sankhya, o quadro só tem o Layout, e ele fica no portal.
+  if (outOfSankhya(product) && changed.every((id) => id === LAYOUT_ID)) {
+    await getStore().update("products", product.id, {
+      packageLayoutCode: next[LAYOUT_ID].trim().slice(0, 40),
+      packageLayoutName:
+        (next[nameKey(LAYOUT_ID)] ?? "").trim().slice(0, 120) || null,
+    });
+    await writeRegistrationLayout(product.id, next);
+    await audit(
+      user,
+      "product.features",
+      "product",
+      product.id,
+      `Layout da embalagem no cadastro do portal: ${
+        next[nameKey(LAYOUT_ID)] || next[LAYOUT_ID]
+      }`,
+    );
+    return { changed, skipped: [] };
+  }
   if (product.portalOnly) throw new ProductFeaturesError("off");
   const code = codeOf(product);
   if (!CODPROD.test(code)) throw new ProductFeaturesError("no_code");
@@ -252,6 +357,15 @@ export async function saveProductFeatures(
   } catch (error) {
     console.error("[product-features] envio ao Sankhya", code, error);
     throw new ProductFeaturesError("failed", errorText(error));
+  }
+  // O Sankhya já gravou: uma falha aqui não desfaz nem recusa a ficha.
+  try {
+    if (changed.includes(LAYOUT_ID) && !skipped.includes(LAYOUT_ID))
+      await writeRegistrationLayout(product.id, next);
+    const { expireServiceOrder } = await import("./service-order");
+    await expireServiceOrder(code);
+  } catch (error) {
+    console.error("[product-features] cópias no portal", code, error);
   }
   await audit(
     user,

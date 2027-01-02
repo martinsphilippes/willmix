@@ -592,8 +592,9 @@ export async function registrationOverview(
     const factory = lot?.supplierId
       ? (partyOf.get(lot.supplierId) ?? null)
       : null;
-    const prefill = prefillValues(
-      await prefillSource(r, item, lot, supplier, factory),
+    const prefill = withSheetLayout(
+      prefillValues(await prefillSource(r, item, lot, supplier, factory)),
+      row.product,
     );
     const values = withBookLine(
       mergeValues(prefill, r.registration?.values ?? null),
@@ -850,6 +851,20 @@ function mostCommon(values: Array<string | null | undefined>): string | null {
     }
   return best;
 }
+
+/** O Layout já escolhido na ficha do produto (dono, 02/01/2027). */
+const withSheetLayout = (
+  values: RegistrationValues,
+  product: Product | null,
+): RegistrationValues =>
+  product?.packageLayoutCode
+    ? {
+        ...values,
+        packageLayout: product.packageLayoutCode,
+        [nameKey("packageLayout")]:
+          product.packageLayoutName || product.packageLayoutCode,
+      }
+    : values;
 
 async function prefillSource(
   request: SupplierRequest,
@@ -1353,8 +1368,9 @@ export async function registrationContext(
       : lot?.supplierId
         ? supplier
         : null;
-  const prefill = prefillValues(
-    await prefillSource(request, item, lot, supplier, factory),
+  const prefill = withSheetLayout(
+    prefillValues(await prefillSource(request, item, lot, supplier, factory)),
+    product,
   );
   const photos = [
     request.item.photoDocumentId,

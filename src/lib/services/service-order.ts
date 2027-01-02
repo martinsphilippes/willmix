@@ -130,9 +130,38 @@ async function registrationValues(product: Product) {
   // Os códigos da embalagem acham o preço da agência (docs/AGENCY_RATES.md).
   if (values.packageStatus) out.packageStatusCode = values.packageStatus;
   if (values.packageType) out.packageTypeCode = values.packageType;
+  // O Layout acha o Manual de identidade visual (`productManual`).
+  if (values.packageLayout) {
+    out.packageLayoutCode = values.packageLayout;
+    out.packageLayoutName =
+      values[nameKey("packageLayout")] || values.packageLayout;
+  }
   const type = packaging.types.find((o) => o.code === values.packageType);
   if (type) out.packageType = type.name;
   return { values: out, fromSankhya };
+}
+
+const copyKey = (code: string) => `sankhya.serviceOrder.${code}`;
+
+/** O cadastro mudou pelo portal: a próxima leitura vai ao Sankhya. */
+export async function expireServiceOrder(code: string): Promise<void> {
+  const { readSetting, writeSetting } =
+    await import("@/lib/integrations/sankhya-settings");
+  const copy = await readSetting<Copy>(copyKey(code));
+  if (copy)
+    await writeSetting(copyKey(code), {
+      ...copy,
+      at: new Date(0).toISOString(),
+    });
+}
+
+/** O Layout da embalagem do produto no Sankhya (nulo sem layout). */
+export async function sankhyaLayout(
+  product: Product,
+): Promise<{ code: string; name: string } | null> {
+  const { packageLayoutCode: code, packageLayoutName: name } =
+    await productSheet(product);
+  return code ? { code, name: name || code } : null;
 }
 
 /** O cadastro do produto para a ordem de serviço, da cópia ou do Sankhya. */
@@ -142,7 +171,7 @@ async function productSheet(product: Product): Promise<Values> {
     return (await registrationValues(product)).values;
   const { readSetting, writeSetting } =
     await import("@/lib/integrations/sankhya-settings");
-  const key = `sankhya.serviceOrder.${code}`;
+  const key = copyKey(code);
   const copy = await readSetting<Copy>(key);
   if (copy && Date.now() - Date.parse(copy.at) < FRESH_MS) return copy.values;
   const read = await registrationValues(product);

@@ -19,10 +19,9 @@ export const pt = {
     "Pedido de compra #{n}: NCM e ficha do produto",
   "purchaseSequence.notify.registration.body":
     "Antes do contrato: valide o NCM e complete a ficha mestre de {products}. O contrato só começa com os dois feitos.",
-  "purchaseSequence.notify.artUnlocked.subject":
-    "Pedido #{n}: die cut e foto em alta recebidos",
+  "purchaseSequence.notify.artUnlocked.subject": "Pedido #{n}: arte liberada",
   "purchaseSequence.notify.artUnlocked.body":
-    "O die cut e a foto em alta de {product} chegaram: crie a arte e envie para a validação da Wellmix.",
+    "O die cut, a foto em alta e, quando o produto precisa, o certificado de {product} já estão no pedido: crie a arte e envie.",
   "purchaseSequence.notify.downPayment.subject":
     "Pedido de compra #{n}: pagar o sinal ao fornecedor",
   "purchaseSequence.notify.downPayment.body":
@@ -68,10 +67,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Purchase order #{n}: product NCM and sheet",
   "purchaseSequence.notify.registration.body":
     "Before the contract: validate the NCM and complete the master sheet of {products}. The contract only starts with both done.",
-  "purchaseSequence.notify.artUnlocked.subject":
-    "Order #{n}: die cut and HD photo received",
+  "purchaseSequence.notify.artUnlocked.subject": "Order #{n}: artwork released",
   "purchaseSequence.notify.artUnlocked.body":
-    "The die cut and the HD photo of {product} arrived: create the artwork and send it for Wellmix's validation.",
+    "The die cut, the HD photo and, when the product needs it, the certificate of {product} are in the order: create the artwork and send it.",
   "purchaseSequence.notify.downPayment.subject":
     "Purchase order #{n}: pay the down payment to the supplier",
   "purchaseSequence.notify.downPayment.body":
@@ -117,9 +115,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseSequence.notify.registration.body":
     "签合同前：请验证 {products} 的 NCM 并完善主资料表。两项完成后合同才开始。",
   "purchaseSequence.notify.artUnlocked.subject":
-    "订单 #{n}：已收到刀模和高清照片",
+    "订单 #{n}：可以开始制作设计稿",
   "purchaseSequence.notify.artUnlocked.body":
-    "{product} 的刀模和高清照片已到：请制作设计稿并提交 Wellmix 审核。",
+    "{product} 的刀模、高清照片以及所需的证书均已在订单中：请制作并提交设计稿。",
   "purchaseSequence.notify.downPayment.subject":
     "采购订单 #{n}：向供应商支付定金",
   "purchaseSequence.notify.downPayment.body":

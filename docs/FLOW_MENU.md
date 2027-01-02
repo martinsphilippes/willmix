@@ -6,6 +6,7 @@ O menu de hoje: Backlog (com Compras), Pedido, Produção, Entrega, Comercial, F
 
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
+- **O certificado vem antes do Artwork** (dono, 02/01/2027): a arte espera a Embalagem de todos os produtos e o certificado dos que precisam dele (docs/CERTIFICATION.md). Vale por cima do que as seções abaixo dizem sobre a arte esperar só a Embalagem.
 - **Dashboards do parceiro dentro do Dashboard** (dono, 30/12/2026): o Dashboard abre e fecha, com Atividades do time e Financeiro com a Wellmix; os parceiros têm o mesmo grupo logo abaixo das Pendências (docs/PARTNER_DASHBOARDS.md).
 - **A Logística da Produção saiu, "Documentos de carga" virou "Comex" e a Nota fiscal vem antes da Logística** (dono, 28/12/2026): o agente de carga já entrega o container no local de carga na data de carregamento. O que o Supplier ainda registra (container vazio com as fotos e, na compra EXW, a transportadora e os custos de origem) fica no **Carregamento**; o endereço antigo leva para lá (`retiredStepHref`). As chaves `production/cargo-docs` e `delivery/invoice` continuam.
 - **A companhia marítima não entra no portal** (dono, 28/12/2026): o papel, o tipo de parceiro e o login saíram; quem trata com ela, por fora, é o **agente de carga**, que ficou com o BL, os dados do embarque, a cotação de frete e o tarifário (docs/SHIPPING_DOCS.md).

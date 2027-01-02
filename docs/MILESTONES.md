@@ -20,6 +20,8 @@ Pedido do dono (14/11/2026). As 10 etapas antigas do motor (Pedido criado, Prepa
 - **Não se aplica:** o marco não tem subtarefa no pedido (certificação numa linha que não exige, amostras sem pedido de amostras). Pedido cancelado fica todo assim. O marco que não se aplica é transparente: o seguinte espera as dependências dele.
 - **Andamento:** subtarefas feitas ÷ total. O prazo é o da subtarefa aberta mais antiga.
 
+- **O Artwork espera também o certificado** (dono, 02/01/2027): no pedido de compra, além da Embalagem, o marco aguarda a Certificação enquanto faltar o certificado de algum produto (`certificateHoldsArt`). Só o certificado: o resto da Certificação inclui a arte com o selo, que a própria agência faz, e não pode segurar a arte.
+
 ## Os 16 marcos
 
 Legenda dos papéis, pelo RACI do mapa: **faz** (R), **aprova** (A), **é informado** (I). "No sistema hoje" diz quem recebe a tarefa na plataforma agora, pelas regras de encaminhamento que já existem (`cert-art-routing.ts`, `order-timeline.ts`, funções em Equipe e acessos).

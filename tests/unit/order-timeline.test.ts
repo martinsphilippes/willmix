@@ -374,7 +374,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
 
-  it("die cut e foto em alta enviados: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
+  it("die cut, foto em alta e certificado enviados: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
     // O contrato antes da Embalagem (dono, 17/12/2026).
     await signPurchaseContract(admin, order.id, supplierA);
     await submit(supplierA, order, "lead_time_confirmed", "30");
@@ -384,44 +384,13 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     await submit(supplierA, order, "die_cut");
     expect((await rowsOf(designer, order)).PREPARATION?.open ?? []).toEqual([]);
     await submit(supplierA, order, "hd_photo");
-    expect((await rowsOf(designer, order)).PREPARATION).toEqual({
-      open: ["art"],
-      later: ["art_final"],
-      parts: [],
-      progress: { status: "active", percent: 0, done: 0, total: 2 },
-    });
-    // Sem a validação da arte (dono, 17/12/2026): o Comprador só com o
-    // memorial.
+    // Falta o certificado (dono, 02/01/2027), que espera o memorial que o
+    // Comprador (quem criou o pedido) envia (dono, 06/12/2026).
+    expect((await rowsOf(designer, order)).PREPARATION?.open ?? []).toEqual([]);
     expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
       open: ["cert_memorial_item"],
       later: [],
     });
-  });
-
-  it("arte enviada: sem validação; a arte final segue em cinza para o designer", async () => {
-    await submit(designer, order, "art");
-    // A conclusão continua no pedido, com quem fez.
-    const done = await requirementOf(order, "art");
-    expect([done.status, done.submittedByUserId]).toEqual([
-      "done",
-      designer.id,
-    ]);
-    expect((await rowsOf(designer, order)).PREPARATION).toEqual({
-      open: [],
-      later: ["art_final"],
-      parts: [],
-      progress: { status: "pending", percent: 50, done: 1, total: 2 },
-    });
-    expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
-      open: ["cert_memorial_item"],
-      later: [],
-    });
-    expect(await rowsOf(otherBuyer, order)).toEqual({});
-  });
-
-  it("arte final enviada: a etapa sai da lista do designer, com os outros ainda pendentes", async () => {
-    // O certificado espera o memorial, que o Comprador (quem criou o pedido)
-    // envia (dono, 06/12/2026).
     await expect(submit(ocp, order, "certificate")).rejects.toThrow(
       "lane_prerequisite",
     );
@@ -435,6 +404,35 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       },
     );
     await submit(ocp, order, "certificate");
+    expect((await rowsOf(designer, order)).PREPARATION).toEqual({
+      open: ["art"],
+      later: ["art_final"],
+      parts: [],
+      progress: { status: "active", percent: 0, done: 0, total: 2 },
+    });
+    // Sem a validação da arte (dono, 17/12/2026): nada mais do Comprador.
+    expect((await rowsOf(buyer, order)).PREPARATION).toBeUndefined();
+  });
+
+  it("arte enviada: sem validação; a arte final fica liberada para o designer", async () => {
+    await submit(designer, order, "art");
+    // A conclusão continua no pedido, com quem fez.
+    const done = await requirementOf(order, "art");
+    expect([done.status, done.submittedByUserId]).toEqual([
+      "done",
+      designer.id,
+    ]);
+    expect((await rowsOf(designer, order)).PREPARATION).toEqual({
+      open: ["art_final"],
+      later: [],
+      parts: [],
+      progress: { status: "active", percent: 50, done: 1, total: 2 },
+    });
+    expect((await rowsOf(buyer, order)).PREPARATION).toBeUndefined();
+    expect(await rowsOf(otherBuyer, order)).toEqual({});
+  });
+
+  it("arte final enviada: a etapa sai da lista do designer, com os outros ainda pendentes", async () => {
     await submit(designer, order, "art_final");
     const rows = await rowsOf(designer, order);
     expect(rows.PREPARATION).toBeUndefined();
@@ -525,6 +523,18 @@ describe("pedido do Administrador, sem parceiros (como os de produção)", () =>
     // Fase 5d: o marco Material de arte inteiro, com a aprovação.
     await submit(supplierA, order, "lead_time_confirmed", "30");
     await approveMilestones(admin, order.id);
+    // Sem certificadora, o certificado é da Wellmix (dono, 02/01/2027: a arte
+    // espera por ele).
+    expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
+      open: [],
+      later: ["art", "art_final"],
+    });
+    const memorial = await requirementOf(order, "cert_memorial_item");
+    await engine.submitRequirement(admin, memorial.id, {
+      value: "sent",
+      memorial: true,
+    });
+    await submit(admin, order, "certificate");
     expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
       open: ["art"],
       later: ["art_final"],

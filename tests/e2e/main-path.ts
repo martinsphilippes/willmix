@@ -873,10 +873,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     "done",
   );
 
-  // 6. As raias, em paralelo. A arte espera a faca e a foto em alta; a arte
-  // final espera a validação e o certificado; a validação espera a arte.
-  // Na tela do passo Arte, a arte final ainda não é ação de ninguém (espera
-  // a arte validada e o certificado): não aparece entre as ações abertas.
+  // 6. As raias. A arte espera a Embalagem e o certificado; a arte final
+  // espera a arte. Na tela do passo Arte, a arte final ainda não é ação de
+  // ninguém: não aparece entre as ações abertas.
   const stepItemId = async (stepUrl: string) => {
     await page.goto(stepUrl);
     return (await page
@@ -1144,205 +1143,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toHaveCount(1);
   await expect(hdRow().locator("[data-gallery-open]")).toContainText("2");
   await fillMyRequirements(page, orderUrl);
-  // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
-  // cada produto na mão, a agência já tem a arte para enviar, sem a
-  // aprovação do material pelo Comprador (que saiu).
-  await login(page, "agencia@design.com");
-  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido
-  // nasce sem agência; a agência o acha no bolsão e inicia o trabalho, e o
-  // pedido fica travado para ela, com o prazo contando.
-  const poolOrderId = orderPath.split("/").pop();
-  await page.goto("/app/flow/order/art");
-  await page
-    .locator(`[data-agency-pool-order="${poolOrderId}"] [data-agency-start]`)
-    .click();
-  await expect(
-    page.locator(`[data-agency-lock="${poolOrderId}"]`),
-  ).toBeVisible();
-  await expect(
-    page.locator(`[data-agency-pool-order="${poolOrderId}"]`),
-  ).toHaveCount(0);
-  const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
-  await page.goto(artUrl);
-  await expect(
-    page.locator(
-      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId])',
-    ),
-  ).not.toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText(
-    /Material de arte aprovado pelo Comprador/,
-  );
-  // 6b. Agência: com o material de arte, envia a arte. A arte final com
-  // o selo ainda não sobe (falta a arte validada e o certificado): a linha
-  // diz o que ela aguarda.
-  await login(page, "agencia@design.com");
-  await fillMyRequirements(page, orderUrl, {}, 1);
-  await page.goto(artUrl);
-  await expect(stepItem(page, /^Layout da Embalagem ·/)).toHaveAttribute(
-    "data-status",
-    "done",
-  );
-  await expect(
-    page.locator(
-      '[data-step-action=open][data-flow-order-requirement^="art_final"]',
-    ),
-  ).toHaveCount(0);
-  // Artwork pronto (dono, 17/12/2026): sem revisão nem validação da Wellmix.
-  await expect(
-    page.locator('[data-flow-order-requirement^="art_review__"]'),
-  ).toHaveCount(0);
-  // A Wellmix acompanha o passo Artwork pronto (menu por blocos,
-  // docs/FLOW_MENU.md).
-  await login(page, "admin@wellmix.com");
-  // Aba "Todos no passo": todos os pedidos no passo, de qualquer
-  // responsável, com o link para o detalhe (docs/FLOW_MENU.md).
-  await page.goto("/app/flow/order/art?tab=all");
-  await openChildRows(page);
-  const allOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  await expect(
-    page.locator('[data-flow-tab="all"][aria-current="page"]'),
-  ).toBeVisible();
-  await expect(
-    page
-      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-view]`)
-      .first(),
-  ).toHaveAttribute("href", `/app/flow/order/art/${allOrderId}`);
-  // Busca da aba (dono, 17/11/2026): em todos os pedidos do passo, não só
-  // na página; a tabela não tem a busca que só olhava a página.
-  await expect(page.locator("[data-flow-all-search]")).toBeVisible();
-  await expect(page.locator("[data-table-search]")).toHaveCount(0);
-  const allOrderNumber = (
-    await page
-      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-number]`)
-      .first()
-      .innerText()
-  ).trim();
-  expect(allOrderNumber).toMatch(/^#\d+$/);
-  const allSearch = page.locator('[data-flow-all-search] input[name="q"]');
-  await allSearch.fill(allOrderNumber);
-  await allSearch.press("Enter");
-  await page.waitForURL(/[?&]q=/);
-  await expect(
-    page.locator(`[data-flow-all-order="${allOrderId}"]`),
-  ).toBeVisible();
-  await expect(page.locator("[data-flow-all-found]")).toBeVisible();
-  // O pedido na tela do passo: tudo do passo para ele (feito e aberto).
-  await page
-    .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-view]`)
-    .first()
-    .click();
-  await page.waitForURL(new RegExp(`/app/flow/order/art/${allOrderId}$`));
-  await expect(page.locator(`[data-flow-order="${allOrderId}"]`)).toBeVisible();
-  await expect(
-    page.locator('[data-flow-order-requirement^="art"]').first(),
-  ).toBeVisible();
-  // No passo Pedidos (onde o pedido é criado): só a criação, com os itens.
-  await page.goto(`/app/flow/order/orders/${allOrderId}`);
-  await expect(page.locator("[data-flow-order-item]").first()).toBeVisible();
-  await expect(page.locator("[data-production-card]")).toHaveCount(0);
-  // Overview do bloco pelos pedidos (docs/FLOW_MENU.md, 14/11/2026): KPIs,
-  // a linha do tempo geral, o passo com o número de pedidos e a tabela com a
-  // completude; o pedido abre na linha do tempo dele, com o bloco em foco.
-  await page.goto("/app/flow/order");
-  await expect(page.locator("[data-flow-kpis]")).toBeVisible();
-  await expect(page.locator("[data-flow-general-block]")).toHaveCount(4);
-  await expect(
-    page.locator('[data-flow-timeline-step="art"]'),
-  ).not.toHaveAttribute("data-flow-entities", "0");
-  await page.locator('[data-flow-timeline-step="art"]').click();
-  await page.waitForURL(/step=art/);
-  const entity = page.locator(`[data-flow-entity="${allOrderId}"]`);
-  await expect(entity.locator("[data-flow-entity-block]")).toBeVisible();
-  await expect(entity.locator("[data-flow-entity-overall]")).toBeVisible();
-  await entity.locator("[data-flow-entity-open]").click();
-  await page.waitForURL(/from=order/);
-  await expect(page.locator('[data-order-progress="order"]')).toBeVisible();
-  await expect(
-    page.locator('[data-order-progress-block="order"]'),
-  ).toHaveAttribute("aria-current", "step");
-  // As etapas do bloco ficam recolhidas até o clique no bloco (dono,
-  // 27/11/2026); outro clique recolhe.
-  await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
-  await page.locator('[data-order-progress-block="order"]').click();
-  await expect(
-    // Fase 5g: as linhas do bloco são os marcos (o Contrato no bloco Pedido).
-    page.locator('[data-order-progress-milestone="contract"]'),
-  ).toBeVisible();
-  await page.locator('[data-order-progress-block="order"]').click();
-  await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
+  // O certificado vem antes da arte (dono, 02/01/2027): com a Embalagem
+  // pronta e sem ele, o pedido ainda não está no Artwork da agência.
   let orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  // O pedido no passo Artwork pronto: a tabela dos produtos, o produto abre
-  // só o dele.
-  await page.goto(`/app/flow/order/art/${orderId}`);
-  // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
-  // material do fornecedor antes da arte; o briefing saiu do passo e é
-  // escrito na Seleção (dono, 17/12/2026).
-  await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
-  await expect(page.locator('[data-step-flow-stage="brief"]')).toHaveCount(0);
-  // No pedido, a tabela dos produtos; o produto abre só o dele.
-  const artProduct = page
-    .locator("[data-step-products] [data-step-product]")
-    .first();
-  await expect(artProduct).toBeVisible();
+  await login(page, "agencia@design.com");
+  await page.goto("/app/flow/order/art");
   await expect(
-    artProduct.locator('[data-step-product-state^="art_review:"]'),
+    page.locator(`[data-agency-pool-order="${orderId}"]`),
   ).toHaveCount(0);
-  const artItem = (await artProduct.getAttribute("data-step-product"))!;
-  await Promise.all([
-    page.waitForURL(
-      new RegExp(`/app/flow/order/art/${orderId}\\?item=${artItem}$`),
-    ),
-    artProduct.locator("[data-step-product-open]").click(),
-  ]);
-  await expect(
-    page.locator(`[data-step-product-focus="${artItem}"]`),
-  ).toBeVisible();
-  await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
-  // Conversa do passo (dono, 04/12/2026, H05; roteiro I5 em
-  // docs/INTERACOES.md): a Wellmix conversa com a agência ou o fornecedor
-  // sem sair da tela do passo. No passo Arte a conversa é só com a agência
-  // (dono, 05/12/2026). O "Pedido à agência" saiu do passo (dono,
-  // 21/12/2026, D6c): o briefing fica na Seleção e o recado vai pela
-  // conversa.
-  // O produto é uma tela só dele: a conversa dele na coluna da direita; o
-  // designer fica na coluna da direita do pedido (dono, 05/12/2026).
-  await expect(
-    page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
-  ).toBeVisible();
-  await expect(page.locator("[data-step-products]")).toHaveCount(0);
-  // Sem a tabela dos produtos no briefing; os dados do produto ficam no
-  // quadro do material.
-  await expect(page.locator("[data-art-brief-product]")).toHaveCount(0);
-  await expect(page.locator("[data-step-product-facts]")).toBeVisible();
-  // A conversa do produto é com a agência e presa a este produto: sem a
-  // troca para outro produto do pedido.
-  await page
-    .locator('[data-flow-order-side="product"] [data-chat-preview] button')
-    .click();
-  await expect(page.locator("[data-chat-thread]")).toBeVisible();
-  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await page.goto(`/app/flow/order/art/${orderId}`);
-  const orderSide = page.locator('[data-flow-order-side="order"]');
-  // Quem faz a arte é quem travou o pedido no bolsão (dono, 21/12/2026, D6b):
-  // o cartão só mostra com quem está, sem a escolha do designer à mão.
-  await expect(orderSide.locator("[data-artwork-designer-box]")).toBeVisible();
-  await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
-  await expect(page.locator("[data-art-brief-text]")).toHaveCount(0);
-  // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
-  // Certificação, o memorial e o selo (dono, 14/11/2026). O despachante não
-  // envia nenhum deles.
-  await login(page, "despachante@comex.com");
-  await openOrder(page, orderUrl);
-  // Página do pedido só acompanha: nenhum formulário de item nela.
-  await showOrderRest(page);
-  await expect(page.locator("form:has(input[name=requirementId])")).toHaveCount(
-    0,
-  );
-  // Detalhe do pedido no login do despachante (dono, 14/11/2026): a ordem
-  // dos blocos, os atalhos e a confirmação de leitura dos documentos.
-  await expectOrderBlocks(page, orderUrl);
-  await expectDocumentAck(page, orderUrl);
   // Memorial de certificação (dono, 06/12/2026): a Wellmix (o responsável
   // pelo pedido; aqui o administrador) completa o que o portal não tem do
   // produto e envia à certificadora; o certificado espera o memorial.
@@ -1502,6 +1310,207 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   expect(page.url()).toContain(`item=${certItem}`);
   await expect(certReq).not.toHaveAttribute("data-status", "pending");
   await fillMyRequirements(page, orderUrl);
+  // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com a Embalagem e o
+  // certificado na mão, a agência já tem a arte para enviar, sem a
+  // aprovação do material pelo Comprador (que saiu).
+  await login(page, "agencia@design.com");
+  // Bolsão das agências (dono, 18/12/2026; docs/AGENCY_POOL.md): o pedido
+  // nasce sem agência; a agência o acha no bolsão e inicia o trabalho, e o
+  // pedido fica travado para ela, com o prazo contando.
+  const poolOrderId = orderPath.split("/").pop();
+  await page.goto("/app/flow/order/art");
+  await page
+    .locator(`[data-agency-pool-order="${poolOrderId}"] [data-agency-start]`)
+    .click();
+  await expect(
+    page.locator(`[data-agency-lock="${poolOrderId}"]`),
+  ).toBeVisible();
+  await expect(
+    page.locator(`[data-agency-pool-order="${poolOrderId}"]`),
+  ).toHaveCount(0);
+  const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
+  await page.goto(artUrl);
+  await expect(
+    page.locator(
+      '[data-step-actions] [data-step-action="open"] form:has(input[name=requirementId])',
+    ),
+  ).not.toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(
+    /Material de arte aprovado pelo Comprador/,
+  );
+  // 6b. Agência: envia a arte; com o certificado já na mão, a arte final
+  // com o selo fica liberada em seguida.
+  await login(page, "agencia@design.com");
+  await fillMyRequirements(page, orderUrl, {}, 1);
+  await page.goto(artUrl);
+  await expect(stepItem(page, /^Layout da Embalagem ·/)).toHaveAttribute(
+    "data-status",
+    "done",
+  );
+  await expect(
+    page.locator(
+      '[data-step-action=open][data-flow-order-requirement^="art_final"]',
+    ),
+  ).toHaveCount(1);
+  // Artwork pronto (dono, 17/12/2026): sem revisão nem validação da Wellmix.
+  await expect(
+    page.locator('[data-flow-order-requirement^="art_review__"]'),
+  ).toHaveCount(0);
+  // A Wellmix acompanha o passo Artwork pronto (menu por blocos,
+  // docs/FLOW_MENU.md).
+  await login(page, "admin@wellmix.com");
+  // Aba "Todos no passo": todos os pedidos no passo, de qualquer
+  // responsável, com o link para o detalhe (docs/FLOW_MENU.md).
+  await page.goto("/app/flow/order/art?tab=all");
+  await openChildRows(page);
+  const allOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
+  await expect(
+    page.locator('[data-flow-tab="all"][aria-current="page"]'),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-view]`)
+      .first(),
+  ).toHaveAttribute("href", `/app/flow/order/art/${allOrderId}`);
+  // Busca da aba (dono, 17/11/2026): em todos os pedidos do passo, não só
+  // na página; a tabela não tem a busca que só olhava a página.
+  await expect(page.locator("[data-flow-all-search]")).toBeVisible();
+  await expect(page.locator("[data-table-search]")).toHaveCount(0);
+  const allOrderNumber = (
+    await page
+      .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-number]`)
+      .first()
+      .innerText()
+  ).trim();
+  expect(allOrderNumber).toMatch(/^#\d+$/);
+  const allSearch = page.locator('[data-flow-all-search] input[name="q"]');
+  await allSearch.fill(allOrderNumber);
+  await allSearch.press("Enter");
+  await page.waitForURL(/[?&]q=/);
+  await expect(
+    page.locator(`[data-flow-all-order="${allOrderId}"]`),
+  ).toBeVisible();
+  await expect(page.locator("[data-flow-all-found]")).toBeVisible();
+  // O pedido na tela do passo: tudo do passo para ele (feito e aberto).
+  await page
+    .locator(`[data-flow-all-order="${allOrderId}"] [data-flow-all-view]`)
+    .first()
+    .click();
+  await page.waitForURL(new RegExp(`/app/flow/order/art/${allOrderId}$`));
+  await expect(page.locator(`[data-flow-order="${allOrderId}"]`)).toBeVisible();
+  await expect(
+    page.locator('[data-flow-order-requirement^="art"]').first(),
+  ).toBeVisible();
+  // No passo Pedidos (onde o pedido é criado): só a criação, com os itens.
+  await page.goto(`/app/flow/order/orders/${allOrderId}`);
+  await expect(page.locator("[data-flow-order-item]").first()).toBeVisible();
+  await expect(page.locator("[data-production-card]")).toHaveCount(0);
+  // Overview do bloco pelos pedidos (docs/FLOW_MENU.md, 14/11/2026): KPIs,
+  // a linha do tempo geral, o passo com o número de pedidos e a tabela com a
+  // completude; o pedido abre na linha do tempo dele, com o bloco em foco.
+  await page.goto("/app/flow/order");
+  await expect(page.locator("[data-flow-kpis]")).toBeVisible();
+  await expect(page.locator("[data-flow-general-block]")).toHaveCount(4);
+  await expect(
+    page.locator('[data-flow-timeline-step="art"]'),
+  ).not.toHaveAttribute("data-flow-entities", "0");
+  await page.locator('[data-flow-timeline-step="art"]').click();
+  await page.waitForURL(/step=art/);
+  const entity = page.locator(`[data-flow-entity="${allOrderId}"]`);
+  await expect(entity.locator("[data-flow-entity-block]")).toBeVisible();
+  await expect(entity.locator("[data-flow-entity-overall]")).toBeVisible();
+  await entity.locator("[data-flow-entity-open]").click();
+  await page.waitForURL(/from=order/);
+  await expect(page.locator('[data-order-progress="order"]')).toBeVisible();
+  await expect(
+    page.locator('[data-order-progress-block="order"]'),
+  ).toHaveAttribute("aria-current", "step");
+  // As etapas do bloco ficam recolhidas até o clique no bloco (dono,
+  // 27/11/2026); outro clique recolhe.
+  await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
+  await page.locator('[data-order-progress-block="order"]').click();
+  await expect(
+    // Fase 5g: as linhas do bloco são os marcos (o Contrato no bloco Pedido).
+    page.locator('[data-order-progress-milestone="contract"]'),
+  ).toBeVisible();
+  await page.locator('[data-order-progress-block="order"]').click();
+  await expect(page.locator("[data-order-progress-detail]")).toHaveCount(0);
+  // O pedido no passo Artwork pronto: a tabela dos produtos, o produto abre
+  // só o dele.
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
+  // material do fornecedor antes da arte; o briefing saiu do passo e é
+  // escrito na Seleção (dono, 17/12/2026).
+  await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
+  await expect(
+    page.locator('[data-step-flow-stage="certificate"]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-step-flow-stage="brief"]')).toHaveCount(0);
+  // No pedido, a tabela dos produtos; o produto abre só o dele.
+  const artProduct = page
+    .locator("[data-step-products] [data-step-product]")
+    .first();
+  await expect(artProduct).toBeVisible();
+  await expect(
+    artProduct.locator('[data-step-product-state^="art_review:"]'),
+  ).toHaveCount(0);
+  const artItem = (await artProduct.getAttribute("data-step-product"))!;
+  await Promise.all([
+    page.waitForURL(
+      new RegExp(`/app/flow/order/art/${orderId}\\?item=${artItem}$`),
+    ),
+    artProduct.locator("[data-step-product-open]").click(),
+  ]);
+  await expect(
+    page.locator(`[data-step-product-focus="${artItem}"]`),
+  ).toBeVisible();
+  await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
+  // Conversa do passo (dono, 04/12/2026, H05; roteiro I5 em
+  // docs/INTERACOES.md): a Wellmix conversa com a agência ou o fornecedor
+  // sem sair da tela do passo. No passo Arte a conversa é só com a agência
+  // (dono, 05/12/2026). O "Pedido à agência" saiu do passo (dono,
+  // 21/12/2026, D6c): o briefing fica na Seleção e o recado vai pela
+  // conversa.
+  // O produto é uma tela só dele: a conversa dele na coluna da direita; o
+  // designer fica na coluna da direita do pedido (dono, 05/12/2026).
+  await expect(
+    page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-step-products]")).toHaveCount(0);
+  // Sem a tabela dos produtos no briefing; os dados do produto ficam no
+  // quadro do material.
+  await expect(page.locator("[data-art-brief-product]")).toHaveCount(0);
+  await expect(page.locator("[data-step-product-facts]")).toBeVisible();
+  // A conversa do produto é com a agência e presa a este produto: sem a
+  // troca para outro produto do pedido.
+  await page
+    .locator('[data-flow-order-side="product"] [data-chat-preview] button')
+    .click();
+  await expect(page.locator("[data-chat-thread]")).toBeVisible();
+  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  const orderSide = page.locator('[data-flow-order-side="order"]');
+  // Quem faz a arte é quem travou o pedido no bolsão (dono, 21/12/2026, D6b):
+  // o cartão só mostra com quem está, sem a escolha do designer à mão.
+  await expect(orderSide.locator("[data-artwork-designer-box]")).toBeVisible();
+  await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
+  await expect(page.locator("[data-art-brief-text]")).toHaveCount(0);
+  // 6d. Certificadora (OCP) do pedido: no cartão Certificação, o memorial e
+  // o selo; o certificado das raias já foi (dono, 14/11/2026). O despachante não
+  // envia nenhum deles.
+  await login(page, "despachante@comex.com");
+  await openOrder(page, orderUrl);
+  // Página do pedido só acompanha: nenhum formulário de item nela.
+  await showOrderRest(page);
+  await expect(page.locator("form:has(input[name=requirementId])")).toHaveCount(
+    0,
+  );
+  // Detalhe do pedido no login do despachante (dono, 14/11/2026): a ordem
+  // dos blocos, os atalhos e a confirmação de leitura dos documentos.
+  await expectOrderBlocks(page, orderUrl);
+  await expectDocumentAck(page, orderUrl);
+  await login(page, "ocp@certifica.com");
   // Memorial e selo: as pendências são dela e levam ao quadro do alto do
   // cartão Certificação, onde ela preenche e envia os dois.
   await page.goto("/app/tasks");

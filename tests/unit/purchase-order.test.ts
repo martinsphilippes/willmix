@@ -402,20 +402,9 @@ describe("pedido de compra", () => {
         value: "30",
       });
     }
-    // Um aviso por produto, quando o die cut dele chegou.
-    expect(
-      (await linked(agency)).filter((n) =>
-        /die cut e foto em alta/.test(n.subject),
-      ),
-    ).toHaveLength(2);
-
-    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; sem
-    // certificado não há arte final.
-    expect(reqs.some((r) => r.key.startsWith("art_review__"))).toBe(false);
-    await submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" });
-    await expect(
-      submit(agency, order.id, k("art_final", itemA.id), { file: "final.pdf" }),
-    ).rejects.toThrow("lane_prerequisite");
+    // A arte espera também o certificado dos dois (dono, 02/01/2027).
+    const released = async () =>
+      (await linked(agency)).filter((n) => /arte liberada/.test(n.subject));
     // O certificado espera o memorial de certificação da Wellmix (dono,
     // 06/12/2026).
     await expect(
@@ -439,13 +428,27 @@ describe("pedido de compra", () => {
     await submit(ocp, order.id, k("certificate", itemA.id), {
       file: "certificado.pdf",
     });
+    expect(await released()).toHaveLength(0);
+    await expect(
+      submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
+    // Um aviso por produto, quando o último certificado chegou.
+    expect(await released()).toHaveLength(2);
+
+    // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; a arte
+    // final depois da arte.
+    expect(reqs.some((r) => r.key.startsWith("art_review__"))).toBe(false);
+    await expect(
+      submit(agency, order.id, k("art_final", itemA.id), { file: "final.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    await submit(agency, order.id, k("art", itemA.id), { file: "arte.pdf" });
     await submit(agency, order.id, k("art_final", itemA.id), {
       file: "final.pdf",
     });
 
     // Resto das raias: o item B.
     await submit(agency, order.id, k("art", itemB.id), { file: "b.pdf" });
-    await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
     await submit(agency, order.id, k("art_final", itemB.id), { file: "f.pdf" });
 
     // Fornecedor, artwork e certificado prontos: a Pré-produção espera o
@@ -640,6 +643,8 @@ describe("pedido de compra: o que libera na criação (fase 5d)", () => {
       "die_cut",
       "hd_photo",
       "lead_time_confirmed",
+      // E o certificado do produto que precisa dele (dono, 02/01/2027).
+      "certificate",
     ]);
     // A arte final espera o artwork e o certificado do produto.
     const final = reqs.find((x) => x.key.startsWith("art_final__"))!;
@@ -878,6 +883,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       value: "30",
     });
     await approveMilestones(admin, order.id);
+    // E com o certificado (dono, 02/01/2027).
+    expect((await rowsOf(agency, "agency")).art).toHaveLength(0);
+    await submit(ocp, order.id, k("certificate"), { file: "c.pdf" });
     const art = (await rowsOf(agency, "agency")).art;
     expect(art).toHaveLength(1);
     expect(art[0].dueAt).toBeTruthy();

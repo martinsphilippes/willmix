@@ -1521,10 +1521,11 @@ const RULES_KEY = "milestones.rulesVersion";
  * carregado (dono, 23/12/2026). 7: a entrega não passa pela Amostra, e a
  * primeira inspeção aprovada abre o passo nos pedidos de amostras (dono,
  * 23/12/2026). 8: e encerra a Pré-produção e a Inspeção deles (dono,
- * 23/12/2026). Subir o número refaz os marcos gravados dos pedidos de compra
+ * 23/12/2026). 9: o Artwork espera o certificado dos produtos que precisam
+ * dele (dono, 02/01/2027). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 8;
+export const MILESTONE_RULES_VERSION = 9;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os
