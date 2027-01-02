@@ -2,7 +2,8 @@ import "server-only";
 
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
-import type { User } from "@/lib/db";
+import { getStore, type PackagingLayout, type User } from "@/lib/db";
+import { assertNotInView } from "@/lib/db/test-scope";
 import {
   COLOR_NAME_MAX,
   GROUP_NAME_MAX,
@@ -42,7 +43,9 @@ import {
  *   de cima) e DatasetSP.save na GrupoProduto; ANALITICO = S só no último
  *   nível; Categoria nova não entra pela API;
  * - Layout: DatasetSP.save na AD_LAYOUTS (o Sankhya numera).
- * Só com a credencial e a execução no Sankhya ligada: o código nasce lá.
+ * Grupo e linha, só com a credencial e a execução no Sankhya ligada: o código
+ * nasce lá. O layout é gravado antes no portal e fica lá mesmo que o Sankhya
+ * recuse (dono, 02/01/2027).
  */
 
 export class RegistryError extends Error {
@@ -92,6 +95,8 @@ export const canCreateLine = (user: User) =>
 
 async function assertCreate(user: User, can = canCreateRegistry) {
   if (!can(user)) throw new RegistryError("forbidden");
+  // Na visão por perfil nada se grava: avisa antes de falar com o Sankhya.
+  await assertNotInView();
   if (!(await registryWritable())) throw new RegistryError("sankhya_off");
 }
 
@@ -407,7 +412,8 @@ export async function signLayoutFile(
   user: User,
   name: string,
 ): Promise<{ key: string; url: string }> {
-  await assertCreate(user, canCreateLayout);
+  if (!canCreateLayout(user)) throw new RegistryError("forbidden");
+  await assertNotInView();
   const files = await import("./layout-files");
   try {
     return await files.signLayoutUpload(name);
@@ -420,14 +426,41 @@ export async function signLayoutFile(
   }
 }
 
+export type CreatedLayout = LookupOption & {
+  /** Gravado só no portal: o motivo de ainda não estar no Sankhya. */
+  pending?: { reason: string | null };
+};
+
+/** Intervalo entre duas tentativas do mesmo layout (uma pode estar no ar). */
+const LAYOUT_RETRY_MS = 2 * 60 * 1000;
+
+/** Layouts criados no portal que o Sankhya ainda não tem. */
+async function pendingLayouts(): Promise<PackagingLayout[]> {
+  const rows = await getStore().list("packaging_layouts");
+  return rows.filter((r) => !r.sankhyaCode);
+}
+
+/**
+ * Cria o layout (dono, 02/01/2027): grava no portal e só depois envia ao
+ * Sankhya. Recusado, desligado ou fora do ar, o layout fica no portal com o
+ * aviso de não sincronizado, e o envio se repete (`pushPendingLayouts`).
+ */
 export async function createLayout(
   user: User,
   input: CreateLayoutInput,
-): Promise<LookupOption> {
-  await assertCreate(user, canCreateLayout);
+): Promise<CreatedLayout> {
+  if (!canCreateLayout(user)) throw new RegistryError("forbidden");
+  await assertNotInView();
   const name = validName(input.name, LAYOUT_NAME_MAX);
-  const lookups = await registrationLookups();
-  if (lookups.lists.layout?.options.some((o) => sameRegistryName(o.name, name)))
+  const [lookups, waiting] = await Promise.all([
+    registrationLookups(),
+    pendingLayouts(),
+  ]);
+  if (
+    [...(lookups.lists.layout?.options ?? []), ...waiting].some((o) =>
+      sameRegistryName(o.name, name),
+    )
+  )
     throw new RegistryError("exists");
   // O link é o endereço do portal que abre o PDF com o login (dono,
   // 02/12/2026); o arquivo fica no armazenamento privado.
@@ -435,46 +468,169 @@ export async function createLayout(
     ? await layoutLink(user, input.fileKey, input.origin ?? "")
     : "";
   if (link.length > LAYOUT_LINK_MAX) throw new RegistryError("upload");
-  const values: Record<string, string> = {
-    DESCRICAO: name,
-    ...(link ? { LINK: link } : {}),
-    ATIVO: "S",
-  };
-  const { datasetSave } = await client();
-  const saved = await erp(() =>
-    datasetSave({ entity: "AD_LAYOUTS", values, returnFields: ["CODIGO"] }),
-  );
-  const code = await numbered(
-    saved,
-    { table: "AD_LAYOUTS", code: "CODIGO", name: "DESCRICAO" },
+  const row = await getStore().create("packaging_layouts", {
     name,
+    link: link || null,
+    sankhyaCode: null,
+    triedAt: new Date().toISOString(),
+    syncError: null,
+    createdByUserId: user.id,
+  });
+  await audit(
+    user,
+    "packaging_layout.create",
+    "packaging_layout",
+    row.id,
+    `Layout de embalagem criado no portal: ${name}`,
+    null,
+    { name, link: row.link },
   );
-  const option = { code, name };
-  await appendLookupOption("layout", option);
-  // O layout já existe no Sankhya: o agrupamento que falhar se refaz na tela.
+  // O layout já existe: o agrupamento que falhar se refaz na tela.
   if (input.manualId)
     await import("./identity-manuals")
-      .then((m) => m.moveLayout(user, code, input.manualId!))
+      .then((m) => m.moveLayout(user, row.id, input.manualId!))
       .catch((error) =>
         console.error("[sankhya-registry] manual do layout", error),
       );
+  const sent = await sendLayout(user, row, false);
+  return sent.code
+    ? { code: sent.code, name }
+    : { code: "", name, pending: { reason: sent.error } };
+}
+
+/**
+ * Envia ao Sankhya um layout do portal e troca o id pelo código no manual.
+ * Falhou: o motivo fica na linha. Em nova tentativa (`again`), procura antes
+ * o mesmo nome lá: a anterior pode ter incluído e perdido a resposta.
+ */
+async function sendLayout(
+  user: User | null,
+  row: PackagingLayout,
+  again: boolean,
+): Promise<{ code: string | null; error: string | null }> {
+  const store = getStore();
+  let code: string | null = null;
+  let values: Record<string, string> = {};
+  try {
+    if (!(await registryWritable())) throw new RegistryError("sankhya_off");
+    const { datasetSave, executeQuery } = await client();
+    if (again) {
+      const { rows } = await erp(() =>
+        executeQuery(
+          `SELECT MAX(CODIGO) AS CODIGO FROM AD_LAYOUTS WHERE DESCRICAO = ${sqlText(row.name)} AND ATIVO = 'S'`,
+        ),
+      );
+      code = numericCode(rows[0]?.CODIGO);
+    }
+    if (!code) {
+      values = {
+        DESCRICAO: row.name,
+        ...(row.link ? { LINK: row.link } : {}),
+        ATIVO: "S",
+      };
+      const saved = await erp(() =>
+        datasetSave({ entity: "AD_LAYOUTS", values, returnFields: ["CODIGO"] }),
+      );
+      code = await numbered(
+        saved,
+        { table: "AD_LAYOUTS", code: "CODIGO", name: "DESCRICAO" },
+        row.name,
+      );
+    }
+  } catch (error) {
+    const known = error instanceof RegistryError;
+    if (!known) console.error("[sankhya-registry] enviar layout", error);
+    // "sankhya_off" a tela traduz; o resto é o texto do próprio Sankhya.
+    const reason =
+      known && error.code === "sankhya_off"
+        ? "sankhya_off"
+        : known
+          ? error.detail
+          : null;
+    await store.update("packaging_layouts", row.id, { syncError: reason });
+    return { code: null, error: reason };
+  }
+  await store.update("packaging_layouts", row.id, {
+    sankhyaCode: code,
+    syncError: null,
+  });
+  // Já está no Sankhya: o que falhar daqui em diante não o desfaz.
+  try {
+    const { layoutGotCode } = await import("./identity-manuals");
+    await layoutGotCode(row.id, code);
+    await appendLookupOption("layout", { code, name: row.name });
+  } catch (error) {
+    console.error("[sankhya-registry] código do layout", row.id, error);
+  }
   await audit(
     user,
     "sankhya_registry.layout",
     "sankhya",
     `AD_LAYOUTS:${code}`,
-    `Layout de embalagem criado no Sankhya: ${code} ${name}`,
+    `Layout de embalagem no Sankhya: ${code} ${row.name}`,
     null,
     { code, ...values },
   );
-  return option;
+  return { code, error: null };
+}
+
+/** Reserva a tentativa e envia; nulo quando outra acabou de começar. */
+async function retryLayout(user: User | null, row: PackagingLayout) {
+  if (row.triedAt && Date.now() - Date.parse(row.triedAt) < LAYOUT_RETRY_MS)
+    return null;
+  await getStore().update("packaging_layouts", row.id, {
+    triedAt: new Date().toISOString(),
+  });
+  return sendLayout(user, row, true);
+}
+
+/** "Enviar ao Sankhya" na linha do layout. */
+export async function retryLayoutSync(
+  user: User,
+  id: string,
+): Promise<"synced" | "pending" | "wait"> {
+  if (!canCreateLayout(user)) throw new RegistryError("forbidden");
+  await assertNotInView();
+  const row = await getStore().get("packaging_layouts", id);
+  if (!row) throw new Error("layout_not_found");
+  if (row.sankhyaCode) return "synced";
+  const sent = await retryLayout(user, row);
+  return !sent ? "wait" : sent.code ? "synced" : "pending";
+}
+
+/** De hora em hora: os layouts que o Sankhya ainda não tem. */
+export async function pushPendingLayouts(): Promise<{
+  sent: number;
+  failed: number;
+}> {
+  const out = { sent: 0, failed: 0 };
+  if (!(await registryWritable())) return out;
+  for (const row of (await pendingLayouts()).slice(0, 20)) {
+    const sent = await retryLayout(null, row);
+    if (sent) out[sent.code ? "sent" : "failed"]++;
+  }
+  return out;
 }
 
 export interface LayoutRow {
+  /** Código do Sankhya; no que ainda não está lá, o id da linha do portal. */
   code: string;
   name: string;
   link: string | null;
   active: boolean;
+  /** Só no portal: o motivo de não estar no Sankhya ("" = não informado). */
+  unsynced?: string;
+}
+
+/** Os layouts do portal que o Sankhya ainda não tem. */
+export async function listUnsyncedLayouts(): Promise<LayoutRow[]> {
+  return (await pendingLayouts()).map((r) => ({
+    code: r.id,
+    name: r.name,
+    link: r.link ?? null,
+    active: true,
+    unsynced: r.syncError ?? "",
+  }));
 }
 
 /** Os layouts do Sankhya, com o link do arquivo (lidos na hora). */

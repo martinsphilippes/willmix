@@ -8,6 +8,8 @@ import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
  */
 export function fallbackError(t: Translate, code: string | null | undefined) {
   if (!code || code === "unexpected") return t("common.unexpected");
+  // Gravação barrada na visão por perfil (docs/PROFILE_VIEW.md).
+  if (code === "profile_view_readonly") return t("common.profileViewReadonly");
   return `${t("common.error")} (${code})`;
 }
 
@@ -50,5 +52,6 @@ export function errorTextsFor(
     }
   }
   out.unexpected = t("common.unexpected");
+  out.profile_view_readonly = t("common.profileViewReadonly");
   return out;
 }

@@ -11,6 +11,7 @@ import {
   canCreateRegistry,
   groupRegistry,
   listLayouts,
+  listUnsyncedLayouts,
   registryWritable,
   type LayoutRow,
 } from "@/lib/services/sankhya-registry";
@@ -67,10 +68,10 @@ export default async function RegistryPage({
   const manualDone = ["saved", "moved", "removed"].find((k) => k === sp.manual);
 
   const groups = kind === "group" ? await groupRegistry() : null;
-  const [layouts, manuals] =
+  const [layouts, manuals, unsynced] =
     kind === "layout"
-      ? await Promise.all([listLayouts(), listManuals()])
-      : [null, []];
+      ? await Promise.all([listLayouts(), listManuals(), listUnsyncedLayouts()])
+      : [null, [], []];
   const lines = kind === "line" ? lookups.lists.line : null;
 
   const groupRows = groups?.groups ?? [];
@@ -83,6 +84,7 @@ export default async function RegistryPage({
         active: true,
       }))
     : (layouts?.rows ?? []);
+  const syncDone = ["synced", "pending", "wait"].find((k) => k === sp.sync);
   const total =
     kind === "group"
       ? groupRows.length
@@ -117,7 +119,8 @@ export default async function RegistryPage({
           canCreate ? (
             <div className="flex flex-wrap items-center gap-2">
               {kind === "layout" ? <ManualDialog t={t} /> : null}
-              {writable ? (
+              {/* O layout nasce no portal, com ou sem o Sankhya. */}
+              {writable || kind === "layout" ? (
                 <RegistryCreateButton
                   kind={kind}
                   labels={labels}
@@ -139,13 +142,23 @@ export default async function RegistryPage({
       />
       <ActionError t={t}>
         {errorCode
-          ? errorTextFor(t, errorCode, ["identityManual.error"])
+          ? errorTextFor(t, errorCode, [
+              "identityManual.error",
+              "registry.error",
+            ])
           : null}
       </ActionError>
       {manualDone ? (
         <div className="mb-3" role="status" data-identity-manual-done>
           <Alert tone="success">
             {t(`identityManual.${manualDone}` as DictionaryKey)}
+          </Alert>
+        </div>
+      ) : null}
+      {syncDone ? (
+        <div className="mb-3" role="status" data-registry-sync={syncDone}>
+          <Alert tone={syncDone === "synced" ? "success" : "warning"}>
+            {t(`registry.sync.${syncDone}` as DictionaryKey)}
           </Alert>
         </div>
       ) : null}
@@ -156,7 +169,13 @@ export default async function RegistryPage({
       ) : null}
       {!writable ? (
         <div className="mb-3" data-registry-off>
-          <Alert tone="warning">{t("registry.page.off")}</Alert>
+          <Alert tone="warning">
+            {t(
+              kind === "layout"
+                ? "registry.page.offLayout"
+                : "registry.page.off",
+            )}
+          </Alert>
         </div>
       ) : null}
       {readError ? (
@@ -171,6 +190,9 @@ export default async function RegistryPage({
 
       <p className="mb-2 text-xs text-zinc-500" data-registry-count>
         {t("registry.page.count", { n: total })}
+        {unsynced.length
+          ? ` · ${t("registry.page.countUnsynced", { n: unsynced.length })}`
+          : null}
       </p>
       <>
         {kind === "group" ? (
@@ -227,7 +249,7 @@ export default async function RegistryPage({
           <ManualsAndLayouts
             t={t}
             manuals={manuals}
-            layouts={layoutRows}
+            layouts={[...unsynced, ...layoutRows]}
             loaded={!layouts?.error}
           />
         )}

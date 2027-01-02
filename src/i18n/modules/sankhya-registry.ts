@@ -71,7 +71,7 @@ export const pt = {
     "As linhas do Sankhya (o campo Cód. da Linha do produto). A nova linha é incluída no Sankhya.",
   "registry.page.layout.title": "Manuais de identidade visual e layouts",
   "registry.page.layout.subtitle":
-    "Cada manual agrega os layouts de embalagem que seguem a identidade dele. O manual fica no portal, e a agência abre o arquivo dele no trabalho do produto; o layout é incluído no Sankhya. Só o Marketing da Wellmix abre esta tela.",
+    "Cada manual agrega os layouts de embalagem que seguem a identidade dele. O manual fica no portal, e a agência abre o arquivo dele no trabalho do produto; o layout nasce no portal e vai ao Sankhya. Só o Marketing da Wellmix abre esta tela.",
   "registry.page.search": "Buscar",
   "registry.page.refresh": "Atualizar do Sankhya",
   "registry.page.refreshed": "Lista lida de novo do Sankhya.",
@@ -94,7 +94,7 @@ export const pt = {
   "registry.error.upload_off":
     "O envio do arquivo só funciona no portal publicado (armazenamento do Supabase).",
   "registry.hint.layout":
-    "O layout é incluído no Sankhya, que dá o código. Envie o PDF do Manual de Identidade Visual.",
+    "O layout é gravado no portal e enviado ao Sankhya, que dá o código. Envie o PDF do Manual de Identidade Visual.",
   "registry.error.invalid": "Confira o que foi preenchido (o nome).",
   "identityManual.one": "Manual de identidade visual",
   "identityManual.new": "Novo manual",
@@ -127,6 +127,23 @@ export const pt = {
     "Este manual não existe mais. Atualize a tela.",
   "identityManual.error.identity_file_pdf":
     "O arquivo do manual tem de ser um PDF.",
+  "registry.saveLayout": "Cadastrar",
+  "registry.donePending":
+    "{name} gravado no portal. Ainda não está sincronizado com o Sankhya: o motivo está na linha dele.",
+  "registry.error.view":
+    "Nada foi gravado: você está na Visão de um perfil, que é só consulta. Clique em “Sair desta visão” no alto da tela e cadastre de novo.",
+  "registry.error.layout_not_found":
+    "Este layout não existe mais. Atualize a tela.",
+  "registry.unsynced": "Não sincronizado com o Sankhya",
+  "registry.sync.send": "Enviar ao Sankhya",
+  "registry.sync.synced": "Layout sincronizado com o Sankhya.",
+  "registry.sync.pending":
+    "O layout continua só no portal: o Sankhya não o aceitou. O motivo está na linha dele.",
+  "registry.sync.wait":
+    "O envio deste layout acabou de ser tentado. Espere dois minutos e tente de novo.",
+  "registry.page.offLayout":
+    "O Sankhya não está aceitando inclusões agora (credencial ou execução no Sankhya desligada nas Configurações). Dá para cadastrar: o layout fica no portal como não sincronizado e vai ao Sankhya quando ele voltar.",
+  "registry.page.countUnsynced": "{n} só no portal",
 };
 
 export const en = {
@@ -198,7 +215,7 @@ export const en = {
     "The Sankhya lines (the product's Line code field). A new line is created in Sankhya.",
   "registry.page.layout.title": "Visual identity manuals and layouts",
   "registry.page.layout.subtitle":
-    "Each manual groups the packaging layouts that follow its identity. The manual stays in the portal, and the agency opens its file in the product work; the layout is created in Sankhya. Only Wellmix Marketing opens this screen.",
+    "Each manual groups the packaging layouts that follow its identity. The manual stays in the portal, and the agency opens its file in the product work; the layout is created in the portal and sent to Sankhya. Only Wellmix Marketing opens this screen.",
   "registry.page.search": "Search",
   "registry.page.refresh": "Refresh from Sankhya",
   "registry.page.refreshed": "List read again from Sankhya.",
@@ -220,7 +237,7 @@ export const en = {
   "registry.error.upload_off":
     "File upload only works on the published portal (Supabase storage).",
   "registry.hint.layout":
-    "The layout is created in Sankhya, which assigns the code. Upload the Visual Identity Manual PDF.",
+    "The layout is saved in the portal and sent to Sankhya, which assigns the code. Upload the Visual Identity Manual PDF.",
   "registry.error.invalid": "Check what was filled in (the name).",
   "identityManual.one": "Visual identity manual",
   "identityManual.new": "New manual",
@@ -251,6 +268,23 @@ export const en = {
   "identityManual.error.identity_not_found":
     "This manual no longer exists. Refresh the screen.",
   "identityManual.error.identity_file_pdf": "The manual file must be a PDF.",
+  "registry.saveLayout": "Create",
+  "registry.donePending":
+    "{name} saved in the portal. Not synced with Sankhya yet: the reason is on its row.",
+  "registry.error.view":
+    "Nothing was saved: you are in a profile View, which is read only. Click “Exit this view” at the top of the screen and create it again.",
+  "registry.error.layout_not_found":
+    "This layout no longer exists. Refresh the screen.",
+  "registry.unsynced": "Not synced with Sankhya",
+  "registry.sync.send": "Send to Sankhya",
+  "registry.sync.synced": "Layout synced with Sankhya.",
+  "registry.sync.pending":
+    "The layout is still only in the portal: Sankhya did not accept it. The reason is on its row.",
+  "registry.sync.wait":
+    "Sending this layout was just attempted. Wait two minutes and try again.",
+  "registry.page.offLayout":
+    "Sankhya is not accepting new records now (credentials or Sankhya execution turned off in Settings). You can still create: the layout stays in the portal as not synced and goes to Sankhya when it is back.",
+  "registry.page.countUnsynced": "{n} only in the portal",
 };
 
 export const zh = {
@@ -320,7 +354,7 @@ export const zh = {
     "Sankhya 中的产品线（产品的产品线代码字段）。新产品线在 Sankhya 中创建。",
   "registry.page.layout.title": "视觉识别手册与包装版式",
   "registry.page.layout.subtitle":
-    "每本手册汇集遵循其视觉识别的包装版式。手册保存在门户中，设计公司在产品工作中打开其文件；版式在 Sankhya 中创建。仅 Wellmix 市场部可打开此页面。",
+    "每本手册汇集遵循其视觉识别的包装版式。手册保存在门户中，设计公司在产品工作中打开其文件；版式在门户中创建并发送到 Sankhya。仅 Wellmix 市场部可打开此页面。",
   "registry.page.search": "搜索",
   "registry.page.refresh": "从 Sankhya 刷新",
   "registry.page.refreshed": "已从 Sankhya 重新读取列表。",
@@ -341,7 +375,7 @@ export const zh = {
   "registry.error.upload_off":
     "文件上传仅在已发布的门户（Supabase 存储）中可用。",
   "registry.hint.layout":
-    "版式在 Sankhya 中创建并由其编号。请上传视觉识别手册 PDF。",
+    "版式保存在门户中并发送到 Sankhya，由其编号。请上传视觉识别手册 PDF。",
   "identityManual.one": "视觉识别手册",
   "identityManual.new": "新建手册",
   "identityManual.edit": "编辑手册 {name}",
@@ -367,4 +401,18 @@ export const zh = {
   "identityManual.error.identity_name_taken": "已有同名手册。",
   "identityManual.error.identity_not_found": "该手册已不存在。请刷新页面。",
   "identityManual.error.identity_file_pdf": "手册文件必须是 PDF。",
+  "registry.saveLayout": "创建",
+  "registry.donePending":
+    "{name} 已保存在门户中，尚未与 Sankhya 同步：原因见该行。",
+  "registry.error.view":
+    "未保存任何内容：您正处于角色视图中，仅供查看。请点击页面顶部的“退出此视图”，然后重新创建。",
+  "registry.error.layout_not_found": "该版式已不存在。请刷新页面。",
+  "registry.unsynced": "未与 Sankhya 同步",
+  "registry.sync.send": "发送到 Sankhya",
+  "registry.sync.synced": "版式已与 Sankhya 同步。",
+  "registry.sync.pending": "版式仍仅在门户中：Sankhya 未接受。原因见该行。",
+  "registry.sync.wait": "刚刚尝试过发送此版式。请等待两分钟后重试。",
+  "registry.page.offLayout":
+    "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。仍可创建：版式会保存在门户中并标为未同步，待 Sankhya 恢复后自动发送。",
+  "registry.page.countUnsynced": "{n} 个仅在门户中",
 };
