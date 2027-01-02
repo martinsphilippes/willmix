@@ -2,6 +2,7 @@
 
 ## A regra que vale hoje
 
+- **O certificado vem antes do Artwork** (dono, 02/01/2027: "o time da Agência não consegue finalizar a arte sem ele"): o pedido só entra no Artwork com a Embalagem pronta **e** o certificado (`certificate__<item>`) de todos os produtos que precisam dele. Até lá, ele fica na Certificação: fora do bolsão, das Pendências e da mesa da agência, mesmo já vinculado a ela, e o envio da arte é recusado (`lane_prerequisite`). Produto que não exige certificado não espera nada. Só o certificado segura: o selo, a arte com o selo (feita pela agência) e a aprovação do GP vêm depois. Código: `blockedBy` e `isCertificateKey` (`src/lib/purchase-lanes.ts`), `certificateHoldsArt` (`src/lib/milestones.ts`).
 - **A agência valida a arte com o selo** (dono, 31/12/2026): o master dela ou quem ele autorizar; a Wellmix não confere de novo (docs/AGENCY_POOL.md, "O time da agência valida").
 - **A agência só recebe os arquivos da certificação** (dono, 31/12/2026): não envia nem troca certificado, memorial, registro ou selo; e a Wellmix não troca o que veio da certificadora (docs/ACCESS.md, "O arquivo é de quem o enviou").
 - **Memorial de certificação por produto** (dono, 06/12/2026): a planilha MEMORIAL_CERTIFICAÇÃO por produto no passo Certificação; o que o portal tem (cadastro, Cadastrar produto, grupo do Sankhya, foto do book) vem preenchido e o que falta (EVA, ímã, cordão, laser, grampo, saco plástico, fecho metálico, pó/gel, restrição de idade, pilha inclusa…) a Wellmix informa e envia; a certificadora devolve registro, número, link, validade e lote; planilha CSV em `/api/orders/<id>/cert-memorial` (`src/lib/cert-memorial.ts`, `src/lib/services/cert-memorial.ts`, tabela `cert_memorials`). Decisões do dono (06/12/2026, seção "Decisões do dono"): o "Certificado (Inmetro)" espera o item `cert_memorial_item__<item>`; quem envia o memorial é o responsável pelo pedido (Compras, quem cadastra o produto e cria o pedido; `laneRoute` → `internalRoute`); as perguntas que faltavam entram já no Cadastrar produto (seção Certificações, `MEMORIAL_QUESTIONS`, campos `cm*` só do portal); e a certificação devolvida com o número vira a certificação do produto, válida por um ano sem a validade informada.
@@ -52,7 +53,7 @@ A arte não espera o selo: o briefing de embalagem continua nascendo na RFQ. Na 
 ### 4. Regras de negócio
 
 - **Todo pedido precisa de selo**: a pendência do selo existe em todo pedido aberto e nunca fica sem dono. Com certificadora no pedido, é dela; sem certificadora, é da Wellmix ("designar a certificadora do selo", que abre em Parceiros do pedido).
-- **Sem trava por enquanto** (decisão do dono): a arte pode ser enviada e aprovada pelo fornecedor sem o selo; o que avisa é a pendência e o quadro "Certificação pendente". Travas ficam para depois.
+- **O selo não trava** (decisão do dono; o certificado trava, desde 02/01/2027, no alto do documento): a arte pode ser enviada sem o selo; o que avisa é a pendência e o quadro "Certificação pendente". Travas ficam para depois.
 - **Quem recebe o selo**: quem faz a arte (seção 13): o designer do pedido; sem ele, a agência do pedido quando é ela quem faz a arte (`artRole`); sem agência, ou com "Arte da embalagem feita pela agência" desligado, a Wellmix (quem tem a função Designer; sem ninguém nela, o analista).
 - **Pedido recém-criado**: só o selo já nasce como pendência. Memorial, laudo e registro viram pendência a partir da Preparação; se alguém começar o memorial antes, pelo cartão, o que vem depois (validar, laudo) segue normalmente. O memorial é pendência da certificadora do pedido (dono, 14/11/2026; de 13/11 a 14/11 foi do responsável interno, e antes não virava pendência de começar); laudo e registro continuam sem pendência de começar.
 - **Selo trocado**: a certificadora pode reenviar o selo. Se a arte com o selo já tinha sido enviada ou validada, o passo da arte **reabre** (a arte leva o selo antigo), o reenvio pede um arquivo novo e quem faz a arte é avisado. Reenviar sem mudar arquivo nem número não reabre nem avisa.
@@ -128,7 +129,7 @@ Na ordem do fluxo, o selo fica depois dele: Booking e previsão de preço → so
 ### 11.1 Decisões do dono (10/11/2026)
 
 1. **Todo pedido precisa de selo**: feito (regra da seção 4).
-2. **Sem trava na aprovação da arte por enquanto**: travas ficam para depois.
+2. **Sem trava na aprovação da arte por enquanto**: travas ficam para depois. (Desde 02/01/2027 a arte espera o certificado, no alto do documento; o selo segue sem travar.)
 3. **Booking**: decidido (10/11/2026, com a tela Booking no ar): a certificadora recebe **quando o pedido é criado**, não antes. O selo não depende de nenhuma etapa do Booking.
 4. **Quem confere o selo na arte**: o time da agência (dono, 31/12/2026; até então, a Wellmix). A do Designer da Wellmix segue com a Wellmix.
 5. **A certificadora vê o pedido completo**, fotos e tudo o mais: feito (seção 6).

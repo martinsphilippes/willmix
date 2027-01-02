@@ -478,6 +478,9 @@ export function prerequisitesOf(key: string): string[] {
       laneKey(LANE_KEYS.dieCut, item),
       laneKey(LANE_KEYS.hdPhoto, item),
       laneKey(LANE_KEYS.leadTime, item),
+      // O produto que precisa de certificado só ganha a arte com ele na mão
+      // (dono, 02/01/2027).
+      laneKey(LANE_KEYS.certificate, item),
     ];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   // A aprovação da amostra espera o obrigatório do fornecedor (a foto da
@@ -555,20 +558,31 @@ export function blockedBy(
   // pedido só é liberado para a agência trabalhar na Arte final depois que
   // todos os produtos do pedido ficam com as 3 informações concluídas"): o
   // die cut, a foto em alta e o prazo de todos os produtos do pedido, os do
-  // próprio produto primeiro (o "Espera:" da tela fala deles antes).
+  // próprio produto primeiro (o "Espera:" da tela fala deles antes). E com o
+  // certificado de todos os que precisam dele (dono, 02/01/2027: "o time da
+  // Agência não consegue finalizar a arte sem ele"): o trabalho da agência é
+  // o pedido inteiro, num prazo só.
   if (baseKeyOf(key) === LANE_KEYS.art && itemIdOf(key)) {
     const own = itemIdOf(key);
     return [...present]
       .filter(
         (k) =>
-          !!itemIdOf(k) && PACKAGING_KEYS.has(baseKeyOf(k)) && !done.has(k),
+          !!itemIdOf(k) &&
+          (PACKAGING_KEYS.has(baseKeyOf(k)) || isCertificateKey(k)) &&
+          !done.has(k),
       )
       .sort(
-        (a, b) => Number(itemIdOf(b) === own) - Number(itemIdOf(a) === own),
+        (a, b) =>
+          Number(itemIdOf(b) === own) - Number(itemIdOf(a) === own) ||
+          Number(isCertificateKey(a)) - Number(isCertificateKey(b)),
       );
   }
   return prerequisitesOf(key).filter((k) => present.has(k) && !done.has(k));
 }
+
+/** O certificado de um produto do pedido (`certificate__<item>`)? */
+export const isCertificateKey = (key: string): boolean =>
+  !!itemIdOf(key) && baseKeyOf(key) === LANE_KEYS.certificate;
 
 /** As três informações da Embalagem de cada produto (dono, 17/12/2026). */
 const PACKAGING_KEYS: ReadonlySet<string> = new Set([

@@ -393,3 +393,46 @@ describe("a foto comercial segura o login (dono, 23/12/2026)", () => {
     await locks.startAgencyWork(other, order.id);
   });
 });
+
+describe("o certificado vem antes do Artwork (dono, 02/01/2027)", () => {
+  it("vinculado à agência e sem o certificado, o pedido não está nas Pendências dela; com ele, entra", async () => {
+    const store = getStore();
+    const order = await store.create("orders", {
+      number: await store.nextNumber("order_number"),
+      requestId: "req-cert",
+      customerId: "cliente-joao",
+      supplierId: "fornecedor-a",
+      status: "PACKAGING",
+      currentStageId: null,
+      agencyId: agency.partyId,
+      brokerId: null,
+      ocpId: null,
+      flow: "supplier_request",
+    } as never);
+    const item = (key: string, role: string, status: string) =>
+      store.create("requirements", {
+        orderId: order.id,
+        stageId: null,
+        key,
+        label: key,
+        type: "document",
+        required: true,
+        role,
+        status,
+      } as never);
+    for (const base of ["die_cut", "hd_photo", "lead_time_confirmed"])
+      await item(`${base}__c1`, "supplier", "done");
+    const certificate = await item("certificate__c1", "ocp", "pending");
+    await item("art__c1", "agency", "pending");
+    const rowOf = async (user: User) =>
+      (await load(user)).work.rows.find((r) => r.id === order.id);
+    expect(await rowOf(agency)).toBeUndefined();
+    expect(await rowOf(admin)).toBeUndefined();
+    await store.update("requirements", certificate.id, { status: "done" });
+    expect(await rowOf(agency)).toMatchObject({
+      state: "mine",
+      actionable: true,
+      art: { done: 0, total: 1 },
+    });
+  });
+});

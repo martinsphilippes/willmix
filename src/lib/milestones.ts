@@ -7,7 +7,11 @@ import {
   stepId,
   type FlowBlock,
 } from "@/lib/flow";
-import { baseKeyOf, laneTurnRole } from "@/lib/purchase-lanes";
+import {
+  baseKeyOf,
+  isCertificateKey,
+  laneTurnRole,
+} from "@/lib/purchase-lanes";
 
 /*
  * Marcos do pedido (dono, 14/11/2026; fase 2 do plano, docs/MILESTONES.md):
@@ -283,8 +287,8 @@ export const LEGACY_MILESTONE_ORDER: readonly MilestoneKey[] = [
 /**
  * Dependências no pedido de compra (dono, 17/12/2026): o contrato logo com o
  * pedido feito; o sinal e a Embalagem depois do contrato; o Artwork pronto
- * depois da Embalagem; a Pré-produção com o sinal pago e o artwork baixado
- * pelo Supplier (o item `art_downloaded`, do marco Artwork pronto), e com o
+ * depois da Embalagem e do certificado (`certificateHoldsArt`); a
+ * Pré-produção com o sinal pago e o artwork baixado pelo Supplier (o item `art_downloaded`, do marco Artwork pronto), e com o
  * cadastro e a certificação, que antes seguravam o contrato.
  */
 const CONTRACT_FIRST_DEPS: Partial<Record<MilestoneKey, MilestoneKey[]>> = {
@@ -377,6 +381,19 @@ const sampleHoldsBooking = (
   key === "booking" &&
   (first === "urgent" || first === "sample") &&
   !!samples?.some((s) => s.key === "samples_picked" && !s.done);
+
+/**
+ * O Artwork espera o certificado de cada produto que precisa dele (dono,
+ * 02/01/2027). Só o certificado: o resto do marco Certificação (a aprovação
+ * do GP, a arte com o selo, que a própria agência faz) não segura, senão um
+ * marco esperaria o outro.
+ */
+const certificateHoldsArt = (
+  key: MilestoneKey,
+  certification: readonly Subtask[] | undefined,
+): boolean =>
+  key === "art" &&
+  !!certification?.some((s) => isCertificateKey(s.key) && !s.done);
 
 const BY_STEP = new Map<string, MilestoneKey>();
 for (const def of MILESTONES)
@@ -527,7 +544,9 @@ export function orderMilestones(
       blocker(def.key) ??
       (sampleHoldsBooking(def.key, first, groups.get("samples"))
         ? "samples"
-        : null);
+        : certificateHoldsArt(def.key, groups.get("certification"))
+          ? "certification"
+          : null);
     const state: MilestoneState =
       !list.length || status === "CANCELLED"
         ? "na"

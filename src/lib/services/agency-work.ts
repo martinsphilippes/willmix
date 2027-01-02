@@ -244,6 +244,10 @@ export async function agencyWork(
     const { reqs, open, total } = artOf(order.id);
     const toFix = fixes.get(order.id) ?? 0;
     if (!open && !toFix) continue;
+    const ready = agencyWorkReady(reqs).length > 0;
+    // Nada feito e nada liberado (falta o certificado ou a Embalagem): o
+    // pedido ainda não está no Artwork (dono, 02/01/2027).
+    if (!ready && !toFix && open === total && !toReview.has(order.id)) continue;
     rows.push({
       ...base,
       ...itemsOf(order.id),
@@ -261,8 +265,7 @@ export async function agencyWork(
       sinceAt: milestoneOf.get(order.id)?.startedAt ?? null,
       dueAt: milestoneDue(order),
       // Parado esperando outro (o selo da certificadora) não é a vez dela.
-      actionable:
-        toFix > 0 || toReview.has(order.id) || agencyWorkReady(reqs).length > 0,
+      actionable: toFix > 0 || toReview.has(order.id) || ready,
     });
   }
   const photoBusy = photos.some(

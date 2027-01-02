@@ -667,7 +667,7 @@ async function notifyArtUnlockedOnce(
     "requirement.art_unlocked",
     "requirement",
     art.id,
-    "Arte liberada: Embalagem 100% do pedido",
+    "Arte liberada: Embalagem e certificados do pedido",
     null,
     null,
   ).catch(() => undefined);
@@ -692,6 +692,31 @@ export async function notifyArtReleased(order: Order): Promise<void> {
   for (const art of all) {
     if (baseKeyOf(art.key) !== LANE_KEYS.art || art.status === "done") continue;
     if (blockedBy(art.key, all).length) continue;
+    await notifyArtUnlockedOnce(order, art, all);
+  }
+}
+
+/**
+ * O último item que segurava a arte chegou (da Embalagem ou o certificado):
+ * avisa quem faz a arte de cada produto, com o marco Arte liberado (o aviso
+ * da raia também sai quando ele libera, `syncMilestones`).
+ */
+async function notifyArtReady(order: Order): Promise<void> {
+  const all = await getStore().list("requirements", {
+    filter: { orderId: order.id },
+  });
+  const arts = all.filter(
+    (r) =>
+      baseKeyOf(r.key) === LANE_KEYS.art &&
+      r.status !== "done" &&
+      !blockedBy(r.key, all).length,
+  );
+  if (!arts.length) return;
+  const { orderRelease } = await import("./order-milestones");
+  const { requirementReleased } = await import("@/lib/milestone-release");
+  const release = (await orderRelease(order.id))?.release;
+  for (const art of arts) {
+    if (!release || !requirementReleased(order, art, release)) continue;
     await notifyArtUnlockedOnce(order, art, all);
   }
 }
@@ -725,26 +750,7 @@ export async function afterLaneStep(
         base === LANE_KEYS.hdPhoto ||
         base === LANE_KEYS.leadTime)
     ) {
-      const all = await store.list("requirements", {
-        filter: { orderId: order.id },
-      });
-      const arts = all.filter(
-        (r) =>
-          baseKeyOf(r.key) === LANE_KEYS.art &&
-          r.status !== "done" &&
-          !blockedBy(r.key, all).length,
-      );
-      // Com o marco Arte liberado (o aviso da raia também sai quando ele
-      // libera, `syncMilestones`).
-      const { orderRelease } = await import("./order-milestones");
-      const { requirementReleased } = await import("@/lib/milestone-release");
-      const release = arts.length
-        ? (await orderRelease(order.id))?.release
-        : null;
-      for (const art of arts) {
-        if (!release || !requirementReleased(order, art, release)) continue;
-        await notifyArtUnlockedOnce(order, art, all);
-      }
+      await notifyArtReady(order);
     }
     return;
   }
@@ -787,6 +793,9 @@ export async function afterLaneStep(
     );
     return;
   }
+  // O certificado que faltava também libera a arte (dono, 02/01/2027).
+  if (base === LANE_KEYS.certificate && statusBefore !== "done")
+    await notifyArtReady(order);
   if (base === LANE_KEYS.artReview || base === LANE_KEYS.certificate) {
     const finalKey = laneKey(LANE_KEYS.artFinal, item);
     const final = requirements.find((r) => r.key === finalKey);

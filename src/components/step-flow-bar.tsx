@@ -16,7 +16,8 @@ import { Badge, Card, cx } from "./ui";
  * Quem está esperando o quê de quem?"; docs/FLOW_MENU.md, "Pedido, depois
  * produto"): a ordem de cada produto, quem faz cada parte e quantos produtos
  * já passaram dela. Na Arte, antes da arte: o material do fornecedor (die
- * cut e foto em alta; mandou, a agência pode começar, sem aprovação) e o
+ * cut e foto em alta; mandou, a agência pode começar, sem aprovação), o
+ * certificado dos produtos que precisam dele (dono, 02/01/2027) e o
  * briefing da Wellmix (não obrigatório).
  *
  * Completude (dono, 17/12/2026): no alto, o % do passo inteiro (os itens
@@ -95,9 +96,14 @@ export function StepFlowBar({
   const count = (bases: readonly string[]) => {
     const byItem = laneRequirements("order/art-material", requirements);
     const byStep = laneRequirements(stepId, requirements);
+    const byCert = laneRequirements("order/certification", requirements);
     let done = 0;
     let total = 0;
-    const source = bases.every((b) => lanes.includes(b)) ? byStep : byItem;
+    const source = bases.every((b) => lanes.includes(b))
+      ? byStep
+      : bases.includes(LANE_KEYS.certificate)
+        ? byCert
+        : byItem;
     for (const row of source.values()) {
       const rs = bases.map((b) => row.get(b)).filter(Boolean) as Requirement[];
       if (!rs.length) continue;
@@ -115,6 +121,16 @@ export function StepFlowBar({
         label: t("stepFlow.material"),
         who: whoOf(LANE_KEYS.dieCut),
         ...material,
+      });
+    // O produto que precisa de certificado só ganha a arte com ele (dono,
+    // 02/01/2027).
+    const certificate = count([LANE_KEYS.certificate]);
+    if (certificate.total)
+      stages.push({
+        id: LANE_KEYS.certificate,
+        label: t("stepProducts.lane.certificate"),
+        who: whoOf(LANE_KEYS.certificate),
+        ...certificate,
       });
     // O briefing saiu do passo para a Seleção (dono, 17/12/2026): a parte
     // só aparece quando quem chama ainda diz se está escrito.

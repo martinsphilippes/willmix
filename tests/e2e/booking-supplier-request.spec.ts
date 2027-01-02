@@ -780,6 +780,45 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "joao@lojista.com");
   expect((await page.goto(showcaseHref))?.status()).toBe(404);
 
+  // 4b. O Layout da embalagem na ficha (dono, 02/01/2027): o produto fora do
+  // Sankhya guarda a troca no cadastro do portal; dá para trocar, não para
+  // esvaziar.
+  await login(page, "admin@wellmix.com");
+  await page.goto(productHref!);
+  const layout = page.locator("#product-form [data-product-layout]");
+  // Sem o Sankhya a lista de layouts vem vazia: o escolhido entra direto nos
+  // campos que o seletor envia.
+  const layoutField = (key: string) =>
+    layout.locator(`[name="f.packageLayout${key}"]`);
+  const pickLayout = async (code: string, name: string) => {
+    for (const [key, value] of [
+      ["", code],
+      [":name", name],
+    ])
+      await layoutField(key).evaluate((el, v) => {
+        (el as HTMLInputElement).value = v;
+      }, value);
+  };
+  const saveSheet = () =>
+    page
+      .locator("#product-form")
+      .evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await expect(layout).toBeVisible();
+  await pickLayout("3", "PITICO");
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({
+      path: `${process.env.E2E_SHOTS}/layout.png`,
+      fullPage: true,
+    });
+  await saveSheet();
+  await page.waitForURL(/[?&]saved=1/);
+  await page.goto(productHref!);
+  await expect(layoutField("")).toHaveValue("3");
+  await expect(layoutField(":name")).toHaveValue("PITICO");
+  await pickLayout("", "");
+  await saveSheet();
+  await page.waitForURL(/[?&]error=product_features_layout_required/);
+
   // 5. Libera na vitrine (o CODPROD vem do envio ao Sankhya; o quadro
   // "Produto" saiu desta tela, dono, 29/11/2026).
   await login(page, "admin@wellmix.com");
