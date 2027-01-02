@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -40,16 +40,10 @@ type User = import("@/lib/db").User;
 let admin: User;
 let joao: User;
 beforeAll(async () => {
-  // As compras do teste são de 2026: o relógio fica nesse ano.
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T12:00:00Z") });
   const { users } = await seedDemo();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
   await getStore().update("products", "prod-boneca", { sankhyaCode: "501" });
-});
-
-afterAll(() => {
-  vi.useRealTimers();
 });
 
 describe("aba Análise do histórico de compras", () => {

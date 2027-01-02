@@ -2059,13 +2059,14 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   ).toHaveAttribute("data-shipping-status", "accepted");
   await stop("sample", "supplier.a@china.com");
   // Amostras (docs/SAMPLE_FLOW.md): cada pedido de amostra tem o destino
-  // dele. A 5 vai à agência na China (sem agência designada, a Wellmix faz a
-  // parte dela) e a 1, ao show room no Brasil.
+  // dele. A 5 vai à agência de marketing na China, que recebe, fotografa e
+  // devolve, e a 1, ao show room no Brasil.
   for (const sample of [brazil, china])
     await completeSamplePickup(page, sample);
   await login(page, "admin@wellmix.com");
   await page.goto(`${china.url}#samples`);
   await expect(page.locator("[data-sample-split]").first()).toBeVisible();
+  await login(page, "agencia@marketing.cn");
   await sendStep(page, china.url, "samples-flow", "samples_china_received", {
     value: "2026-10-12",
   });
@@ -2079,6 +2080,8 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       form.locator("button[type=submit]").click(),
     ]);
   }
+  await login(page, "admin@wellmix.com");
+  await page.goto(`${china.url}/real-media`);
   const decideForms = page.locator("form[data-real-media-decide]");
   while ((await decideForms.count()) > 0) {
     await Promise.all([
@@ -2155,6 +2158,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-offer-decide]").first()).toBeVisible();
   await page.goto("/app/sales-orders");
   await expect(page.locator("[data-sales-order-new]")).toBeVisible();
+  await login(page, "agencia@marketing.cn");
   await sendStep(page, china.url, "samples-flow", "samples_returned", {
     value: "Amostra devolvida à trading",
   });
@@ -2249,6 +2253,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await sendStep(page, orderUrl, "container-origin", "container_tracking", {
     value: "Em trânsito",
   });
+  await login(page, "comex@assessoria.com");
   await sendStep(page, orderUrl, "import-flow", "cargo_presence", {
     value: "2026-10-20",
   });
@@ -2256,10 +2261,12 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     amount: "1000",
     file: true,
   });
+  await login(page, "admin@wellmix.com");
   await validateStep(page, orderUrl, "import-flow", "numerario");
   await sendStep(page, orderUrl, "import-flow", "numerario_paid", {
     file: true,
   });
+  await login(page, "comex@assessoria.com");
   await sendStep(page, orderUrl, "import-flow", "channel", {});
   await sendStep(page, orderUrl, "import-flow", "di", {
     value: "DI-E2E",
@@ -2269,6 +2276,7 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     value: "CE-E2E",
   });
   await sendStep(page, orderUrl, "import-flow", "ci", { file: true });
+  await login(page, "admin@wellmix.com");
   await sendStep(page, orderUrl, "import-flow", "danfe", {
     value: "NF-E2E",
     file: true,

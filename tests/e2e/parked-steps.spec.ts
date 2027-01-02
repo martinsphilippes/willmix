@@ -9,8 +9,8 @@ import { walkMainPath } from "./main-path";
  * Produção → Produção, Logística, Amostra, Vendas → Amostras e Ofertas e
  * Entrega → Retorno, e em cada parada confere a tela do passo com cada lado
  * pela Visão por perfil (docs/PROFILE_VIEW.md): uma linha por pedido, a ação
- * no pedido no passo com "Quem faz" (e "você registra no lugar dela" quando a
- * Wellmix lança pela outra empresa), o "Já feito", a conversa só com as
+ * no pedido no passo com "Quem faz" (o que é do parceiro, a Wellmix só
+ * acompanha; docs/ACCESS.md), o "Já feito", a conversa só com as
  * partes do passo e o passo fechado para quem não é dele (cliente).
  */
 
@@ -163,7 +163,9 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         '[data-step-action="open"][data-import-step="container_at_factory"]',
       );
       await expect(action).toContainText("Quem faz: Fornecedor");
-      await expect(action).toContainText("você registra no lugar dela");
+      // O passo é do fornecedor: a Wellmix só acompanha (dono, 02/01/2027).
+      await expect(action).toContainText("Aguardando Fornecedor");
+      await expect(action.locator("form")).toHaveCount(0);
       expect(await chatParties(page)).toEqual(["supplier", "logistics"]);
       // Fornecedor: a pendência numa linha por pedido (não em "sem pedido")
       // e a ação dele no pedido no passo.
@@ -361,8 +363,8 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         page.waitForLoadState("networkidle"),
         page.locator("[data-receiving-counts]").click(),
       ]);
-      // Retorno: o pedido na lista e a ação do RIC, da transportadora, que a
-      // Wellmix registra no lugar dela.
+      // Retorno: o pedido na lista e a ação do RIC, que o recebimento da
+      // Wellmix registra.
       await page.goto("/app/flow/delivery/return");
       await page
         .locator(`[data-step-order="${orderId}"] [data-step-order-open]`)
@@ -373,7 +375,7 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       const ric = page.locator('[data-step-action="open"]', {
         has: page.locator("input[name=ricNumber]"),
       });
-      await expect(ric).toContainText("você registra no lugar dela");
+      await expect(ric).not.toContainText("o pedido não tem esse parceiro");
       expect(await chatParties(page)).toEqual(["logistics", "carrier"]);
       // Decisão 4a (dono, 08/12/2026): o pedido encerrado segue em "Todos no
       // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto,
