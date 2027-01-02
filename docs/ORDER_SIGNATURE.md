@@ -127,16 +127,16 @@ Decisão do dono: a assinatura do documento sai do começo do pedido e vai para 
 **Caminho** (etapa "Arte e embalagem"):
 
 1. O fornecedor manda a faca (die-cut); a agência faz a arte e envia (item "Arte da embalagem").
-2. A certificadora envia o selo e quem fez a arte aplica o selo na arte (cartão Certificação, passos `cert_seal` e `cert_seal_art`).
+2. A certificadora envia o selo (cartão Certificação, passo `cert_seal`).
 3. Quem fez a arte aperta **"Enviar para assinatura"** (item `order_sign_send`, "Documento do pedido enviado para assinatura"). A Wellmix também pode apertar.
 4. A Wellmix assina; o fornecedor assina em seguida (as duas formas da seção 2b). A etapa só conclui com as duas assinaturas e a arte aprovada pelo fornecedor.
 
 **Regras**
 
-- **Trava (decisão do dono)**: o envio só é aceito com a arte enviada **e** o selo já aplicado nela (a arte com o selo enviada e não recusada). Sem um deles, o botão não aparece e a linha diz o que falta; a tentativa é recusada com `sign_send_art_required` ou `sign_send_seal_required` (`signSendBlockers`).
+- **Trava (decisão do dono)**: o envio só é aceito com a arte enviada **e** o selo da certificadora no pedido (até 02/01/2027, a arte com o selo enviada na Certificação). Sem um deles, o botão não aparece e a linha diz o que falta; a tentativa é recusada com `sign_send_art_required` ou `sign_send_seal_required` (`signSendBlockers`).
 - Antes do envio ninguém assina (`signature_not_sent`); o documento aparece como **"Em preparação"** (`awaiting_send`). O fornecedor vê o aviso de que assina depois da arte e do selo.
 - Quem envia: o papel do item "Arte" (`artRole`: a agência do pedido; sem agência, a Wellmix). A Wellmix sempre pode. Ao enviar, a Wellmix recebe o aviso para assinar.
-- Pendências: o envio só vira pendência com a arte enviada e o selo aplicado; a assinatura da Wellmix, depois do envio; a do fornecedor, depois da Wellmix.
+- Pendências: o envio só vira pendência com a arte e o selo enviados; a assinatura da Wellmix, depois do envio; a do fornecedor, depois da Wellmix.
 - Tabela "Etapas do pedido": a linha "Documento do pedido (assinaturas)" fica debaixo de "Arte e embalagem", depois de "Artes da embalagem" e antes de "Produção e inspeção".
 - O pedido só vai ao Sankhya depois das duas assinaturas (como antes), agora mais adiante no fluxo.
 - **Pedidos criados antes desta decisão** guardam os itens onde nasceram (Wellmix em "Pedido pré-aprovado", fornecedor na Preparação), não têm o item de envio e seguem como eram, inclusive a liberação automática da seção 2b.

@@ -139,16 +139,14 @@ export async function reviewersOf(
 /* O envio que espera a validação                                             */
 /* ------------------------------------------------------------------------ */
 
-const linkOf = (
-  review: Pick<AgencyReview, "kind" | "orderId" | "orderItemId">,
-) =>
+const linkOf = (review: Pick<AgencyReview, "orderId" | "orderItemId">) =>
   orderInStepHref(
-    findStep("order", review.kind === "seal" ? "certification" : "art")!,
+    findStep("order", "art")!,
     review.orderId,
     review.orderItemId ?? undefined,
   );
 
-/** O produto do envio; o do pedido inteiro (a arte com o selo), todos eles. */
+/** O produto do envio; o do pedido inteiro, todos eles. */
 const productOf = (
   review: Pick<AgencyReview, "orderItemId">,
   items: readonly { id: string; name: string }[],
@@ -202,11 +200,7 @@ export async function holdForReview(
   order: Order,
   submission: Submission,
 ): Promise<boolean> {
-  if (user.role !== "agency" || !user.partyId) {
-    // A Wellmix enviou a arte com o selo no lugar dela: vale o envio novo.
-    if (submission.kind === "seal") await replaceEarlier(order.id, submission);
-    return false;
-  }
+  if (user.role !== "agency" || !user.partyId) return false;
   await replaceEarlier(order.id, submission);
   if (await isArtValidator(user)) return false;
   const store = getStore();
@@ -234,7 +228,7 @@ export async function holdForReview(
     "agency_review.submit",
     "order",
     order.id,
-    `Enviado para o time da agência validar (${review.kind === "photo" ? "foto comercial" : review.kind === "seal" ? "arte com o selo" : "arte"}): ${product}`,
+    `Enviado para o time da agência validar (${review.kind === "photo" ? "foto comercial" : "arte"}): ${product}`,
   );
   await notify(await reviewersOf(user.partyId, user.id), {
     kind: "action",
@@ -253,30 +247,6 @@ export const waitingReviews = (orderIds: string[]) =>
   orderIds.length
     ? listReviews({ orderId: orderIds, status: "waiting" })
     : Promise.resolve([] as AgencyReview[]);
-
-/** Os pedidos com a arte com o selo à espera do time da agência. */
-export async function sealsInReview(orderIds: string[]): Promise<Set<string>> {
-  return new Set(
-    (await waitingReviews(orderIds))
-      .filter((r) => r.kind === "seal")
-      .map((r) => r.orderId),
-  );
-}
-
-/** Em que pé está o último envio da arte com o selo no time da agência. */
-export async function sealReviewState(
-  order: Pick<Order, "id" | "agencyId">,
-): Promise<"waiting" | "returned" | null> {
-  const open = (
-    await listReviews({
-      orderId: order.id,
-      kind: "seal",
-      status: ["waiting", "returned"],
-    })
-  ).filter((r) => r.agencyId === order.agencyId);
-  if (open.some((r) => r.status === "waiting")) return "waiting";
-  return open.length ? "returned" : null;
-}
 
 /**
  * A agência perdeu o pedido, ou o selo foi trocado (`kind`): o que esperava
@@ -351,12 +321,6 @@ export async function decideAgencyReview(
           [review.documentId],
           user,
         );
-      } else if (review.kind === "seal") {
-        const { submitStep } = await import("./import-flow");
-        await submitStep(maker, order.id, "cert_seal_art", {
-          documentId: review.documentId,
-          agencyApprover: user,
-        });
       } else {
         const { submitRequirement } = await import("@/lib/workflow/engine");
         await submitRequirement(maker, review.requirementId!, {
@@ -425,8 +389,6 @@ export async function reviewsOfOrder(
   user: User,
   order: Order,
   itemId: string | null,
-  /** A tela: a Certificação mostra a arte com o selo; o Artwork, o resto. */
-  step: "art" | "certification" = "art",
 ): Promise<ReviewRow[]> {
   if (!isWellmix(user) && user.role !== "agency") return [];
   const rows = (
@@ -434,7 +396,6 @@ export async function reviewsOfOrder(
   ).filter(
     (r) =>
       r.agencyId === order.agencyId &&
-      (r.kind === "seal") === (step === "certification") &&
       (isWellmix(user) || ownsParty(user, r.agencyId)) &&
       (!itemId || !r.orderItemId || r.orderItemId === itemId),
   );
@@ -466,16 +427,9 @@ export async function reviewsOfOrder(
     });
 }
 
-/**
- * Os pedidos com arte ou foto que é a vez deste login validar (o bolsão leva
- * ao Artwork; a arte com o selo é validada na Certificação).
- */
+/** Os pedidos com arte ou foto que é a vez deste login validar. */
 export async function ordersToReview(user: User): Promise<Set<string>> {
-  return new Set(
-    (await toReview(user)).flatMap(({ review, order }) =>
-      review.kind === "seal" ? [] : [order.id],
-    ),
-  );
+  return new Set((await toReview(user)).map(({ order }) => order.id));
 }
 
 async function toReview(user: User) {

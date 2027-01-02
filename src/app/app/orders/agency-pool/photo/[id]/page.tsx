@@ -14,7 +14,7 @@ import { photoRequestDetail } from "@/lib/services/commercial-photo-request";
 import { reviewDecider } from "@/lib/services/agency-review";
 import { ActionError } from "@/components/action-error";
 import { PhotoInput } from "@/components/photo-input";
-import { productManual } from "@/lib/services/identity-manuals";
+import { productManual } from "@/lib/services/layout-manual";
 import { ProductWorkMaterial } from "@/components/product-work-material";
 import { SubmitButton } from "@/components/submit-button";
 import {

@@ -6,7 +6,7 @@
 export const pt = {
   "nav.registryGroups": "Grupos de produto",
   "nav.registryLines": "Cód. da Linha",
-  "nav.registryLayouts": "Manuais e layouts",
+  "nav.registryLayouts": "Layouts de embalagem",
   "productRegistration.lists.kind.layout": "Layout da embalagem",
   "registry.create.group": "Criar novo grupo",
   "registry.create.line": "Criar nova linha",
@@ -34,15 +34,14 @@ export const pt = {
   "registry.subgroup": "Sub grupo",
   "registry.newTag": "a criar",
   "registry.pickExisting": "Escolher um que já existe",
-  "registry.manual": "Manual que agrupa o layout",
-  "registry.link": "Arquivo do layout",
+  "registry.link": "Manual de identidade visual",
   "registry.summary": "Será criado no Sankhya: {path}",
   "registry.save": "Cadastrar no Sankhya",
   "registry.saving": "Cadastrando…",
   "registry.cancel": "Cancelar",
   "registry.done": "{name} cadastrado no Sankhya com o código {code}.",
   "registry.error.forbidden":
-    "Seu login não pode cadastrar aqui: grupo e linha são de quem tem a tela Cadastrar produto; layout, de quem tem a tela Manuais e layouts.",
+    "Seu login não pode cadastrar aqui: grupo e linha são de quem tem a tela Cadastrar produto; layout, de quem tem a tela Layouts de embalagem.",
   "registry.error.sankhya_off":
     "O Sankhya não está aceitando inclusões agora (credencial ou execução no Sankhya desligada nas Configurações).",
   "registry.error.exists":
@@ -69,9 +68,9 @@ export const pt = {
   "registry.page.line.title": "Cód. da Linha",
   "registry.page.line.subtitle":
     "As linhas do Sankhya (o campo Cód. da Linha do produto). A nova linha é incluída no Sankhya.",
-  "registry.page.layout.title": "Manuais de identidade visual e layouts",
+  "registry.page.layout.title": "Layouts de embalagem",
   "registry.page.layout.subtitle":
-    "Cada manual agrega os layouts de embalagem que seguem a identidade dele. O manual fica no portal, e a agência abre o arquivo dele no trabalho do produto; o layout nasce no portal e vai ao Sankhya. Só o Marketing da Wellmix abre esta tela.",
+    "Os layouts do Sankhya e o Manual de identidade visual (PDF) de cada um, que a agência abre no trabalho do produto. O layout nasce no portal e vai ao Sankhya; o inativo deixa de ser oferecido no cadastro do produto. Só o Marketing da Wellmix abre esta tela.",
   "registry.page.search": "Buscar",
   "registry.page.refresh": "Atualizar do Sankhya",
   "registry.page.refreshed": "Lista lida de novo do Sankhya.",
@@ -83,7 +82,7 @@ export const pt = {
   "registry.page.count": "{n} no Sankhya",
   "registry.page.empty": "Nada para mostrar.",
 
-  "registry.file": "Manual de Identidade Visual (PDF)",
+  "registry.file": "Manual de identidade visual (PDF)",
   "registry.fileHint":
     "O PDF fica guardado no portal e o link que vai para o Sankhya abre o arquivo com o login do portal. Pode ficar em branco.",
   "registry.uploading": "Enviando o arquivo…",
@@ -94,39 +93,12 @@ export const pt = {
   "registry.error.upload_off":
     "O envio do arquivo só funciona no portal publicado (armazenamento do Supabase).",
   "registry.hint.layout":
-    "O layout é gravado no portal e enviado ao Sankhya, que dá o código. Envie o PDF do Manual de Identidade Visual.",
+    "O layout é gravado no portal e enviado ao Sankhya, que dá o código. Envie o PDF do Manual de identidade visual.",
   "registry.error.invalid": "Confira o que foi preenchido (o nome).",
   "identityManual.one": "Manual de identidade visual",
-  "identityManual.new": "Novo manual",
-  "identityManual.edit": "Editar o manual {name}",
-  "identityManual.name": "Nome do manual",
-  "identityManual.file": "Arquivo do manual (PDF)",
-  "identityManual.fileKeep": "Em branco, fica o arquivo atual.",
-  "identityManual.save": "Gravar manual",
-  "identityManual.saved": "Manual gravado.",
-  "identityManual.moved": "Layout agrupado.",
   "identityManual.open": "Abrir o manual",
   "identityManual.noFile": "Sem arquivo",
-  "identityManual.none": "Sem manual",
-  "identityManual.noneHint":
-    "Layouts que ainda não estão em nenhum manual: escolha o manual na linha.",
-  "identityManual.empty": "Nenhum layout neste manual.",
-  "identityManual.noManuals":
-    "Nenhum manual cadastrado. Comece em Novo manual.",
-  "identityManual.count": "Layouts: {n}",
-  "identityManual.remove": "Excluir manual",
-  "identityManual.removeHint":
-    "Os layouts continuam no Sankhya e voltam para Sem manual.",
-  "identityManual.removed": "Manual excluído.",
-  "identityManual.missing": "Layout fora da lista do Sankhya",
-  "identityManual.work": "Layout {layout}",
-  "identityManual.error.identity_name_required": "Informe o nome do manual.",
-  "identityManual.error.identity_name_taken":
-    "Já existe um manual com este nome.",
-  "identityManual.error.identity_not_found":
-    "Este manual não existe mais. Atualize a tela.",
-  "identityManual.error.identity_file_pdf":
-    "O arquivo do manual tem de ser um PDF.",
+  "identityManual.layout": "Layout:",
   "registry.saveLayout": "Cadastrar",
   "registry.donePending":
     "{name} gravado no portal. Ainda não está sincronizado com o Sankhya: o motivo está na linha dele.",
@@ -144,12 +116,32 @@ export const pt = {
   "registry.page.offLayout":
     "O Sankhya não está aceitando inclusões agora (credencial ou execução no Sankhya desligada nas Configurações). Dá para cadastrar: o layout fica no portal como não sincronizado e vai ao Sankhya quando ele voltar.",
   "registry.page.countUnsynced": "{n} só no portal",
+  "registry.col.actions": "Ações",
+  "registry.edit.title": "Editar layout",
+  "registry.edit.fileKeep": "Em branco, fica o arquivo atual.",
+  "registry.edit.save": "Salvar",
+  "registry.edit.saved": "Layout gravado.",
+  "registry.error.sankhya_offEdit":
+    "O Sankhya não está aceitando gravações agora (credencial ou execução no Sankhya desligada nas Configurações). Nada mudou.",
+  "registry.error.failedEdit":
+    "O Sankhya não aceitou a alteração. Nada mudou: tente de novo.",
+  "registry.error.layout_unsynced":
+    "Este layout ainda não está no Sankhya: envie antes de ativar ou desativar.",
+  "registry.history.empty": "Nenhuma alteração pelo portal.",
+  "registry.history.created": "Layout criado",
+  "registry.history.activated": "Ativado",
+  "registry.history.deactivated": "Desativado",
+  "registry.history.name": "Nome:",
+  "registry.history.manual": "Manual de identidade visual trocado:",
+  "registry.history.manualOld": "Arquivo anterior",
+  "registry.history.manualNew": "Arquivo novo",
+  "identityManual.noLayout": "Produto sem layout de embalagem no cadastro.",
 };
 
 export const en = {
   "nav.registryGroups": "Product groups",
   "nav.registryLines": "Line codes",
-  "nav.registryLayouts": "Manuals and layouts",
+  "nav.registryLayouts": "Packaging layouts",
   "productRegistration.lists.kind.layout": "Packaging layout",
   "registry.create.group": "Create new group",
   "registry.create.line": "Create new line",
@@ -178,15 +170,14 @@ export const en = {
   "registry.subgroup": "Subgroup",
   "registry.newTag": "to create",
   "registry.pickExisting": "Pick an existing one",
-  "registry.manual": "Manual that groups the layout",
-  "registry.link": "Layout file",
+  "registry.link": "Visual identity manual",
   "registry.summary": "Will be created in Sankhya: {path}",
   "registry.save": "Create in Sankhya",
   "registry.saving": "Creating…",
   "registry.cancel": "Cancel",
   "registry.done": "{name} created in Sankhya with code {code}.",
   "registry.error.forbidden":
-    "Your login cannot create here: groups and lines belong to those with the Register product screen; layouts, to those with the Manuals and layouts screen.",
+    "Your login cannot create here: groups and lines belong to those with the Register product screen; layouts, to those with the Packaging layouts screen.",
   "registry.error.sankhya_off":
     "Sankhya is not accepting new records now (credentials or Sankhya execution turned off in Settings).",
   "registry.error.exists":
@@ -213,9 +204,9 @@ export const en = {
   "registry.page.line.title": "Line codes",
   "registry.page.line.subtitle":
     "The Sankhya lines (the product's Line code field). A new line is created in Sankhya.",
-  "registry.page.layout.title": "Visual identity manuals and layouts",
+  "registry.page.layout.title": "Packaging layouts",
   "registry.page.layout.subtitle":
-    "Each manual groups the packaging layouts that follow its identity. The manual stays in the portal, and the agency opens its file in the product work; the layout is created in the portal and sent to Sankhya. Only Wellmix Marketing opens this screen.",
+    "The Sankhya layouts and the Visual identity manual (PDF) of each one, which the agency opens in the product work. The layout is created in the portal and sent to Sankhya; an inactive one is no longer offered in the product registration. Only Wellmix Marketing opens this screen.",
   "registry.page.search": "Search",
   "registry.page.refresh": "Refresh from Sankhya",
   "registry.page.refreshed": "List read again from Sankhya.",
@@ -227,7 +218,7 @@ export const en = {
   "registry.page.count": "{n} in Sankhya",
   "registry.page.empty": "Nothing to show.",
 
-  "registry.file": "Visual Identity Manual (PDF)",
+  "registry.file": "Visual identity manual (PDF)",
   "registry.fileHint":
     "The PDF is kept in the portal and the link sent to Sankhya opens the file with the portal login. May be left blank.",
   "registry.uploading": "Uploading the file…",
@@ -237,37 +228,12 @@ export const en = {
   "registry.error.upload_off":
     "File upload only works on the published portal (Supabase storage).",
   "registry.hint.layout":
-    "The layout is saved in the portal and sent to Sankhya, which assigns the code. Upload the Visual Identity Manual PDF.",
+    "The layout is saved in the portal and sent to Sankhya, which assigns the code. Upload the Visual identity manual PDF.",
   "registry.error.invalid": "Check what was filled in (the name).",
   "identityManual.one": "Visual identity manual",
-  "identityManual.new": "New manual",
-  "identityManual.edit": "Edit manual {name}",
-  "identityManual.name": "Manual name",
-  "identityManual.file": "Manual file (PDF)",
-  "identityManual.fileKeep": "If blank, the current file stays.",
-  "identityManual.save": "Save manual",
-  "identityManual.saved": "Manual saved.",
-  "identityManual.moved": "Layout grouped.",
   "identityManual.open": "Open the manual",
   "identityManual.noFile": "No file",
-  "identityManual.none": "No manual",
-  "identityManual.noneHint":
-    "Layouts that are not in any manual yet: pick the manual on the row.",
-  "identityManual.empty": "No layouts in this manual.",
-  "identityManual.noManuals": "No manuals yet. Start with New manual.",
-  "identityManual.count": "Layouts: {n}",
-  "identityManual.remove": "Delete manual",
-  "identityManual.removeHint":
-    "The layouts stay in Sankhya and go back to No manual.",
-  "identityManual.removed": "Manual deleted.",
-  "identityManual.missing": "Layout not in the Sankhya list",
-  "identityManual.work": "Layout {layout}",
-  "identityManual.error.identity_name_required": "Enter the manual name.",
-  "identityManual.error.identity_name_taken":
-    "There is already a manual with this name.",
-  "identityManual.error.identity_not_found":
-    "This manual no longer exists. Refresh the screen.",
-  "identityManual.error.identity_file_pdf": "The manual file must be a PDF.",
+  "identityManual.layout": "Layout:",
   "registry.saveLayout": "Create",
   "registry.donePending":
     "{name} saved in the portal. Not synced with Sankhya yet: the reason is on its row.",
@@ -285,12 +251,33 @@ export const en = {
   "registry.page.offLayout":
     "Sankhya is not accepting new records now (credentials or Sankhya execution turned off in Settings). You can still create: the layout stays in the portal as not synced and goes to Sankhya when it is back.",
   "registry.page.countUnsynced": "{n} only in the portal",
+  "registry.col.actions": "Actions",
+  "registry.edit.title": "Edit layout",
+  "registry.edit.fileKeep": "If blank, the current file stays.",
+  "registry.edit.save": "Save",
+  "registry.edit.saved": "Layout saved.",
+  "registry.error.sankhya_offEdit":
+    "Sankhya is not accepting changes now (credentials or Sankhya execution turned off in Settings). Nothing changed.",
+  "registry.error.failedEdit":
+    "Sankhya did not accept the change. Nothing changed: try again.",
+  "registry.error.layout_unsynced":
+    "This layout is not in Sankhya yet: send it before activating or deactivating.",
+  "registry.history.empty": "No changes made in the portal.",
+  "registry.history.created": "Layout created",
+  "registry.history.activated": "Activated",
+  "registry.history.deactivated": "Deactivated",
+  "registry.history.name": "Name:",
+  "registry.history.manual": "Visual identity manual replaced:",
+  "registry.history.manualOld": "Previous file",
+  "registry.history.manualNew": "New file",
+  "identityManual.noLayout":
+    "Product without a packaging layout in its registration.",
 };
 
 export const zh = {
   "nav.registryGroups": "产品分组",
   "nav.registryLines": "产品线代码",
-  "nav.registryLayouts": "手册与版式",
+  "nav.registryLayouts": "包装版式",
   "productRegistration.lists.kind.layout": "包装版式",
   "registry.create.group": "新建分组",
   "registry.create.line": "新建产品线",
@@ -318,15 +305,14 @@ export const zh = {
   "registry.subgroup": "子分组",
   "registry.newTag": "待创建",
   "registry.pickExisting": "选择已有的",
-  "registry.manual": "所属手册",
-  "registry.link": "版式文件",
+  "registry.link": "视觉识别手册",
   "registry.summary": "将在 Sankhya 中创建：{path}",
   "registry.save": "在 Sankhya 中创建",
   "registry.saving": "正在创建…",
   "registry.cancel": "取消",
   "registry.done": "{name} 已在 Sankhya 中创建，代码 {code}。",
   "registry.error.forbidden":
-    "您的账号无权在此创建：产品组和产品线由拥有“产品登记”页面的人员创建，版式由拥有“手册与版式”页面的人员创建。",
+    "您的账号无权在此创建：产品组和产品线由拥有“产品登记”页面的人员创建，版式由拥有“包装版式”页面的人员创建。",
   "registry.error.sankhya_off":
     "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。",
   "registry.error.invalid": "请检查填写内容（名称）。",
@@ -352,9 +338,9 @@ export const zh = {
   "registry.page.line.title": "产品线代码",
   "registry.page.line.subtitle":
     "Sankhya 中的产品线（产品的产品线代码字段）。新产品线在 Sankhya 中创建。",
-  "registry.page.layout.title": "视觉识别手册与包装版式",
+  "registry.page.layout.title": "包装版式",
   "registry.page.layout.subtitle":
-    "每本手册汇集遵循其视觉识别的包装版式。手册保存在门户中，设计公司在产品工作中打开其文件；版式在门户中创建并发送到 Sankhya。仅 Wellmix 市场部可打开此页面。",
+    "Sankhya 中的版式及各自的视觉识别手册（PDF），设计公司在产品工作中打开。版式在门户中创建并发送到 Sankhya；停用的版式不再出现在产品登记中。仅 Wellmix 市场部可打开此页面。",
   "registry.page.search": "搜索",
   "registry.page.refresh": "从 Sankhya 刷新",
   "registry.page.refreshed": "已从 Sankhya 重新读取列表。",
@@ -377,30 +363,9 @@ export const zh = {
   "registry.hint.layout":
     "版式保存在门户中并发送到 Sankhya，由其编号。请上传视觉识别手册 PDF。",
   "identityManual.one": "视觉识别手册",
-  "identityManual.new": "新建手册",
-  "identityManual.edit": "编辑手册 {name}",
-  "identityManual.name": "手册名称",
-  "identityManual.file": "手册文件（PDF）",
-  "identityManual.fileKeep": "留空则保留当前文件。",
-  "identityManual.save": "保存手册",
-  "identityManual.saved": "手册已保存。",
-  "identityManual.moved": "版式已归组。",
   "identityManual.open": "打开手册",
   "identityManual.noFile": "无文件",
-  "identityManual.none": "未归入手册",
-  "identityManual.noneHint": "尚未归入任何手册的版式：请在该行选择手册。",
-  "identityManual.empty": "此手册中没有版式。",
-  "identityManual.noManuals": "尚无手册。请从“新建手册”开始。",
-  "identityManual.count": "版式：{n}",
-  "identityManual.remove": "删除手册",
-  "identityManual.removeHint": "版式仍保留在 Sankhya 中，并回到“未归入手册”。",
-  "identityManual.removed": "手册已删除。",
-  "identityManual.missing": "版式不在 Sankhya 列表中",
-  "identityManual.work": "版式 {layout}",
-  "identityManual.error.identity_name_required": "请填写手册名称。",
-  "identityManual.error.identity_name_taken": "已有同名手册。",
-  "identityManual.error.identity_not_found": "该手册已不存在。请刷新页面。",
-  "identityManual.error.identity_file_pdf": "手册文件必须是 PDF。",
+  "identityManual.layout": "版式：",
   "registry.saveLayout": "创建",
   "registry.donePending":
     "{name} 已保存在门户中，尚未与 Sankhya 同步：原因见该行。",
@@ -415,4 +380,23 @@ export const zh = {
   "registry.page.offLayout":
     "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。仍可创建：版式会保存在门户中并标为未同步，待 Sankhya 恢复后自动发送。",
   "registry.page.countUnsynced": "{n} 个仅在门户中",
+  "registry.col.actions": "操作",
+  "registry.edit.title": "编辑版式",
+  "registry.edit.fileKeep": "留空则保留当前文件。",
+  "registry.edit.save": "保存",
+  "registry.edit.saved": "版式已保存。",
+  "registry.error.sankhya_offEdit":
+    "Sankhya 当前不接受更改（设置中的凭据或执行已关闭）。未做任何更改。",
+  "registry.error.failedEdit": "Sankhya 未接受此更改。未做任何更改，请重试。",
+  "registry.error.layout_unsynced":
+    "该版式尚未在 Sankhya 中：启用或停用前请先发送。",
+  "registry.history.empty": "门户中没有更改记录。",
+  "registry.history.created": "版式已创建",
+  "registry.history.activated": "已启用",
+  "registry.history.deactivated": "已停用",
+  "registry.history.name": "名称：",
+  "registry.history.manual": "视觉识别手册已更换：",
+  "registry.history.manualOld": "之前的文件",
+  "registry.history.manualNew": "新文件",
+  "identityManual.noLayout": "该产品登记中没有包装版式。",
 };

@@ -24,7 +24,8 @@ import {
 } from "@/components/ui";
 import { ActionsTd, ActionsTh, ItemName } from "@/components/table-parts";
 import { ConditionQuickEdit } from "./_components/condition-form";
-import { ConditionToggle } from "./_components/condition-toggle";
+import { RowToggle } from "@/components/row-toggle";
+import { togglePaymentConditionStateAction } from "../actions/customer-payment";
 import { conditionFormLabels } from "./_components/condition-form-labels";
 
 /**
@@ -131,9 +132,10 @@ export default async function PaymentConditionsPage({
                           c[column] ? t("sankhyaInt.yes") : t("sankhyaInt.no")
                         }
                       >
-                        <ConditionToggle
-                          id={c.id}
-                          column={column}
+                        <RowToggle
+                          action={togglePaymentConditionStateAction}
+                          fields={{ id: c.id, column }}
+                          data-condition-toggle={column}
                           on={!!c[column]}
                           label={`${t(`paymentConditions.${column}`)}: ${c.code}`}
                           errors={toggleErrors}

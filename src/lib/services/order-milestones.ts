@@ -975,9 +975,9 @@ async function notifyReleased(
   const { requirementWaiting } = await import("./tasks");
   const { audit } = await import("./audit");
   const purchase = isPurchaseFlow(order);
-  const sealApplied = input.importSteps.some(
+  const sealSent = input.importSteps.some(
     (x) =>
-      x.key === "cert_seal_art" &&
+      x.key === "cert_seal" &&
       (x.status === "submitted" || x.status === "validated"),
   );
   for (const key of keys) {
@@ -1016,7 +1016,7 @@ async function notifyReleased(
       return !requirementWaiting(
         r,
         { open: stageOpen, all: stageOpen },
-        { sealApplied, purchase },
+        { sealSent, purchase },
       );
     });
     const byRole = new Map<Requirement["role"], Requirement[]>();
@@ -1522,10 +1522,11 @@ const RULES_KEY = "milestones.rulesVersion";
  * primeira inspeção aprovada abre o passo nos pedidos de amostras (dono,
  * 23/12/2026). 8: e encerra a Pré-produção e a Inspeção deles (dono,
  * 23/12/2026). 9: o Artwork espera o certificado dos produtos que precisam
- * dele (dono, 02/01/2027). Subir o número refaz os marcos gravados dos pedidos de compra
+ * dele (dono, 02/01/2027). 10: a Certificação sem o "selo aplicado na
+ * arte" (dono, 02/01/2027). Subir o número refaz os marcos gravados dos pedidos de compra
  * abertos uma vez (em sombra: sem avisos de "liberado").
  */
-export const MILESTONE_RULES_VERSION = 9;
+export const MILESTONE_RULES_VERSION = 10;
 
 /**
  * Refaz uma vez os marcos gravados dos pedidos de compra abertos (também os

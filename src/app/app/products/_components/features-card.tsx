@@ -62,7 +62,7 @@ function formExtras(
 
 type Fields = Parameters<typeof CompactRegistrationFields>[0];
 
-/** O Layout da embalagem: busca entre os cadastrados em Manuais e layouts. */
+/** O Layout da embalagem: busca entre os cadastrados em Layouts de embalagem. */
 function LayoutCard({
   hint,
   values,

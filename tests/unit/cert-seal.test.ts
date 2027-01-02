@@ -4,10 +4,10 @@ import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
 /*
  * Selo de certificação (docs/CERTIFICATION.md): o pedido nasce na mão da
  * certificadora (OCP) vinculada a ele, que envia o selo e o memorial (só ela;
- * dono, 14/11/2026); o selo vai para quem faz a arte da embalagem (quem
- * travou o pedido no bolsão: a agência ou o Designer da Wellmix; sem trava,
- * ninguém; dono, 21/12/2026, D6b), que envia a arte com o selo. A da agência,
- * o time dela valida (dono, 31/12/2026); a do Designer, a Wellmix confere.
+ * dono, 14/11/2026). Quem faz a arte (quem travou o pedido no bolsão: a
+ * agência ou o Designer da Wellmix; sem trava, ninguém; D6b) é avisado e
+ * aplica o selo na arte final, no Artwork pronto: a agência não envia nada na
+ * Certificação (dono, 02/01/2027).
  */
 withTempStore();
 
@@ -34,8 +34,6 @@ let comex: User;
 let agency: User;
 /** Designer da Wellmix (função Designer): trava no bolsão como uma agência. */
 let designer: User;
-/** Login da agência que não valida. */
-let maker: User;
 
 /** Pedido novo: solicitação → pedido; nasce na mão da certificadora (aviso do selo). */
 async function newOrder(): Promise<Order> {
@@ -58,21 +56,25 @@ async function newOrder(): Promise<Order> {
   return order;
 }
 
-const review = await import("@/lib/services/agency-review");
-const sealArt = async (order: Order) =>
-  (
-    await getStore().list("import_steps", {
-      filter: { orderId: order.id, key: "cert_seal_art" },
-    })
-  )[0];
-const waiting = (order: Order) =>
-  getStore().list("agency_reviews", {
-    filter: { orderId: order.id, kind: "seal", status: "waiting" },
-  });
-const toValidate = async (user: User, order: Order) =>
-  (await pendingTasksFor(user))
-    .filter((t) => t.kind === "photo_request_review" && t.orderId === order.id)
-    .map((t) => [t.text?.title, t.link]);
+/** A arte final (com o selo) de um produto do pedido, já enviada. */
+const finalArt = (order: Order, status = "done") =>
+  getStore().create("requirements", {
+    orderId: order.id,
+    key: "art_final__item-selo",
+    label: "Arte final com o selo · Jarra",
+    type: "file",
+    required: true,
+    role: "agency",
+    status,
+    value: null,
+    documentId: null,
+    submittedByUserId: null,
+    submittedAt: null,
+    note: null,
+  } as never);
+
+/** O passo Artwork pronto do pedido: o destino do aviso do selo. */
+const artLink = (order: Order) => `/app/flow/order/art/${order.id}`;
 
 async function doc(user: User, order: Order, name: string) {
   return getStore().create("documents", {
@@ -96,7 +98,11 @@ async function inbox(user: User, order: Order) {
   const rows = await getStore().list("notifications", {
     filter: { userId: user.id, channel: "inapp" },
   });
-  return rows.filter((n) => n.link?.startsWith(`/app/orders/${order.id}`));
+  return rows.filter(
+    (n) =>
+      n.link?.startsWith(`/app/orders/${order.id}`) ||
+      n.link === artLink(order),
+  );
 }
 
 /*
@@ -105,8 +111,6 @@ async function inbox(user: User, order: Order) {
  */
 const featuredLink = (order: Order) =>
   `/app/orders/${order.id}#certification-featured`;
-const stepLink = (order: Order, key: string) =>
-  `/app/orders/${order.id}#certification-step-${key}`;
 const isCertLink = (order: Order, link: string | null | undefined) =>
   !!link?.startsWith(`/app/orders/${order.id}#certification`);
 
@@ -173,10 +177,8 @@ describe("pedido novo: cai no login da certificadora (OCP)", () => {
   it("a certificadora vê o cartão no pedido recém-criado e só ela envia o selo", async () => {
     const view = await f.importFlowView(ocp, order, "certification");
     const seal = view.find((v) => v.template.key === "cert_seal")!;
-    const applied = view.find((v) => v.template.key === "cert_seal_art")!;
     expect(seal.canSubmit).toBe(true);
-    expect(applied.ready).toBe(false);
-    expect(applied.canSubmit).toBe(false);
+    expect(view.some((v) => v.template.key === "cert_seal_art")).toBe(false);
     // A Wellmix (inclusive o administrador) e o despachante só acompanham.
     for (const user of [admin, operator, broker]) {
       const other = await f.importFlowView(user, order, "certification");
@@ -205,12 +207,9 @@ describe("pedido novo: cai no login da certificadora (OCP)", () => {
     expect(
       (await inbox(agency, order)).filter((n) => isCertLink(order, n.link)),
     ).toHaveLength(0);
-    // A agência vê só as duas linhas do selo (não memorial, laudo ou registro).
+    // A agência vê só a linha do selo (não memorial, laudo ou registro).
     const view = await f.importFlowView(agency, order, "certification");
-    expect(view.map((v) => v.template.key)).toEqual([
-      "cert_seal",
-      "cert_seal_art",
-    ]);
+    expect(view.map((v) => v.template.key)).toEqual(["cert_seal"]);
     expect(view.every((v) => !v.canSubmit && !v.canValidate)).toBe(true);
     for (const key of [
       "cert_memorial",
@@ -294,10 +293,8 @@ describe("pedido novo: cai no login da certificadora (OCP)", () => {
 
   it("pedido cancelado ou encerrado não deixa pendência", async () => {
     for (const status of ["CANCELLED", "CLOSED"] as const) {
-      const closed = await getStore().update("orders", order.id, { status });
+      await getStore().update("orders", order.id, { status });
       expect(await certTasks(ocp, order)).toHaveLength(0);
-      // A tela do briefing também não pede mais o selo.
-      expect(await f.sealStateFor(agency, closed)).toBeNull();
       await expect(
         f.submitStep(ocp, order.id, "cert_seal", {
           documentId: (await doc(ocp, order, `late-${status}.pdf`)).id,
@@ -308,7 +305,7 @@ describe("pedido novo: cai no login da certificadora (OCP)", () => {
   });
 });
 
-describe("selo enviado: vai para a agência aplicar na arte", () => {
+describe("selo enviado: a agência é avisada e aplica na arte final", () => {
   let order: Order;
   let sealDocId: string;
   beforeAll(async () => {
@@ -328,22 +325,18 @@ describe("selo enviado: vai para a agência aplicar na arte", () => {
     });
     expect(step.status).toBe("submitted");
     expect(step.value).toBeNull();
-    // A certificadora não tem mais o que fazer; a agência ganha o aviso e a pendência.
+    // A certificadora não tem mais o que fazer; a agência ganha o aviso, que
+    // leva ao Artwork pronto.
     expect(await certTasks(ocp, order)).toHaveLength(0);
     const notes = await inbox(agency, order);
     expect(notes).toHaveLength(before + 1);
-    const handOver = notes.find(
-      (n) => n.link === stepLink(order, "cert_seal_art"),
-    )!;
+    const handOver = notes.find((n) => n.link === artLink(order))!;
     // "Agora é com você": quem recebe é quem age (não a certificadora).
     expect(handOver.kind).toBe("action");
     expect(handOver.actor).toBe("recipient");
-    const tasks = await certTasks(agency, order);
-    expect(tasks).toHaveLength(1);
-    expect(tasks[0].kind).toBe("cert_step");
-    expect(tasks[0].text?.title).toBe("tasks.seal.apply.title");
-    // A Wellmix não ganha a pendência da agência.
-    expect(await certTasks(admin, order)).toHaveLength(0);
+    // Nenhuma pendência de Certificação: o trabalho é a arte final.
+    for (const user of [agency, admin])
+      expect(await certTasks(user, order)).toHaveLength(0);
   });
 
   it("o arquivo do selo abre para a Wellmix, o despachante e a agência; para mais ninguém", async () => {
@@ -361,118 +354,35 @@ describe("selo enviado: vai para a agência aplicar na arte", () => {
     expect(forSupplier.some((d) => d.id === sealDocId)).toBe(false);
   });
 
-  it("a agência vê em que pé está o selo", async () => {
-    expect(await f.sealStateFor(agency, order)).toBe("ready");
-  });
-
-  it("quem não valida envia e espera o time da agência; a Wellmix não recebe nada", async () => {
-    await expect(
-      f.submitStep(ocp, order.id, "cert_seal_art", {
-        documentId: (await doc(ocp, order, "arte-ocp.pdf")).id,
-      }),
-    ).rejects.toThrow();
-    maker = await getStore().create("users", {
-      ...agency,
-      id: undefined,
-      createdAt: undefined,
-      email: "designer@agencia.com",
-      name: "Quem faz",
-    } as never);
-    const sent = await doc(maker, order, "arte-com-selo.pdf");
-    await f.submitStep(maker, order.id, "cert_seal_art", {
-      documentId: sent.id,
-    });
-    // O passo segue aberto: nada anda antes da validação.
-    expect((await sealArt(order)).status).toBe("pending");
-    expect(await f.sealStateFor(agency, order)).toBe("sent");
-    for (const user of [maker, admin, operator])
-      expect(await certTasks(user, order)).toHaveLength(0);
-    expect(await toValidate(admin, order)).toHaveLength(0);
-    expect(await toValidate(maker, order)).toHaveLength(0);
-    expect(await toValidate(agency, order)).toEqual([
-      ["agencyReview.task.seal", `/app/flow/order/certification/${order.id}`],
-    ]);
-    expect(await canAccessDocument(agency, sent)).toBe(true);
-    expect(await canAccessDocument(ocp, sent)).toBe(false);
-  });
-
-  it("devolvida, volta para quem faz; validada, conclui sem a Wellmix", async () => {
-    const [first] = await waiting(order);
-    await expect(
-      review.decideAgencyReview(maker, first.id, "approve"),
-    ).rejects.toThrow();
-    await review.decideAgencyReview(
-      agency,
-      first.id,
-      "return",
-      "Selo pequeno demais",
-    );
-    expect(await f.sealStateFor(agency, order)).toBe("rejected");
-    expect(await certTasks(maker, order)).toHaveLength(1);
-    const again = await doc(maker, order, "arte-com-selo-v2.pdf");
-    await f.submitStep(maker, order.id, "cert_seal_art", {
-      documentId: again.id,
-    });
-    const [second] = await waiting(order);
-    await review.decideAgencyReview(agency, second.id, "approve");
-    const step = await sealArt(order);
-    expect([
-      step.status,
-      step.documentId,
-      step.submittedByUserId,
-      step.validatedByUserId,
-    ]).toEqual(["validated", again.id, maker.id, agency.id]);
-    const view = await f.importFlowView(admin, order, "certification");
-    expect(
-      view
-        .filter((v) => v.template.key.startsWith("cert_seal"))
-        .every((v) => v.done),
-    ).toBe(true);
-    for (const user of [admin, operator, ocp, agency, maker]) {
-      expect(await certTasks(user, order)).toHaveLength(0);
-      expect(await toValidate(user, order)).toHaveLength(0);
+  it("ninguém envia selo pela agência na Certificação (dono, 02/01/2027)", async () => {
+    for (const user of [agency, admin, operator, designer, ocp]) {
+      expect(await f.canSubmitStep(user, order, "cert_seal_art")).toBe(false);
+      await expect(
+        f.submitStep(user, order.id, "cert_seal_art", {
+          documentId: (await doc(user, order, `arte-${user.id}.pdf`)).id,
+        }),
+      ).rejects.toThrow();
     }
-    expect(await f.sealStateFor(agency, order)).toBe("done");
   });
 
-  it("agência sem quem valide: a Wellmix valida", async () => {
-    const other = await newOrder();
-    await f.submitStep(ocp, other.id, "cert_seal", {
-      documentId: (await doc(ocp, other, "selo.pdf")).id,
+  it("o pedido que já tinha concluído o passo continua mostrando, só para ler", async () => {
+    const old = await newOrder();
+    const row = await getStore().create("import_steps", {
+      orderId: old.id,
+      key: "cert_seal_art",
+      status: "pending",
+    } as never);
+    const applied = async () =>
+      (await f.importFlowView(agency, old, "certification")).find(
+        (v) => v.template.key === "cert_seal_art",
+      );
+    expect(await applied()).toBeUndefined();
+    await getStore().update("import_steps", row.id, { status: "validated" });
+    expect(await applied()).toMatchObject({
+      done: true,
+      canSubmit: false,
+      canValidate: false,
     });
-    await getStore().update("users", agency.id, { active: false });
-    await f.submitStep(maker, other.id, "cert_seal_art", {
-      documentId: (await doc(maker, other, "arte.pdf")).id,
-    });
-    expect(await toValidate(admin, other)).toHaveLength(1);
-    const [row] = await waiting(other);
-    await review.decideAgencyReview(admin, row.id, "approve");
-    expect((await sealArt(other)).status).toBe("validated");
-    await getStore().update("users", agency.id, { active: true });
-  });
-
-  it("selo trocado com a arte esperando: o envio antigo deixa de valer", async () => {
-    const other = await newOrder();
-    await f.submitStep(ocp, other.id, "cert_seal", {
-      documentId: (await doc(ocp, other, "selo.pdf")).id,
-    });
-    await f.submitStep(maker, other.id, "cert_seal_art", {
-      documentId: (await doc(maker, other, "arte.pdf")).id,
-    });
-    await f.submitStep(ocp, other.id, "cert_seal", {
-      documentId: (await doc(ocp, other, "selo-v2.pdf")).id,
-    });
-    expect(await waiting(other)).toHaveLength(0);
-    expect(await certTasks(maker, other)).toHaveLength(1);
-    // A Wellmix envia no lugar da agência: vale o dela, e a Wellmix confere.
-    await f.submitStep(maker, other.id, "cert_seal_art", {
-      documentId: (await doc(maker, other, "arte-v2.pdf")).id,
-    });
-    await f.submitStep(admin, other.id, "cert_seal_art", {
-      documentId: (await doc(admin, other, "arte-wellmix.pdf")).id,
-    });
-    expect(await waiting(other)).toHaveLength(0);
-    expect((await sealArt(other)).status).toBe("submitted");
   });
 });
 
@@ -484,25 +394,17 @@ describe("selo trocado depois da arte", () => {
       value: "INMETRO 001",
       documentId: (await doc(ocp, order, "selo-v1.pdf")).id,
     });
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte-v1.pdf")).id,
-    });
-  });
-
-  it("quem valida pela agência envia e já vale", async () => {
-    const step = await sealArt(order);
-    expect([step.status, step.validatedByUserId]).toEqual([
-      "validated",
-      agency.id,
-    ]);
-    expect(await certTasks(admin, order)).toHaveLength(0);
+    await finalArt(order);
   });
 
   it("reenviar sem mudar nada não reabre a arte nem avisa de novo", async () => {
     const before = (await inbox(agency, order)).length;
     await f.submitStep(ocp, order.id, "cert_seal", { value: "INMETRO 001" });
     expect(await inbox(agency, order)).toHaveLength(before);
-    expect(await certTasks(agency, order)).toHaveLength(0);
+    const [final] = await getStore().list("requirements", {
+      filter: { orderId: order.id, key: "art_final__item-selo" },
+    });
+    expect(final.status).toBe("done");
   });
 
   it("selo novo reabre a arte (leva o selo antigo) e avisa a agência", async () => {
@@ -511,31 +413,23 @@ describe("selo trocado depois da arte", () => {
       value: "INMETRO 002",
       documentId: (await doc(ocp, order, "selo-v2.pdf")).id,
     });
-    const view = await f.importFlowView(agency, order, "certification");
-    const applied = view.find((v) => v.template.key === "cert_seal_art")!;
-    expect(applied.step?.status).toBe("rejected");
-    // Motivo gravado como marcador: a tela mostra no idioma de quem lê.
-    expect(applied.step?.rejectReason).toBe(f.SEAL_REPLACED_REASON);
-    expect(applied.done).toBe(false);
-    expect(applied.canSubmit).toBe(true);
+    const [final] = await getStore().list("requirements", {
+      filter: { orderId: order.id, key: "art_final__item-selo" },
+    });
+    expect(final.status).toBe("rejected");
+    expect(final.note).toContain("trocou o selo");
     expect(await inbox(agency, order)).toHaveLength(before + 1);
-    expect(await certTasks(agency, order)).toHaveLength(1);
-    // A arte antiga (com o selo antigo) não volta: o reenvio pede arquivo novo.
-    expect(applied.step?.documentId).toBeNull();
-    await expect(
-      f.submitStep(agency, order.id, "cert_seal_art", {}),
-    ).rejects.toThrow("file_required");
   });
 });
 
-describe("pedido no bolsão das agências (D6b): ninguém aplica o selo até alguém travar", () => {
+describe("pedido no bolsão das agências (D6b): ninguém é avisado do selo até alguém travar", () => {
   let order: Order;
   beforeAll(async () => {
     order = await newOrder();
     order = await getStore().update("orders", order.id, { agencyId: null });
   });
 
-  it("selo enviado: nem aviso nem pendência de aplicar, para a Wellmix ou as agências", async () => {
+  it("selo enviado: nem aviso nem pendência, para a Wellmix ou as agências", async () => {
     const before = await Promise.all(
       [admin, operator, designer, agency].map(
         async (u) => (await inbox(u, order)).length,
@@ -548,47 +442,23 @@ describe("pedido no bolsão das agências (D6b): ninguém aplica o selo até alg
       expect(await inbox(user, order)).toHaveLength(before[i]);
       expect(await certTasks(user, order)).toHaveLength(0);
     }
-    // Ninguém da Wellmix envia a arte com o selo no lugar de quem vai travar.
-    for (const user of [operator, designer])
-      expect(await f.canSubmitStep(user, order, "cert_seal_art")).toBe(false);
-    await expect(
-      f.submitStep(operator, order.id, "cert_seal_art", {
-        documentId: (await doc(operator, order, "arte.pdf")).id,
-      }),
-    ).rejects.toThrow();
   });
 
-  it("o Designer da Wellmix trava: o aviso e a pendência de aplicar são dele; quem enviou não valida a própria", async () => {
-    const before = (await inbox(designer, order)).length;
+  it("o Designer da Wellmix trava: o aviso do selo é dele", async () => {
+    const sealNotes = async () =>
+      (await inbox(designer, order)).filter(
+        (n) => n.link === artLink(order) && n.subject.includes("selo"),
+      ).length;
+    const before = await sealNotes();
     order = await designerTakesOrder(order.id, designer.id);
-    // O aviso do selo a aplicar (e o da arte, que passou a ser dele).
-    const notes = await inbox(designer, order);
-    expect(notes.length).toBeGreaterThan(before);
-    expect(notes.some((n) => n.link?.includes("cert_seal_art"))).toBe(true);
-    const tasks = await certTasks(designer, order);
-    expect(tasks.map((t) => t.kind)).toEqual(["cert_step"]);
-    expect(tasks[0].text?.title).toBe("tasks.seal.apply.title");
-    for (const user of [admin, operator, agency])
+    expect(await sealNotes()).toBe(before + 1);
+    for (const user of [designer, admin, operator, agency])
       expect(await certTasks(user, order)).toHaveLength(0);
-    expect(await f.sealStateFor(designer, order)).toBe("ready");
-    const adminBefore = (await inbox(admin, order)).length;
-    await f.submitStep(designer, order.id, "cert_seal_art", {
-      documentId: (await doc(designer, order, "arte.pdf")).id,
-    });
-    expect(await inbox(admin, order)).toHaveLength(adminBefore + 1);
-    await expect(
-      f.validateStep(designer, order.id, "cert_seal_art", "validated", null),
-    ).rejects.toThrow();
-    expect((await certTasks(admin, order)).map((t) => t.kind)).toEqual([
-      "cert_validate",
-    ]);
-    await f.validateStep(admin, order.id, "cert_seal_art", "validated", null);
-    expect(await certTasks(admin, order)).toHaveLength(0);
   });
 });
 
 describe('a agência que travou sempre faz a arte (a chave "Arte feita pela agência" saiu, D6b)', () => {
-  it("com a agência no pedido, o passo do selo na arte é dela e não da Wellmix", async () => {
+  it("com a agência no pedido, o aviso do selo é dela e não da Wellmix", async () => {
     const order = await newOrder();
     expect(order.agencyId).toBe(agency.partyId);
     const before = (await inbox(agency, order)).length;
@@ -596,12 +466,6 @@ describe('a agência que travou sempre faz a arte (a chave "Arte feita pela agê
       documentId: (await doc(ocp, order, "selo.pdf")).id,
     });
     expect(await inbox(agency, order)).toHaveLength(before + 1);
-    expect(await certTasks(agency, order)).toHaveLength(1);
-    for (const user of [admin, operator, designer])
-      expect(await certTasks(user, order)).toHaveLength(0);
-    expect(await f.sealStateFor(agency, order)).toBe("ready");
-    expect(await f.canSubmitStep(agency, order, "cert_seal_art")).toBe(true);
-    expect(await f.canSubmitStep(designer, order, "cert_seal_art")).toBe(false);
     // Mesma agência de novo: quem faz a arte não mudou, ninguém é avisado.
     const agencyBefore = (await inbox(agency, order)).length;
     await f.notifySealPartner(order, "agencyId", order.agencyId);
@@ -641,11 +505,8 @@ describe("parceiro designado depois", () => {
     });
     await f.notifySealPartner(order, "agencyId");
     expect(await inbox(agency, order)).toHaveLength(before + 1);
-    expect(await certTasks(agency, order)).toHaveLength(1);
-    // Com a arte já enviada, nada a avisar.
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte.pdf")).id,
-    });
+    // Com a arte final já enviada, nada a avisar.
+    await finalArt(order);
     await f.notifySealPartner(order, "agencyId");
     expect(await inbox(agency, order)).toHaveLength(before + 1);
   });
@@ -700,11 +561,7 @@ describe("parceiro designado depois", () => {
     let order = await newOrder();
     order = await getStore().update("orders", order.id, { ocpId: null });
     const view = await f.importFlowView(agency, order, "certification");
-    expect(view.map((v) => v.template.key)).toEqual([
-      "cert_seal",
-      "cert_seal_art",
-    ]);
-    expect(await f.sealStateFor(agency, order)).toBe("pending");
+    expect(view.map((v) => v.template.key)).toEqual(["cert_seal"]);
   });
 
   it("a Wellmix não envia o selo no lugar da certificadora: o servidor recusa e a agência segue esperando", async () => {
@@ -718,12 +575,11 @@ describe("parceiro designado depois", () => {
         }),
       ).rejects.toThrow();
     expect(await certTasks(agency, order)).toHaveLength(0);
-    expect(await f.sealStateFor(agency, order)).toBe("pending");
   });
 });
 
 describe("painel de certificação", () => {
-  it("em andamento enquanto falta aplicar ou conferir o selo; sai quando conclui", async () => {
+  it("o selo enviado conclui: não fica esperando a arte com o selo", async () => {
     const count = async () =>
       Number(
         (await areaPanel(admin, "certification")).metrics.find(
@@ -732,14 +588,8 @@ describe("painel de certificação", () => {
       );
     const base = await count();
     const order = await newOrder();
-    // Pedido novo, nada enviado: ainda não conta.
-    expect(await count()).toBe(base);
     await f.submitStep(ocp, order.id, "cert_seal", {
       documentId: (await doc(ocp, order, "selo.pdf")).id,
-    });
-    expect(await count()).toBe(base + 1);
-    await f.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: (await doc(agency, order, "arte.pdf")).id,
     });
     expect(await count()).toBe(base);
   });

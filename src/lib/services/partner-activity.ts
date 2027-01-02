@@ -25,12 +25,7 @@ import {
 import { isTestId } from "@/lib/test-seed/ids";
 import { ROLE_PARTY_FIELD } from "@/lib/workflow/templates";
 import { importStepReached } from "./flow-contribution";
-import {
-  lpcoOrderIds,
-  openImportStepKeys,
-  ordersWithoutSealArt,
-  stepTemplate,
-} from "./import-flow";
+import { lpcoOrderIds, openImportStepKeys, stepTemplate } from "./import-flow";
 import { samplesApply } from "./sample-flow";
 
 /*
@@ -293,16 +288,14 @@ async function openImportFacts(liveIds: string[], orders: readonly Order[]) {
   if (!open.length) return [];
   const store = getStore();
   const ids = open.map((o) => o.id);
-  const [steps, milestones, downPayments, lpcoIds, noSealArt] =
-    await Promise.all([
-      store.list("import_steps", { filter: { orderId: ids } }),
-      store.list("order_milestones", { filter: { orderId: ids } }),
-      store.list("requirements", {
-        filter: { orderId: ids, key: "down_payment" },
-      }),
-      lpcoOrderIds(ids),
-      ordersWithoutSealArt(open),
-    ]);
+  const [steps, milestones, downPayments, lpcoIds] = await Promise.all([
+    store.list("import_steps", { filter: { orderId: ids } }),
+    store.list("order_milestones", { filter: { orderId: ids } }),
+    store.list("requirements", {
+      filter: { orderId: ids, key: "down_payment" },
+    }),
+    lpcoOrderIds(ids),
+  ]);
   const stepsOf = groupByOrder(steps);
   const milestonesOf = groupByOrder(milestones);
   const paymentsOf = groupByOrder(downPayments);
@@ -324,7 +317,6 @@ async function openImportFacts(liveIds: string[], orders: readonly Order[]) {
       lpco: lpcoIds.has(order.id),
       milestones: rows,
       downPayment: downPaymentStateOf(paymentsOf.get(order.id) ?? []),
-      sealArt: !noSealArt.has(order.id),
     })) {
       const role = stepTemplate(key).actor as Role;
       const field = ROLE_PARTY_FIELD[role];

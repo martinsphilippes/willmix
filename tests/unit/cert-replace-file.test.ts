@@ -15,7 +15,6 @@ const { seedDemo } = await import("@/lib/seed");
 const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
 const f = await import("@/lib/services/import-flow");
-const { pendingTasksFor } = await import("@/lib/services/tasks");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
 
@@ -23,7 +22,6 @@ let admin: User;
 let joao: User;
 let ocp: User;
 let broker: User;
-let agency: User;
 
 async function newOrder(): Promise<Order> {
   const req = await r.createRequest(joao, {
@@ -73,7 +71,6 @@ beforeAll(async () => {
   joao = by("joao@lojista.com");
   ocp = by("ocp@certifica.com");
   broker = by("despachante@comex.com");
-  agency = users.find((u) => u.role === "agency")!;
 });
 
 describe("selo: primeiro envio e substituição", () => {
@@ -149,26 +146,33 @@ describe("selo: primeiro envio e substituição", () => {
     expect(log[0].after).toEqual({ documentId: next.id });
   });
 
-  it("selo substituído com a arte já enviada: a arte reabre, como no reenvio", async () => {
-    await f.submitStep(admin, order.id, "cert_seal_art", {
-      documentId: (await doc(admin, order, "arte-com-selo.pdf")).id,
-    });
+  it("selo substituído com a arte final já enviada: ela reabre, como no reenvio", async () => {
+    const final = await getStore().create("requirements", {
+      orderId: order.id,
+      key: "art_final__item",
+      label: "Arte final com o selo · Jarra",
+      type: "file",
+      required: true,
+      role: "agency",
+      status: "done",
+    } as never);
     await f.submitStep(ocp, order.id, "cert_seal", {
       documentId: (await doc(ocp, order, "selo-v3.pdf")).id,
       replace: true,
     });
-    const art = await stepOf(order, "cert_seal_art");
-    expect([art.status, art.rejectReason]).toEqual([
-      "rejected",
-      f.SEAL_REPLACED_REASON,
-    ]);
+    const art = (await getStore().get("requirements", final.id))!;
+    expect(art.status).toBe("rejected");
+    expect(art.note).toContain("trocou o selo");
     expect((await stepOf(order, "cert_seal")).value).toBe("BR-123");
   });
 
   it("só o selo e o memorial têm substituição", async () => {
+    await f.submitStep(ocp, order.id, "cert_memorial", {
+      documentId: (await doc(ocp, order, "memorial-laudo.pdf")).id,
+    });
     await expect(
-      f.submitStep(agency, order.id, "cert_seal_art", {
-        documentId: (await doc(agency, order, "arte.pdf")).id,
+      f.submitStep(broker, order.id, "cert_lab", {
+        documentId: (await doc(broker, order, "laudo.pdf")).id,
         replace: true,
       }),
     ).rejects.toThrow("replace_not_allowed");

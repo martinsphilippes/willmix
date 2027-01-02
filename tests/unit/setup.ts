@@ -43,58 +43,27 @@ export async function sendForSignature(
   const [ocp] = await store.list("users", {
     filter: { role: "ocp", partyId: order.ocpId!, active: true },
   });
-  for (const key of ["cert_seal", "cert_seal_art"] as const) {
-    const steps = await store.list("import_steps", { filter: { orderId } });
-    const have = steps.find((step) => step.key === key);
-    if (have?.status === "submitted" || have?.status === "validated") continue;
-    const who = key === "cert_seal" ? ocp : admin;
+  const steps = await store.list("import_steps", { filter: { orderId } });
+  if (!steps.some((s) => s.key === "cert_seal" && s.status === "submitted")) {
     const doc = await uploadDocument(
-      who,
-      new File(["%PDF-1.4 selo"], `${key}.pdf`, { type: "application/pdf" }),
+      ocp,
+      new File(["%PDF-1.4 selo"], "selo.pdf", { type: "application/pdf" }),
       { orderId, type: "import_step", visibility: "internal" },
     );
-    await flow.submitStep(who, orderId, key, { documentId: doc.id });
+    await flow.submitStep(ocp, orderId, "cert_seal", { documentId: doc.id });
   }
-  await validateSealArt(admin, orderId);
-  await s.sendOrderForSignature(admin, orderId);
-}
-
-/**
- * Fase 5d (docs/MILESTONES.md): o Contrato espera o marco Certificação, e o
- * passo "selo aplicado na arte" enviado pela Wellmix só conclui com a conferência.
- * Sem quem valide além de quem enviou, o administrador da demonstração.
- */
-export async function validateSealArt(
-  admin: import("@/lib/db").User,
-  orderId: string,
-) {
-  const { getStore } = await import("@/lib/db");
-  const flow = await import("@/lib/services/import-flow");
-  const [step] = await getStore().list("import_steps", {
-    filter: { orderId, key: "cert_seal_art" },
-  });
-  if (step?.status !== "submitted") return;
-  const others = (
-    await getStore().list("users", { filter: { role: "admin" } })
-  ).filter((u) => u.id !== step.submittedByUserId && u.active);
-  await flow.validateStep(
-    others[0] ?? admin,
-    orderId,
-    "cert_seal_art",
-    "validated",
-    null,
-  );
   // Fora de uma requisição, a sincronização dos marcos pedida pelo passo
   // fica na fila: roda aqui (as Pendências leem os marcos gravados).
   const { flushMilestoneSync } =
     await import("@/lib/services/order-milestones");
   await flushMilestoneSync();
+  await s.sendOrderForSignature(admin, orderId);
 }
 
 /**
  * Leva um pedido recém-criado até o ponto da assinatura (ordem nova): a
- * Wellmix conclui o que vem antes (Pedido criado, Preparação), envia a arte,
- * o selo e a arte com o selo e aperta "Enviar para assinatura". Depois disso
+ * Wellmix conclui o que vem antes (Pedido criado, Preparação), envia a arte
+ * e o selo e aperta "Enviar para assinatura". Depois disso
  * a Wellmix já pode assinar.
  */
 export async function reachSignature(

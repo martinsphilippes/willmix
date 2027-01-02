@@ -644,7 +644,7 @@ async function startUrgentSample(
     ),
   );
   for (const t of IMPORT_STEPS) {
-    if (have.has(t.key)) continue;
+    if (t.retired || have.has(t.key)) continue;
     const step = flow.flowStepOfImportKey(t.key);
     const milestone = step ? milestoneOfStep(flow.stepId(step)) : null;
     if (!milestone || !skipped.has(milestone)) continue;

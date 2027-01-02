@@ -42,8 +42,9 @@ import {
   sampleStages,
 } from "./order-shipping-card";
 import { ShippingSummaryCard } from "./shipping-summary-card";
-import { ProductWorkMaterial } from "./product-work-material";
-import { productManual } from "@/lib/services/identity-manuals";
+import { ManualFile, ProductWorkMaterial } from "./product-work-material";
+import { canAccessDocument } from "@/lib/services/documents";
+import { productManual } from "@/lib/services/layout-manual";
 import { productWorkMedia } from "@/lib/services/product-work-material";
 import { agencyReviewCard } from "./agency-review-card";
 import { CommercialPhotoCard } from "./commercial-photo-card";
@@ -554,11 +555,12 @@ export async function FlowOrderInStep({
       ? await store.get("order_items", focusRow.itemId).catch(() => null)
       : null;
 
-  // Na Arte, o produto aberto mostra o die cut e a foto em alta do
-  // fornecedor ao lado da arte (o material da agência).
+  // Na Arte, o produto aberto mostra a foto em alta do fornecedor e o
+  // certificado ao lado da arte (o material da agência). O die cut fica nas
+  // fotos do produto, no quadro de cima (dono, 02/01/2027).
   const materialIds =
     focusRow && id === "order/art"
-      ? [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto, LANE_KEYS.certificate]
+      ? [LANE_KEYS.hdPhoto, LANE_KEYS.certificate]
           .map(
             (base) =>
               requirements.find((x) => x.key === laneKey(base, focusRow.itemId))
@@ -574,13 +576,14 @@ export async function FlowOrderInStep({
       : []
     ).map((d) => [d.id, d]),
   );
-  const certificateDoc = focusRow
-    ? (materialDocs.get(
-        requirements.find(
-          (x) => x.key === laneKey(LANE_KEYS.certificate, focusRow.itemId),
-        )?.documentId ?? "",
-      ) ?? null)
-    : null;
+  const materialDoc = (base: string) =>
+    focusRow
+      ? materialDocs.get(
+          requirements.find((x) => x.key === laneKey(base, focusRow.itemId))
+            ?.documentId ?? "",
+        )
+      : undefined;
+  const hdPhotoDoc = materialDoc(LANE_KEYS.hdPhoto);
   const listed = byProduct
     ? shown.filter((r) => itemIdOf(r.key) === null)
     : shown;
@@ -891,6 +894,22 @@ export async function FlowOrderInStep({
     !!artwork?.items.some(
       ({ item, issues }) => item.id === focusRow.itemId && issues.length > 0,
     );
+  // O certificado do produto e o selo que a certificadora enviou no pedido:
+  // quem faz a arte baixa os dois aqui (dono, 02/01/2027).
+  const sealId =
+    focusRow && id === "order/art"
+      ? await importFlow.sealDocumentId(order.id)
+      : null;
+  const sealDoc = sealId ? await store.get("documents", sealId) : null;
+  const productCertificate = materialDoc(LANE_KEYS.certificate);
+  const certificateDocs = [
+    ...(productCertificate ? [productCertificate] : []),
+    ...(sealDoc &&
+    sealDoc.id !== productCertificate?.id &&
+    (await canAccessDocument(user, sealDoc))
+      ? [sealDoc]
+      : []),
+  ];
   // Dados do produto para a arte (medidas, cores, EAN e selo), no quadro do
   // material, sem a tabela do briefing (dono, 05/12/2026).
   const focusFacts =
@@ -908,6 +927,9 @@ export async function FlowOrderInStep({
         productManual(focusProduct, { kind: "order", id: order.id }),
       ])
     : [[], null];
+  const moreHdPhotos = (focusFacts?.hdPhotos ?? []).filter(
+    (f) => f.id !== hdPhotoDoc?.id,
+  );
 
   /**
    * As ações do passo no pedido inteiro (dono, 05/12/2026: "o nível de todas
@@ -1824,7 +1846,6 @@ export async function FlowOrderInStep({
                 order,
                 itemId: focusRow?.itemId ?? null,
                 returnTo: focusRow ? formReturnTo : returnTo,
-                step: id === "order/art" ? "art" : "certification",
               })
             : null}
           {focusProduct && focusFacts ? (
@@ -1835,12 +1856,11 @@ export async function FlowOrderInStep({
               product={focusProduct}
               media={focusMedia}
               seal={focusFacts.seal}
-              manual={focusManual}
             />
           ) : null}
           {/* Artwork de um produto (dono, 30/12/2026): 1. dados e fotos do
-              produto; 2. o material do fornecedor ao lado do certificado; 3. a
-              foto comercial ao lado do Layout da Embalagem, os dois envios da
+              produto; 2. o material para a arte ao lado do certificado; 3. a
+              foto comercial ao lado da Arte Final, os dois envios da
               agência. */}
           {focusRow && id === "order/art" ? (
             <>
@@ -1850,90 +1870,87 @@ export async function FlowOrderInStep({
                     className="grid gap-4 sm:grid-cols-2"
                     data-step-product-material
                   >
-                    {[LANE_KEYS.dieCut, LANE_KEYS.hdPhoto].map((base) => {
-                      const r = requirements.find(
-                        (x) => x.key === laneKey(base, focusRow.itemId),
-                      );
-                      const doc = r?.documentId
-                        ? materialDocs.get(r.documentId)
-                        : null;
-                      // Os outros arquivos do mesmo item (o "+" da Embalagem).
-                      const more = (
-                        base === LANE_KEYS.dieCut
-                          ? focusFacts?.dieCut
-                          : focusFacts?.hdPhotos
-                      )?.filter((f) => f.id !== doc?.id);
-                      return (
-                        <div key={base} data-step-product-material-item={base}>
-                          <div className="mb-1 text-xs font-medium text-zinc-600">
-                            {t(`stepProducts.lane.${base}` as DictionaryKey)}
-                          </div>
-                          {doc ? (
-                            <a
-                              href={`/api/files/${doc.id}`}
-                              target="_blank"
-                              rel="noopener"
-                              title={doc.name}
-                            >
-                              {doc.mime?.startsWith("image/") ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={`/api/files/${doc.id}`}
-                                  alt={doc.name}
-                                  className="max-h-64 rounded-lg border border-zinc-200 object-contain"
-                                />
-                              ) : (
-                                <span className="text-sm text-brand-700 underline">
-                                  {doc.name}
-                                </span>
-                              )}
-                            </a>
+                    <div data-step-product-material-item="manual">
+                      <div className="mb-1 text-xs font-medium text-zinc-600">
+                        {t("identityManual.one")}
+                      </div>
+                      <ManualFile t={t} manual={focusManual} />
+                    </div>
+                    <div data-step-product-material-item={LANE_KEYS.hdPhoto}>
+                      <div className="mb-1 text-xs font-medium text-zinc-600">
+                        {t("stepProducts.lane.hd_photo")}
+                      </div>
+                      {hdPhotoDoc ? (
+                        <a
+                          href={`/api/files/${hdPhotoDoc.id}`}
+                          target="_blank"
+                          rel="noopener"
+                          title={hdPhotoDoc.name}
+                        >
+                          {hdPhotoDoc.mime?.startsWith("image/") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`/api/files/${hdPhotoDoc.id}`}
+                              alt={hdPhotoDoc.name}
+                              className="max-h-64 rounded-lg border border-zinc-200 object-contain"
+                            />
                           ) : (
-                            <span className="text-sm text-zinc-400">
-                              {t("stepProducts.material.empty")}
+                            <span className="text-sm text-brand-700 underline">
+                              {hdPhotoDoc.name}
                             </span>
                           )}
-                          {more?.length ? (
-                            <ul className="mt-2 flex flex-wrap gap-2">
-                              {more.map((f) => (
-                                <li key={f.id} data-step-product-material-more>
-                                  <a
-                                    href={`/api/files/${f.id}`}
-                                    target="_blank"
-                                    rel="noopener"
-                                    title={f.name}
-                                  >
-                                    {f.mime?.startsWith("image/") ? (
-                                      // eslint-disable-next-line @next/next/no-img-element
-                                      <img
-                                        src={`/api/files/${f.id}`}
-                                        alt={f.name}
-                                        className="h-20 w-20 rounded-lg border border-zinc-200 object-cover"
-                                      />
-                                    ) : (
-                                      <span className="text-sm text-brand-700 underline">
-                                        {f.name}
-                                      </span>
-                                    )}
-                                  </a>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </div>
-                      );
-                    })}
+                        </a>
+                      ) : (
+                        <span className="text-sm text-zinc-400">
+                          {t("stepProducts.material.empty")}
+                        </span>
+                      )}
+                      {/* Os outros arquivos do item (o "+" da Embalagem). */}
+                      {moreHdPhotos.length ? (
+                        <ul className="mt-2 flex flex-wrap gap-2">
+                          {moreHdPhotos.map((f) => (
+                            <li key={f.id} data-step-product-material-more>
+                              <a
+                                href={`/api/files/${f.id}`}
+                                target="_blank"
+                                rel="noopener"
+                                title={f.name}
+                              >
+                                {f.mime?.startsWith("image/") ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={`/api/files/${f.id}`}
+                                    alt={f.name}
+                                    className="h-20 w-20 rounded-lg border border-zinc-200 object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-sm text-brand-700 underline">
+                                    {f.name}
+                                  </span>
+                                )}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
                   </div>
                 </Card>
-                {certificateDoc ? (
+                {certificateDocs.length ? (
                   <Card title={t("lane.input.certificate")}>
-                    <TextLink
-                      href={`/api/files/${certificateDoc.id}`}
-                      target="_blank"
-                      data-step-product-certificate=""
-                    >
-                      {certificateDoc.name}
-                    </TextLink>
+                    <ul className="space-y-1">
+                      {certificateDocs.map((doc) => (
+                        <li key={doc.id}>
+                          <TextLink
+                            href={`/api/files/${doc.id}`}
+                            target="_blank"
+                            data-step-product-certificate={doc.id}
+                          >
+                            {doc.name}
+                          </TextLink>
+                        </li>
+                      ))}
+                    </ul>
                   </Card>
                 ) : null}
               </ArtPair>

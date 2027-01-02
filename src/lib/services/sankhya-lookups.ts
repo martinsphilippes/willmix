@@ -301,6 +301,26 @@ export async function appendLookupOption(
   });
 }
 
+/** Troca o nome da opção na cópia do portal; nulo: tira da lista. */
+export async function replaceLookupOption(
+  kind: ListKind,
+  code: string,
+  option: LookupOption | null,
+): Promise<void> {
+  const cached = await readLookups();
+  const list = cached.lists[kind];
+  if (!list) return option ? appendLookupOption(kind, option) : undefined;
+  const options = [
+    ...list.options.filter((o) => o.code !== code),
+    ...(option ? [option] : []),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  const { writeSetting } = await settings();
+  await writeSetting(CACHE_KEY, {
+    ...cached,
+    lists: { ...cached.lists, [kind]: { ...list, options } },
+  });
+}
+
 /** Fonte de cada lista escolhida pelo administrador ("TABELA.CODIGO.NOME"). */
 export async function saveLookupSources(
   user: User,

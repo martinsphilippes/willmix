@@ -10,7 +10,9 @@ import {
   canCreateLayout,
   canCreateRegistry,
   groupRegistry,
+  knownLayouts,
   listLayouts,
+  layoutHistory,
   listUnsyncedLayouts,
   registryWritable,
   type LayoutRow,
@@ -24,9 +26,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
 import { errorTextFor } from "@/i18n/error-text";
 import { RegistryCreateButton } from "@/components/registry-create";
-import { listManuals } from "@/lib/services/identity-manuals";
 import { refreshRegistryAction } from "../../actions/sankhya-registry";
-import { ManualDialog, ManualsAndLayouts } from "./_components/manuals";
+import { LayoutsTable } from "./_components/layouts";
 
 /*
  * Cadastros → Grupos de produto, Cód. da Linha e Layouts de embalagem
@@ -35,8 +36,8 @@ import { ManualDialog, ManualsAndLayouts } from "./_components/manuals";
  * "Novo", que inclui lá (o código nasce no Sankhya). Quem abre Produtos vê;
  * cria o administrador e quem tem a tela Cadastrar produto. Tabela padrão do
  * portal (dono, 03/12/2026): todas as linhas, com busca, ordenação e
- * paginação do <Table>. Os layouts ficam agrupados pelo Manual de identidade
- * visual e são só do Marketing (dono, 30/12/2026).
+ * paginação do <Table>. Os layouts são só do Marketing (dono, 30/12/2026), e o
+ * arquivo de cada um é o Manual de identidade visual (02/01/2027).
  */
 
 export default async function RegistryPage({
@@ -46,7 +47,7 @@ export default async function RegistryPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const { kind: rawKind } = await params;
-  // Manuais e layouts: só o Marketing da Wellmix (dono, 30/12/2026).
+  // Layouts de embalagem: só o Marketing da Wellmix (dono, 30/12/2026).
   requireScreen(user, rawKind === "layout" ? "visualIdentity" : "products");
   if (!isWellmix(user)) notFound();
   const kind = REGISTRY_KINDS.find((k) => k === rawKind) as
@@ -65,25 +66,21 @@ export default async function RegistryPage({
   const canCreate =
     kind === "layout" ? canCreateLayout(user) : canCreateRegistry(user);
   const labels = registryLabels(t);
-  const manualDone = ["saved", "moved", "removed"].find((k) => k === sp.manual);
 
   const groups = kind === "group" ? await groupRegistry() : null;
-  const [layouts, manuals, unsynced] =
+  const [layouts, unsynced] =
     kind === "layout"
-      ? await Promise.all([listLayouts(), listManuals(), listUnsyncedLayouts()])
-      : [null, [], []];
+      ? await Promise.all([listLayouts(), listUnsyncedLayouts()])
+      : [null, []];
   const lines = kind === "line" ? lookups.lists.line : null;
 
   const groupRows = groups?.groups ?? [];
   const lineRows = lines?.options ?? [];
   // Sankhya fora do ar: os nomes da última leitura guardada no portal.
   const layoutRows: LayoutRow[] = layouts?.error
-    ? (lookups.lists.layout?.options ?? []).map((o) => ({
-        ...o,
-        link: null,
-        active: true,
-      }))
+    ? await knownLayouts(lookups.lists.layout?.options ?? [])
     : (layouts?.rows ?? []);
+  const history = await layoutHistory([...unsynced, ...layoutRows]);
   const syncDone = ["synced", "pending", "wait"].find((k) => k === sp.sync);
   const total =
     kind === "group"
@@ -118,16 +115,12 @@ export default async function RegistryPage({
         actions={
           canCreate ? (
             <div className="flex flex-wrap items-center gap-2">
-              {kind === "layout" ? <ManualDialog t={t} /> : null}
               {/* O layout nasce no portal, com ou sem o Sankhya. */}
               {writable || kind === "layout" ? (
                 <RegistryCreateButton
                   kind={kind}
                   labels={labels}
-                  data={{
-                    parents: groups?.parents ?? [],
-                    manuals: manuals.map((m) => ({ id: m.id, name: m.name })),
-                  }}
+                  data={{ parents: groups?.parents ?? [] }}
                 />
               ) : null}
               <form action={refreshRegistryAction}>
@@ -141,18 +134,11 @@ export default async function RegistryPage({
         }
       />
       <ActionError t={t}>
-        {errorCode
-          ? errorTextFor(t, errorCode, [
-              "identityManual.error",
-              "registry.error",
-            ])
-          : null}
+        {errorCode ? errorTextFor(t, errorCode, ["registry.error"]) : null}
       </ActionError>
-      {manualDone ? (
-        <div className="mb-3" role="status" data-identity-manual-done>
-          <Alert tone="success">
-            {t(`identityManual.${manualDone}` as DictionaryKey)}
-          </Alert>
+      {sp.layout === "saved" ? (
+        <div className="mb-3" role="status" data-layout-done>
+          <Alert tone="success">{t("registry.edit.saved")}</Alert>
         </div>
       ) : null}
       {syncDone ? (
@@ -246,14 +232,14 @@ export default async function RegistryPage({
             </tbody>
           </Table>
         ) : (
-          <ManualsAndLayouts
+          <LayoutsTable
             t={t}
-            manuals={manuals}
             layouts={[...unsynced, ...layoutRows]}
-            loaded={!layouts?.error}
+            history={history}
+            canEdit={canCreate}
           />
         )}
-        {total === 0 && kind !== "layout" ? (
+        {total + unsynced.length === 0 ? (
           <p className="mt-3 text-sm text-zinc-600" data-registry-empty>
             {t("registry.page.empty")}
           </p>

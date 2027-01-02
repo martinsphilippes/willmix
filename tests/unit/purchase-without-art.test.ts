@@ -6,10 +6,9 @@ import { withTempStore } from "./setup";
  * arte"): a arte esperar o Material de arte inteiro vale só para o pedido de
  * produto novo (do Book). Na reposição e na encomenda (`orders.demandIds`):
  * - sem certificado novo (a linha não exige, ou a certificação válida cobre
- *   o período do pedido): nenhuma arte, nem a arte com o selo; Material de
- *   arte e Arte "não se aplica";
- * - com certificado novo: o marco Arte tem só a arte final, e a arte com o
- *   selo segue a certificação.
+ *   o período do pedido): nenhuma arte; Material de arte e Arte
+ *   "não se aplica";
+ * - com certificado novo: o marco Arte tem só a arte final (com o selo).
  */
 withTempStore();
 
@@ -19,7 +18,6 @@ const requests = await import("@/lib/services/requests");
 const purchase = await import("@/lib/services/purchase-order");
 const { milestonesOf } = await import("@/lib/services/milestones");
 const { baseKeyOf, LANE_KEYS } = await import("@/lib/purchase-lanes");
-const { ordersWithoutSealArt } = await import("@/lib/services/import-flow");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -89,7 +87,7 @@ describe("reposição e encomenda sem certificado novo: nenhuma arte", () => {
     expect(view(views, "contract").state).toBe("active");
   });
 
-  it("linha com certificação e certificado válido pelo período: sem arte final e sem a arte com o selo", async () => {
+  it("linha com certificação e certificado válido pelo período: sem arte final", async () => {
     const order = await demandOrder("prod-boneca");
     const keys = await bases(order.id);
     expect(keys).toContain(LANE_KEYS.certificate);
@@ -101,12 +99,11 @@ describe("reposição e encomenda sem certificado novo: nenhuma arte", () => {
     expect(
       view(views, "certification").subtasks.map((s) => s.key),
     ).not.toContain("cert_seal_art");
-    expect((await ordersWithoutSealArt([order])).has(order.id)).toBe(true);
   });
 });
 
 describe("reposição e encomenda com certificado novo: só a arte final", () => {
-  it("linha com certificação sem certificado válido: o marco Arte tem só a arte final; a arte com o selo segue a certificação", async () => {
+  it("linha com certificação sem certificado válido: o marco Arte tem só a arte final", async () => {
     const order = await demandOrder("prod-piscina");
     const keys = await bases(order.id);
     expect(keys).toContain(LANE_KEYS.certificate);
@@ -122,10 +119,10 @@ describe("reposição e encomenda com certificado novo: só a arte final", () =>
     // só o contrato (dono, 17/12/2026).
     expect(view(views, "art").state).toBe("waiting");
     expect(view(views, "art").waitingFor).toBe("contract");
-    expect(view(views, "certification").subtasks.map((s) => s.key)).toContain(
-      "cert_seal_art",
-    );
-    expect((await ordersWithoutSealArt([order])).has(order.id)).toBe(false);
+    // O selo é só da certificadora (dono, 02/01/2027).
+    expect(
+      view(views, "certification").subtasks.map((s) => s.key),
+    ).not.toContain("cert_seal_art");
   });
 });
 

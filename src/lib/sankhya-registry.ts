@@ -42,6 +42,10 @@ export interface CreateGroupInput {
   subgroup: GroupLevelInput;
 }
 
+/** O documento do portal no link do layout (AD_LAYOUTS.LINK); nulo: outro. */
+export const layoutDocumentId = (link: string | null | undefined) =>
+  /\/api\/files\/([A-Za-z0-9_-]{1,64})$/.exec(link ?? "")?.[1] ?? null;
+
 export interface CreateLayoutInput {
   name: string;
   /**
@@ -51,8 +55,6 @@ export interface CreateLayoutInput {
   fileKey: string | null;
   /** Endereço do portal (https://…), para montar o link do arquivo. */
   origin?: string | null;
-  /** O Manual de identidade visual que agrega o layout (só no portal). */
-  manualId?: string | null;
 }
 
 /**

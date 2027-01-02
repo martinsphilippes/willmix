@@ -66,7 +66,7 @@ O glossário completo, com os nomes que saíram, está em `docs/ARQUITETURA.md`,
 | Condições de pagamento                | `payment_conditions`                          | Formas de pagamento                                      |
 | Master control, Entrega N, Amostra N  | `src/lib/order-kind.ts`                       | Pedido pai e filhos                                      |
 | Dashboard (o início da equipe)        | `/app`, `control-tower.ts`                    | Control Tower                                            |
-| Layout da Embalagem                   | item `art__<produto>` do passo `art`          | Arte, Artwork (o arquivo)                                |
+| Arte Final                            | item `art__<produto>` do passo `art`          | Layout da Embalagem, Arte, Artwork (o arquivo)           |
 | Solicitação de Container              | `freight_bookings`; `booking-selection`       | Solicitação de Booking; Seleção de Booking               |
 
 ## Mapa dos documentos

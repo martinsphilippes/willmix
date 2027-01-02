@@ -221,7 +221,7 @@ describe("fotos do produto no trabalho", () => {
   });
 
   it("o Manual de identidade visual do layout do produto abre pelo trabalho (dono, 30/12/2026)", async () => {
-    const manuals = await import("@/lib/services/identity-manuals");
+    const manuals = await import("@/lib/services/layout-manual");
     const product = { id: "prod-jarra" };
     const work = { kind: "order", id: orderId } as const;
     const store = getStore();
@@ -236,21 +236,30 @@ describe("fotos do produto no trabalho", () => {
         savedAt: "2026-12-30T10:00:00.000Z",
       },
     } as never);
-    // Layout ainda sem manual.
-    expect(await manuals.productManual(product, work)).toBeNull();
-    const manual = await manuals.saveManual(admin, {
-      id: null,
-      name: "Wellmix 2027",
-      file: new File([new Uint8Array([1, 2])], "manual.pdf", {
-        type: "application/pdf",
-      }),
+    const layout = await store.create("packaging_layouts", {
+      name: "CAIXA AZUL",
+      link: null,
+      sankhyaCode: "3",
+    } as never);
+    // Layout ainda sem o manual: a agência vê qual é o layout.
+    expect(await manuals.productManual(product, work)).toEqual({
+      layout: "CAIXA AZUL",
+      href: null,
     });
-    await manuals.moveLayout(admin, "3", manual.id);
+    const { uploadDocument } = await import("@/lib/services/documents");
+    const manual = await uploadDocument(
+      admin,
+      new File(["%PDF-1.4 manual"], "manual.pdf", { type: "application/pdf" }),
+      { type: "art", visibility: "internal" },
+    );
+    await store.update("packaging_layouts", layout.id, {
+      link: `https://portal.test/api/files/${manual.id}`,
+    });
     const seen = await manuals.productManual(product, work);
-    expect(seen).toMatchObject({ name: "Wellmix 2027", layout: "CAIXA AZUL" });
+    expect(seen?.layout).toBe("CAIXA AZUL");
     const token = tokenOf(seen!.href!);
-    expect(await opensWorkFile(agency, manual.documentId!, token)).toBe(true);
-    expect(await opensWorkFile(other, manual.documentId!, token)).toBe(false);
+    expect(await opensWorkFile(agency, manual.id, token)).toBe(true);
+    expect(await opensWorkFile(other, manual.id, token)).toBe(false);
   });
 
   it("vencido o prazo, param de abrir", async () => {

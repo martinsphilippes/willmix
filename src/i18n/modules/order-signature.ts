@@ -95,9 +95,9 @@ export const pt = {
   "orderSign.send.missing.art":
     "Aguardando a arte da embalagem: o documento só vai para assinatura depois dela.",
   "orderSign.send.missing.seal":
-    "Aguardando o selo da certificadora aplicado na arte: o documento só vai para assinatura depois dele.",
+    "Aguardando o selo da certificadora: o documento só vai para assinatura depois dele.",
   "orderSign.send.ready":
-    "Arte enviada e selo aplicado: o documento já pode ser enviado para a assinatura da Wellmix e do fornecedor.",
+    "Arte e selo enviados: o documento já pode ser enviado para a assinatura da Wellmix e do fornecedor.",
   "orderSign.send.who":
     "Quem envia é quem fez a arte (a agência), no pedido, no item “Documento do pedido enviado para assinatura”. A Wellmix também pode enviar.",
   "orderSign.send.done":
@@ -113,13 +113,13 @@ export const pt = {
   "orderSign.error.sign_send_art_required":
     "Falta a arte da embalagem para enviar o documento para assinatura.",
   "orderSign.error.sign_send_seal_required":
-    "Falta o selo da certificadora aplicado na arte para enviar o documento para assinatura.",
+    "Falta o selo da certificadora para enviar o documento para assinatura.",
   "orderSign.error.sign_send_already_done":
     "O documento já foi enviado para assinatura.",
   "orders.error.sign_send_art_required":
     "Falta a arte da embalagem para enviar o documento para assinatura.",
   "orders.error.sign_send_seal_required":
-    "Falta o selo da certificadora aplicado na arte para enviar o documento para assinatura.",
+    "Falta o selo da certificadora para enviar o documento para assinatura.",
   "orderSign.moq": "Pedido mínimo (MOQ)",
   "orderSign.moq.value": "{n} peças",
   "orderSign.status.awaiting_wellmix":
@@ -287,9 +287,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.send.missing.art":
     "Waiting for the packaging artwork: the document only goes for signature after it.",
   "orderSign.send.missing.seal":
-    "Waiting for the certifier's seal applied to the artwork: the document only goes for signature after it.",
+    "Waiting for the certifier's seal: the document only goes for signature after it.",
   "orderSign.send.ready":
-    "Artwork sent and seal applied: the document can now be sent for Wellmix's and the supplier's signature.",
+    "Artwork and seal sent: the document can now be sent for Wellmix's and the supplier's signature.",
   "orderSign.send.who":
     "Whoever made the artwork (the agency) sends it, in the order, in the item “Order document sent for signature”. Wellmix can also send it.",
   "orderSign.send.done": "Document sent for signature. Wellmix signs first.",
@@ -304,13 +304,13 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.error.sign_send_art_required":
     "The packaging artwork is missing to send the document for signature.",
   "orderSign.error.sign_send_seal_required":
-    "The certifier's seal applied to the artwork is missing to send the document for signature.",
+    "The certifier's seal is missing to send the document for signature.",
   "orderSign.error.sign_send_already_done":
     "The document has already been sent for signature.",
   "orders.error.sign_send_art_required":
     "The packaging artwork is missing to send the document for signature.",
   "orders.error.sign_send_seal_required":
-    "The certifier's seal applied to the artwork is missing to send the document for signature.",
+    "The certifier's seal is missing to send the document for signature.",
   "orderSign.moq": "Minimum order (MOQ)",
   "orderSign.moq.value": "{n} pcs",
   "orderSign.status.awaiting_wellmix": "Ready to sign: waiting for Wellmix",
@@ -462,10 +462,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.send.submit": "发送签署",
   "orderSign.send.missing.art":
     "等待包装设计稿：设计稿完成后文件才会发送签署。",
-  "orderSign.send.missing.seal":
-    "等待认证机构的标志加到设计稿上：完成后文件才会发送签署。",
+  "orderSign.send.missing.seal": "等待认证机构的标志：收到后文件才会发送签署。",
   "orderSign.send.ready":
-    "设计稿已上传且认证标志已加上：现在可以把文件发给 Wellmix 和供应商签署。",
+    "设计稿和认证标志已提交：现在可以把文件发给 Wellmix 和供应商签署。",
   "orderSign.send.who":
     "由制作设计稿的一方（设计公司）在订单的“订单文件已发送签署”一项中发送。Wellmix 也可以发送。",
   "orderSign.send.done": "文件已发送签署。Wellmix 先签署。",
@@ -478,11 +477,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "文件尚未发送签署（缺少设计稿、认证标志或发送步骤）。",
   "orderSign.error.sign_send_art_required": "缺少包装设计稿，无法发送签署。",
   "orderSign.error.sign_send_seal_required":
-    "缺少加在设计稿上的认证标志，无法发送签署。",
+    "缺少认证机构的标志，无法发送签署。",
   "orderSign.error.sign_send_already_done": "文件已发送签署。",
   "orders.error.sign_send_art_required": "缺少包装设计稿，无法发送签署。",
-  "orders.error.sign_send_seal_required":
-    "缺少加在设计稿上的认证标志，无法发送签署。",
+  "orders.error.sign_send_seal_required": "缺少认证机构的标志，无法发送签署。",
   "orderSign.moq": "最小起订量（MOQ）",
   "orderSign.moq.value": "{n} 件",
   "orderSign.status.awaiting_wellmix": "待签署：等待 Wellmix",

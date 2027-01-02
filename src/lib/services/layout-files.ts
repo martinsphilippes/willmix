@@ -69,3 +69,23 @@ export async function layoutFileLink(
     throw new LayoutFileError("upload");
   }
 }
+
+/** O PDF trocado pelo lápis da linha; devolve o endereço que vai ao Sankhya. */
+export async function saveLayoutFile(
+  user: User,
+  file: File,
+  origin: string,
+): Promise<string> {
+  if (!/^https?:\/\/[^/\s]+$/.test(origin)) throw new LayoutFileError("upload");
+  if (
+    !file.type.toLowerCase().startsWith("application/pdf") &&
+    !/\.pdf$/i.test(file.name)
+  )
+    throw new LayoutFileError("pdf");
+  const { uploadDocument } = await import("./documents");
+  const doc = await uploadDocument(user, file, {
+    type: "art",
+    visibility: "internal",
+  });
+  return `${origin}/api/files/${doc.id}`;
+}

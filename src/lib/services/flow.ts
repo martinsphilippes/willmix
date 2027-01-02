@@ -955,7 +955,6 @@ async function loadFlowAll(
   const progress = new Map<string, OrderProgress>();
   const importFlow = await import("./import-flow");
   const lpco = await importFlow.lpcoOrderIds(orders.map((o) => o.id));
-  const noSealArt = await importFlow.ordersWithoutSealArt(orders);
   const certNeeded = await importFlow.purchaseOrdersNeedingCert(orders);
   const bookingHeld = await (
     await import("./freight-booking")
@@ -978,7 +977,6 @@ async function loadFlowAll(
       sampleOrder: sampleOrders.find((x) => x.orderId === order.id) ?? null,
       lpco: lpco.has(order.id),
       milestones: milestoneRows.filter((x) => x.orderId === order.id),
-      sealArt: !noSealArt.has(order.id),
       sales: sales.get(order.id) ?? null,
       certNeeded: certNeeded.has(order.id),
       bookingHeld: bookingHeld.has(order.id),
@@ -1596,7 +1594,6 @@ export const flowPartnerAllFor = cache(
     const flow = await import("./import-flow");
     const { samplesApply } = await import("./sample-flow");
     const lpcoIds = await flow.lpcoOrderIds(ids);
-    const noSealArt = await flow.ordersWithoutSealArt(orders);
     for (const order of orders) {
       const steps = importSteps.filter((s) => s.orderId === order.id);
       const samples = await samplesApply(order).catch(() => false);
@@ -1608,7 +1605,6 @@ export const flowPartnerAllFor = cache(
         downPayment: downPaymentStateOf(
           downPayments.filter((r) => r.orderId === order.id),
         ),
-        sealArt: !noSealArt.has(order.id),
       })) {
         if (!flow.canSeeStep(user, order, key)) continue;
         const step = flowStepOfImportKey(key);

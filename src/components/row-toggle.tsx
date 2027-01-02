@@ -1,43 +1,47 @@
 "use client";
 
 import { useActionState, useOptimistic } from "react";
-import { cx } from "@/components/ui";
-import { FORM_ACTION_INITIAL } from "@/lib/form-action-state";
-import type { ConditionToggle as Column } from "@/lib/services/customer-payment";
-import { togglePaymentConditionStateAction } from "../../actions/customer-payment";
+import { cx } from "./ui";
+import {
+  FORM_ACTION_INITIAL,
+  type FormActionState,
+} from "@/lib/form-action-state";
 
 /**
- * Toggle da célula "Ativa" ou "Venda TS" (dono, 22/12/2026): grava no clique,
- * sem sair da lista. Recusado, volta ao que era e diz o motivo embaixo.
+ * Toggle na célula de uma lista (dono, 22/12/2026): grava no clique, sem sair
+ * da tela. Recusado, volta ao que era e diz o motivo embaixo. A ação recebe os
+ * campos de `fields` e `on` ("1" ou "0").
  */
-export function ConditionToggle({
-  id,
-  column,
+export function RowToggle({
+  action,
+  fields,
   on,
   label,
   errors,
   fallbackError,
+  ...rest
 }: {
-  id: string;
-  column: Column;
+  action: (prev: FormActionState, form: FormData) => Promise<FormActionState>;
+  fields: Record<string, string>;
   on: boolean;
-  /** Nome para o leitor de tela (coluna e condição). */
+  /** Nome para o leitor de tela (coluna e item). */
   label: string;
   errors: Record<string, string>;
   fallbackError: string;
-}) {
+} & { [key: `data-${string}`]: string | undefined }) {
   const [shown, setShown] = useOptimistic(on);
-  const [state, action, pending] = useActionState(
-    async (prev: typeof FORM_ACTION_INITIAL, form: FormData) => {
+  const [state, submit, pending] = useActionState(
+    async (prev: FormActionState, form: FormData) => {
       setShown(form.get("on") === "1");
-      return togglePaymentConditionStateAction(prev, form);
+      return action(prev, form);
     },
     FORM_ACTION_INITIAL,
   );
   return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="column" value={column} />
+    <form action={submit}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <input type="hidden" name="on" value={shown ? "0" : "1"} />
       <button
         type="submit"
@@ -47,7 +51,7 @@ export function ConditionToggle({
         aria-busy={pending || undefined}
         disabled={pending}
         className="inline-flex rounded-full p-1 focus-visible:outline-2 focus-visible:outline-brand-600"
-        data-condition-toggle={column}
+        {...rest}
       >
         <span
           aria-hidden

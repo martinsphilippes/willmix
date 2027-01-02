@@ -111,7 +111,7 @@ beforeEach(async () => {
   order = (await store.get("orders", order.id))!;
 });
 
-describe("Layout da Embalagem", () => {
+describe("Arte Final", () => {
   it("de quem não valida: espera o master, e o validado fecha o item em nome de quem fez", async () => {
     const doc = await upload(maker, "artwork");
     await submitRequirement(maker, artId, { value: null, documentId: doc.id });

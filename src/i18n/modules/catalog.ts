@@ -22,9 +22,9 @@ export const pt = {
   "productFeatures.typedKept":
     "O que você mudou neste quadro ainda não foi para o Sankhya e continua aqui. Confira e salve a ficha de novo.",
   "productLayout.hint":
-    "Escolha entre os layouts cadastrados em Manuais e layouts. Ao salvar a ficha, a troca vai ao Sankhya e vale para o trabalho da agência.",
+    "Escolha entre os layouts cadastrados em Layouts de embalagem. Ao salvar a ficha, a troca vai ao Sankhya e vale para o trabalho da agência.",
   "productLayout.hintPortal":
-    "Este produto não está no Sankhya: o layout fica no cadastro do portal. Escolha entre os cadastrados em Manuais e layouts e salve a ficha.",
+    "Este produto não está no Sankhya: o layout fica no cadastro do portal. Escolha entre os cadastrados em Layouts de embalagem e salve a ficha.",
   "catalog.error.product_features_layout_required":
     "O Layout da embalagem é obrigatório: escolha outro no lugar, sem deixar em branco. Nada da ficha foi salvo.",
   "catalog.error.product_features_off":
@@ -330,9 +330,9 @@ export const en: Record<keyof typeof pt, string> = {
   "productFeatures.typedKept":
     "What you changed in this card has not reached Sankhya yet and is kept here. Check it and save the sheet again.",
   "productLayout.hint":
-    "Choose one of the layouts registered in Manuals and layouts. When you save the sheet, the change goes to Sankhya and applies to the agency's work.",
+    "Choose one of the layouts registered in Packaging layouts. When you save the sheet, the change goes to Sankhya and applies to the agency's work.",
   "productLayout.hintPortal":
-    "This product is not in Sankhya: the layout stays in the portal registration. Choose one of those registered in Manuals and layouts and save the sheet.",
+    "This product is not in Sankhya: the layout stays in the portal registration. Choose one of those registered in Packaging layouts and save the sheet.",
   "catalog.error.product_features_layout_required":
     "The Packaging layout is required: choose another one instead of leaving it blank. Nothing on the sheet was saved.",
   "catalog.error.product_features_off":
@@ -621,9 +621,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "productFeatures.typedKept":
     "您在此卡片中的修改尚未保存到 Sankhya，仍保留在这里。请检查后再次保存。",
   "productLayout.hint":
-    "从“手册与版式”中登记的版式里选择。保存资料后，更改会发送到 Sankhya，并用于设计公司的工作。",
+    "从“包装版式”中登记的版式里选择。保存资料后，更改会发送到 Sankhya，并用于设计公司的工作。",
   "productLayout.hintPortal":
-    "该产品不在 Sankhya 中：版式保存在门户的登记资料里。请从“手册与版式”中登记的版式里选择，然后保存资料。",
+    "该产品不在 Sankhya 中：版式保存在门户的登记资料里。请从“包装版式”中登记的版式里选择，然后保存资料。",
   "catalog.error.product_features_layout_required":
     "包装版式为必填项：请选择其他版式，不能留空。资料未保存。",
   "catalog.error.product_features_off":

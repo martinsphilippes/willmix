@@ -124,7 +124,8 @@ beforeAll(async () => {
     submittedByUserId: operator.id,
   });
   await step(b.id, "cert_seal", "submitted", { documentId: null });
-  await step(b.id, "cert_seal_art", "submitted", {
+  // Pedido antigo com o registro já começado: a Wellmix valida.
+  await step(b.id, "cert_registration", "submitted", {
     submittedByUserId: operator.id,
   });
   await create("sku_inspections", {

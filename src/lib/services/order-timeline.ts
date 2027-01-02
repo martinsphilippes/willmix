@@ -173,7 +173,7 @@ export function myStageTasks(
   stage: Pick<ItemGroup, "id" | "key" | "status">,
   stageReqs: Requirement[],
   ctx: RoutingContext,
-  sealApplied: boolean,
+  sealSent: boolean,
   /** Fase 5d: a liberação pelos marcos (`requirementReleased`). */
   release: MilestoneRelease,
 ): MyStageTasks {
@@ -205,7 +205,7 @@ export function myStageTasks(
       requirementWaiting(
         r,
         { open: stageOpen, all: stageReqs },
-        { sealApplied, purchase: isPurchaseFlow(order) },
+        { sealSent, purchase: isPurchaseFlow(order) },
       )
     ) {
       later.push(r);
@@ -263,9 +263,9 @@ export async function myOrderTimeline(
   // Pedido do histórico do Sankhya em espera: trabalhado como os outros, só
   // sem avisos (dono, 14/11/2026; docs/SANKHYA.md).
   const ctx = await loadRoutingContext();
-  const sealApplied = input.certSteps.some(
+  const sealSent = input.certSteps.some(
     (v) =>
-      v.template.key === "cert_seal_art" &&
+      v.template.key === "cert_seal" &&
       (v.step?.status === "submitted" || v.step?.status === "validated"),
   );
   const release =
@@ -278,7 +278,7 @@ export async function myOrderTimeline(
     const reqs = requirements.filter((r) => itemGroupId(r, order) === stage.id);
     byGroup.set(
       stage.id,
-      myStageTasks(user, order, stage, reqs, ctx, sealApplied, release),
+      myStageTasks(user, order, stage, reqs, ctx, sealSent, release),
     );
   }
   const analyst = internalRoute(order, ctx);
