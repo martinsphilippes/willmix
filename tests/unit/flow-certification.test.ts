@@ -560,6 +560,34 @@ describe("pedido com dois produtos na Arte", () => {
         await engine.submitRequirement(supplierA, r.id, { value });
       }
     await approveMilestones(admin, order.id);
+    // Sem o certificado dos dois, nada na Arte (dono, 02/01/2027).
+    expect(
+      (await flowSvc.flowCasesOf(admin, ART)).filter(
+        (r) => r.orderId === order.id,
+      ),
+    ).toEqual([]);
+    for (const base of ["cert_memorial_item", "certificate"])
+      for (const item of itemIds) {
+        const r = reqs.find((x) => x.key === `${base}__${item}`)!;
+        if (base === "cert_memorial_item") {
+          await engine.submitRequirement(admin, r.id, {
+            value: "sent",
+            memorial: true,
+          });
+          continue;
+        }
+        const doc = await uploadDocument(
+          ocp,
+          new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "c.pdf", {
+            type: "application/pdf",
+          }),
+          { orderId: order.id, requirementId: r.id, type: "other" },
+        );
+        await engine.submitRequirement(ocp, r.id, {
+          value: null,
+          documentId: doc.id,
+        });
+      }
   });
 
   it("uma linha por produto, cada Resolver no seu produto", async () => {

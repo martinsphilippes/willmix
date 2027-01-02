@@ -26,7 +26,7 @@ import { cutAtSeparator } from "@/lib/pantone/color-text";
  */
 
 /** Os campos do bloco, na ordem do Cadastrar produto. */
-export const FEATURE_FIELDS: readonly RegistrationField[] =
+export const CHARACTERISTIC_FIELDS: readonly RegistrationField[] =
   REGISTRATION_FIELDS.filter(
     (f) =>
       f.section === "features" &&
@@ -37,11 +37,28 @@ export const FEATURE_FIELDS: readonly RegistrationField[] =
       !f.generated,
   );
 
+/**
+ * O Layout da embalagem na ficha (dono, 02/01/2027: "no cadastro do produto,
+ * tem que ser possível o usuário editar o Layout"): num quadro à parte, lido
+ * e gravado junto com as Características.
+ */
+export const LAYOUT_ID = "packageLayout";
+export const LAYOUT_FIELDS: readonly RegistrationField[] =
+  REGISTRATION_FIELDS.filter((f) => f.id === LAYOUT_ID);
+
+/** Tudo o que a ficha lê e grava no Sankhya. */
+export const FEATURE_FIELDS: readonly RegistrationField[] = [
+  ...LAYOUT_FIELDS,
+  ...CHARACTERISTIC_FIELDS,
+];
+
 const BY_ID = new Map(FEATURE_FIELDS.map((f) => [f.id, f]));
 
 /** As chaves do bloco no formulário: o campo e o nome ao lado, nas listas. */
 export const featureKeys = (field: RegistrationField): string[] =>
-  field.type === "multi" ? [field.id, nameKey(field.id)] : [field.id];
+  field.type === "multi" || field.type === "lookup"
+    ? [field.id, nameKey(field.id)]
+    : [field.id];
 
 /** Só os valores do bloco (o resto do cadastro fica de fora). */
 export function pickFeatureValues(
@@ -218,6 +235,16 @@ export function featureChanges(
   }
   return changed;
 }
+
+/**
+ * O Layout é obrigatório no Sankhya (dono, 30/12/2026): dá para trocar, não
+ * para esvaziar o que já estava preenchido.
+ */
+export const layoutEmptied = (
+  base: RegistrationValues,
+  next: RegistrationValues,
+): boolean =>
+  LAYOUT_ID in next && !!base[LAYOUT_ID]?.trim() && !next[LAYOUT_ID].trim();
 
 /**
  * O que a pessoa digitou no quadro e ainda não está no Sankhya: só os campos

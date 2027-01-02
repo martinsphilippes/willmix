@@ -19,6 +19,11 @@ const erp = {
   failTab: null as string | null,
   /** O envio falha (o Sankhya recusa). */
   failSave: false,
+  // As listas ficam guardadas por 12 h: as mesmas do começo ao fim.
+  layouts: [
+    { CODIGO: 3, NOME: "PITICO" },
+    { CODIGO: 4, NOME: "CASA" },
+  ],
   pantones: [] as Array<{ CODIGO: number; NOME: string }>,
   saves: [] as Array<{
     entity: string;
@@ -78,6 +83,8 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         columns: ["CODIGO", "NOME"],
         rows: [{ CODIGO: 5, NOME: "AZUL" }],
       };
+    if (sql.includes("FROM AD_LAYOUT"))
+      return { columns: ["CODIGO", "NOME"], rows: erp.layouts };
     if (sql.includes("FROM AD_PANTONES"))
       return { columns: ["CODIGO", "NOME"], rows: erp.pantones };
     return { columns: [], rows: [] };
@@ -142,12 +149,12 @@ beforeEach(() => {
 
 describe("Características: as regras", () => {
   it("são os campos do bloco do Cadastrar produto, na mesma ordem", () => {
-    expect(lib.FEATURE_FIELDS.map((f) => f.id)).toEqual(
+    expect(lib.CHARACTERISTIC_FIELDS.map((f) => f.id)).toEqual(
       reg.REGISTRATION_FIELDS.filter((f) => f.section === "features").map(
         (f) => f.id,
       ),
     );
-    expect(lib.FEATURE_FIELDS.map((f) => f.id)).toEqual([
+    expect(lib.CHARACTERISTIC_FIELDS.map((f) => f.id)).toEqual([
       "sound",
       "light",
       "movement",
@@ -509,5 +516,106 @@ describe("Características: o digitado volta na tela do erro", () => {
       }),
     ).toBe(false);
     expect(await svc.typedFeaturesDraft(lens, product.id)).toBeNull();
+  });
+});
+
+describe("Layout da embalagem na ficha (dono, 02/01/2027)", () => {
+  beforeEach(() => {
+    erp.row = { AD_SOM: "N", AD_CODLAYOUT: 3 };
+  });
+  const registered = (productId: string) =>
+    getStore().create("supplier_requests", {
+      productId,
+      status: "approved",
+      registration: {
+        values: {
+          packageLayout: "3",
+          "packageLayout:name": "PITICO",
+          brand: "WX",
+        },
+        savedAt: "2026-12-30T10:00:00.000Z",
+      },
+    } as never);
+  const savedLayout = async (id: string) =>
+    (await getStore().get("supplier_requests", id))!.registration!.values;
+
+  it("lê o layout do Sankhya e a troca vai ao Sankhya e ao cadastro do portal", async () => {
+    const p = { ...product, id: "p-layout" };
+    const request = await registered(p.id);
+    const view = await svc.readProductFeatures(p);
+    if (view.state !== "ready") throw new Error(view.state);
+    const base = lib.shownFeatureValues(view.values, view.lists);
+    expect(base).toMatchObject({
+      packageLayout: "3",
+      "packageLayout:name": "PITICO",
+    });
+    // Sem tocar, nada vai.
+    expect(
+      (await svc.saveProductFeatures(admin, p, base, base)).changed,
+    ).toEqual([]);
+    const next = {
+      ...base,
+      packageLayout: "4",
+      "packageLayout:name": "CASA",
+    };
+    expect(
+      (await svc.saveProductFeatures(admin, p, base, next)).changed,
+    ).toEqual(["packageLayout"]);
+    expect(erp.saves).toEqual([
+      {
+        entity: "Produto",
+        pk: { CODPROD: "6964" },
+        values: { AD_CODLAYOUT: "4" },
+      },
+    ]);
+    // O resto do cadastro fica como estava.
+    expect(await savedLayout(request.id)).toEqual({
+      packageLayout: "4",
+      "packageLayout:name": "CASA",
+      brand: "WX",
+    });
+  });
+
+  it("dá para trocar, não para esvaziar; recusado pelo Sankhya, o portal não muda", async () => {
+    const p = { ...product, id: "p-layout-2" };
+    const request = await registered(p.id);
+    const base = { packageLayout: "3", "packageLayout:name": "PITICO" };
+    await expect(
+      svc.saveProductFeatures(admin, p, base, {
+        packageLayout: "",
+        "packageLayout:name": "",
+      }),
+    ).rejects.toThrow("layout_required");
+    erp.failSave = true;
+    await expect(
+      svc.saveProductFeatures(admin, p, base, {
+        packageLayout: "4",
+        "packageLayout:name": "CASA",
+      }),
+    ).rejects.toThrow();
+    expect(await savedLayout(request.id)).toMatchObject({ packageLayout: "3" });
+    await expect(
+      svc.saveProductFeatures(customer, p, base, { packageLayout: "4" }),
+    ).rejects.toThrow();
+  });
+
+  it("produto só do portal: o layout fica no cadastro do portal, sem chamar o Sankhya", async () => {
+    const p = { ...product, id: "p-layout-3", portalOnly: true };
+    // Sem cadastro, não há onde gravar.
+    expect(await svc.readPortalLayout(p)).toBeNull();
+    const request = await registered(p.id);
+    const view = (await svc.readPortalLayout(p))!;
+    expect(view.values).toEqual({
+      packageLayout: "3",
+      "packageLayout:name": "PITICO",
+    });
+    await svc.saveProductFeatures(admin, p, view.values, {
+      packageLayout: "4",
+      "packageLayout:name": "CASA",
+    });
+    expect(erp.saves).toEqual([]);
+    expect(await savedLayout(request.id)).toMatchObject({ packageLayout: "4" });
+    // O produto do Sankhya edita pelo Sankhya.
+    expect(await svc.readPortalLayout(product)).toBeNull();
   });
 });

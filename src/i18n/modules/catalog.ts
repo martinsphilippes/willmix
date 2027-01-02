@@ -21,6 +21,12 @@ export const pt = {
     "Não consegui ler as Características no Sankhya agora ({detail}). Recarregue a página para tentar de novo; até lá, elas não são gravadas por aqui.",
   "productFeatures.typedKept":
     "O que você mudou neste quadro ainda não foi para o Sankhya e continua aqui. Confira e salve a ficha de novo.",
+  "productLayout.hint":
+    "Escolha entre os layouts cadastrados em Manuais e layouts. Ao salvar a ficha, a troca vai ao Sankhya e vale para o trabalho da agência.",
+  "productLayout.hintPortal":
+    "Este produto não está no Sankhya: o layout fica no cadastro do portal. Escolha entre os cadastrados em Manuais e layouts e salve a ficha.",
+  "catalog.error.product_features_layout_required":
+    "O Layout da embalagem é obrigatório: escolha outro no lugar, sem deixar em branco. Nada da ficha foi salvo.",
   "catalog.error.product_features_off":
     "As Características não foram ao Sankhya porque a integração está desligada, e nada da ficha foi salvo. Desfaça a mudança nas Características para salvar o resto.",
   "catalog.error.product_features_no_code":
@@ -323,6 +329,12 @@ export const en: Record<keyof typeof pt, string> = {
     "Could not read the Characteristics in Sankhya now ({detail}). Reload the page to try again; until then they are not saved from here.",
   "productFeatures.typedKept":
     "What you changed in this card has not reached Sankhya yet and is kept here. Check it and save the sheet again.",
+  "productLayout.hint":
+    "Choose one of the layouts registered in Manuals and layouts. When you save the sheet, the change goes to Sankhya and applies to the agency's work.",
+  "productLayout.hintPortal":
+    "This product is not in Sankhya: the layout stays in the portal registration. Choose one of those registered in Manuals and layouts and save the sheet.",
+  "catalog.error.product_features_layout_required":
+    "The Packaging layout is required: choose another one instead of leaving it blank. Nothing on the sheet was saved.",
   "catalog.error.product_features_off":
     "The Characteristics did not go to Sankhya because the integration is off, and nothing on the sheet was saved. Undo the change in the Characteristics to save the rest.",
   "catalog.error.product_features_no_code":
@@ -608,6 +620,12 @@ export const zh: Record<keyof typeof pt, string> = {
     "现在无法从 Sankhya 读取特性（{detail}）。请刷新页面重试；在此之前，这里不会保存它们。",
   "productFeatures.typedKept":
     "您在此卡片中的修改尚未保存到 Sankhya，仍保留在这里。请检查后再次保存。",
+  "productLayout.hint":
+    "从“手册与版式”中登记的版式里选择。保存资料后，更改会发送到 Sankhya，并用于设计公司的工作。",
+  "productLayout.hintPortal":
+    "该产品不在 Sankhya 中：版式保存在门户的登记资料里。请从“手册与版式”中登记的版式里选择，然后保存资料。",
+  "catalog.error.product_features_layout_required":
+    "包装版式为必填项：请选择其他版式，不能留空。资料未保存。",
   "catalog.error.product_features_off":
     "集成已关闭，特性未发送到 Sankhya，资料的其他内容也未保存。请撤销特性中的更改以保存其余内容。",
   "catalog.error.product_features_no_code":

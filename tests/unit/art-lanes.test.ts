@@ -41,6 +41,7 @@ describe("arte por produto", () => {
       "die_cut__a",
       "hd_photo__a",
       "lead_time_confirmed__a",
+      "certificate__a",
     ]);
     const done = (key: string) => ({ key, status: "done" as const });
     const open = (key: string) => ({ key, status: "pending" as const });
@@ -69,6 +70,32 @@ describe("arte por produto", () => {
       "hd_photo__a",
       "lead_time_confirmed__b",
     ]);
+  });
+
+  it("a arte espera o certificado de cada produto do pedido que precisa dele (dono, 02/01/2027)", () => {
+    const done = (key: string) => ({ key, status: "done" as const });
+    const open = (key: string) => ({ key, status: "pending" as const });
+    const packaging = ["a", "b"].flatMap((i) => [
+      done(`die_cut__${i}`),
+      done(`hd_photo__${i}`),
+      done(`lead_time_confirmed__${i}`),
+      open(`art__${i}`),
+    ]);
+    // Só o produto b precisa de certificado: segura a arte do pedido inteiro.
+    const waiting = [...packaging, open("certificate__b")];
+    expect(blockedBy("art__a", waiting)).toEqual(["certificate__b"]);
+    expect(blockedBy("art__b", waiting)).toEqual(["certificate__b"]);
+    // Com ele na mão, libera; o selo (feito depois) não segura.
+    const ready = [...packaging, done("certificate__b"), open("art_final__b")];
+    expect(blockedBy("art__a", ready)).toEqual([]);
+    expect(blockedBy("art__b", ready)).toEqual([]);
+    // A Embalagem aparece antes do certificado no "Espera:".
+    expect(
+      blockedBy("art__b", [
+        ...waiting.filter((r) => r.key !== "hd_photo__b"),
+        open("hd_photo__b"),
+      ]),
+    ).toEqual(["hd_photo__b", "certificate__b"]);
   });
 
   it("a arte antiga pendente e não obrigatória sai das telas; a concluída fica como histórico", () => {

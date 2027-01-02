@@ -64,7 +64,10 @@ describe("aba Análise do histórico de compras", () => {
       ["2026-01-10", 120],
       ["2026-04-10", 120],
     ]);
-    expect(result.years[0]).toMatchObject({ year: "2026", quantity: 240 });
+    // Os anos vêm do atual para trás: o das compras pelo nome, não pela posição.
+    expect(result.years.find((y) => y.year === "2026")).toMatchObject({
+      quantity: 240,
+    });
     expect(result.estimate?.monthly).toBeGreaterThan(0);
   });
 
