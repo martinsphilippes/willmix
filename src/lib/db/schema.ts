@@ -5427,10 +5427,31 @@ export interface IdentityManual extends BaseRow {
   name: string;
   /** O arquivo do manual (PDF), documento interno. */
   documentId?: string | null;
-  /** Códigos dos layouts do Sankhya (AD_LAYOUTS) que ele agrega. */
+  /**
+   * Códigos dos layouts do Sankhya (AD_LAYOUTS) que ele agrega; o que ainda
+   * não está lá entra pelo id (`packaging_layouts`).
+   */
   layoutCodes?: string[] | null;
   createdByUserId?: string | null;
   updatedByUserId?: string | null;
+}
+
+/**
+ * Layout de embalagem criado no portal (dono, 02/01/2027;
+ * docs/PRODUCT_REGISTRATION.md, "Layout que o Sankhya ainda não tem"): nasce
+ * aqui e depois vai ao Sankhya (AD_LAYOUTS), que dá o código. Sem
+ * `sankhyaCode`, ainda não está lá, e o manual o agrupa pelo id da linha.
+ */
+export interface PackagingLayout extends BaseRow {
+  name: string;
+  /** Endereço do portal que abre o PDF (vai em AD_LAYOUTS.LINK). */
+  link?: string | null;
+  /** AD_LAYOUTS.CODIGO; nulo = não sincronizado. */
+  sankhyaCode?: string | null;
+  /** Última tentativa de envio e o motivo da recusa. */
+  triedAt?: string | null;
+  syncError?: string | null;
+  createdByUserId?: string | null;
 }
 
 /**
@@ -6581,6 +6602,7 @@ export interface Tables {
   ncm_prices: NcmPrice;
   families: Family;
   identity_manuals: IdentityManual;
+  packaging_layouts: PackagingLayout;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
   payment_conditions: PaymentCondition;
@@ -9298,6 +9320,18 @@ export const TABLES: Record<TableName, TableDef> = {
       layoutCodes: json(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
+    },
+    indexes: [],
+  },
+  packaging_layouts: {
+    label: "Layouts de embalagem criados no portal",
+    columns: {
+      name: str(120, true),
+      link: str(500),
+      sankhyaCode: str(40),
+      triedAt: datetime(),
+      syncError: str(300),
+      createdByUserId: id(false),
     },
     indexes: [],
   },

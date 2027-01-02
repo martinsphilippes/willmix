@@ -34,7 +34,22 @@ test("Manuais e layouts: cria com o PDF, o erro fica na caixa, exclui", async ({
   await expect((await create()).getByRole("alert")).toContainText(/já existe/i);
   await page.reload();
 
-  await manual.locator("[data-identity-manual-open]").click();
+  // Sem o Sankhya, o layout nasce no portal e a linha avisa.
+  await page.locator('[data-registry-open="layout"]').click();
+  await page.locator("[data-registry-name]").fill("Layout E2E");
+  await page.locator("[data-registry-save]").click();
+  await expect(page.locator('[data-registry-done="pending"]')).toBeVisible();
+  const loose = page.locator('[data-identity-manual="none"]');
+  await expect(loose).toContainText("LAYOUT E2E");
+  await expect(loose.locator("[data-layout-unsynced]")).toContainText(
+    "Não sincronizado com o Sankhya",
+  );
+  await expect(loose.locator("[data-layout-sync]")).toBeVisible();
+
+  await manual
+    .filter({ hasText: "Manual E2E" })
+    .locator("[data-identity-manual-open]")
+    .click();
   await page.locator("[data-identity-manual-remove]").click();
   await expect(page.locator("[data-identity-manual-empty]")).toBeVisible();
 });

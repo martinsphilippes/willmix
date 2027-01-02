@@ -42,6 +42,10 @@ export interface RegistryLabels {
   save: string;
   saving: string;
   cancel: string;
+  /** No layout: grava no portal, com ou sem o Sankhya. */
+  saveLayout: string;
+  /** "{name} gravado no portal, ainda não sincronizado". */
+  donePending: string;
   /** "{name} cadastrado no Sankhya com o código {code}." */
   done: string;
   errors: Record<RegistryErrorCode, string>;
@@ -88,6 +92,8 @@ export function registryLabels(t: Translate): RegistryLabels {
     saving: t("registry.saving"),
     cancel: t("registry.cancel"),
     done: t("registry.done"),
+    saveLayout: t("registry.saveLayout"),
+    donePending: t("registry.donePending"),
     errors: kinds("error", [
       "forbidden",
       "sankhya_off",
@@ -97,6 +103,7 @@ export function registryLabels(t: Translate): RegistryLabels {
       "level",
       "upload",
       "upload_off",
+      "view",
       "failed",
     ] as const),
     detail: t("registry.detail"),

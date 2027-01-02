@@ -126,6 +126,7 @@ export type RegistryErrorCode =
   | "level"
   | "upload"
   | "upload_off"
+  | "view"
   | "failed";
 
 export type RegistryResult =
@@ -133,6 +134,8 @@ export type RegistryResult =
       ok: true;
       kind: RegistryKind;
       option: { code: string; name: string };
+      /** Só no layout: gravado no portal, ainda fora do Sankhya. */
+      pending?: { reason: string | null };
       /** Só no grupo: o caminho completo e os níveis criados junto. */
       group?: GroupTuple;
       parents?: GroupParentTuple[];
