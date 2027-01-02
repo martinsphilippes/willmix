@@ -9,7 +9,7 @@ import {
 } from "@/lib/services/service-order";
 import { isImage, isVideo } from "@/lib/product-media";
 import type { WorkMediaGroup } from "@/lib/services/product-work-material";
-import type { ProductManual } from "@/lib/services/identity-manuals";
+import type { ProductManual } from "@/lib/services/layout-manual";
 import { Badge, Card, cx, formatDate, formatMoney, linkClass } from "./ui";
 
 /*
@@ -246,6 +246,46 @@ async function ServiceOrderFacts({
   return <Facts t={t} product={product} seal={seal} order={order} />;
 }
 
+/** O Manual de identidade visual do layout do produto, para quem faz a arte. */
+export function ManualFile({
+  t,
+  manual,
+}: {
+  t: Translate;
+  /** Nulo: o produto não tem layout no cadastro. */
+  manual: ProductManual | null;
+}) {
+  if (!manual)
+    return (
+      <p className="text-sm text-zinc-500" data-manual-file="no-layout">
+        {t("identityManual.noLayout")}
+      </p>
+    );
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+      data-manual-file={manual.href ? "open" : "no-file"}
+    >
+      <span className="text-zinc-900">
+        {t("identityManual.layout")}{" "}
+        <span data-no-translate>{manual.layout}</span>
+      </span>
+      {manual.href ? (
+        <a
+          href={manual.href}
+          target="_blank"
+          rel="noopener"
+          className={linkClass}
+        >
+          {t("identityManual.open")}
+        </a>
+      ) : (
+        <span className="text-zinc-500">{t("identityManual.noFile")}</span>
+      )}
+    </div>
+  );
+}
+
 export function ProductWorkMaterial({
   t,
   user,
@@ -264,7 +304,7 @@ export function ProductWorkMaterial({
   media: WorkMediaGroup[];
   /** A arte leva o selo da certificação (nulo: não se aplica). */
   seal?: boolean | null;
-  /** O Manual de identidade visual do layout do produto (dono, 30/12/2026). */
+  /** O manual do layout do produto; sem ele, a tela o mostra em outro quadro. */
   manual?: ProductManual | null;
 }) {
   // Só a descrição que já é pública (vai ao e-commerce), nunca a observação
@@ -295,29 +335,13 @@ export function ProductWorkMaterial({
         ) : null}
         {manual ? (
           <div
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm"
+            className="mt-3 rounded-lg bg-brand-50 px-3 py-2"
             data-work-manual
           >
-            <span className="font-medium text-zinc-900">
-              {t("identityManual.one")}: {manual.name}
-            </span>
-            <span className="text-xs text-zinc-600">
-              {t("identityManual.work", { layout: manual.layout })}
-            </span>
-            {manual.href ? (
-              <a
-                href={manual.href}
-                target="_blank"
-                rel="noopener"
-                className={linkClass}
-              >
-                {t("identityManual.open")}
-              </a>
-            ) : (
-              <span className="text-xs text-zinc-500">
-                {t("identityManual.noFile")}
-              </span>
-            )}
+            <div className="text-xs font-medium text-zinc-600">
+              {t("identityManual.one")}
+            </div>
+            <ManualFile t={t} manual={manual} />
           </div>
         ) : null}
         {/* Os tipos de foto lado a lado, em miniatura (dono, 30/12/2026). */}

@@ -302,20 +302,13 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     const rows = await rowsOf(buyer, order);
     // A numeração e a ordem continuam as do pedido; só as etapas com tarefa dele.
     expect(Object.keys(rows)).toEqual([
-      "ORDER_CREATED",
       "PREPARATION",
       "PACKAGING",
       "INSPECTION",
       "SHIPPING",
     ]);
-    // Certificação: só validar a arte com o selo, depois. O memorial e o
-    // selo são da certificadora (OCP) do pedido (dono, 14/11/2026).
-    expect(rows.ORDER_CREATED).toEqual({
-      open: [],
-      later: [],
-      parts: ["certification"],
-      progress: { status: "pending", percent: 0, done: 0, total: 1 },
-    });
+    // Certificação: nada do Comprador. O memorial e o selo são da
+    // certificadora (OCP) do pedido (dono, 14/11/2026).
     // A validação da arte espera a arte: em cinza. Não há aprovação do
     // material de arte (dono, 05/12/2026). O memorial de certificação da
     // Wellmix corre junto (dono, 06/12/2026). Sem a validação da arte (dono,
@@ -349,14 +342,8 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
         progress: { status: "active", percent: 0, done: 0, total: 2 },
       },
     });
-    // O designer: a arte espera a faca; aplicar o selo, o selo.
+    // O designer: a arte espera a faca; a arte final, o certificado.
     expect(await rowsOf(designer, order)).toEqual({
-      ORDER_CREATED: {
-        open: [],
-        later: [],
-        parts: ["certification"],
-        progress: { status: "pending", percent: 0, done: 0, total: 1 },
-      },
       PREPARATION: {
         open: [],
         later: ["art", "art_final"],
@@ -437,11 +424,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
           ["ncm_validated", "sheet_complete"].includes(baseKeyOf(r.key)),
       ),
     ).toBe(true);
-    // O que é dele depois (aplicar o selo) continua em cinza.
-    expect(Object.keys(rows)).toEqual(["ORDER_CREATED"]);
+    expect(Object.keys(rows)).toEqual([]);
   });
 
-  it("memorial enviado pela certificadora: a Certificação do Comprador continua só com a validação da arte com o selo, em cinza", async () => {
+  it("memorial enviado pela certificadora: o Comprador segue sem nada na Certificação", async () => {
     const memorial = await getStore().create("documents", {
       orderId: order.id,
       requestId: null,
@@ -465,12 +451,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     await f.submitStep(ocp, order.id, "cert_memorial", {
       documentId: memorial.id,
     });
-    expect((await rowsOf(buyer, order)).ORDER_CREATED).toEqual({
-      open: [],
-      later: [],
-      parts: ["certification"],
-      progress: { status: "pending", percent: 0, done: 0, total: 1 },
-    });
+    expect((await rowsOf(buyer, order)).ORDER_CREATED).toBeUndefined();
   });
 });
 

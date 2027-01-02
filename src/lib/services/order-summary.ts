@@ -735,7 +735,7 @@ async function tasksOf(
   const [
     { stageTaskDrafts },
     { wellmixProductionCandidates, latestByItem },
-    { wellmixImportCandidates, importPhase, isDivergenceStep, sealArtApplies },
+    { wellmixImportCandidates, importPhase, isDivergenceStep },
     { artIssueCounts },
     { baseKeyOf, LANE_KEYS },
   ] = await Promise.all([
@@ -769,11 +769,11 @@ async function tasksOf(
     const m = factsById.get(order.id)?.m ?? [];
     const steps = src.steps.get(order.id) ?? [];
     if (order.status !== "CANCELLED" && m.some((x) => x.s === "active")) {
-      const sealApplied = new Set(
+      const sealSent = new Set(
         steps
           .filter(
             (s) =>
-              s.key === "cert_seal_art" &&
+              s.key === "cert_seal" &&
               (s.status === "submitted" || s.status === "validated"),
           )
           .map((s) => s.orderId),
@@ -781,7 +781,7 @@ async function tasksOf(
       stored.s = stageTaskDrafts(WELLMIX_VIEWER, {
         orderById: new Map([[order.id, order]]),
         openRequirements: src.openRequirements.get(order.id) ?? [],
-        sealApplied,
+        sealSent,
         lanes,
         release: new Map([
           [order.id, releaseOf(m.map((x) => ({ key: x.k, state: x.s })))],
@@ -837,10 +837,6 @@ async function tasksOf(
         steps,
         needsCert,
         false,
-        sealArtApplies(
-          order,
-          (src.portalRequirements.get(order.id) ?? []).map((r) => r.key),
-        ),
         phaseInput,
       );
       if (i.length) stored.i = i;
@@ -851,7 +847,6 @@ async function tasksOf(
         steps,
         false,
         false,
-        true,
         phaseInput,
       ).filter((c) => isDivergenceStep(c.key));
       if (i.length) stored.i = i;
@@ -986,7 +981,6 @@ async function kpisOf(
 /** Contribuição de cada pedido para o Overview dos blocos (docs/FLOW_MENU.md). */
 async function flowsOf(src: Sources) {
   const { buildOrderFlow } = await import("./flow-contribution");
-  const { sealArtApplies } = await import("./import-flow");
   const { baseKeyOf, LANE_KEYS } = await import("@/lib/purchase-lanes");
   // LPCO: lido uma vez com as fontes (loadSources).
   const lpco = src.lpco;
@@ -1014,10 +1008,6 @@ async function flowsOf(src: Sources) {
         bookingHeld: bookingHeld.has(order.id),
         followDays: src.followDays,
         milestones: src.milestoneRows.get(order.id) ?? [],
-        sealArt: sealArtApplies(
-          order,
-          (src.milestoneRequirements.get(order.id) ?? []).map((r) => r.key),
-        ),
         // Certificação desde o primeiro passo (dono, 09/12/2026), como as
         // Pendências (`purchaseOrdersNeedingCert`).
         certNeeded:

@@ -289,10 +289,10 @@ export async function areaPanel(
         (s) => s.key === "cert_registration" && s.status === "validated",
       );
       // Em andamento: algum passo enviado ainda sem concluir, ou o passo
-      // seguinte de um concluído ainda por fazer (ex.: selo enviado e a arte
-      // com o selo pendente). Passo sem validação conclui ao ser enviado.
+      // seguinte de um concluído ainda por fazer (ex.: memorial enviado e o
+      // laudo pendente). Passo sem validação conclui ao ser enviado.
       const certTemplates = IMPORT_STEPS.filter(
-        (tpl) => groupOf(tpl) === "certification",
+        (tpl) => groupOf(tpl) === "certification" && !tpl.retired,
       );
       const inProgress = new Set(
         [...new Set(cert.map((s) => s.orderId))].filter((orderId) => {

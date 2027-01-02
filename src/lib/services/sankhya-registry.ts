@@ -3,6 +3,7 @@ import "server-only";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { getStore, type PackagingLayout, type User } from "@/lib/db";
+import { listByIds } from "@/lib/db/lookup";
 import { assertNotInView } from "@/lib/db/test-scope";
 import {
   COLOR_NAME_MAX,
@@ -26,6 +27,7 @@ import { audit } from "./audit";
 import {
   appendLookupOption,
   registrationLookups,
+  replaceLookupOption,
   type LookupOption,
 } from "./sankhya-lookups";
 import {
@@ -58,8 +60,8 @@ export class RegistryError extends Error {
 }
 
 /**
- * Layouts de embalagem: só o Marketing da Wellmix cadastra, na tela Manuais e
- * layouts (dono, 30/12/2026). O Cadastrar produto só escolhe um que existe.
+ * Layouts de embalagem: só o Marketing da Wellmix cadastra, na tela Layouts
+ * de embalagem (dono, 30/12/2026). O Cadastrar produto só escolhe um que existe.
  */
 export const canCreateLayout = (user: User) =>
   isWellmix(user) && canOpen(user, "visualIdentity");
@@ -485,13 +487,6 @@ export async function createLayout(
     null,
     { name, link: row.link },
   );
-  // O layout já existe: o agrupamento que falhar se refaz na tela.
-  if (input.manualId)
-    await import("./identity-manuals")
-      .then((m) => m.moveLayout(user, row.id, input.manualId!))
-      .catch((error) =>
-        console.error("[sankhya-registry] manual do layout", error),
-      );
   const sent = await sendLayout(user, row, false);
   return sent.code
     ? { code: sent.code, name }
@@ -499,7 +494,7 @@ export async function createLayout(
 }
 
 /**
- * Envia ao Sankhya um layout do portal e troca o id pelo código no manual.
+ * Envia ao Sankhya um layout do portal.
  * Falhou: o motivo fica na linha. Em nova tentativa (`again`), procura antes
  * o mesmo nome lá: a anterior pode ter incluído e perdido a resposta.
  */
@@ -556,8 +551,6 @@ async function sendLayout(
   });
   // Já está no Sankhya: o que falhar daqui em diante não o desfaz.
   try {
-    const { layoutGotCode } = await import("./identity-manuals");
-    await layoutGotCode(row.id, code);
     await appendLookupOption("layout", { code, name: row.name });
   } catch (error) {
     console.error("[sankhya-registry] código do layout", row.id, error);
@@ -633,6 +626,13 @@ export async function listUnsyncedLayouts(): Promise<LayoutRow[]> {
   }));
 }
 
+const layoutRow = (r: Record<string, unknown>): LayoutRow => ({
+  code: numericCode(r.CODIGO) ?? text(r.CODIGO),
+  name: text(r.DESCRICAO),
+  link: text(r.LINK) || null,
+  active: text(r.ATIVO).toUpperCase() !== "N",
+});
+
 /** Os layouts do Sankhya, com o link do arquivo (lidos na hora). */
 export async function listLayouts(): Promise<{
   rows: LayoutRow[];
@@ -647,14 +647,7 @@ export async function listLayouts(): Promise<{
       "SELECT CODIGO, DESCRICAO, LINK, ATIVO FROM AD_LAYOUTS ORDER BY DESCRICAO",
     );
     return {
-      rows: rows
-        .map((r) => ({
-          code: numericCode(r.CODIGO) ?? text(r.CODIGO),
-          name: text(r.DESCRICAO),
-          link: text(r.LINK) || null,
-          active: text(r.ATIVO).toUpperCase() !== "N",
-        }))
-        .filter((r) => r.code),
+      rows: rows.map(layoutRow).filter((r) => r.code),
       error: null,
     };
   } catch (error) {
@@ -664,6 +657,269 @@ export async function listLayouts(): Promise<{
       error: (e.detail ?? e.message ?? String(error)).slice(0, 300),
     };
   }
+}
+
+/**
+ * Sankhya fora do ar: os layouts da última leitura guardada, com o arquivo
+ * dos que o portal criou.
+ */
+export async function knownLayouts(
+  options: readonly { code: string; name: string }[],
+): Promise<LayoutRow[]> {
+  const links = new Map(
+    (await getStore().list("packaging_layouts")).map((r) => [
+      r.sankhyaCode,
+      r.link,
+    ]),
+  );
+  return options.map((o) => ({
+    ...o,
+    link: links.get(o.code) ?? null,
+    active: true,
+  }));
+}
+
+/** O layout da linha da tela: no portal, no Sankhya ou nos dois. */
+async function findLayout(
+  key: string,
+): Promise<{ row: PackagingLayout | null; current: LayoutRow }> {
+  const store = getStore();
+  const own = await store.get("packaging_layouts", key).catch(() => null);
+  const row =
+    own ??
+    (
+      await store.list("packaging_layouts", {
+        filter: { sankhyaCode: key },
+        limit: 1,
+      })
+    )[0] ??
+    null;
+  if (row && !row.sankhyaCode)
+    return {
+      row,
+      current: {
+        code: row.id,
+        name: row.name,
+        link: row.link ?? null,
+        active: true,
+        unsynced: row.syncError ?? "",
+      },
+    };
+  const code = numericCode(row?.sankhyaCode ?? key);
+  if (!code) throw new Error("layout_not_found");
+  if (!(await registryWritable())) throw new RegistryError("sankhya_off");
+  const { executeQuery } = await client();
+  const { rows } = await erp(() =>
+    executeQuery(
+      `SELECT CODIGO, DESCRICAO, LINK, ATIVO FROM AD_LAYOUTS WHERE CODIGO = ${Number(code)}`,
+    ),
+  );
+  const current = rows.map(layoutRow).find((r) => r.code === code);
+  if (!current) throw new Error("layout_not_found");
+  return { row, current };
+}
+
+/** O nome já é de outro layout em uso (ativo no Sankhya ou só no portal). */
+async function assertLayoutName(name: string, self: string) {
+  const [lookups, waiting] = await Promise.all([
+    registrationLookups(),
+    pendingLayouts(),
+  ]);
+  const others = [
+    ...(lookups.lists.layout?.options ?? []),
+    ...waiting.map((r) => ({ code: r.id, name: r.name })),
+  ].filter((o) => o.code !== self);
+  if (others.some((o) => sameRegistryName(o.name, name)))
+    throw new RegistryError("exists");
+}
+
+/** Chave do layout na Auditoria: a linha do portal ou o código do Sankhya. */
+const layoutAuditId = (row: PackagingLayout | null, code: string) =>
+  row?.id ?? `AD_LAYOUTS:${code}`;
+
+/** Altera o layout no Sankhya (o que já está lá) e a linha do portal. */
+async function writeLayout(
+  user: User,
+  found: { row: PackagingLayout | null; current: LayoutRow },
+  next: { name: string; link: string | null; active: boolean },
+  entry: { action: LayoutChangeAction; summary: string },
+): Promise<void> {
+  const { row, current } = found;
+  if (current.unsynced == null) {
+    const { datasetSave } = await client();
+    const values: Record<string, string> = {
+      ...(next.name !== current.name ? { DESCRICAO: next.name } : {}),
+      ...(next.link !== current.link ? { LINK: next.link ?? "" } : {}),
+      ...(next.active !== current.active
+        ? { ATIVO: next.active ? "S" : "N" }
+        : {}),
+    };
+    await erp(() =>
+      datasetSave({
+        entity: "AD_LAYOUTS",
+        pk: { CODIGO: current.code },
+        values,
+      }),
+    );
+  }
+  if (row)
+    await getStore().update("packaging_layouts", row.id, {
+      name: next.name,
+      link: next.link,
+    });
+  // O Cadastrar produto e a ficha oferecem só os ativos, pelo nome novo.
+  if (current.unsynced == null)
+    await replaceLookupOption(
+      "layout",
+      current.code,
+      next.active ? { code: current.code, name: next.name } : null,
+    );
+  await audit(
+    user,
+    entry.action,
+    "packaging_layout",
+    layoutAuditId(row, current.code),
+    entry.summary,
+    { name: current.name, link: current.link, active: current.active },
+    next,
+  );
+}
+
+/**
+ * Troca o nome do layout ou o Manual de identidade visual dele (o PDF), pelo
+ * lápis da linha (dono, 02/01/2027). O arquivo anterior fica guardado e
+ * aparece no histórico.
+ */
+export async function updateLayout(
+  user: User,
+  key: string,
+  input: { name: string; file: File | null; origin: string },
+): Promise<void> {
+  if (!canCreateLayout(user)) throw new RegistryError("forbidden");
+  await assertNotInView();
+  const name = validName(input.name, LAYOUT_NAME_MAX);
+  const found = await findLayout(key);
+  const { current } = found;
+  if (name !== current.name) await assertLayoutName(name, current.code);
+  let link = current.link;
+  if (input.file) {
+    const files = await import("./layout-files");
+    link = await files
+      .saveLayoutFile(user, input.file, input.origin)
+      .catch((error) => {
+        if (error instanceof files.LayoutFileError)
+          throw error.message === "pdf"
+            ? new Error("layout_file_pdf")
+            : new RegistryError("upload");
+        throw error;
+      });
+  }
+  if (name === current.name && link === current.link) return;
+  await writeLayout(
+    user,
+    found,
+    { name, link, active: current.active },
+    {
+      action: "packaging_layout.update",
+      summary: `Layout de embalagem alterado: ${current.name}${name === current.name ? "" : ` → ${name}`}${link === current.link ? "" : " (Manual de identidade visual trocado)"}`,
+    },
+  );
+}
+
+/** O toggle da Situação: o inativo deixa de ser oferecido no produto. */
+export async function setLayoutActive(
+  user: User,
+  key: string,
+  active: boolean,
+): Promise<void> {
+  if (!canCreateLayout(user)) throw new RegistryError("forbidden");
+  await assertNotInView();
+  const found = await findLayout(key);
+  const { current } = found;
+  // Só no portal: ainda não há o que desativar no Sankhya.
+  if (current.unsynced != null) throw new Error("layout_unsynced");
+  if (current.active === active) return;
+  if (active) await assertLayoutName(current.name, current.code);
+  await writeLayout(
+    user,
+    found,
+    { name: current.name, link: current.link, active },
+    {
+      action: "packaging_layout.active",
+      summary: `Layout de embalagem ${active ? "ativado" : "desativado"}: ${current.name}`,
+    },
+  );
+}
+
+export type LayoutChangeAction =
+  | "packaging_layout.create"
+  | "packaging_layout.update"
+  | "packaging_layout.active";
+
+export interface LayoutHistoryEntry {
+  id: string;
+  at: string;
+  actor: string | null;
+  action: LayoutChangeAction;
+  /** O que mudou, com o valor de antes e o de agora. */
+  name?: [string, string];
+  link?: [string | null, string | null];
+  active?: boolean;
+}
+
+/** O histórico de cada layout da tela, do mais novo ao mais antigo. */
+export async function layoutHistory(
+  layouts: readonly LayoutRow[],
+): Promise<Map<string, LayoutHistoryEntry[]>> {
+  const out = new Map<string, LayoutHistoryEntry[]>();
+  if (!layouts.length) return out;
+  const store = getStore();
+  const keyOf = new Map<string, string>();
+  for (const l of layouts) {
+    keyOf.set(l.code, l.code);
+    keyOf.set(`AD_LAYOUTS:${l.code}`, l.code);
+  }
+  for (const r of await store.list("packaging_layouts"))
+    if (r.sankhyaCode) keyOf.set(r.id, r.sankhyaCode);
+  const rows = await store.list("audit_log", {
+    filter: { entity: "packaging_layout", entityId: [...keyOf.keys()] },
+    orderBy: "createdAt",
+    direction: "desc",
+    limit: 500,
+  });
+  const names = new Map(
+    (
+      await listByIds(store, "users", [
+        ...new Set(rows.map((r) => r.userId).filter((x): x is string => !!x)),
+      ])
+    ).map((u) => [u.id, u.name]),
+  );
+  type State = { name?: string; link?: string | null; active?: boolean };
+  for (const r of rows) {
+    const before = (r.before ?? {}) as State;
+    const after = (r.after ?? {}) as State;
+    const created = r.action === "packaging_layout.create";
+    const key = keyOf.get(r.entityId ?? "")!;
+    out.set(key, [
+      ...(out.get(key) ?? []),
+      {
+        id: r.id,
+        at: r.createdAt,
+        actor: names.get(r.userId ?? "") ?? null,
+        action: r.action as LayoutChangeAction,
+        ...(!created && before.name !== after.name
+          ? { name: [before.name ?? "", after.name ?? ""] }
+          : {}),
+        ...(!created && (before.link ?? null) !== (after.link ?? null)
+          ? { link: [before.link ?? null, after.link ?? null] }
+          : {}),
+        ...(r.action === "packaging_layout.active"
+          ? { active: !!after.active }
+          : {}),
+      },
+    ]);
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------------ */

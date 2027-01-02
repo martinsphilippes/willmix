@@ -31,15 +31,15 @@ import {
 } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
-import { baseKeyOf, LANE_KEYS } from "@/lib/purchase-lanes";
+import { baseKeyOf, itemIdOf, LANE_KEYS } from "@/lib/purchase-lanes";
+import { findStep, orderInStepHref } from "@/lib/flow";
+import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { audit } from "./audit";
-import { assertFilesMine, lockedFiles, tookOverArt } from "./file-owner";
+import { assertFilesMine, lockedFiles } from "./file-owner";
 import { notify, type NotifyTarget } from "./notifications";
 import { isSchemaMissing } from "@/lib/db/errors";
 import {
   artMakerRoute,
-  artValidatorRoute,
-  canValidateArt,
   certifierRoute,
   internalRoute,
   loadRoutingContext,
@@ -67,19 +67,12 @@ import type { TurnParty } from "@/lib/turn";
  *
  * Certificação (Fase F, docs/CERTIFICATION.md) usa o mesmo mecanismo: além de
  * memorial, laudo e registro, o selo de certificação. O pedido já nasce na
- * mão da certificadora (OCP), que envia o selo; o selo vai para quem faz a
- * arte da embalagem (a agência do pedido ou, sem ela, a Wellmix), que envia
- * a arte com o selo aplicado; a Wellmix confere.
+ * mão da certificadora (OCP), que envia o selo; quem faz a arte da embalagem
+ * é avisado e aplica o selo na "Arte final com o selo", no passo Artwork
+ * pronto. A agência não envia nada na Certificação (dono, 02/01/2027).
  */
 
 export class ImportFlowError extends Error {}
-
-/**
- * Motivo gravado no passo "selo aplicado na arte" quando a certificadora
- * troca o selo: é um marcador, e a tela mostra o texto no idioma de quem lê
- * (certFlow.sealReplaced).
- */
-export const SEAL_REPLACED_REASON = "@seal_replaced";
 
 /** Quem age num passo. */
 export type StepActor =
@@ -154,6 +147,8 @@ export interface StepTemplate {
    * começado, e só viram pendência a partir da Preparação).
    */
   seal?: boolean;
+  /** Passo aposentado: ninguém mais o faz; só mostra o que já foi concluído. */
+  retired?: boolean;
 }
 
 export const groupOf = (tpl: StepTemplate): StepGroup => tpl.group ?? "import";
@@ -497,9 +492,7 @@ export const IMPORT_STEPS: StepTemplate[] = [
     group: "certification",
   },
   // Selo de certificação: a certificadora envia o selo do pedido desde que
-  // ele nasce; quem faz a arte (agência ou Wellmix) aplica o selo na arte da
-  // embalagem, que corre em paralelo. A da agência, o time dela valida
-  // (dono, 31/12/2026); a do Designer da Wellmix, a Wellmix confere.
+  // ele nasce; quem faz a arte aplica o selo na arte final (Artwork pronto).
   {
     key: "cert_seal",
     actor: "ocp",
@@ -509,10 +502,14 @@ export const IMPORT_STEPS: StepTemplate[] = [
     group: "certification",
     seal: true,
   },
+  // Aposentado (dono, 02/01/2027): "a Agência não deve poder enviar um selo de
+  // certificado". A arte com o selo vai só pela "Arte final com o selo". Fica
+  // a leitura dos pedidos que já tinham concluído o passo.
   {
     key: "cert_seal_art",
+    retired: true,
     actor: "agency",
-    validator: "wellmix",
+    validator: null,
     input: "file",
     visibleTo: ["agency", "ocp"],
     after: "cert_seal",
@@ -609,18 +606,16 @@ export function stepApplies(
   lpco = false,
   /**
    * Passos gravados do pedido: a divergência no recebimento só vale quando
-   * a linha do passo existe (nasce na contagem com divergência). Sem a
-   * lista, não vale.
+   * a linha do passo existe (nasce na contagem com divergência), e o passo
+   * aposentado, quando já foi concluído. Sem a lista, não valem.
    */
-  steps?: readonly Pick<ImportStep, "key">[],
-  /**
-   * A arte com o selo vale (`sealArtApplies`): na reposição e na encomenda
-   * sem certificado novo, a arte e o certificado já estão prontos e a
-   * certificação não pede a arte com o selo (dono, 15/11/2026).
-   */
-  sealArt = true,
+  steps?: readonly Pick<ImportStep, "key" | "status">[],
 ): boolean {
-  if (key === "cert_seal_art" && !sealArt) return false;
+  if (stepTemplate(key).retired)
+    return !!steps?.some(
+      (s) =>
+        s.key === key && (s.status === "submitted" || s.status === "validated"),
+    );
   if (key === "lpco") return lpco;
   // Amostra emergencial (dono, 18/12/2026): só os passos do destino dela.
   if (key.startsWith("samples_") && !sampleStepApplies(order, key))
@@ -764,14 +759,13 @@ export async function canSubmitStep(
   key: ImportStepKey,
 ): Promise<boolean> {
   const tpl = stepTemplate(key);
+  if (tpl.retired) return false;
   if (
     !stepApplies(
       order,
       key,
       key === "lpco" && (await lpcoApplies(order)),
       isDivergenceStep(key) ? await stepsOf(order.id) : undefined,
-      key !== "cert_seal_art" ||
-        !(await ordersWithoutSealArt([order])).has(order.id),
     )
   )
     return false;
@@ -781,7 +775,7 @@ export async function canSubmitStep(
   if (key === "samples_brazil_received") return false;
   // Memorial e selo: só a certificadora (OCP) do pedido (dono, 14/11/2026).
   if (isOcpOnlyStep(key)) return isOrderOcp(user, order);
-  // Arte com o selo: só quem travou o pedido no bolsão das agências (a
+  // Passo da agência: só quem travou o pedido no bolsão das agências (a
   // agência ou o Designer da Wellmix; o administrador sempre; D6b).
   if (tpl.actor === "agency")
     return makesArt(user, order, await loadRoutingContext());
@@ -997,8 +991,7 @@ async function targetFor(
 /**
  * Certificação: quem faz o passo (docs/CERTIFICATION.md, "Quem recebe cada
  * tarefa"). Memorial e selo: a certificadora (OCP) do pedido (dono,
- * 14/11/2026); laudo e registro: o despachante; arte com o selo: quem faz a
- * arte.
+ * 14/11/2026); laudo e registro: o despachante.
  */
 function certDoRoute(
   order: Order,
@@ -1012,8 +1005,7 @@ function certDoRoute(
 }
 
 /**
- * Certificação: quem valida o passo enviado. A arte com o selo, quem pode
- * validar arte (o analista, se pode); o memorial, a certificadora (sem ela,
+ * Certificação: quem valida o passo enviado. O memorial, a certificadora (sem ela,
  * a Wellmix valida no lugar); o registro, o responsável interno. Quem enviou
  * nunca recebe a validação do próprio envio.
  */
@@ -1024,8 +1016,6 @@ function certValidateRoute(
   submitterId: string | null,
 ): Route | null {
   if (!tpl.validator) return null;
-  if (tpl.key === "cert_seal_art")
-    return artValidatorRoute(order, ctx, submitterId);
   const route =
     tpl.validator === "ocp" ? ocpRoute(order, ctx) : internalRoute(order, ctx);
   return withoutSubmitter(route, ctx, submitterId);
@@ -1051,11 +1041,6 @@ export interface SubmitInput {
    * documentos do pedido e na auditoria.
    */
   replace?: boolean;
-  /**
-   * Arte com o selo já validada pelo time da agência: quem validou. Só
-   * services/agency-review.ts marca.
-   */
-  agencyApprover?: User;
 }
 
 /** Documentos com "Substituir arquivo" no quadro do alto: o selo e o memorial. */
@@ -1132,11 +1117,7 @@ export async function submitStep(
   if (current && tpl.validator && current.status === "validated")
     throw new ImportFlowError("already_validated");
   // O arquivo que veio do parceiro, a Wellmix não troca (dono, 31/12/2026).
-  if (
-    input.documentId &&
-    input.documentId !== current?.documentId &&
-    !(key === "cert_seal_art" && tookOverArt(user, order))
-  )
+  if (input.documentId && input.documentId !== current?.documentId)
     await assertFilesMine(
       user,
       [current?.documentId],
@@ -1181,53 +1162,17 @@ export async function submitStep(
     if (!doc || doc.orderId !== orderId)
       throw new ImportFlowError("file_required");
   }
-  // Arte com o selo enviada pela agência: vale a validação do time dela, sem
-  // a conferência da Wellmix (dono, 31/12/2026; docs/AGENCY_POOL.md).
-  let approver: User | null = null;
-  if (key === "cert_seal_art") {
-    approver = input.agencyApprover ?? null;
-    if (!approver) {
-      const { holdForReview } = await import("./agency-review");
-      if (
-        await holdForReview(user, order, {
-          kind: "seal",
-          orderItemId: null,
-          requirementId: null,
-          documentId: documentId!,
-        })
-      )
-        // O passo segue aberto até a validação.
-        return (
-          current ??
-          store.create("import_steps", {
-            orderId,
-            key,
-            status: "pending",
-            value: null,
-            amount: null,
-            currency: null,
-            documentId: null,
-            submittedByUserId: null,
-            submittedAt: null,
-            validatedByUserId: null,
-            validatedAt: null,
-            rejectReason: null,
-          })
-        );
-      if (user.role === "agency") approver = user;
-    }
-  }
   const now = new Date().toISOString();
   const data = {
-    status: approver ? ("validated" as const) : ("submitted" as const),
+    status: "submitted" as const,
     value,
     amount: money ? (input.amount ?? null) : null,
     currency: money ? (input.currency || "BRL").slice(0, 3) : null,
     documentId,
     submittedByUserId: user.id,
     submittedAt: now,
-    validatedByUserId: approver?.id ?? null,
-    validatedAt: approver ? now : null,
+    validatedByUserId: null,
+    validatedAt: null,
     rejectReason: null,
     ...(key === "booking" &&
     (input.bookingDate !== undefined || input.containerCount !== undefined)
@@ -1262,15 +1207,7 @@ export async function submitStep(
     replacing ? { documentId } : null,
   );
   const link = stepLink(orderId, tpl);
-  if (approver)
-    await audit(
-      approver,
-      "import.step_validated",
-      "order",
-      orderId,
-      `${auditLabel(tpl)}: ${key} validado pelo time da agência`,
-    );
-  else if (tpl.validator)
+  if (tpl.validator)
     await notify(await validatorTarget(order, tpl.validator, user, key), {
       link,
       kind: "action",
@@ -1301,7 +1238,7 @@ export async function submitStep(
     await (await import("./delivery")).pauseForChannel(user, order, value);
   // Selo de certificação: vai para quem faz a arte (agência ou Wellmix).
   if (key === "cert_seal")
-    await handOverSeal(user, order, steps, current ?? null, step);
+    await handOverSeal(user, order, current ?? null, step);
   // Divergência: passo sem validação concluído libera o seguinte (E25 → E27).
   if (groupOf(tpl) === "divergence" && !tpl.validator)
     await notifyDivergenceNext(order, key, [
@@ -1449,15 +1386,38 @@ function isEnumPending(error: unknown): boolean {
   );
 }
 
+/** O passo Artwork pronto do pedido, onde a arte final leva o selo. */
+const artworkLink = (orderId: string) =>
+  orderInStepHref(findStep("order", "art")!, orderId);
+
+/** O selo está com quem faz a arte: o aviso leva ao Artwork pronto. */
+async function notifySeal(order: Order, text: "sealReady" | "sealChanged") {
+  await notify(await targetFor(order, "agency"), {
+    link: artworkLink(order.id),
+    kind: "action",
+    text: (t) => ({
+      subject: t(`certFlow.notify.${text}.subject`, {
+        n: String(order.number),
+      }),
+      body: t(`certFlow.notify.${text}.body`),
+    }),
+  });
+}
+
+/** As artes finais (com o selo) do pedido, uma por produto. */
+const sealedArts = async (orderId: string) =>
+  (await getStore().list("requirements", { filter: { orderId } })).filter(
+    (r) => itemIdOf(r.key) && baseKeyOf(r.key) === LANE_KEYS.artFinal,
+  );
+
 /**
  * O selo chegou (ou foi trocado): quem faz a arte é avisado. Selo trocado com
- * a arte já enviada ou validada: o passo da arte reabre, porque a arte leva o
- * selo antigo. Reenviar sem mudar nada não avisa nem reabre.
+ * a arte final já enviada: ela volta para quem a faz, porque leva o selo
+ * antigo. Reenviar sem mudar nada não avisa nem reabre.
  */
 async function handOverSeal(
   user: User,
   order: Order,
-  steps: ImportStep[],
   before: ImportStep | null,
   seal: ImportStep,
 ) {
@@ -1468,49 +1428,30 @@ async function handOverSeal(
     (before.value ?? null) === (seal.value ?? null)
   )
     return;
-  const link = stepLink(order.id, stepTemplate("cert_seal_art"), "do");
-  const art = steps.find((s) => s.key === "cert_seal_art");
-  // A arte à espera do time da agência também leva o selo antigo.
-  if (replaced)
-    await (await import("./agency-review")).supersedeReviews(order.id, "seal");
-  if (
-    replaced &&
-    (art?.status === "submitted" || art?.status === "validated")
-  ) {
-    await getStore().update("import_steps", art.id, {
-      status: "rejected",
-      validatedByUserId: null,
-      validatedAt: null,
-      // A arte antiga leva o selo antigo: sai do passo, para o reenvio pedir
-      // um arquivo novo (o antigo continua nos documentos do pedido).
-      documentId: null,
-      rejectReason: SEAL_REPLACED_REASON,
-    });
-    await audit(
-      user,
-      "import.step_rejected",
-      "order",
-      order.id,
-      "Certificação: cert_seal_art reaberto (a certificadora trocou o selo)",
-    );
+  if (replaced) {
+    const store = getStore();
+    // A que espera o time da agência também leva o selo antigo.
+    await (
+      await import("./agency-review")
+    ).supersedeReviews(order.id, "art_final");
+    for (const r of await sealedArts(order.id)) {
+      if (r.status !== "done") continue;
+      await store.update("requirements", r.id, {
+        status: "rejected",
+        note: "A certificadora trocou o selo: aplique o selo atual e envie a arte final de novo.",
+      });
+      await audit(
+        user,
+        "requirement.reopen",
+        "requirement",
+        r.id,
+        `Certificação: ${withoutPlaceholder(r.label)} reaberta (a certificadora trocou o selo)`,
+        { status: r.status },
+        { status: "rejected" },
+      );
+    }
   }
-  await notify(await targetFor(order, "agency"), {
-    link,
-    kind: "action",
-    text: (t) => ({
-      subject: t(
-        replaced
-          ? "certFlow.notify.sealChanged.subject"
-          : "certFlow.notify.sealReady.subject",
-        { n: String(order.number) },
-      ),
-      body: t(
-        replaced
-          ? "certFlow.notify.sealChanged.body"
-          : "certFlow.notify.sealReady.body",
-      ),
-    }),
-  });
+  await notifySeal(order, replaced ? "sealChanged" : "sealReady");
 }
 
 /**
@@ -1583,52 +1524,11 @@ export async function notifySealPartner(
     };
     if (maker({ ...order, [field]: previousPartyId }) === maker(order)) return;
   }
-  const art = steps.find((s) => s.key === "cert_seal_art");
-  const artOpen = !art || art.status === "pending" || art.status === "rejected";
-  if (!sealDone || !artOpen) return;
-  await notify(await targetFor(order, "agency"), {
-    link: stepLink(order.id, stepTemplate("cert_seal_art"), "do"),
-    kind: "action",
-    text: (t) => ({
-      subject: t("certFlow.notify.sealReady.subject", {
-        n: String(order.number),
-      }),
-      body: t("certFlow.notify.sealReady.body"),
-    }),
-  });
-}
-
-/** Selo de certificação visto por quem faz a arte (tela do briefing). */
-export type SealState = "pending" | "ready" | "rejected" | "sent" | "done";
-
-/**
- * Situação do selo para o usuário: aguardando a certificadora, disponível
- * para aplicar, arte com o selo recusada (refazer), enviada ou conferida.
- * Todo pedido tem selo;
- * nulo só para pedido cancelado ou encerrado, ou quando o usuário não vê o
- * passo (ou não é quem aplica o selo).
- */
-export async function sealStateFor(
-  user: User,
-  order: Order,
-): Promise<SealState | null> {
-  // Pedido cancelado ou encerrado: os passos não aceitam mais envio.
-  if (order.status === "CANCELLED" || order.status === "CLOSED") return null;
-  if (!canSeeStep(user, order, "cert_seal")) return null;
-  // De fora da Wellmix, só quem travou o pedido aplica o selo (D6b).
-  if (!isWellmix(user) && !makesArt(user, order, await loadRoutingContext()))
-    return null;
-  const steps = await stepsOf(order.id);
-  if (!isDone(steps.find((s) => s.key === "cert_seal"))) return "pending";
-  const art = steps.find((s) => s.key === "cert_seal_art");
-  if (isDone(art)) return "done";
-  if (art?.status === "submitted") return "sent";
-  // Com o time da agência: esperando a validação dele, ou devolvida.
-  const { sealReviewState } = await import("./agency-review");
-  const review = await sealReviewState(order);
-  if (review) return review === "waiting" ? "sent" : "rejected";
-  // Recusada pela Wellmix ou reaberta por selo trocado: refazer.
-  return art?.status === "rejected" ? "rejected" : "ready";
+  if (!sealDone) return;
+  // Pedido com a arte final já toda enviada: o selo já está nela.
+  const arts = await sealedArts(order.id);
+  if (arts.length && arts.every((r) => r.status === "done")) return;
+  await notifySeal(order, "sealReady");
 }
 
 /** Arquivo atual do selo de certificação do pedido (para o zip das artes). */
@@ -1650,11 +1550,6 @@ export async function validateStep(
   const tpl = stepTemplate(key);
   if (!tpl.validator) throw new ImportFlowError("no_validation");
   if (!actsAs(user, order, tpl.validator)) throw new ForbiddenError();
-  // Arte com o selo: só quem pode validar arte (ação "Validar a arte" em
-  // Equipe → Funções e acessos; o administrador sempre), como a validação da
-  // arte do pedido de compra.
-  if (key === "cert_seal_art" && !can(user, "art.validate"))
-    throw new ForbiddenError();
   const step = (await stepsOf(orderId)).find((s) => s.key === key);
   if (!step || step.status !== "submitted")
     throw new ImportFlowError("invalid_status");
@@ -1745,14 +1640,6 @@ export interface StepAssignee {
   missing: MissingAssignment | null;
 }
 
-/** Arte com o selo do pedido com agência: quem valida é o time dela. */
-const agencyChecksSeal = (
-  order: Pick<Order, "agencyId">,
-  key: ImportStepKey,
-  step: ImportStep | null | undefined,
-) =>
-  key === "cert_seal_art" && !!order.agencyId && step?.status !== "submitted";
-
 /** Passos que o usuário vê, com o que ele pode fazer em cada um. */
 export async function importFlowView(
   user: User,
@@ -1771,14 +1658,11 @@ export async function importFlowView(
   // Pedido encerrado: só leitura.
   const open = isOrderOpen(order.status);
   const lpco = group === "import" && (await lpcoApplies(order));
-  const sealArt =
-    group !== "certification" ||
-    !(await ordersWithoutSealArt([order])).has(order.id);
   const shown = IMPORT_STEPS.filter(
     (tpl) =>
       groupOf(tpl) === group &&
       // Container na origem só no pedido de compra; nele, sem os papéis antigos.
-      stepApplies(order, tpl.key, lpco, steps, sealArt) &&
+      stepApplies(order, tpl.key, lpco, steps) &&
       canSeeStep(user, order, tpl.key),
   );
   // Passo da agência: só de quem travou o pedido no bolsão (a agência ou o
@@ -1813,7 +1697,6 @@ export async function importFlowView(
       missing: task.route.missing ?? null,
     };
   };
-  const artValidator = can(user, "art.validate");
   // O agente responde o booking na solicitação, por todos os pedidos dela.
   const inRequest =
     group === "import" &&
@@ -1829,9 +1712,7 @@ export async function importFlowView(
     steps.map((s) => s.documentId),
   );
   const partnerFile = (step: ImportStep | null) =>
-    !!step?.documentId &&
-    locked.has(step.documentId) &&
-    !(step.key === "cert_seal_art" && tookOverArt(user, order));
+    !!step?.documentId && locked.has(step.documentId);
   return Promise.all(
     shown.map(async (tpl) => {
       const step = steps.find((s) => s.key === tpl.key) ?? null;
@@ -1846,17 +1727,13 @@ export async function importFlowView(
           : {
               ...tpl,
               after: pendingAfterOf(tpl.key, steps, order),
-              // Pedido com agência: o time dela valida. O que já está com a
-              // Wellmix (enviado por ela, ou antes de 31/12/2026) segue nela.
-              ...(agencyChecksSeal(order, tpl.key, step)
-                ? { validator: "agency" as const }
-                : {}),
             },
         step,
         ready: isReady,
         done,
         canSubmit:
           open &&
+          !tpl.retired &&
           !purchaseBl &&
           !(tpl.key === "booking" && inRequest) &&
           tpl.key !== "samples_brazil_received" &&
@@ -1872,8 +1749,6 @@ export async function importFlowView(
           !!tpl.validator &&
           step?.status === "submitted" &&
           actsAs(user, order, tpl.validator) &&
-          // Arte com o selo: só quem pode validar arte.
-          (tpl.key !== "cert_seal_art" || artValidator) &&
           (!ownsUser(user, step.submittedByUserId) || isAdmin(user)),
         assignee: await assigneeOf(tpl, step),
         suggested:
@@ -1933,7 +1808,7 @@ export interface ImportTasksOptions {
 /**
  * Pedidos de compra cujos produtos exigem certificação: os que têm o item
  * "Certificado" na Preparação (mapa do processo, P6). Sem exigência, o selo,
- * o memorial e a arte com o selo não viram pendência.
+ * e o memorial não viram pendência.
  */
 export async function purchaseOrdersNeedingCert(
   orders: Pick<Order, "id" | "flow">[],
@@ -1951,48 +1826,6 @@ export async function purchaseOrdersNeedingCert(
     rows
       .filter((r) => baseKeyOf(r.key) === LANE_KEYS.certificate)
       .map((r) => r.orderId),
-  );
-}
-
-/**
- * A arte com o selo vale para o pedido (dono, 15/11/2026)? Não no pedido de
- * compra com certificado e sem arte final: a reposição e a encomenda sem
- * certificado novo (a arte final só nasce com certificado novo, ou no
- * pedido do Book). Pelas chaves dos itens do pedido.
- */
-export function sealArtApplies(
-  order: Pick<Order, "flow">,
-  requirementKeys: readonly string[],
-): boolean {
-  if (!isPurchaseFlow(order)) return true;
-  const bases = requirementKeys.map(baseKeyOf);
-  return (
-    !bases.includes(LANE_KEYS.certificate) || bases.includes(LANE_KEYS.artFinal)
-  );
-}
-
-/** Pedidos (dos dados) em que a arte com o selo não vale (`sealArtApplies`). */
-export async function ordersWithoutSealArt(
-  orders: Pick<Order, "id" | "flow">[],
-): Promise<Set<string>> {
-  const ids = orders.filter(isPurchaseFlow).map((o) => o.id);
-  if (!ids.length) return new Set();
-  const { listColumns } = await import("@/lib/db/lookup");
-  const rows = await listColumns(
-    getStore(),
-    "requirements",
-    ["orderId", "key"],
-    { filter: { orderId: ids } },
-  );
-  const keys = new Map<string, string[]>();
-  for (const r of rows)
-    keys.set(r.orderId, [...(keys.get(r.orderId) ?? []), r.key]);
-  return new Set(
-    orders
-      .filter(
-        (o) => isPurchaseFlow(o) && !sealArtApplies(o, keys.get(o.id) ?? []),
-      )
-      .map((o) => o.id),
   );
 }
 
@@ -2043,7 +1876,6 @@ export async function importTasks(
   // Certificação: quem recebe cada passo, lido uma vez para a lista toda.
   const ctx = await loadRoutingContext();
   const certPurchase = await purchaseOrdersNeedingCert(open);
-  const noSealArt = await ordersWithoutSealArt(open);
   // Wellmix: a mesma regra que o resumo do pedido guarda (docs/RESUMOS.md),
   // em duas partes: o que não depende de quem vê e, na hora, para quem é.
   if (isWellmix(user)) {
@@ -2059,7 +1891,6 @@ export async function importTasks(
             steps,
             certPurchase.has(order.id),
             await lpcoApplies(order),
-            !noSealArt.has(order.id),
             phaseOf.get(order.id),
           ),
           ctx,
@@ -2070,13 +1901,6 @@ export async function importTasks(
     }
     return out;
   }
-  // Já enviada e com o time da agência: sai de "aplicar o selo".
-  const sealsWaiting =
-    user.role === "agency"
-      ? await (
-          await import("./agency-review")
-        ).sealsInReview(open.map((o) => o.id))
-      : new Set<string>();
   for (const order of open) {
     const steps = rows.filter((r) => r.orderId === order.id);
     const phase = importPhase(order, phaseOf.get(order.id));
@@ -2093,10 +1917,8 @@ export async function importTasks(
       if (divergence ? !phase.divergence : !cert && !importLive) continue;
       if (groupOf(tpl) === "samples" && !samplesOn) continue;
       // Container na origem só no pedido de compra; nele, sem os papéis antigos.
-      if (!stepApplies(order, tpl.key, lpco, steps, !noSealArt.has(order.id)))
-        continue;
+      if (!stepApplies(order, tpl.key, lpco, steps)) continue;
       const step = steps.find((s) => s.key === tpl.key);
-      if (tpl.key === "cert_seal_art" && sealsWaiting.has(order.id)) continue;
       if (cert) {
         const candidate = certCandidate(order, tpl, step, steps, gate);
         const task = candidate && routeCert(order, tpl, candidate, ctx);
@@ -2261,8 +2083,6 @@ export function wellmixImportCandidates(
   purchaseNeedsCert: boolean,
   /** LPCO: o pedido tem produto de NCM que exige (lpcoApplies). */
   lpcoRequired = false,
-  /** A arte com o selo vale (`sealArtApplies`). */
-  sealArt = true,
   /** Marcos e sinal do pedido (fase 5g, `importPhase`). */
   phaseInput: ImportPhaseInput = {},
 ): ImportCandidate[] {
@@ -2280,7 +2100,7 @@ export function wellmixImportCandidates(
     } else if (!cert && !importLive) continue;
     // Container na origem só no pedido de compra; nele, sem os passos antigos
     // do despachante e do agente (docs/SHIPPING_DOCS.md).
-    if (!stepApplies(order, tpl.key, lpco, steps, sealArt)) continue;
+    if (!stepApplies(order, tpl.key, lpco, steps)) continue;
     // Amostras: passos da trading e da agência na China, nunca da Wellmix
     // por esta lista (docs/SAMPLE_FLOW.md).
     if (groupOf(tpl) === "samples") continue;
@@ -2362,10 +2182,8 @@ export function routeImportCandidates(
       const { route, ...draft } = task;
       if (!mine(route)) continue;
       if (draft.kind === "cert_validate" && !teamView) {
-        // Quem enviou não valida o próprio envio; a arte com o selo, só
-        // quem pode validar arte.
+        // Quem enviou não valida o próprio envio.
         if (ownsUser(user, candidate.submitterId)) continue;
-        if (tpl.key === "cert_seal_art" && !canValidateArt(user, ctx)) continue;
       }
       out.push({
         ...draft,
@@ -2479,10 +2297,9 @@ export async function laterStepsFor(
     steps,
     isPurchaseFlow(order) ? await purchaseNeedsCertification(order) : false,
   );
-  const noSealArt = (await ordersWithoutSealArt([order])).has(order.id);
   for (const tpl of IMPORT_STEPS) {
     if (options.openKeys.has(tpl.key)) continue;
-    if (tpl.key === "cert_seal_art" && noSealArt) continue;
+    if (tpl.retired) continue;
     const step = steps.find((x) => x.key === tpl.key);
     if (isDone(step)) continue;
     const group = groupOf(tpl);
@@ -2508,10 +2325,8 @@ export async function laterStepsFor(
       );
       const validating =
         !!validateRoute &&
-        !agencyChecksSeal(order, tpl.key, step) &&
         reaches(user, validateRoute) &&
-        !ownsUser(user, step?.submittedByUserId) &&
-        (tpl.key !== "cert_seal_art" || canValidateArt(user, ctx));
+        !ownsUser(user, step?.submittedByUserId);
       if (doing || validating) out.certification++;
       continue;
     }
@@ -2598,7 +2413,6 @@ export function openCertKeys(
   order: Order,
   steps: ImportStep[],
   purchaseNeedsCert: boolean,
-  sealArt = true,
 ): ImportStepKey[] {
   if (order.status === "CANCELLED" || order.status === "CLOSED") return [];
   const gate = certGate(order, steps, purchaseNeedsCert);
@@ -2606,7 +2420,7 @@ export function openCertKeys(
   return IMPORT_STEPS.filter(
     (tpl) =>
       groupOf(tpl) === "certification" &&
-      stepApplies(order, tpl.key, false, steps, sealArt) &&
+      stepApplies(order, tpl.key, false, steps) &&
       !!certCandidate(
         order,
         tpl,
@@ -2710,8 +2524,6 @@ export function openImportStepKeys(
     milestones?: readonly MilestoneProgressLike[] | null;
     /** O sinal ao fornecedor (item `down_payment`): feito, aberto ou sem. */
     downPayment?: DownPaymentState;
-    /** A arte com o selo vale (`sealArtApplies`). */
-    sealArt?: boolean;
     /**
      * As listas da Wellmix contam o booking aberto também antes da
      * solicitação enviada (o pedido fica na Solicitação de Container); a trava é
@@ -2733,15 +2545,7 @@ export function openImportStepKeys(
     if (group === "certification" ? !options.certification : !flowing)
       return false;
     if (group === "samples" && !options.samples) return false;
-    if (
-      !stepApplies(
-        order,
-        tpl.key,
-        options.lpco ?? false,
-        steps,
-        options.sealArt ?? true,
-      )
-    )
+    if (!stepApplies(order, tpl.key, options.lpco ?? false, steps))
       return false;
     if (tpl.key === "bl" && isPurchaseFlow(order)) return false;
     return (

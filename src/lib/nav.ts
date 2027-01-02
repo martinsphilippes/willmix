@@ -577,7 +577,7 @@ export function navFor(
           // 03/12/2026, "Regras pela Família"; antes Linhas, /app/lines).
           ["lines", { href: "/app/registry/family", key: "nav.lines" }],
           // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026): ver o que
-          // há lá e cadastrar. Manuais e layouts: só o Marketing.
+          // há lá e cadastrar. Layouts de embalagem: só o Marketing.
           [
             "products",
             { href: "/app/registry/group", key: "nav.registryGroups" },

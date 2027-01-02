@@ -781,7 +781,7 @@ export function laneRequirements(
         // validação que já tem).
         req(
           laneKey(LANE_KEYS.art, item.id),
-          of("Layout da Embalagem"),
+          of("Arte Final"),
           "file",
           roles.art,
         ),
@@ -1032,12 +1032,7 @@ export function artLaneRequirements(
         "supplier",
       ),
       // Sem a validação da Wellmix (dono, 17/12/2026).
-      req(
-        laneKey(LANE_KEYS.art, item.id),
-        of("Layout da Embalagem"),
-        "file",
-        artRole,
-      ),
+      req(laneKey(LANE_KEYS.art, item.id), of("Arte Final"), "file", artRole),
     ];
   });
 }

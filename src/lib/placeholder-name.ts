@@ -87,16 +87,17 @@ export function nameOfLabel(label: string): string {
 export const titleOfLabel = (label: string) =>
   label.split(NAME_SEPARATOR)[0].trim();
 
-/** O nome do arquivo que a agência envia no Artwork (dono, 30/12/2026). */
-export const PACKAGING_LAYOUT_LABEL = "Layout da Embalagem";
+/** O nome do arquivo que a agência envia no Artwork (dono, 02/01/2027). */
+export const FINAL_ART_LABEL = "Arte Final";
 
 /**
  * O rótulo gravado, com o nome de hoje: o item do arquivo da agência foi
- * gravado como "Arte · Jarra", "Artwork · Jarra" ou "Arte da embalagem".
+ * gravado como "Arte · Jarra", "Artwork · Jarra", "Arte da embalagem" ou
+ * "Layout da Embalagem".
  */
 export const currentLabel = (r: { key: string; label: string }) =>
   r.key === "art" || r.key.startsWith("art__")
-    ? titleWithName(PACKAGING_LAYOUT_LABEL, nameOfLabel(r.label))
+    ? titleWithName(FINAL_ART_LABEL, nameOfLabel(r.label))
     : r.label;
 
 /** Código do erro quando alguém tenta gravar o marcador como nome. */

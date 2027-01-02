@@ -13,7 +13,16 @@ import {
   type RegistryErrorCode,
   type RegistryResult,
 } from "@/lib/sankhya-registry";
-import { requireUser, run, str } from "./helpers";
+import type { FormActionState } from "@/lib/form-action-state";
+import {
+  field,
+  oneFile,
+  requireUser,
+  run,
+  runState,
+  runStateInPlace,
+  str,
+} from "./helpers";
 
 /*
  * Grupo, Cód. da Linha e Layout da embalagem criados no Sankhya pelo portal
@@ -51,10 +60,6 @@ const schema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("layout"),
     name: name(LAYOUT_NAME_MAX),
-    manualId: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{1,64}$/)
-      .nullish(),
     fileKey: z
       .string()
       .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
@@ -124,17 +129,53 @@ export async function signLayoutFileAction(
   }
 }
 
+const LAYOUTS = "/app/registry/layout";
+/** O código do Sankhya ou o id do layout que ainda não está lá. */
+const LAYOUT_KEY = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
+/** O lápis da linha: o nome do layout e o Manual de identidade visual. */
+export async function updateLayoutAction(
+  _prev: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
+  const user = await requireUser();
+  return runState(LAYOUTS, async () => {
+    assertScreen(user, "visualIdentity");
+    const { updateLayout } = await import("@/lib/services/sankhya-registry");
+    await updateLayout(user, LAYOUT_KEY.parse(str(form, "layout")), {
+      name: field(form, "name", name(LAYOUT_NAME_MAX)),
+      file: await oneFile(form, "file"),
+      origin: await origin(),
+    });
+    return `${LAYOUTS}?layout=saved`;
+  });
+}
+
+/** O toggle da coluna Situação. */
+export async function toggleLayoutAction(
+  _prev: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
+  const user = await requireUser();
+  return runStateInPlace(LAYOUTS, async () => {
+    assertScreen(user, "visualIdentity");
+    const { setLayoutActive } = await import("@/lib/services/sankhya-registry");
+    await setLayoutActive(
+      user,
+      LAYOUT_KEY.parse(str(form, "layout")),
+      z.enum(["1", "0"]).parse(str(form, "on")) === "1",
+    );
+  });
+}
+
 /** "Enviar ao Sankhya" no layout que ainda está só no portal. */
 export async function retryLayoutSyncAction(form: FormData) {
   const user = await requireUser();
-  const back = "/app/registry/layout";
+  const back = LAYOUTS;
   await run(back, async () => {
     assertScreen(user, "visualIdentity");
     const { retryLayoutSync } = await import("@/lib/services/sankhya-registry");
-    const id = z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{1,64}$/)
-      .parse(str(form, "id"));
+    const id = LAYOUT_KEY.parse(str(form, "id"));
     return `${back}?sync=${await retryLayoutSync(user, id)}`;
   });
 }

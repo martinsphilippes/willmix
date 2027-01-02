@@ -48,12 +48,9 @@ describe("de quem é cada pendência", () => {
     });
   });
 
-  it("certificação: só o administrador; o selo na arte, quem faz a arte", () => {
+  it("certificação: só o administrador", () => {
     expect(kindGate("cert_step", "cert_seal")).toEqual({ admin: true });
     expect(kindGate("cert_validate", "cert_memorial")).toEqual({ admin: true });
-    expect(kindGate("cert_step", "cert_seal_art")).toEqual({
-      action: "art.design",
-    });
   });
 });
 

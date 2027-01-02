@@ -45,7 +45,7 @@ export const SCREENS = [
   "parties",
   "products",
   "lines",
-  // Manuais de identidade visual e layouts de embalagem (dono, 30/12/2026):
+  // Layouts de embalagem (dono, 30/12/2026):
   // só o Marketing da Wellmix abre e cadastra (a função Designer).
   "visualIdentity",
   // Preços das agências por embalagem (dono, 30/12/2026;
@@ -123,7 +123,7 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   // Famílias com as regras dos produtos (dono, 03/12/2026,
   // "Regras pela Família"): a tela das antigas Linhas ("lines").
   ["/app/registry/family", "lines"],
-  // Manuais e layouts de embalagem: só o Marketing (dono, 30/12/2026).
+  // Layouts de embalagem: só o Marketing (dono, 30/12/2026).
   ["/app/registry/layout", "visualIdentity"],
   ["/app/registry/agency-rates", "agencyRates"],
   // Grupos e Cód. da Linha do Sankhya (dono, 01/12/2026).

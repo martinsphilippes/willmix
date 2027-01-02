@@ -5,10 +5,10 @@
 Em caso de conflito, vale a decisão mais nova; entre os itens abaixo, a de cima.
 
 - **O Layout se troca na ficha do produto** (dono, 02/01/2027): em Produtos, aba Cadastro, o quadro "Layout da embalagem" busca entre os layouts cadastrados, e o "Salvar ficha" grava no Sankhya e no cadastro do portal. Detalhe na seção "Layout da embalagem na ficha do produto".
-- **O layout nasce no portal, mesmo sem o Sankhya** (dono, 02/01/2027): em Manuais e layouts, o layout é gravado no portal (`packaging_layouts`) e depois enviado ao Sankhya. Recusado, desligado ou fora do ar, ele fica na tabela com "Não sincronizado com o Sankhya", o motivo e o botão "Enviar ao Sankhya"; o portal tenta de novo de hora em hora. O Cadastrar produto só oferece o layout depois que ele tem o código do Sankhya. Grupo e Cód. da Linha continuam nascendo só no Sankhya.
+- **O layout nasce no portal, mesmo sem o Sankhya** (dono, 02/01/2027): em Layouts de embalagem, o layout é gravado no portal (`packaging_layouts`) e depois enviado ao Sankhya. Recusado, desligado ou fora do ar, ele fica na tabela com "Não sincronizado com o Sankhya", o motivo e o botão "Enviar ao Sankhya"; o portal tenta de novo de hora em hora. O Cadastrar produto só oferece o layout depois que ele tem o código do Sankhya. Grupo e Cód. da Linha continuam nascendo só no Sankhya.
 - **A embalagem é obrigatória para enviar ao Sankhya** (dono, 30/12/2026): Situação da embalagem, Tipo da embalagem e Layout da embalagem (`required: "sankhya"`).
-- **Manuais de identidade visual** (dono, 30/12/2026): o nível acima dos layouts de embalagem, em Cadastros → Manuais e layouts (`/app/registry/layout`), só para o Marketing da Wellmix. Detalhe na seção de mesmo nome.
-- **O Layout da embalagem só se escolhe** (dono, 30/12/2026): no Cadastrar produto, o campo busca e usa um layout já cadastrado. "Criar novo layout" existe só em Manuais e layouts.
+- **Layouts de embalagem, numa tabela só** (dono, 02/01/2027: "não faz mais sentido a hierarquia de manual de identidade"): em Cadastros → Layouts de embalagem (`/app/registry/layout`), só para o Marketing da Wellmix. O arquivo do layout é o Manual de identidade visual; a situação é um toggle e o lápis troca o nome ou o arquivo, com histórico. Detalhe na seção de mesmo nome.
+- **O Layout da embalagem só se escolhe** (dono, 30/12/2026): no Cadastrar produto, o campo busca e usa um layout já cadastrado. "Criar novo layout" existe só em Layouts de embalagem.
 - **O filho tem descrição, B2C e modelo próprios** (dono, 30/12/2026): no quadro "Variações: produtos filhos", a descrição do filho é aberta para editar (sem mexer, segue a do pai com a variação no fim; "Usar a descrição automática" desfaz), a Descrição B2C também (em branco, vai a do pai) e a caixa Variação de modelo leva o Sortimento Modelo do filho ao Sankhya (`AD_SORT_MODELO`, S ou N; o campo do pai saiu do formulário quando há filhos). Ficam em `registration.values` à parte dos campos do pai (`CHILD_FIELDS`, `childSentValues`, `src/lib/product-registration.ts`).
 - **Características na ficha do produto** (dono, 18/12/2026): na ficha do produto (`/app/products/<id>`, aba Cadastro), o quadro Características do Cadastrar produto abaixo de Fornecedores e negociação, lido do Sankhya na hora pelo CODPROD (TGFPRO e as sub-abas de composição, cor e Pantone; `readProductFeatures`, `src/lib/services/product-features.ts`) e gravado lá pelo "Salvar ficha", só o que mudou e antes de gravar a ficha (falhou, nada grava; `featureChanges`, `src/lib/product-features.ts`), com o digitado guardado por login até o Sankhya gravar e mostrado de volta na tela do erro (`form_drafts` `features:<produto>`); sem o Sankhya, sem código ou sem resposta, só o aviso, sem formulário. Material, Cor e Pantone (dono, 22/12/2026) e a Capacidade (dono, 23/12/2026) existem só nesse quadro e de lá alimentam o portal; no quadro Produto e na Ficha mestre, só no Novo produto e no produto sem código do Sankhya.
 - **Teste só pela Carga de teste** (dono, 24/12/2026): o quadro "Cópia de teste só no portal" e o botão "Criar a cópia de teste" saíram; para testar as etapas, docs/CARGA_TESTE.md. O que tem `portalOnly` (consulta, produto e pedidos) continua sem nunca ir ao Sankhya.
@@ -337,7 +337,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
 - **Grupo**: Categoria (só escolhe, entre as da família do book; com uma só, ela já vem), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
 - **Cód. da Linha**: só o nome.
-- **Layout da embalagem** (só em Manuais e layouts desde 30/12/2026): nome e o PDF do layout (a Marca Wellmix saiu, dono, 30/12/2026) (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- **Layout da embalagem** (só em Layouts de embalagem desde 30/12/2026): nome e o PDF do layout (a Marca Wellmix saiu, dono, 30/12/2026) (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
 - Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada; o layout não depende disso desde 02/01/2027). Sem isso, os campos seguem como antes.
 
 ### No Sankhya
@@ -365,15 +365,17 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - Alternativa em aberto: guardar o arquivo dentro do Sankhya (base64). Depende de a consultoria criar um campo de arquivo na `AD_LAYOUTS` e dizer como enviar.
 - Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`, a volta pelo login em `src/app/api/files/[id]/route.ts`.
 
-### Manuais de identidade visual
+### Layouts de embalagem
 
-Pedido do dono, 30/12/2026: "devemos ter um nível acima dos Layouts que os agrega, esta entidade é o Manual de identidade visual. E quem só tem acesso a esta tela é o pessoal de Marketing da Wellmix, que faz e gerencia estes cadastros".
+Pedido do dono, 02/01/2027: "não faz mais sentido a hierarquia de manual de identidade visual, ela é o campo do layout que mora o arquivo". O manual deixou de ser um nível acima dos layouts (30/12/2026): é o PDF do próprio layout.
 
-- **O manual** tem nome e o PDF, chamado na tela de "Manual de Identidade Visual". Existe só no portal (`identity_manuals`): o Sankhya não tem este cadastro. O código do layout no Sankhya entra no manual (`layoutCodes`); o que ainda não está lá entra pelo id do portal, trocado pelo código quando sincroniza. Um layout fica em um manual só.
-- **A tela** (`/app/registry/layout`, no menu "Manuais e layouts") mostra um quadro por manual com os layouts dele e, no fim, os "Sem manual". O manual do layout se troca na linha. Excluir o manual não mexe nos layouts.
-- **Quem abre**: a tela de acesso própria `visualIdentity`, de fábrica só na função Designer (o Marketing) e no administrador. As diretorias, o Comprador e o Cadastro deixaram de ver os layouts. O administrador muda em Funções e acessos.
-- **A agência** abre o arquivo do manual em "Informações e fotos do produto", no Artwork pronto e na foto comercial, pelo layout do Cadastrar produto ou, sem ele, o do produto no Sankhya (`productManual`, `sankhyaLayout`). O arquivo segue interno: abre pelo trabalho, como as fotos (docs/AGENCY_POOL.md).
-- Código: `src/lib/services/identity-manuals.ts`, `src/app/app/actions/identity-manuals.ts`, `src/app/app/registry/[kind]/_components/manuals.tsx`. Testes: `tests/unit/identity-manuals.test.ts`, `tests/unit/agency-work.test.ts`.
+- **A tela** (`/app/registry/layout`, no menu "Layouts de embalagem") é uma tabela só, com busca e ordem por qualquer coluna: Código, Layout, Manual de identidade visual (abre o PDF), Situação e Ações.
+- **Situação**: o toggle ativa e desativa o layout no Sankhya (`AD_LAYOUTS.ATIVO`). O inativo deixa de ser oferecido no produto; quem já o usa continua com ele. O layout que ainda não está no Sankhya mostra o aviso e o "Enviar ao Sankhya" no lugar do toggle.
+- **Ações**: o lápis troca o nome ou o PDF, no Sankhya e no portal, e mostra o histórico (quem, quando, o antes e o depois, com o PDF anterior). O histórico sai da Auditoria (entidade `packaging_layout`) e começa em 02/01/2027.
+- **Quem abre e muda**: a tela de acesso própria `visualIdentity`, de fábrica só na função Designer (o Marketing) e no administrador. O administrador muda em Funções e acessos.
+- **A agência** abre o manual no quadro "Material para a arte" do Artwork pronto e na foto comercial, pelo layout do Cadastrar produto ou, sem ele, o da ficha ou o do Sankhya (`productManual`, `sankhyaLayout`). O arquivo segue interno: abre pelo trabalho, como as fotos (docs/AGENCY_POOL.md).
+- **O que saiu**: os quadros por manual, criar e excluir manual e escolher o manual do layout. A tabela `identity_manuals` ficou no banco, vazia e sem uso.
+- Código: `src/app/app/registry/[kind]/_components/layouts.tsx`, `updateLayout`, `setLayoutActive` e `layoutHistory` em `src/lib/services/sankhya-registry.ts`, `src/lib/services/layout-manual.ts`. Testes: `tests/unit/sankhya-registry.test.ts`, `tests/unit/layout-manual.test.ts`, `tests/unit/agency-work.test.ts`, `tests/e2e/layouts.spec.ts`.
 
 ### Layout que o Sankhya ainda não tem
 
@@ -616,7 +618,7 @@ O dono pediu o quadro **Características** na ficha do produto (`/app/products/<
 
 Pedido do dono: "no cadastro do produto, tem que ser possível o usuário editar o Layout que o produto está vinculado". O Cadastrar produto já deixava escolher, mas a ficha (`/app/products/<id>`) não mostrava o campo, e o produto que veio do Sankhya não passa pelo Cadastrar produto.
 
-- **O quadro "Layout da embalagem"** fica na aba Cadastro, acima de Características, com a mesma leitura e a mesma gravação dele (`LAYOUT_FIELDS`, `src/lib/product-features.ts`; coluna `AD_CODLAYOUT`). Só escolhe entre os layouts ativos; criar segue em Manuais e layouts.
+- **O quadro "Layout da embalagem"** fica na aba Cadastro, acima de Características, com a mesma leitura e a mesma gravação dele (`LAYOUT_FIELDS`, `src/lib/product-features.ts`; coluna `AD_CODLAYOUT`). Só escolhe entre os layouts ativos; criar segue em Layouts de embalagem.
 - **Ao salvar**, a troca vai ao Sankhya e também ao cadastro do portal (`supplier_requests.registration`), para a aba "Cadastro no Sankhya", o manual da agência e um reenvio não voltarem ao layout antigo. A cópia da ordem de serviço do produto vence na hora (`expireServiceOrder`).
 - **Trocar, não esvaziar**: o layout é obrigatório no Sankhya; deixar em branco o que estava preenchido recusa a ficha (`product_features_layout_required`).
 - **Produto fora do Sankhya** (sem CODPROD ou só do portal): o quadro também aparece, e o layout fica só no portal, em `products.packageLayoutCode` e `packageLayoutName` e no cadastro do Cadastrar produto, quando há (`readPortalLayout`). Se o produto ainda vai ser cadastrado, o Cadastrar produto já abre com ele.

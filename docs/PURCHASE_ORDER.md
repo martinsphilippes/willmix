@@ -114,7 +114,7 @@ Regras:
   - faca e foto em alta → o designer do pedido faz a arte;
   - arte enviada → quem valida (o operador responsável pelo pedido);
   - arte validada e certificado emitido → o designer faz a arte final.
-- **Passos do selo (dono, 13/11/2026):** os passos do cartão Certificação (selo, memorial e arte com o selo) viram pendência quando algum produto exige certificação, cada um no login responsável: selo e memorial para a certificadora (OCP) do pedido, só ela envia (dono, 14/11/2026; até então, selo do despachante e memorial do analista), aplicar o selo para o designer do pedido ou a agência que faz a arte, validar a arte com o selo para o analista que pode validar arte (docs/CERTIFICATION.md, seção 13). Até 13/11/2026 não viravam pendência.
+- **Passos do selo (dono, 13/11/2026):** os passos do cartão Certificação (selo e memorial) viram pendência quando algum produto exige certificação, cada um no login responsável: selo e memorial para a certificadora (OCP) do pedido, só ela envia (dono, 14/11/2026; até então, selo do despachante e memorial do analista) (docs/CERTIFICATION.md; a arte com o selo saiu da Certificação em 02/01/2027). Até 13/11/2026 não viravam pendência.
 - **Responsável designado ou trocado depois:** designar ou trocar o designer (cartão Artes), a agência ou a certificadora (Parceiros do pedido) ou o analista passa as tarefas abertas para quem recebe agora, sem duplicar. O que já foi feito não muda (seção "Quem faz cada tarefa").
 - **Fim da etapa:** a etapa conclui quando todos os itens das três raias estão feitos.
 

@@ -397,8 +397,7 @@ export type SignSendBlocker = "art" | "seal";
 
 /**
  * "Enviar para assinatura" só libera com a arte da embalagem enviada e o
- * selo da certificadora já aplicado nela (a arte com o selo enviada e não
- * recusada). Devolve o que falta, na ordem em que se faz.
+ * selo da certificadora no pedido. Devolve o que falta, na ordem em que se faz.
  */
 export async function signSendBlockers(
   orderId: string,
@@ -420,15 +419,12 @@ export async function signSendBlockers(
     : whole?.status === "done";
   if (!artDone) missing.push("art");
   // Falha ao ler os passos do selo (tabela ainda não publicada): conta como
-  // selo não aplicado, sem derrubar a tela do pedido.
+  // selo não enviado, sem derrubar a tela do pedido.
   const steps = await store
     .list("import_steps", { filter: { orderId } })
     .catch(() => []);
-  const sealArt = steps.find((s) => s.key === "cert_seal_art");
-  if (
-    !sealArt ||
-    (sealArt.status !== "submitted" && sealArt.status !== "validated")
-  )
+  const seal = steps.find((s) => s.key === "cert_seal");
+  if (!seal || (seal.status !== "submitted" && seal.status !== "validated"))
     missing.push("seal");
   return missing;
 }

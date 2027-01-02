@@ -87,7 +87,6 @@ describe("certificação com o OCP", () => {
       "cert_registration",
       // Selo de certificação (tests/unit/cert-seal.test.ts).
       "cert_seal",
-      "cert_seal_art",
     ]);
     // O cartão de embarque não mostra passos da certificação.
     const imp = await f.importFlowView(admin, order);

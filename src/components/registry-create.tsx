@@ -37,8 +37,6 @@ import { DialogBox } from "./dialog-box";
 export interface RegistryCreateData {
   /** Categorias, Coleções e Sub grupos (Grupo). */
   parents?: readonly GroupParentTuple[];
-  /** Manuais de identidade visual que podem agregar o layout. */
-  manuals?: readonly { id: string; name: string }[];
   /** As Categorias do grupo que valem (as da família do book); nulo = todas. */
   categoryCodes?: readonly string[] | null;
 }
@@ -170,7 +168,6 @@ export function RegistryCreateDialog({
   );
   const [collection, setCollection] = useState<Level | null>(null);
   const [subgroup, setSubgroup] = useState<Level | null>(null);
-  const [manual, setManual] = useState<SearchOption | null>(null);
   // PDF do layout: sobe direto ao armazenamento ao cadastrar.
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -254,12 +251,7 @@ export function RegistryCreateDialog({
             }
           : kind === "line"
             ? { kind, name: clean }
-            : {
-                kind,
-                name: clean,
-                fileKey,
-                manualId: manual?.id ?? null,
-              };
+            : { kind, name: clean, fileKey };
       const result = await createRegistryItemAction(input).catch(
         (): RegistryResult => ({ ok: false, error: "failed" }),
       );
@@ -397,61 +389,41 @@ export function RegistryCreateDialog({
           </>
         ) : null}
         {kind === "layout" ? (
-          <>
-            {data.manuals?.length ? (
-              <div className="block" data-registry-manual>
-                <span className={field}>{labels.manual}</span>
-                <SearchPicker
-                  options={data.manuals.map((m) => ({
-                    id: m.id,
-                    name: m.name,
-                  }))}
-                  marker="registry-picker"
-                  kind="manual"
-                  disabled={pending}
-                  ariaLabel={labels.manual}
-                  labels={labels.picker}
-                  onChoose={setManual}
-                  onDeselect={() => setManual(null)}
-                />
-              </div>
-            ) : null}
-            <label className="block">
-              <span className={field}>{labels.file}</span>
-              <input
-                type="file"
-                accept="application/pdf,.pdf"
-                disabled={pending}
-                className="block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-zinc-800 hover:file:bg-zinc-50"
-                data-registry-file
-                onChange={(e) => {
-                  const pdf = e.target.files?.[0] ?? null;
-                  setError(null);
-                  if (
-                    pdf &&
-                    pdf.type !== "application/pdf" &&
-                    !/\.pdf$/i.test(pdf.name)
-                  ) {
-                    e.target.value = "";
-                    setFile(null);
-                    setError(labels.filePdf);
-                  } else if (pdf && pdf.size > LAYOUT_FILE_MAX_BYTES) {
-                    e.target.value = "";
-                    setFile(null);
-                    setError(
-                      labels.fileTooBig.replace(
-                        "{max}",
-                        String(LAYOUT_FILE_MAX_BYTES / 1_000_000),
-                      ),
-                    );
-                  } else setFile(pdf);
-                }}
-              />
-              <span className="mt-1 block text-[11px] text-zinc-500">
-                {labels.fileHint}
-              </span>
-            </label>
-          </>
+          <label className="block">
+            <span className={field}>{labels.file}</span>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              disabled={pending}
+              className="block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-zinc-800 hover:file:bg-zinc-50"
+              data-registry-file
+              onChange={(e) => {
+                const pdf = e.target.files?.[0] ?? null;
+                setError(null);
+                if (
+                  pdf &&
+                  pdf.type !== "application/pdf" &&
+                  !/\.pdf$/i.test(pdf.name)
+                ) {
+                  e.target.value = "";
+                  setFile(null);
+                  setError(labels.filePdf);
+                } else if (pdf && pdf.size > LAYOUT_FILE_MAX_BYTES) {
+                  e.target.value = "";
+                  setFile(null);
+                  setError(
+                    labels.fileTooBig.replace(
+                      "{max}",
+                      String(LAYOUT_FILE_MAX_BYTES / 1_000_000),
+                    ),
+                  );
+                } else setFile(pdf);
+              }}
+            />
+            <span className="mt-1 block text-[11px] text-zinc-500">
+              {labels.fileHint}
+            </span>
+          </label>
         ) : null}
         {error ? (
           <p

@@ -531,7 +531,6 @@ export default async function OrderPage({
   /* Visão interna: o que falta designar para cada tarefa da certificação ter
      dono (docs/CERTIFICATION.md, "Quem recebe cada tarefa"), e o pedido de
      compra cujos produtos não exigem certificação (nada vira pendência). */
-  const certInPool = certSteps.some((v) => v.assignee?.missing === "pool");
   const certMissingAnalyst = certSteps.some(
     (v) => v.assignee?.missing === "analyst",
   );
@@ -3639,21 +3638,6 @@ export default async function OrderPage({
                       {t("certFlow.notify.noOcp.body")}{" "}
                       <a href="#order-partners" className={linkClass}>
                         {t("certFlow.assign.ocp")}
-                      </a>
-                    </span>,
-                  ]
-                : []),
-              // Arte no bolsão das agências (D6b): ninguém aplica o selo até
-              // uma agência ou o Designer da Wellmix travar o pedido.
-              ...(certInPool && !certNotNeeded
-                ? [
-                    <span key="in-pool" data-cert-missing="pool">
-                      {t("certFlow.missingHint.pool")}{" "}
-                      <a
-                        href={ASSIGN_HREF.pool(order.id)}
-                        className={linkClass}
-                      >
-                        {t("certFlow.assign.pool")}
                       </a>
                     </span>,
                   ]

@@ -3,7 +3,6 @@ import { groupItems, groupKeyOf, groupOf } from "./helpers/groups";
 import {
   reachSignature,
   signOrderAs,
-  validateSealArt,
   withTempStore,
   agencyTakesOrder,
 } from "./setup";
@@ -212,7 +211,7 @@ describe("documento do pedido com duas assinaturas", () => {
       );
     expect(await sendTask(agency)).toBe(false);
     // A certificadora (OCP) do pedido envia o selo (só ela; dono,
-    // 14/11/2026) e a agência envia a arte com o selo.
+    // 14/11/2026).
     const flow = await import("@/lib/services/import-flow");
     const stepDoc = async (user: User, name: string) =>
       (
@@ -233,13 +232,12 @@ describe("documento do pedido com duas assinaturas", () => {
     await flow.submitStep(ocp, order.id, "cert_seal", {
       documentId: await stepDoc(ocp, "selo.pdf"),
     });
-    await flow.submitStep(agency, order.id, "cert_seal_art", {
-      documentId: await stepDoc(agency, "arte-com-selo.pdf"),
-    });
     expect(await sig.signSendBlockers(order.id)).toEqual([]);
     // A validação da arte saiu (dono, 17/12/2026): com a arte e o selo,
     // o documento já vai para assinatura.
-    await validateSealArt(admin, order.id);
+    await (
+      await import("@/lib/services/order-milestones")
+    ).flushMilestoneSync();
     expect(await sendTask(agency)).toBe(true);
     view = (await sig.getOrderSignatureView(admin, order.id))!;
     expect([view.awaitingSend, view.canSend, view.canSign]).toEqual([

@@ -176,13 +176,10 @@ export function kindGate(
         ? { action: "numerario.manage" }
         : LOGISTICA;
     case "cert_step":
-      // Aplicar o selo na arte (sem agência): quem faz a arte.
-      if (stepKey === "cert_seal_art") return { action: "art.design" };
       // Designar o despachante do pedido (parceiros do pedido): compras.
       if (stepKey === "assign") return COMPRAS;
       return ADMIN;
     case "cert_validate":
-      if (stepKey === "cert_seal_art") return { action: "art.validate" };
       return ADMIN;
   }
   return null;

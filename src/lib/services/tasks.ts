@@ -358,7 +358,7 @@ const SIGN_AFTER: ReadonlyArray<[string, string]> = [
 export function requirementWaiting(
   r: Pick<Requirement, "key">,
   stage: { open: readonly Pick<Requirement, "key">[]; all: Requirement[] },
-  options: { sealApplied: boolean; purchase: boolean },
+  options: { sealSent: boolean; purchase: boolean },
 ): boolean {
   // Aprovar a arte só vira pendência depois que a arte chega.
   if (r.key === "art_approval" && stage.open.some((x) => x.key === "art"))
@@ -372,7 +372,7 @@ export function requirementWaiting(
     )
   )
     return true;
-  if (r.key === ORDER_SIGN_SEND && !options.sealApplied) return true;
+  if (r.key === ORDER_SIGN_SEND && !options.sealSent) return true;
   // Raias do pedido de compra: só o que já está liberado.
   return options.purchase && blockedBy(r.key, stage.all).length > 0;
 }
@@ -421,10 +421,9 @@ const KIND_ORDER: string[] = [
 /*
  * Caminho da agência: o que chega na mão dela, na ordem em que acontece. É o
  * filtro "Etapa" da tela de pendências da agência (o grupo da pendência vira
- * `agency.<etapa>`): a arte do pedido e
- * o selo de certificação a aplicar na arte.
+ * `agency.<etapa>`): a arte do pedido (o selo entra na arte final).
  */
-export const AGENCY_STEPS = ["art", "seal"] as const;
+export const AGENCY_STEPS = ["art"] as const;
 export type AgencyStep = (typeof AGENCY_STEPS)[number];
 export const agencyGroup = (step: AgencyStep) => `agency.${step}`;
 const AGENCY_STEP_OF_KIND: Partial<Record<TaskKind, AgencyStep>> = {
@@ -433,7 +432,6 @@ const AGENCY_STEP_OF_KIND: Partial<Record<TaskKind, AgencyStep>> = {
   photo_request: "art",
   photo_request_review: "art",
   order_photo: "art",
-  cert_step: "seal",
 };
 
 const GROUP_ORDER = [
@@ -597,14 +595,14 @@ export function stageTaskDrafts(
   input: {
     orderById: Map<string, Order>;
     openRequirements: Requirement[];
-    sealApplied: Set<string>;
+    sealSent: Set<string>;
     lanes: Lanes | null;
     release: ReadonlyMap<string, MilestoneRelease>;
     /** Linhas dos marcos (prazo e início das pendências). */
     milestoneRows?: readonly TaskMilestoneRow[];
   },
 ): TaskDraft[] {
-  const { orderById, sealApplied, lanes, release } = input;
+  const { orderById, sealSent, lanes, release } = input;
   const openRequirements = releasedOpen(
     input.openRequirements,
     orderById,
@@ -638,7 +636,7 @@ export function stageTaskDrafts(
           r,
           { open: stageOpen, all: stageAll },
           {
-            sealApplied: sealApplied.has(r.orderId),
+            sealSent: sealSent.has(r.orderId),
             purchase: !!lanes && isPurchaseFlow(order),
           },
         ),
@@ -965,8 +963,8 @@ export async function pendingTasksFor(
   ]);
   const orderById = new Map(orders.map((o) => [o.id, o]));
 
-  // "Enviar para assinatura" só é pendência com o selo já aplicado na arte
-  // (antes disso não há o que apertar): uma consulta só para os pedidos em
+  // "Enviar para assinatura" só é pendência com o selo da certificadora
+  // no pedido (antes disso não há o que apertar): uma consulta só para os pedidos em
   // que o envio está aberto.
   const sendOrderIds = [
     ...new Set(
@@ -975,14 +973,14 @@ export async function pendingTasksFor(
         .map((r) => r.orderId),
     ),
   ];
-  const sealApplied = new Set(
+  const sealSent = new Set(
     sendOrderIds.length
       ? (
           await store
             .list("import_steps", {
-              filter: { orderId: sendOrderIds, key: "cert_seal_art" },
+              filter: { orderId: sendOrderIds, key: "cert_seal" },
             })
-            // Tabela ainda não publicada: nenhum selo aplicado.
+            // Tabela ainda não publicada: nenhum selo enviado.
             .catch(() => [])
         )
           .filter((s) => s.status === "submitted" || s.status === "validated")
@@ -1022,7 +1020,7 @@ export async function pendingTasksFor(
             .map((o) => [o.id, o]),
         ),
         openRequirements,
-        sealApplied,
+        sealSent,
         lanes,
         release,
         milestoneRows,
@@ -2337,14 +2335,6 @@ const SEAL_TASK_TEXT: Record<
   "cert_step:cert_seal": {
     title: "tasks.seal.issue.title",
     detail: "tasks.seal.issue.detail",
-  },
-  "cert_step:cert_seal_art": {
-    title: "tasks.seal.apply.title",
-    detail: "tasks.seal.apply.detail",
-  },
-  "cert_validate:cert_seal_art": {
-    title: "tasks.seal.validate.title",
-    detail: "tasks.seal.validate.detail",
   },
   assign_ocp: {
     title: "tasks.seal.assign.title",

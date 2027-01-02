@@ -667,12 +667,10 @@ export const SCENARIOS: Record<string, Scenario> = {
       memorial: true,
     });
   },
-  "Certificação: selo na arte": async (w) => {
+  "Certificação: selo enviado": async (w) => {
     const flow = await import("@/lib/services/import-flow");
-    for (const applied of [false, true]) {
-      const o = await orderAt(w, applied ? "Selo aplicado" : "Selo", "taken", {
-        line: CERT_LINE,
-      });
+    {
+      const o = await orderAt(w, "Selo", "taken", { line: CERT_LINE });
       await submitReq(w.admin, o, "cert_memorial_item__", {
         value: "sent",
         memorial: true,
@@ -688,10 +686,6 @@ export const SCENARIOS: Record<string, Scenario> = {
         await flow.submitStep(w.ext.ocp, o.id, key, {
           value,
           documentId: await doc(w.ext.ocp, o.id),
-        });
-      if (applied)
-        await flow.submitStep(w.ext.agency, o.id, "cert_seal_art", {
-          documentId: await doc(w.ext.agency, o.id),
         });
     }
     void certify;

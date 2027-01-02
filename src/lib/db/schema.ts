@@ -4506,13 +4506,7 @@ export interface AgencyLock extends BaseRow {
   extensionDecidedAt: string | null;
 }
 
-export const AGENCY_REVIEW_KINDS = [
-  "art",
-  "art_final",
-  "photo",
-  /** A arte com o selo, na Certificação (dono, 31/12/2026). */
-  "seal",
-] as const;
+export const AGENCY_REVIEW_KINDS = ["art", "art_final", "photo"] as const;
 export const AGENCY_REVIEW_STATUSES = [
   "waiting",
   "approved",
@@ -5426,33 +5420,14 @@ export interface ProductFamilyRow extends BaseRow {
 }
 
 /**
- * Manual de identidade visual (dono, 30/12/2026; docs/PRODUCT_REGISTRATION.md,
- * "Manuais de identidade visual"): o nível acima dos layouts de embalagem do
- * Sankhya. Existe só no portal; o Marketing cadastra, e a agência abre o
- * arquivo dele no trabalho do produto que usa um dos seus layouts.
- */
-export interface IdentityManual extends BaseRow {
-  name: string;
-  /** O arquivo do manual (PDF), documento interno. */
-  documentId?: string | null;
-  /**
-   * Códigos dos layouts do Sankhya (AD_LAYOUTS) que ele agrega; o que ainda
-   * não está lá entra pelo id (`packaging_layouts`).
-   */
-  layoutCodes?: string[] | null;
-  createdByUserId?: string | null;
-  updatedByUserId?: string | null;
-}
-
-/**
  * Layout de embalagem criado no portal (dono, 02/01/2027;
- * docs/PRODUCT_REGISTRATION.md, "Layout que o Sankhya ainda não tem"): nasce
+ * docs/PRODUCT_REGISTRATION.md, "Layouts de embalagem"): nasce
  * aqui e depois vai ao Sankhya (AD_LAYOUTS), que dá o código. Sem
- * `sankhyaCode`, ainda não está lá, e o manual o agrupa pelo id da linha.
+ * `sankhyaCode`, ainda não está lá.
  */
 export interface PackagingLayout extends BaseRow {
   name: string;
-  /** Endereço do portal que abre o PDF (vai em AD_LAYOUTS.LINK). */
+  /** O Manual de identidade visual: o endereço que abre o PDF (LINK). */
   link?: string | null;
   /** AD_LAYOUTS.CODIGO; nulo = não sincronizado. */
   sankhyaCode?: string | null;
@@ -6609,7 +6584,6 @@ export interface Tables {
   product_families: ProductFamilyRow;
   ncm_prices: NcmPrice;
   families: Family;
-  identity_manuals: IdentityManual;
   packaging_layouts: PackagingLayout;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
@@ -9321,17 +9295,6 @@ export const TABLES: Record<TableName, TableDef> = {
       familyCode: str(40),
     },
     indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
-  },
-  identity_manuals: {
-    label: "Manuais de identidade visual",
-    columns: {
-      name: str(120, true),
-      documentId: id(false),
-      layoutCodes: json(),
-      createdByUserId: id(false),
-      updatedByUserId: id(false),
-    },
-    indexes: [],
   },
   packaging_layouts: {
     label: "Layouts de embalagem criados no portal",

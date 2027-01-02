@@ -17,11 +17,6 @@ export async function completeCertification(wellmix: User, orderId: string) {
   const [ocp] = await store.list("users", {
     filter: { role: "ocp", partyId: order.ocpId!, active: true },
   });
-  const [agency] = order.agencyId
-    ? await store.list("users", {
-        filter: { role: "agency", partyId: order.agencyId, active: true },
-      })
-    : [];
   const file = async (who: User, key: string) =>
     (
       await uploadDocument(
@@ -33,7 +28,6 @@ export async function completeCertification(wellmix: User, orderId: string) {
   const steps: Array<[string, User, string | null]> = [
     ["cert_memorial", ocp, null],
     ["cert_seal", ocp, "SELO-1"],
-    ["cert_seal_art", agency ?? wellmix, null],
   ];
   for (const [key, who, value] of steps) {
     const have = (

@@ -116,8 +116,6 @@ export interface OrderFlowInput {
    * completude por bloco (fase 5g); sem ela, pelas linhas gravadas.
    */
   views?: readonly MilestoneProgressView[] | null;
-  /** A arte com o selo vale (`sealArtApplies`); sem valor, vale. */
-  sealArt?: boolean;
   /**
    * Vendas (dono, 08/12/2026): os produtos do pedido com algo aberto em
    * Amostras (amostra no show room a oferecer), Ofertas (venda ativada a
@@ -484,7 +482,7 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   const certKeys =
     input.certNeeded === undefined
       ? []
-      : openCertKeys(order, steps, input.certNeeded, input.sealArt ?? true);
+      : openCertKeys(order, steps, input.certNeeded);
   const keys = new Set([
     ...openImportStepKeys(order, steps, {
       certification,
@@ -494,7 +492,6 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       downPayment: input.downPayment
         ? "done"
         : downPaymentStateOf(input.openRequirements),
-      sealArt: input.sealArt,
       listed: true,
     }),
     ...certKeys,
