@@ -481,7 +481,9 @@ export function RegistryCreateDialog({
               ? labels.uploading
               : pending
                 ? labels.saving
-                : labels.save}
+                : kind === "layout"
+                  ? labels.saveLayout
+                  : labels.save}
           </Button>
         </div>
       </div>
@@ -501,7 +503,10 @@ export function RegistryCreateButton({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{
+    text: string;
+    pending: boolean;
+  } | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -517,10 +522,13 @@ export function RegistryCreateButton({
       {done ? (
         <p
           role="status"
-          className="text-sm text-emerald-700"
-          data-registry-done
+          className={cx(
+            "text-sm",
+            done.pending ? "text-amber-700" : "text-emerald-700",
+          )}
+          data-registry-done={done.pending ? "pending" : "synced"}
         >
-          {done}
+          {done.text}
         </p>
       ) : null}
       {open ? (
@@ -531,11 +539,13 @@ export function RegistryCreateButton({
           data={data}
           onClose={() => setOpen(false)}
           onCreated={(result) => {
-            setDone(
-              labels.done
+            // O motivo de não estar no Sankhya aparece na linha do layout.
+            setDone({
+              text: (result.pending ? labels.donePending : labels.done)
                 .replace("{name}", result.option.name)
                 .replace("{code}", result.option.code),
-            );
+              pending: !!result.pending,
+            });
             router.refresh();
           }}
         />

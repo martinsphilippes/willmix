@@ -10,6 +10,10 @@ withTempStore();
 
 const erp = {
   on: true,
+  /** A AD_LAYOUTS recusa com este texto. */
+  refuse: null as string | null,
+  /** Código que o Sankhya já tem com o nome do layout. */
+  sameName: null as number | null,
   /** CODGRUPOPROD → [nome, pai]. */
   groups: new Map<string, [string, string | null]>(),
   /** O que a view do próximo código devolve em ANALITICO por pai. */
@@ -68,6 +72,8 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
           },
         ],
       };
+    if (sql.includes("FROM AD_LAYOUTS WHERE DESCRICAO"))
+      return { columns: [], rows: [{ CODIGO: erp.sameName }] };
     if (sql.includes("FROM AD_LAYOUTS"))
       return {
         columns: [],
@@ -92,6 +98,7 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     values: Record<string, unknown>;
     returnFields?: string[];
   }) => {
+    if (erp.refuse) throw new Error(erp.refuse);
     erp.saves.push(input);
     if (input.entity === "AD_LINHA")
       return { columns: ["CODLINHA"], rows: [{ CODLINHA: "42" }] };
@@ -133,6 +140,8 @@ const customer = { id: "u-cli", role: "customer", name: "Cliente" } as User;
 
 beforeEach(() => {
   erp.on = true;
+  erp.refuse = null;
+  erp.sameName = null;
   erp.next = 10902001;
   erp.saves = [];
   erp.sql = [];
@@ -358,6 +367,78 @@ describe("Cód. da Linha e Layout da embalagem", () => {
     expect(
       reg.cleanValues({ packageLayout: "9", "packageLayout:name": "CAIXA" }),
     ).toMatchObject({ packageLayout: "9", "packageLayout:name": "CAIXA" });
+  });
+});
+
+describe("layout que o Sankhya ainda não tem (dono, 02/01/2027)", () => {
+  const store = () => getStore();
+  const rowOf = async (name: string) =>
+    (await store().list("packaging_layouts")).find((r) => r.name === name)!;
+  const age = async (id: string) =>
+    store().update("packaging_layouts", id, {
+      triedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    });
+
+  it("recusado: fica no portal com o motivo, no manual, e o reenvio troca o id pelo código", async () => {
+    const manual = await store().create("identity_manuals", {
+      name: "Cozinha",
+      layoutCodes: [],
+    });
+    erp.refuse = "sem permissão na AD_LAYOUTS";
+    const made = await svc.createLayout(admin, {
+      name: "caixa recusada",
+      fileKey: null,
+      manualId: manual.id,
+    });
+    expect(made).toEqual({
+      code: "",
+      name: "CAIXA RECUSADA",
+      pending: { reason: "sem permissão na AD_LAYOUTS" },
+    });
+    const row = await rowOf("CAIXA RECUSADA");
+    expect(await svc.listUnsyncedLayouts()).toContainEqual({
+      code: row.id,
+      name: "CAIXA RECUSADA",
+      link: null,
+      active: true,
+      unsynced: "sem permissão na AD_LAYOUTS",
+    });
+    const codes = async () =>
+      (await store().get("identity_manuals", manual.id))?.layoutCodes;
+    expect(await codes()).toEqual([row.id]);
+    await expect(
+      svc.createLayout(admin, { name: "Caixa Recusada", fileKey: null }),
+    ).rejects.toMatchObject({ code: "exists" });
+
+    // Logo em seguida não repete; depois, envia e ganha o código.
+    erp.refuse = null;
+    expect(await svc.retryLayoutSync(admin, row.id)).toBe("wait");
+    expect(erp.saves).toEqual([]);
+    await age(row.id);
+    await expect(svc.retryLayoutSync(customer, row.id)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    expect(await svc.retryLayoutSync(admin, row.id)).toBe("synced");
+    expect(erp.saves).toHaveLength(1);
+    expect(await codes()).toEqual(["9"]);
+    expect(await svc.listUnsyncedLayouts()).toEqual([]);
+  });
+
+  it("Sankhya desligado: cria igual, e a rodada usa o que já existe lá com o mesmo nome", async () => {
+    erp.on = false;
+    const made = await svc.createLayout(admin, {
+      name: "caixa desligada",
+      fileKey: null,
+    });
+    expect(made.pending).toEqual({ reason: "sankhya_off" });
+    const row = await rowOf("CAIXA DESLIGADA");
+    await age(row.id);
+    expect(await svc.pushPendingLayouts()).toEqual({ sent: 0, failed: 0 });
+    erp.on = true;
+    erp.sameName = 77;
+    expect(await svc.pushPendingLayouts()).toEqual({ sent: 1, failed: 0 });
+    expect(erp.saves).toEqual([]);
+    expect((await rowOf("CAIXA DESLIGADA")).sankhyaCode).toBe("77");
   });
 });
 

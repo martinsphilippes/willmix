@@ -19,5 +19,13 @@ export async function GET(request: Request) {
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { pushPendingRegistrationFields } =
     await import("@/lib/services/product-registration");
-  return NextResponse.json(await pushPendingRegistrationFields());
+  const fields = await pushPendingRegistrationFields();
+  // Layouts de embalagem que nasceram no portal e o Sankhya ainda não tem.
+  const { pushPendingLayouts } =
+    await import("@/lib/services/sankhya-registry");
+  const layouts = await pushPendingLayouts().catch((error) => {
+    console.error("[registration-fields] layouts", error);
+    return { error: "layouts_failed" };
+  });
+  return NextResponse.json({ ...fields, layouts });
 }

@@ -127,6 +127,18 @@ export async function moveLayout(
   );
 }
 
+/** O layout do portal ganhou o código do Sankhya: troca o id por ele. */
+export async function layoutGotCode(id: string, code: string): Promise<void> {
+  const store = getStore();
+  for (const m of await listManuals())
+    if (m.layoutCodes?.includes(id))
+      await store.update("identity_manuals", m.id, {
+        layoutCodes: [
+          ...new Set(m.layoutCodes.map((c) => (c === id ? code : c))),
+        ],
+      });
+}
+
 /** Exclui o manual (os layouts continuam no Sankhya, sem manual). */
 export async function removeManual(user: User, id: string): Promise<void> {
   assertManage(user);

@@ -37,10 +37,8 @@ export async function moveLayoutAction(form: FormData) {
     const { moveLayout } = await import("@/lib/services/identity-manuals");
     await moveLayout(
       user,
-      z
-        .string()
-        .regex(/^\d{1,12}$/)
-        .parse(str(form, "layout")),
+      // O código do Sankhya ou o id do layout que ainda não está lá.
+      ID.parse(str(form, "layout")),
       ID.nullable().parse(str(form, "manualId") || null),
     );
     return `${PAGE}?manual=moved`;

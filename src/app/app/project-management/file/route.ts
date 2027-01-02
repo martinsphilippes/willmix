@@ -26,9 +26,9 @@ export async function GET(request: Request) {
   const known = acts.some(
     (row) =>
       has(row.data?.anexos as Att) ||
-      ((row.data?.etapas as Array<{ anexos?: Att }> | undefined) ?? []).some(
-        (item) => has(item?.anexos),
-      ),
+      (
+        (row.data?.etapas as Array<{ anexos?: Att }> | undefined) ?? []
+      ).some((item) => has(item?.anexos)),
   );
   if (!known) return new NextResponse("Not found", { status: 404 });
   const file = await store.streamFile(key);
