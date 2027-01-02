@@ -48,7 +48,7 @@ Pedido do dono, 03/12/2026: o administrador escolhe um perfil, da equipe ou de f
 A visão não grava nada em nome de ninguém.
 
 - O proxy marca o método da requisição (`x-wm-method`).
-- Com o cookie da visão, nenhuma gravação passa numa ação (POST). Isso vale para criar, alterar, apagar e subir arquivo. Fica no `CachedStore`, erro `profile_view_readonly`.
+- Com o cookie da visão, nenhuma gravação passa numa ação (POST). Isso vale para criar, alterar, apagar e subir arquivo. Fica no `CachedStore`, erro `profile_view_readonly`. A tela diz que nada foi gravado e manda sair da visão (`common.profileViewReadonly`).
 - A página (GET) não é barrada. O que ela grava sozinha segue como sempre.
 - O idioma escolhido na visão fica só no cookie.
 

@@ -2788,6 +2788,22 @@ create index if not exists "identity_manuals_created" on public."identity_manual
 create index if not exists "identity_manuals_created_id" on public."identity_manuals" ("createdAt", "id");
 create index if not exists "identity_manuals_name_id" on public."identity_manuals" ("name", "id");
 
+create table if not exists public."packaging_layouts" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."packaging_layouts" enable row level security;
+alter table public."packaging_layouts" add column if not exists "name" text;
+alter table public."packaging_layouts" add column if not exists "link" text;
+alter table public."packaging_layouts" add column if not exists "sankhyaCode" text;
+alter table public."packaging_layouts" add column if not exists "triedAt" timestamptz;
+alter table public."packaging_layouts" add column if not exists "syncError" text;
+alter table public."packaging_layouts" add column if not exists "createdByUserId" text;
+create index if not exists "packaging_layouts_created" on public."packaging_layouts" ("createdAt");
+create index if not exists "packaging_layouts_created_id" on public."packaging_layouts" ("createdAt", "id");
+create index if not exists "packaging_layouts_name_id" on public."packaging_layouts" ("name", "id");
+
 create table if not exists public."families" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

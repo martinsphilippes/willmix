@@ -64,7 +64,7 @@ describe("aba Análise do histórico de compras", () => {
       ["2026-01-10", 120],
       ["2026-04-10", 120],
     ]);
-    // Os anos vêm do atual para trás: o das compras pelo nome, não pela posição.
+    // A lista vai até o ano de hoje: procura o ano, não a posição.
     expect(result.years.find((y) => y.year === "2026")).toMatchObject({
       quantity: 240,
     });

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
+import { ProfileViewReadonlyError } from "@/lib/db/test-scope";
 import {
   COLOR_NAME_MAX,
   GROUP_NAME_MAX,
@@ -82,14 +83,16 @@ export async function createRegistryItemAction(
         kind: "line",
         option: await svc.createLine(user, data.name),
       };
-    return {
-      ok: true,
-      kind: "layout",
-      option: await svc.createLayout(user, { ...data, origin: await origin() }),
-    };
+    const { pending, ...option } = await svc.createLayout(user, {
+      ...data,
+      origin: await origin(),
+    });
+    return { ok: true, kind: "layout", option, pending };
   } catch (error) {
     if (error instanceof svc.RegistryError)
       return { ok: false, error: error.code, detail: error.detail };
+    if (error instanceof ProfileViewReadonlyError)
+      return { ok: false, error: "view" };
     console.error("[sankhya-registry] criar", data.kind, error);
     return { ok: false, error: "failed" };
   }
@@ -114,9 +117,26 @@ export async function signLayoutFileAction(
   } catch (error) {
     if (error instanceof svc.RegistryError)
       return { ok: false, error: error.code };
+    if (error instanceof ProfileViewReadonlyError)
+      return { ok: false, error: "view" };
     console.error("[sankhya-registry] link do PDF", error);
     return { ok: false, error: "upload" };
   }
+}
+
+/** "Enviar ao Sankhya" no layout que ainda está só no portal. */
+export async function retryLayoutSyncAction(form: FormData) {
+  const user = await requireUser();
+  const back = "/app/registry/layout";
+  await run(back, async () => {
+    assertScreen(user, "visualIdentity");
+    const { retryLayoutSync } = await import("@/lib/services/sankhya-registry");
+    const id = z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .parse(str(form, "id"));
+    return `${back}?sync=${await retryLayoutSync(user, id)}`;
+  });
 }
 
 /** "Atualizar do Sankhya" nas telas de Cadastros: lê as listas de novo. */
@@ -162,6 +182,8 @@ export async function createColorAction(
   } catch (error) {
     if (error instanceof svc.RegistryError)
       return { ok: false, error: error.code, detail: error.detail };
+    if (error instanceof ProfileViewReadonlyError)
+      return { ok: false, error: "view" };
     console.error("[sankhya-registry] cor", error);
     return { ok: false, error: "failed" };
   }

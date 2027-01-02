@@ -23,6 +23,7 @@ import {
   removeManualAction,
   saveManualAction,
 } from "../../../actions/identity-manuals";
+import { retryLayoutSyncAction } from "../../../actions/sankhya-registry";
 
 /*
  * Cadastros → Manuais e layouts (dono, 30/12/2026; docs/PRODUCT_REGISTRATION.md,
@@ -140,7 +141,9 @@ function LayoutsTable({
       <tbody>
         {rows.map((r) => (
           <tr key={r.code} className={rowClass} data-registry-row={r.code}>
-            <Td className="tabular-nums">{r.code}</Td>
+            <Td className="tabular-nums">
+              {r.unsynced == null ? r.code : "—"}
+            </Td>
             <Td className="font-medium">
               {r.missing ? (
                 <span className="font-normal text-zinc-500">
@@ -167,6 +170,25 @@ function LayoutsTable({
             <Td>
               {r.missing ? (
                 "—"
+              ) : r.unsynced != null ? (
+                <form
+                  action={retryLayoutSyncAction}
+                  className="max-w-xs space-y-1"
+                  data-layout-unsynced={r.code}
+                >
+                  <input type="hidden" name="id" value={r.code} />
+                  <Badge tone="warning">{t("registry.unsynced")}</Badge>
+                  {r.unsynced ? (
+                    <p className="text-xs text-zinc-500">
+                      {r.unsynced === "sankhya_off"
+                        ? t("registry.error.sankhya_off")
+                        : t("registry.detail", { detail: r.unsynced })}
+                    </p>
+                  ) : null}
+                  <SubmitButton variant="secondary" data-layout-sync={r.code}>
+                    {t("registry.sync.send")}
+                  </SubmitButton>
+                </form>
               ) : (
                 <Badge tone={r.active ? "success" : "neutral"}>
                   {r.active ? t("registry.active") : t("registry.inactive")}
