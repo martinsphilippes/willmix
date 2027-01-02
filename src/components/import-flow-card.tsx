@@ -90,9 +90,8 @@ export function ImportFlowCard({
   wellmix = false,
 }: {
   /**
-   * Quem vê é da Wellmix: na ação de outra empresa que ela pode registrar,
-   * a linha diz "você registra no lugar dela" (regras de consistência,
-   * docs/FLOW_MENU.md, regra 3).
+   * Quem vê é da Wellmix: no passo de um parceiro que o pedido não tem, a
+   * linha diz que a Wellmix registra (docs/FLOW_MENU.md, regra 3).
    */
   wellmix?: boolean;
   /**

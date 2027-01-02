@@ -8,7 +8,7 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { ActionPendingContext } from "./action-pending";
+import { ActionPendingContext, ViewOnlyContext } from "./action-pending";
 import { Button, cx, linkClass } from "./ui";
 
 /** Avisa a barra de progresso do topo que o envio terminou (navigation-progress). */
@@ -86,13 +86,17 @@ export function SubmitButton({
   pendingText,
   confirmText,
   form,
+  consult = false,
   ...props
 }: ComponentProps<typeof Button> & {
+  /** Vale também para quem só consulta (não grava nada da empresa). */
+  consult?: boolean;
   pendingText?: string;
   /** Pergunta antes de enviar (ações que não têm volta, ex.: excluir todas). */
   confirmText?: string;
 }) {
   const status = useFormStatus();
+  const blocked = useContext(ViewOnlyContext);
   const external = useExternalFormPending(form);
   // Dentro de um ActionForm: o envio é dele (o React não o informa).
   const actionPending = useContext(ActionPendingContext);
@@ -108,7 +112,8 @@ export function SubmitButton({
       aria-busy={pending}
       {...props}
       // Depois do spread: um `disabled` de quem chama não tira a proteção do envio.
-      disabled={pending || !!props.disabled}
+      disabled={pending || !!props.disabled || (!!blocked && !consult)}
+      title={blocked && !consult ? blocked : props.title}
       onClick={(event) => {
         if (confirmText && !window.confirm(confirmText)) {
           event.preventDefault();

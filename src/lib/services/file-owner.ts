@@ -8,8 +8,8 @@ import { getStore, type Document, type Order, type User } from "@/lib/db";
  * é de quem o enviou"): a Wellmix, o administrador inclusive, não troca, não
  * acrescenta e não exclui o que veio da agência, do fornecedor, da
  * certificadora ou de outro parceiro. Para mudar, ela recusa ou aponta o erro
- * e o parceiro envia de novo. O que a própria Wellmix registrou no lugar de
- * quem ainda não tinha enviado ela continua podendo mexer. Entre parceiros,
+ * e o parceiro envia de novo. O que a própria Wellmix registrou (num pedido
+ * sem o parceiro, ou antes de 02/01/2027) ela continua podendo mexer. Entre parceiros,
  * a trava é a de sempre: cada um só envia o item que é dele.
  */
 

@@ -38,16 +38,10 @@ export const pt = {
   "orderSign.notApplicable":
     "Este pedido é de antes da assinatura no portal: o documento fica só para consulta.",
   "orderSign.form.title": "Assinar",
-  "orderSign.form.title.onBehalf":
-    "Registrar a assinatura do fornecedor recebida por fora (administrador)",
   "orderSign.form.name": "Seu nome completo",
-  "orderSign.form.name.onBehalf": "Nome de quem assinou pelo fornecedor",
   "orderSign.form.agree":
     "Li o documento acima e concordo com produto, quantidade, preço, prazo e condição de pagamento.",
-  "orderSign.form.agree.onBehalf":
-    "Confirmo que recebi o documento assinado pelo fornecedor (papel ou e-mail) e que ele está guardado.",
   "orderSign.form.submit": "Assinar o documento",
-  "orderSign.form.submit.onBehalf": "Registrar a assinatura",
   "orderSign.form.note":
     "A assinatura registra o seu nome, o seu login, a data e a hora e esta versão do documento. É um aceite no portal, não um certificado digital.",
   "orderSign.done": "Assinatura registrada.",
@@ -230,16 +224,10 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.notApplicable":
     "This order predates signing in the portal: the document is for reference only.",
   "orderSign.form.title": "Sign",
-  "orderSign.form.title.onBehalf":
-    "Register the supplier's signature received outside the portal (administrator)",
   "orderSign.form.name": "Your full name",
-  "orderSign.form.name.onBehalf": "Name of who signed for the supplier",
   "orderSign.form.agree":
     "I have read the document above and agree with product, quantity, price, lead time and payment terms.",
-  "orderSign.form.agree.onBehalf":
-    "I confirm I received the document signed by the supplier (paper or e-mail) and that it is filed.",
   "orderSign.form.submit": "Sign the document",
-  "orderSign.form.submit.onBehalf": "Register the signature",
   "orderSign.form.note":
     "The signature records your name, your login, the date and time and this version of the document. It is an acceptance in the portal, not a digital certificate.",
   "orderSign.done": "Signature registered.",
@@ -416,15 +404,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderSign.waitingWellmix": "Wellmix 尚未签署。请在其之后签署。",
   "orderSign.notApplicable": "该订单早于系统内签署功能：文件仅供查阅。",
   "orderSign.form.title": "签署",
-  "orderSign.form.title.onBehalf": "登记在系统外收到的供应商签署（管理员）",
   "orderSign.form.name": "您的全名",
-  "orderSign.form.name.onBehalf": "代表供应商签署的人的姓名",
   "orderSign.form.agree":
     "我已阅读上述文件，并同意产品、数量、价格、交期和付款条件。",
-  "orderSign.form.agree.onBehalf":
-    "我确认已收到供应商签署的文件（纸质或电子邮件）并已存档。",
   "orderSign.form.submit": "签署文件",
-  "orderSign.form.submit.onBehalf": "登记签署",
   "orderSign.form.note":
     "签署会记录您的姓名、登录账号、日期时间以及文件的这一版本。这是系统内的确认，不是数字证书。",
   "orderSign.done": "签署已登记。",

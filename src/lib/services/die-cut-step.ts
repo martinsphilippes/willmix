@@ -33,7 +33,7 @@ export interface DieCutView {
   order: Order;
   /** A etapa está aberta: ainda dá para enviar e corrigir. */
   open: boolean;
-  /** Quem vê pode enviar os itens (o fornecedor do pedido ou a Wellmix). */
+  /** Quem vê pode enviar os itens (só o fornecedor do pedido). */
   canAct: boolean;
   products: DieCutViewProduct[];
   documents: Map<string, Document>;
@@ -135,7 +135,7 @@ export async function getDieCutView(
     order,
     // Fase 5d: aberto quando o marco Material de arte libera os itens.
     open: await dieCutOpen(mine),
-    canAct: isWellmix(user) || isOrderSupplier(user, order),
+    canAct: isOrderSupplier(user, order),
     products,
     documents: new Map(docs.map((d) => [d.id, d])),
     attachments,

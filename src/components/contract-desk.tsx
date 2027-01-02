@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isWellmix } from "@/lib/auth/permissions";
 import { can } from "@/lib/auth/function-access";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
@@ -32,7 +32,7 @@ import { partyOfRole, type TurnParty } from "@/lib/turn";
  * Wellmix e o fornecedor do pedido (o contrato tem o preço de compra).
  */
 
-type Side = "wellmix" | "supplier" | "onBehalf";
+type Side = "wellmix" | "supplier";
 
 export interface ContractRow {
   order: Order;
@@ -104,9 +104,7 @@ export async function loadContractRows(user: User): Promise<ContractRow[]> {
       : !sDone
         ? !wellmix
           ? "supplier"
-          : isAdmin(user)
-            ? "onBehalf"
-            : null
+          : null
         : null;
     rows.push({
       order,
@@ -126,9 +124,8 @@ export async function loadContractRows(user: User): Promise<ContractRow[]> {
   );
 }
 
-/** Pendência de quem vê: a assinatura dele (o administrador pelo fornecedor não conta). */
-export const contractRowIsMine = (r: ContractRow) =>
-  r.side === "wellmix" || r.side === "supplier";
+/** Pendência de quem vê: a assinatura dele. */
+export const contractRowIsMine = (r: ContractRow) => r.side !== null;
 
 export function ContractDesk({
   t,
@@ -247,29 +244,18 @@ export function ContractDesk({
                   >
                     <input type="hidden" name="orderId" value={row.order.id} />
                     <input type="hidden" name="back" value={back} />
-                    {row.side === "onBehalf" ? (
-                      <input type="hidden" name="onBehalf" value="1" />
-                    ) : null}
                     <FileField
                       name="signedFile"
                       required
                       accept="application/pdf,image/jpeg,image/png,image/webp"
-                      aria-label={t(
-                        row.side === "onBehalf"
-                          ? "flow.contract.uploadSupplier"
-                          : "flow.contract.upload",
-                      )}
+                      aria-label={t("flow.contract.upload")}
                       className="max-w-[11rem] text-[11px] file:mr-1 file:rounded file:border file:border-zinc-300 file:bg-white file:px-1.5 file:py-0.5 file:text-[11px]"
                     />
                     <button
                       type="submit"
                       className="whitespace-nowrap rounded bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-brand-700"
                     >
-                      {t(
-                        row.side === "onBehalf"
-                          ? "flow.contract.sendSupplier"
-                          : "flow.contract.send",
-                      )}
+                      {t("flow.contract.send")}
                     </button>
                   </form>
                 ) : (

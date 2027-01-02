@@ -1,3 +1,4 @@
+import { actorOf, partnerLogin } from "./helpers/actor";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,11 +44,13 @@ export async function sendForSignature(
   const [ocp] = await store.list("users", {
     filter: { role: "ocp", partyId: order.ocpId!, active: true },
   });
+  // Quem faz a arte: a agência do pedido; sem ela, a Wellmix.
+  const maker = order.agencyId ? await partnerLogin(order, "agency") : admin;
   for (const key of ["cert_seal", "cert_seal_art"] as const) {
     const steps = await store.list("import_steps", { filter: { orderId } });
     const have = steps.find((step) => step.key === key);
     if (have?.status === "submitted" || have?.status === "validated") continue;
-    const who = key === "cert_seal" ? ocp : admin;
+    const who = key === "cert_seal" ? ocp : maker;
     const doc = await uploadDocument(
       who,
       new File(["%PDF-1.4 selo"], `${key}.pdf`, { type: "application/pdf" }),
@@ -56,7 +59,7 @@ export async function sendForSignature(
     await flow.submitStep(who, orderId, key, { documentId: doc.id });
   }
   await validateSealArt(admin, orderId);
-  await s.sendOrderForSignature(admin, orderId);
+  await s.sendOrderForSignature(maker, orderId);
 }
 
 /**
@@ -143,7 +146,7 @@ export async function reachSignature(
         (r) => r.key === "art" || r.key.startsWith("art__"),
       );
       for (const art of arts)
-        await submitRequirement(admin, art.id, {
+        await submitRequirement(await actorOf(admin, art.id), art.id, {
           documentId: await fileFor(art.id),
         });
       if (stopAt === "art") return;
@@ -156,11 +159,11 @@ export async function reachSignature(
       const fresh = await getStore().get("orders", orderId);
       if (fresh?.status !== stage.key) break;
       if (r.type === "file" || r.type === "photo")
-        await submitRequirement(admin, r.id, {
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
           documentId: await fileFor(r.id),
         });
       else
-        await submitRequirement(admin, r.id, {
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
           value:
             r.type === "number" ? "1" : r.type === "date" ? "2026-10-01" : "ok",
         });

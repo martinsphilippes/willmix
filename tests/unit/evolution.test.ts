@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { addLegacyInspectionItems } from "./helpers/inspection-sheet";
 import { itemGroupKey } from "@/lib/order-groups";
@@ -187,21 +188,21 @@ describe("comparação comprado × inspecionado", () => {
             kitId: null,
             imageHash: null,
           });
-          await submitRequirement(admin, r.id, {
+          await submitRequirement(await actorOf(admin, r.id), r.id, {
             documentId: doc.id,
             signature: true,
           });
         } else if (r.type === "number")
-          await submitRequirement(admin, r.id, {
+          await submitRequirement(await actorOf(admin, r.id), r.id, {
             value: r.key === "weight" ? "2.4" : "1",
           });
         else if (r.type === "date")
-          await submitRequirement(admin, r.id, {
+          await submitRequirement(await actorOf(admin, r.id), r.id, {
             value: "2026-10-01",
             signature: true,
           });
         else
-          await submitRequirement(admin, r.id, {
+          await submitRequirement(await actorOf(admin, r.id), r.id, {
             value: "ok",
             signature: true,
           });

@@ -133,7 +133,20 @@ describe("gravar e ver", () => {
     expect(await save(agency, agency.partyId!)).toBe(0);
     await expect(save(agency, otherId)).rejects.toThrow("forbidden");
     await expect(save(supplier, otherId)).rejects.toThrow();
-    expect(await save(admin, otherId, { price: 70 })).toBe(1);
+    // A Wellmix compara, não preenche (dono, 02/01/2027).
+    await expect(save(admin, otherId, { price: 70 })).rejects.toThrow(
+      "forbidden",
+    );
+    const other = await getStore().create("users", {
+      email: "outra@agencia.local",
+      name: "Outra",
+      role: "agency",
+      partyId: otherId,
+      locale: "pt",
+      active: true,
+      passwordHash: null,
+    } as never);
+    expect(await save(other, otherId, { price: 70 })).toBe(1);
     expect((await svc.agenciesFor(agency)).map((a) => a.id)).toEqual([
       agency.partyId,
     ]);

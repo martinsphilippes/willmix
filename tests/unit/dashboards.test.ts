@@ -117,7 +117,7 @@ describe("painéis por área", () => {
   });
 
   it("produção: atraso informado e follow vencido aparecem", async () => {
-    await pr.savePlan(admin, order.id, {
+    await pr.savePlan(supplierA, order.id, {
       productionStartAt: new Date(Date.now() - 20 * 86_400_000).toISOString(),
       etd: "2026-12-01T12:00:00.000Z",
     });

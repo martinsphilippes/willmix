@@ -36,7 +36,7 @@ export function StepActionBlock({
   /** Quem faz (o papel, já traduzido). */
   by: string;
   optional?: boolean;
-  /** A Wellmix registra no lugar de quem é de fora. */
+  /** Passo de parceiro que o pedido não tem: a Wellmix registra. */
   onBehalf?: boolean;
   /** Recusada: o motivo (ou `true` sem motivo). */
   rejected?: string | true | null;

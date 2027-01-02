@@ -23,9 +23,9 @@ export class CommercialPhotoError extends Error {}
 /** Fotos guardadas por item (sobra para refazer). */
 export const COMMERCIAL_PHOTO_MAX = 4;
 
-/** Quem envia: a agência do pedido e a Wellmix. */
+/** Quem envia: a agência do pedido; sem ela, a Wellmix (o Designer dela). */
 export const canSendCommercialPhoto = (user: User, order: Order) =>
-  isWellmix(user) ||
+  (isWellmix(user) && !order.agencyId) ||
   (user.role === "agency" &&
     !!order.agencyId &&
     ownsParty(user, order.agencyId));

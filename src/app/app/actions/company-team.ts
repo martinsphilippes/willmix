@@ -6,7 +6,7 @@ import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
 import { loginLabel } from "@/lib/auth/login-id";
 import { LOCALES } from "@/lib/db/schema";
-import { errorCode, requireUser, runInPlace, str } from "./helpers";
+import { errorCode, requireUser, run, runInPlace, str } from "./helpers";
 
 /*
  * Usuários da empresa (dono, 19/12/2026; docs/EQUIPE_ACESSOS.md, seção 15):
@@ -85,6 +85,31 @@ export async function setArtValidatorAction(form: FormData) {
       .parse({ userId: str(form, "userId"), on: str(form, "on") });
     const { setArtValidator } = await import("@/lib/services/company-team");
     await setArtValidator(user, userId, on === "1");
+  });
+}
+
+/** O master define as telas da pessoa e se ela faz ou só consulta. */
+export async function setCompanyLoginAccessAction(form: FormData) {
+  const user = await requireUser();
+  await run("/app/company-users", async () => {
+    const { userId, mode, screens } = z
+      .object({
+        userId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/),
+        mode: z.enum(["act", "view"]),
+        screens: z.array(z.string().max(40)).max(100),
+      })
+      .parse({
+        userId: str(form, "userId"),
+        mode: str(form, "mode"),
+        screens: form.getAll("screen"),
+      });
+    const { setCompanyLoginAccess } =
+      await import("@/lib/services/company-team");
+    const saved = await setCompanyLoginAccess(user, userId, {
+      screens,
+      viewOnly: mode === "view",
+    });
+    return `/app/company-users?saved=access&who=${encodeURIComponent(saved.name)}`;
   });
 }
 

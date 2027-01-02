@@ -6,6 +6,7 @@ import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
 import { viewLensOf } from "@/lib/auth/profile-view";
 import { listViewProfiles } from "@/lib/services/profile-view";
 import { isCompanyMaster } from "@/lib/services/company-team";
+import { ViewOnlyProvider } from "@/components/action-pending";
 import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
 import { PortalTabs } from "@/components/portal-tabs";
 import { setProfileViewAction } from "./actions/profile-view";
@@ -676,6 +677,15 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                   </form>
                 </div>
               ) : null}
+              {user.viewOnly ? (
+                <div
+                  className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-950"
+                  data-view-only-banner
+                  role="status"
+                >
+                  {t("companyUsers.viewOnly.banner")}
+                </div>
+              ) : null}
               {unreadBar(t, digest)}
               {dataMode() === "memory" &&
               process.env.NODE_ENV === "production" ? (
@@ -692,7 +702,13 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 {user.mustChangePassword ? (
                   <PasswordChangeCard t={t} firstAccess />
                 ) : (
-                  <ChatAccess enabled={seesMessages}>{children}</ChatAccess>
+                  <ViewOnlyProvider
+                    message={
+                      user.viewOnly ? t("companyUsers.viewOnly.banner") : null
+                    }
+                  >
+                    <ChatAccess enabled={seesMessages}>{children}</ChatAccess>
+                  </ViewOnlyProvider>
                 )}
               </main>
               <footer className="border-t border-zinc-200 bg-white">

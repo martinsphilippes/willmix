@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { agencyTakesOrder, designerTakesOrder, withTempStore } from "./setup";
@@ -196,7 +197,7 @@ async function purchaseOrder(
 /** O responsável pelo pedido envia o memorial de certificação do produto. */
 async function sendMemorial(order: Order, user: User = operator) {
   const req = await requirementOf(order, LANE_KEYS.memorial);
-  await engine.submitRequirement(user, req.id, {
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
     value: "sent",
     memorial: true,
   });
@@ -226,7 +227,7 @@ async function submit(
     requirementId: req.id,
     type: photo ? "photo" : "other",
   });
-  await engine.submitRequirement(user, req.id, {
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
     value: null,
     documentId: doc.id,
   });
@@ -254,7 +255,9 @@ async function finishArtMaterial(order: Order) {
 /** Tentativa de enviar (sem arquivo): o servidor confere quem é antes. */
 async function trySubmit(user: User, order: Order, base: string) {
   const req = await requirementOf(order, base);
-  return engine.submitRequirement(user, req.id, { value: null });
+  return engine.submitRequirement(user, req.id, {
+    value: null,
+  });
 }
 
 /** As quatro tarefas deste pedido que o login vê em Pendências (chave base). */
@@ -354,11 +357,7 @@ describe("designer da Wellmix que travou, operador e certificadora: cada tarefa 
   });
 
   it("o certificado só a certificadora envia; com ele, a arte aparece só para o designer, que é avisado", async () => {
-    for (const user of [operator, designer, other])
-      await expect(trySubmit(user, order, "certificate")).rejects.toThrow(
-        "lane_not_assignee",
-      );
-    for (const user of [agency, supplierA])
+    for (const user of [operator, designer, other, admin, agency, supplierA])
       await expect(trySubmit(user, order, "certificate")).rejects.toThrow(
         "forbidden",
       );

@@ -591,6 +591,7 @@ function Thread({
                               value={m.id}
                             />
                             <SubmitButton
+                              consult
                               variant="ghost"
                               pendingText={t("messages.tr.pending")}
                               className={cx(

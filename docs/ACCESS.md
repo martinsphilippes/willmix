@@ -27,7 +27,23 @@ Cada um vê e faz só o que lhe cabe. Um arquivo enviado pela agência, pelo for
 
 - Vale nos itens dos passos do pedido, no die cut, na foto comercial, na arte e na correção dela, nos passos do embarque e da certificação, no draft de BL e nos documentos do embarque. O botão some e o servidor recusa.
 - A agência recebe os arquivos da Certificação e não envia nem troca certificado, memorial, registro ou selo.
-- Como foi lido (para o dono conferir): a Wellmix continua registrando o primeiro envio no lugar de quem ainda não mandou, e mexe só nesse, que é dela; o Designer da Wellmix que assumiu o pedido no bolsão refaz a arte; as fotos do Book e do cadastro do produto seguem com a Wellmix, que é a dona do cadastro.
+- O Designer da Wellmix que assumiu o pedido no bolsão refaz a arte; as fotos do Book e do cadastro do produto seguem com a Wellmix, que é a dona do cadastro. O que a Wellmix já tinha registrado antes de 02/01/2027 continua dela para corrigir.
+
+### O que é do parceiro, só ele registra (dono, 02/01/2027)
+
+Pergunta ao dono: a Wellmix pode registrar no lugar do parceiro que ainda não enviou? Resposta: "Não, a Wellmix não pode registrar no lugar dos parceiros".
+
+Com o parceiro ligado ao pedido (Supplier, agência, despachante, certificadora, transportadora, comex, agente de carga ou agência de marketing), a Wellmix, o administrador inclusive, não envia, não preenche, não aprova e não assina no lugar dele. A tela mostra com quem está a vez; o servidor recusa. Regra em `src/lib/auth/partner-acts.ts` (`inPartnersPlace`), usada nos itens dos passos, nos passos da importação, nos documentos do embarque, no die cut, nas fotos, na produção, no frete, nos preços das agências, na validação da arte da agência e no acordo de divergência.
+
+- **Pedido sem o parceiro:** não há de quem ser a vez. A Wellmix liga um ou, nos passos em que já era assim, faz. A tela diz isso.
+- **Parceiro ligado, mas sem login:** o pedido espera. A saída é criar o login dele (Equipe Externa).
+- **O que segue com a Wellmix** (como foi lido, para o dono conferir): a companhia marítima, que não entra no portal; a encomenda em nome do cliente, que não é parceiro; os Books e a planilha de frete que a Wellmix carrega; "Enviar para assinatura", que só põe o contrato na vez dela; dizer que o pedido não tem amostras; devolver ou desfazer a decisão do parceiro, para ele decidir de novo.
+- **Saiu:** a assinatura do fornecedor registrada pelo administrador (os contratos antigos seguem mostrando quem registrou), a resposta de frete pelo agente, os preços preenchidos pela agência e os dados da produção pelo fornecedor.
+- Testes: `tests/unit/partner-acts.test.ts` e o caso recusado no teste de cada tela.
+
+### O master da empresa define o acesso do time dele (dono, 02/01/2027)
+
+O primeiro login do parceiro escolhe as telas de cada pessoa do time e se ela faz ou só consulta: docs/EQUIPE_ACESSOS.md, seção 15.
 
 ## 4. Matriz função → telas (operador Wellmix)
 

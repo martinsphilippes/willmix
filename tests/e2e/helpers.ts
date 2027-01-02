@@ -26,11 +26,11 @@ export const pdf = {
   buffer: Buffer.from("%PDF-1.4\n%fake\n"),
 };
 
-export async function login(page: Page, email: string) {
+export async function login(page: Page, email: string, password = PASSWORD) {
   await page.context().clearCookies();
   await page.goto("/login");
   await page.getByLabel(/e-mail|email|邮箱/i).fill(email);
-  await page.getByLabel(/senha|password|密码/i).fill(PASSWORD);
+  await page.getByLabel(/senha|password|密码/i).fill(password);
   await page.getByRole("button", { name: /entrar|sign in|登录/i }).click();
   await page.waitForURL(/\/app/);
 }

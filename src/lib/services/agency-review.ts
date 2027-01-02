@@ -81,7 +81,7 @@ export async function isArtValidator(user: User): Promise<boolean> {
 type Work = { agencyId: string | null; workerUserId: string | null };
 
 export interface ReviewDecider {
-  /** Pode decidir (o administrador sempre pode). */
+  /** Pode decidir. */
   can: (work: Work) => boolean;
   /** É a vez dele: entra nas Pendências. */
   turn: (work: Work) => boolean;
@@ -107,11 +107,8 @@ export async function reviewDecider(user: User): Promise<ReviewDecider> {
     (!w.agencyId ||
       w.agencyId === WELLMIX_AGENCY_ID ||
       !validatorsIn(team.filter((u) => u.partyId === w.agencyId)).length);
-  return {
-    turn,
-    can: (w) =>
-      turn(w) || (user.role === "admin" && w.workerUserId !== user.id),
-  };
+  // O administrador também não decide no lugar da agência (dono, 02/01/2027).
+  return { turn, can: turn };
 }
 
 /** A quem avisar: os validadores da agência; sem nenhum, a Wellmix. */

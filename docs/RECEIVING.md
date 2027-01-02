@@ -27,17 +27,18 @@ divergências novas abre um **lote** (`divergence_lots`, número próprio) com o
 itens e as quantidades com problema: falta, sobra ou avaria. Um pedido pode ter
 mais de um lote. Os quatro passos ficam dentro do lote:
 
-| Passo | Faz | Aprova | Depende de |
-| --- | --- | --- | --- |
-| E24 Compras avisada | o sistema, sozinho: avisa a Diretoria de compras e os compradores (`approve.purchasingDirector`, `receiving.follow`) | — | — |
-| E25 Fornecedor comunicado | Diretoria de compras: o que foi comunicado | a Trading responde: aceita, contesta ou repõe, com texto | — |
-| E26 Evidências | Compras com a Logística (`receiving.follow`, `receiving.quality` ou a diretoria): texto e fotos, vídeos ou arquivos (obrigatórios) | a Trading aprova ou devolve com o motivo | — |
-| E27 Mitigação financeira | Financeiro (tela Financeiro ou `numerario.manage`) ou o Agente de carga do pedido: desconto, crédito em conta corrente, multa ou sem valor, com o valor e a moeda | a Trading aprova o Acordo de Divergência (fecha o lote) ou devolve | E25 respondido **e** E26 aprovado |
+| Passo                     | Faz                                                                                                                                                               | Aprova                                                             | Depende de                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------- |
+| E24 Compras avisada       | o sistema, sozinho: avisa a Diretoria de compras e os compradores (`approve.purchasingDirector`, `receiving.follow`)                                              | —                                                                  | —                                 |
+| E25 Fornecedor comunicado | Diretoria de compras: o que foi comunicado                                                                                                                        | a Trading responde: aceita, contesta ou repõe, com texto           | —                                 |
+| E26 Evidências            | Compras com a Logística (`receiving.follow`, `receiving.quality` ou a diretoria): texto e fotos, vídeos ou arquivos (obrigatórios)                                | a Trading aprova ou devolve com o motivo                           | —                                 |
+| E27 Mitigação financeira  | Financeiro (tela Financeiro ou `numerario.manage`) ou o Agente de carga do pedido: desconto, crédito em conta corrente, multa ou sem valor, com o valor e a moeda | a Trading aprova o Acordo de Divergência (fecha o lote) ou devolve | E25 respondido **e** E26 aprovado |
 
 Regras:
 
-- A **Trading** é o fornecedor do pedido, com o login dele. O administrador
-  age por todos, também pela Trading quando ela não tem login.
+- A **Trading** é o fornecedor do pedido, com o login dele. Só ela aprova;
+  o administrador decide apenas no pedido sem fornecedor (dono, 02/01/2027) e
+  age pelos papéis da equipe.
 - Sem ninguém com a ação na equipe, a Wellmix faz o passo e os avisos vão aos
   administradores.
 - Quem faz é avisado quando chega a sua vez. A Trading é avisada a cada envio.

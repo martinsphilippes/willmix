@@ -1,3 +1,4 @@
+import { actorOf } from "../helpers/actor";
 import type { Order, User } from "@/lib/db/schema";
 import { approveMilestones } from "../helpers/approvals";
 import { sheetFor } from "../quote-sheet-fixture";
@@ -353,7 +354,7 @@ const submitReq = async (
   const engine = await import("@/lib/workflow/engine");
   for (const r of await requirementsOf(order.id))
     if (r.key.startsWith(prefix) && r.status !== "done")
-      await engine.submitRequirement(user, r.id, {
+      await engine.submitRequirement(await actorOf(user, r.id), r.id, {
         value: input.value ?? null,
         ...(input.memorial ? { memorial: true } : {}),
         ...(input.file

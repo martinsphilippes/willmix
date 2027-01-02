@@ -58,6 +58,7 @@ export function PasswordChangeCard({
                 {t("password.first.skipHint")}
               </p>
               <SubmitButton
+                consult
                 variant="secondary"
                 pendingText={t("password.pending")}
               >

@@ -720,7 +720,10 @@ const isFunctionActor = (actor: StepActor): actor is FunctionActor =>
 export function actsAs(user: User, order: Order, actor: StepActor): boolean {
   if (isFunctionActor(actor))
     return isAdmin(user) || (isWellmix(user) && can(user, ACTOR_ACTION[actor]));
-  if (isWellmix(user)) return true;
+  // O passo do parceiro que o pedido tem é só dele (dono, 02/01/2027;
+  // src/lib/auth/partner-acts.ts).
+  if (isWellmix(user))
+    return actor === "wellmix" || !partnerAssigned(order, actor);
   if (actor === "wellmix") return false;
   // Certificação: o despachante do pedido (ou a certificadora designada).
   if (actor === "ocp") return isOrderCertifier(user, order);
@@ -1056,6 +1059,11 @@ export interface SubmitInput {
    * services/agency-review.ts marca.
    */
   agencyApprover?: User;
+  /**
+   * Passo que fecha com o dado que o próprio parceiro já enviou noutra tela
+   * (a retirada das amostras). Só o serviço marca, nunca a ação da tela.
+   */
+  fromPartner?: boolean;
 }
 
 /** Documentos com "Substituir arquivo" no quadro do alto: o selo e o memorial. */
@@ -1100,7 +1108,8 @@ export async function submitStep(
 ): Promise<ImportStep> {
   const order = await loadOrder(orderId);
   const tpl = stepTemplate(key);
-  if (!(await canSubmitStep(user, order, key))) throw new ForbiddenError();
+  if (!input.fromPartner && !(await canSubmitStep(user, order, key)))
+    throw new ForbiddenError();
   // Pedido pausado (canal cinza ou vermelho): nada anda até o admin retomar.
   (await import("./delivery")).assertNotPaused(order);
   const store = getStore();

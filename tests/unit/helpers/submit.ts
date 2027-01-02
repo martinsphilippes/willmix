@@ -1,3 +1,4 @@
+import { actorOf } from "./actor";
 /*
  * Conclui um item qualquer nos testes que andam o pedido pelas etapas: o de
  * arquivo ou foto ganha um documento (a arte por produto do pedido clássico,
@@ -28,7 +29,12 @@ export async function submitAny(
       uploadedByUserId: user.id,
       visibility: "supplier",
     });
-    return submitRequirement(user, req.id, { documentId: doc.id });
+    return submitRequirement(await actorOf(user, req.id), req.id, {
+      documentId: doc.id,
+    });
   }
-  return submitRequirement(user, req.id, { value: "1", signature: true });
+  return submitRequirement(await actorOf(user, req.id), req.id, {
+    value: "1",
+    signature: true,
+  });
 }

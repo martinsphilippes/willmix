@@ -14,7 +14,7 @@ const BACK = "/app/notifications";
 
 /** Exclui um aviso; a lista se atualiza no lugar. */
 export async function deleteNotificationAction(form: FormData) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   await runInPlace(BACK, async () => {
     assertScreen(user, "notifications");
     const id = ID.parse(str(form, "id"));
@@ -26,7 +26,7 @@ export async function deleteNotificationAction(form: FormData) {
 
 /** Exclui todos os avisos do usuário. */
 export async function deleteAllNotificationsAction() {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   await run(BACK, async () => {
     assertScreen(user, "notifications");
     const { deleteInAppNotifications } =
@@ -38,7 +38,7 @@ export async function deleteAllNotificationsAction() {
 
 /** Abre um aviso: marca como lido e vai para a tela dele (sem link, volta à lista). */
 export async function openNotificationAction(form: FormData) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   await run(BACK, async () => {
     assertScreen(user, "notifications");
     const id = ID.parse(str(form, "id"));

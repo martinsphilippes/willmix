@@ -1,7 +1,7 @@
 import { FileField } from "@/components/file-field";
 import type { Translate } from "@/i18n";
 import type { Order, Requirement, User } from "@/lib/db/schema";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isWellmix } from "@/lib/auth/permissions";
 import { can } from "@/lib/auth/function-access";
 import { ownsParty } from "@/lib/auth/profile-view";
 import { contractDocumentReady } from "@/lib/purchase-rounds";
@@ -97,9 +97,8 @@ export function ContractTd({
   const wellmixDone = sig.wellmix?.status === "done";
   const supplierDone = sig.supplier?.status === "done";
   const id = encodeURIComponent(order.id);
-  // De quem é o envio agora: a Wellmix primeiro, depois o fornecedor (o
-  // administrador também sobe o do fornecedor recebido por fora).
-  const side: "wellmix" | "supplier" | "onBehalf" | null =
+  // De quem é o envio agora: a Wellmix primeiro, depois o fornecedor.
+  const side: "wellmix" | "supplier" | null =
     sig.wellmix && !wellmixDone
       ? isWellmix(user) && can(user, "contract.sign")
         ? "wellmix"
@@ -107,9 +106,7 @@ export function ContractTd({
       : sig.supplier && !supplierDone
         ? user.role === "supplier"
           ? "supplier"
-          : isAdmin(user)
-            ? "onBehalf"
-            : null
+          : null
         : null;
   const badge = (done: boolean, label: string, who: string) => (
     <span
@@ -161,29 +158,18 @@ export function ContractTd({
         >
           <input type="hidden" name="orderId" value={order.id} />
           <input type="hidden" name="back" value={back} />
-          {side === "onBehalf" ? (
-            <input type="hidden" name="onBehalf" value="1" />
-          ) : null}
           <FileField
             name="signedFile"
             required
             accept="application/pdf,image/jpeg,image/png,image/webp"
-            aria-label={t(
-              side === "onBehalf"
-                ? "flow.contract.uploadSupplier"
-                : "flow.contract.upload",
-            )}
+            aria-label={t("flow.contract.upload")}
             className="max-w-[10rem] text-[11px] file:mr-1 file:rounded file:border file:border-zinc-300 file:bg-white file:px-1.5 file:py-0.5 file:text-[11px]"
           />
           <button
             type="submit"
             className="rounded bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-brand-700"
           >
-            {t(
-              side === "onBehalf"
-                ? "flow.contract.sendSupplier"
-                : "flow.contract.send",
-            )}
+            {t("flow.contract.send")}
           </button>
         </form>
       ) : null}

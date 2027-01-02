@@ -142,10 +142,7 @@ export const pt = {
   "flow.contract.wellmix": "Wellmix",
   "flow.contract.supplier": "Fornecedor",
   "flow.contract.upload": "Contrato assinado e carimbado (PDF ou foto)",
-  "flow.contract.uploadSupplier":
-    "Contrato assinado e carimbado pelo fornecedor (PDF ou foto)",
   "flow.contract.send": "Enviar assinado",
-  "flow.contract.sendSupplier": "Enviar o do fornecedor",
   "flow.contract.signed": "Contrato assinado e carimbado recebido.",
   "flow.contractSign.title": "Contrato do pedido #{n}",
   "flow.contractSign.wellmix":
@@ -616,10 +613,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.contract.wellmix": "Wellmix",
   "flow.contract.supplier": "Supplier",
   "flow.contract.upload": "Signed and stamped contract (PDF or photo)",
-  "flow.contract.uploadSupplier":
-    "Contract signed and stamped by the supplier (PDF or photo)",
   "flow.contract.send": "Upload signed",
-  "flow.contract.sendSupplier": "Upload supplier's",
   "flow.contract.signed": "Signed and stamped contract received.",
   "flow.contractSign.title": "Contract of order #{n}",
   "flow.contractSign.wellmix":
@@ -1082,9 +1076,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.contract.wellmix": "Wellmix",
   "flow.contract.supplier": "供应商",
   "flow.contract.upload": "已签字盖章的合同（PDF 或照片）",
-  "flow.contract.uploadSupplier": "供应商签字盖章的合同（PDF 或照片）",
   "flow.contract.send": "上传已签合同",
-  "flow.contract.sendSupplier": "上传供应商合同",
   "flow.contract.signed": "已收到签字盖章的合同。",
   "flow.contractSign.title": "订单 #{n} 的合同",
   "flow.contractSign.wellmix": "上传 Wellmix 签字盖章的合同（包装之前）",

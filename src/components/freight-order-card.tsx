@@ -8,7 +8,6 @@ import {
   Alert,
   Badge,
   Card,
-  LinkButton,
   Table,
   Td,
   Th,
@@ -27,8 +26,8 @@ const FREIGHT_ERRORS = ["no_carriers", "no_cargo"] as const;
  * Frete marítimo do pedido (só a Wellmix), no padrão das telas de passo
  * (dono, 05/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos"), na ordem do
  * Mapa: R17 (a Wellmix pede o frete aos agentes de carga ativos com a
- * carga do pedido) e R18 (cada companhia informa o valor; a Wellmix pode
- * registrar no lugar dela pelo pedido de frete). Os pedidos de frete ficam
+ * carga do pedido) e R18 (cada agente informa o valor, só ele; a Wellmix
+ * acompanha; dono, 02/01/2027). Os pedidos de frete ficam
  * numa tabela embaixo, uma informação por coluna.
  */
 export async function FreightOrderCard({
@@ -109,7 +108,6 @@ export async function FreightOrderCard({
       t={t}
       title={t("freight.order.answer", { carrier: carrierName(f.carrierId) })}
       by={t("role.logistics")}
-      onBehalf
       facts={
         <dl className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[auto_1fr]">
           <dt className="text-zinc-500">{t("freight.col.cargo")}</dt>
@@ -119,11 +117,7 @@ export async function FreightOrderCard({
         </dl>
       }
       data={{ "data-order-freight-action": "answer" }}
-    >
-      <LinkButton href={`/app/freight/${f.id}`} variant="secondary">
-        {t("freight.formTitle")}
-      </LinkButton>
-    </StepActionBlock>
+    />
   ));
 
   const table = rows.length ? (

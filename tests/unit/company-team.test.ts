@@ -140,6 +140,56 @@ describe("usuário master da equipe externa", () => {
     second = await changeLoginEmail(master, second.id, "lily@ningbo-team.cn");
   });
 
+  it("o master define o que a pessoa vê e faz; nunca além da empresa", async () => {
+    const { setCompanyLoginAccess } =
+      await import("@/lib/services/company-team");
+    const { canOpen } = await import("@/lib/auth/screens");
+    const { accessStamp } = await import("@/lib/auth/access-stamp");
+    const own = [...screensFor(master)];
+    const keep = own.filter((s) => s !== "quotes" && s !== "partnerFinance");
+    const limited = await setCompanyLoginAccess(master, second.id, {
+      // Uma tela que a empresa não tem não entra.
+      screens: [...keep, "settings"],
+      viewOnly: true,
+    });
+    expect([...screensFor(limited)].sort()).toEqual([...keep].sort());
+    expect(canOpen(limited, "settings")).toBe(false);
+    expect(limited.viewOnly).toBe(true);
+    expect(accessStamp(limited)).not.toBe(accessStamp(second));
+    const [row] = (await companyLogins(master)).logins.filter(
+      (l) => l.id === second.id,
+    );
+    expect(row.screens.filter((s) => !s.open).map((s) => s.screen)).toEqual([
+      "quotes",
+      "partnerFinance",
+    ]);
+    // O Início nunca fecha: é para onde a pessoa volta.
+    expect(row.screens.map((s) => s.screen)).not.toContain("home");
+    const none = await setCompanyLoginAccess(master, second.id, {
+      screens: [],
+      viewOnly: false,
+    });
+    expect([...screensFor(none)]).toEqual(["home"]);
+    // Só o master, e nunca sobre ele mesmo nem sobre login de fora.
+    const all = { screens: own, viewOnly: false };
+    for (const [who, target] of [
+      [second, master.id],
+      [master, master.id],
+      [master, operator.id],
+      [admin, second.id],
+    ] as const)
+      expect(await code(() => setCompanyLoginAccess(who, target, all))).toBe(
+        "forbidden",
+      );
+    second = await setCompanyLoginAccess(master, second.id, all);
+    expect(second.screenExceptions).toBeNull();
+    expect([...screensFor(second)].sort()).toEqual(own.sort());
+    const logs = await getStore().list("audit_log", {
+      filter: { action: "user.company_access" },
+    });
+    expect(logs).toHaveLength(3);
+  });
+
   it("o master dá uma senha provisória nova ao usuário do time; nunca a própria nem a de fora", async () => {
     const { resetCompanyLoginPassword } =
       await import("@/lib/services/company-team");

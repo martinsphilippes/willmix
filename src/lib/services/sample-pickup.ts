@@ -250,6 +250,7 @@ export async function closeSamplePickupIfReady(
     const { submitStep } = await import("./import-flow");
     await submitStep(user, order.id, "samples_picked", {
       value: shipping.pickupDate,
+      fromPartner: true,
     });
     // Validada, entra no Booking: a emergencial vai direto ao agente.
     const { syncMilestones } = await import("./order-milestones");

@@ -77,7 +77,7 @@ export async function postMessageAction(form: FormData) {
  * confere se o login vê o assunto da mensagem.
  */
 export async function translateMessageAction(form: FormData) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   const back = threadBack(str(form, "conversationId"), str(form, "topicId"));
   await runInPlace(back, async () => {
     assertScreen(user, "messages");
@@ -96,7 +96,7 @@ export async function markTopicReadAction(
   conversationId: string,
   topicId: string,
 ) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   await runInPlace(threadBack(conversationId, topicId), async () => {
     assertScreen(user, "messages");
     const id = ID.parse(topicId);

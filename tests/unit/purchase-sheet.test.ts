@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { groupItems, groupOf } from "./helpers/groups";
 import sharp from "sharp";
@@ -72,7 +73,9 @@ async function orderInPreparation() {
   )) {
     const stage = await groupOf(order.id, "ORDER_CREATED");
     if (stage.status !== "active") break;
-    await submitRequirement(admin, req.id, { value: "OK-1" });
+    await submitRequirement(await actorOf(admin, req.id), req.id, {
+      value: "OK-1",
+    });
   }
   const prep = await groupOf(order.id, "PREPARATION");
   // As assinaturas do documento do pedido vêm depois (etapa da arte).

@@ -46,7 +46,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 /**
  * Cadastros → Preços das agências (dono, 30/12/2026; docs/AGENCY_RATES.md):
  * a Situação e o Tipo da embalagem do Sankhya, com o valor e o SLA de cada
- * agência. A agência preenche a dela; a Wellmix compara todas, com o melhor
+ * agência. Só a agência preenche a dela; a Wellmix lê e compara todas, com o melhor
  * valor e o melhor SLA no fim da linha.
  */
 export default async function AgencyRatesPage({
@@ -132,34 +132,11 @@ export default async function AgencyRatesPage({
       n === null || n === undefined
         ? ""
         : String(n).replace(".", t.locale === "pt" ? "," : ".");
-    return (
-      <Card>
-        <LinkTabs
-          label={t("agencyRates.status")}
-          scroll={false}
-          tabs={lists.statuses.map((s) => ({
-            id: s.code,
-            href: `${PATH}?${new URLSearchParams({ agency: a.id, status: s.code })}`,
-            active: s.code === status.code,
-            label: s.name,
-            count: own.filter((r) => r.packageStatus === s.code).length || null,
-          }))}
-        />
-        <ActionForm
-          key={`${a.id}|${status.code}|${rows.map((r) => r.updatedAt).join()}`}
-          action={saveAgencyRatesAction}
-          errors={{
-            invalid_input: t("agencyRates.error.invalid_input"),
-            forbidden: t("agencyRates.error.forbidden"),
-            schema_outdated: t("agencyRates.error.schema_outdated"),
-          }}
-          fallbackError={t("agencyRates.error.unexpected")}
-          className="mt-3 space-y-3"
-          data-agency-rates-form={status.code}
-        >
-          <input type="hidden" name="agencyId" value={a.id} />
-          <input type="hidden" name="packageStatus" value={status.code} />
-          <div className="flex flex-wrap items-end gap-4">
+    // A Wellmix só lê: quem preenche é a agência (dono, 02/01/2027).
+    const table = (
+      <>
+        <div className="flex flex-wrap items-end gap-4">
+          {wellmix ? null : (
             <div className="w-40">
               <Field label={t("agencyRates.currency")}>
                 <Select
@@ -178,27 +155,39 @@ export default async function AgencyRatesPage({
                 </Select>
               </Field>
             </div>
-            <p className="max-w-2xl pb-2 text-sm text-zinc-500">
-              {t("agencyRates.slaHint")}
-            </p>
-          </div>
-          <Table tools={false}>
-            <thead>
-              <tr>
-                <Th>{t("agencyRates.type")}</Th>
-                <Th>{t("agencyRates.price")}</Th>
-                <Th>{t("agencyRates.services")}</Th>
-                <Th>{t("agencyRates.minutes")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {lists.types.map((type) => {
-                const r = byType.get(type.code);
-                const input = (
-                  name: "price" | "services" | "minutes",
-                  value: number | null | undefined,
-                ) => (
-                  <Td>
+          )}
+          <p className="max-w-2xl pb-2 text-sm text-zinc-500">
+            {t("agencyRates.slaHint")}
+          </p>
+        </div>
+        <Table tools={false}>
+          <thead>
+            <tr>
+              <Th>{t("agencyRates.type")}</Th>
+              <Th>{t("agencyRates.price")}</Th>
+              <Th>{t("agencyRates.services")}</Th>
+              <Th>{t("agencyRates.minutes")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {lists.types.map((type) => {
+              const r = byType.get(type.code);
+              const input = (
+                name: "price" | "services" | "minutes",
+                value: number | null | undefined,
+              ) => (
+                <Td>
+                  {wellmix ? (
+                    name === "price" ? (
+                      r?.price ? (
+                        formatMoney(r.price, r.currency, t.intl)
+                      ) : (
+                        "—"
+                      )
+                    ) : (
+                      (value ?? "—")
+                    )
+                  ) : (
                     <Input
                       dense
                       className="w-28"
@@ -207,31 +196,68 @@ export default async function AgencyRatesPage({
                       defaultValue={decimal(value)}
                       aria-label={`${t(`agencyRates.${name}`)} · ${type.name}`}
                     />
+                  )}
+                </Td>
+              );
+              return (
+                <tr key={type.code} data-agency-rate={type.code}>
+                  <Td>
+                    <input type="hidden" name="type" value={type.code} />
+                    <ItemName name={type.name} code={type.code} />
                   </Td>
-                );
-                return (
-                  <tr key={type.code} data-agency-rate={type.code}>
-                    <Td>
-                      <input type="hidden" name="type" value={type.code} />
-                      <ItemName name={type.name} code={type.code} />
-                    </Td>
-                    {input("price", r?.price)}
-                    {input("services", r?.slaServices)}
-                    {input("minutes", r?.slaMinutes)}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-          <SaveBar
-            place="card"
-            hint={t("agencyRates.saveHint", { status: status.name })}
+                  {input("price", r?.price)}
+                  {input("services", r?.slaServices)}
+                  {input("minutes", r?.slaMinutes)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </>
+    );
+    return (
+      <Card>
+        <LinkTabs
+          label={t("agencyRates.status")}
+          scroll={false}
+          tabs={lists.statuses.map((s) => ({
+            id: s.code,
+            href: `${PATH}?${new URLSearchParams({ agency: a.id, status: s.code })}`,
+            active: s.code === status.code,
+            label: s.name,
+            count: own.filter((r) => r.packageStatus === s.code).length || null,
+          }))}
+        />
+        {wellmix ? (
+          <div className="mt-3 space-y-3" data-agency-rates-read={status.code}>
+            {table}
+          </div>
+        ) : (
+          <ActionForm
+            key={`${a.id}|${status.code}|${rows.map((r) => r.updatedAt).join()}`}
+            action={saveAgencyRatesAction}
+            errors={{
+              invalid_input: t("agencyRates.error.invalid_input"),
+              forbidden: t("agencyRates.error.forbidden"),
+              schema_outdated: t("agencyRates.error.schema_outdated"),
+            }}
+            fallbackError={t("agencyRates.error.unexpected")}
+            className="mt-3 space-y-3"
+            data-agency-rates-form={status.code}
           >
-            <SubmitButton data-agency-rates-save="">
-              {t("agencyRates.save")}
-            </SubmitButton>
-          </SaveBar>
-        </ActionForm>
+            <input type="hidden" name="agencyId" value={a.id} />
+            <input type="hidden" name="packageStatus" value={status.code} />
+            {table}
+            <SaveBar
+              place="card"
+              hint={t("agencyRates.saveHint", { status: status.name })}
+            >
+              <SubmitButton data-agency-rates-save="">
+                {t("agencyRates.save")}
+              </SubmitButton>
+            </SaveBar>
+          </ActionForm>
+        )}
       </Card>
     );
   }

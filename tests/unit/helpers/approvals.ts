@@ -1,3 +1,4 @@
+import { actorOf } from "./actor";
 import type { User } from "@/lib/db";
 
 /*
@@ -26,6 +27,7 @@ export async function approveMilestones(user: User, orderId: string) {
         !blockedBy(r.key, reqs).length,
     );
     if (!open.length) return;
-    for (const r of open) await engine.submitRequirement(user, r.id, {});
+    for (const r of open)
+      await engine.submitRequirement(await actorOf(user, r.id), r.id, {});
   }
 }

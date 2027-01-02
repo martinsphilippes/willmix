@@ -1066,8 +1066,8 @@ async function assignPartnerTo(
         // A aprovação do analista (BL, embarque) é sempre da Wellmix.
         if (req.type === "approval") continue;
         if (legacyGroupOfItem(req, order) !== groupByField[field]) continue;
-        // Embarque: é sempre do agente de carga, mesmo sem ele vinculado (a Wellmix
-        // registra no lugar dele; dono, 28/12/2026).
+        // Embarque: é sempre do agente de carga, mesmo sem ele vinculado (só
+        // então a Wellmix registra; dono, 28/12/2026 e 02/01/2027).
         const role =
           partyId || field === "logisticsId" ? roleByField[field] : "operator";
         await store.update("requirements", req.id, { role: role as never });
@@ -1315,7 +1315,7 @@ export async function updatePenaltyStatusAction(form: FormData) {
 }
 
 export async function markNotificationsReadAction() {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   // Sem a tela Notificações no perfil, nada a marcar (a tela nem abre).
   if (!canOpen(user, "notifications")) return;
   const store = getStore();

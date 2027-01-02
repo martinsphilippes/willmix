@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext } from "react";
+import { createContext, type ReactNode } from "react";
 
 /*
  * Envio em andamento de um `ActionForm` (src/components/action-form.tsx).
@@ -10,3 +10,20 @@ import { createContext } from "react";
  * texto de "Enviando…", como em qualquer outro formulário do portal.
  */
 export const ActionPendingContext = createContext(false);
+
+/**
+ * O aviso de quem só consulta (docs/EQUIPE_ACESSOS.md, seção 15), ou nulo
+ * para quem faz: com ele, o `SubmitButton` fica travado e explica o motivo.
+ * O servidor recusa de qualquer jeito (`requireUser`).
+ */
+export const ViewOnlyContext = createContext<string | null>(null);
+
+export function ViewOnlyProvider({
+  message,
+  children,
+}: {
+  message: string | null;
+  children: ReactNode;
+}) {
+  return <ViewOnlyContext value={message}>{children}</ViewOnlyContext>;
+}

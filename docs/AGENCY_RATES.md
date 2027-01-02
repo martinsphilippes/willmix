@@ -7,7 +7,7 @@ Pedido do dono (30/12/2026): cada agência recebe uma tabela de Serviço (Situa�
 - **Onde**: Cadastros → **Preços das agências** (`/app/registry/agency-rates`) e o botão no cadastro da agência, em Equipe Externa. A agência abre pelo menu dela.
 - **As linhas e as colunas vêm do Sankhya**: Situação da embalagem (`AD_SITUACAOEMB`) e Tipo da embalagem (`AD_CODTIPOEMB`), da cópia que o Cadastrar produto já usa. Opção nova no Sankhya aparece sozinha.
 - **O valor e o SLA são do portal**, um por agência e combinação (`agency_rates`). O valor pode ser em R$, US$ ou RMB. O SLA são dois números: **X serviços em Y minutos**.
-- **A agência só vê e grava a dela**, nunca a das outras. A Wellmix vê todas e pode preencher por uma agência.
+- **A agência só vê e grava a dela**, nunca a das outras. A Wellmix lê todas e não preenche por nenhuma (dono, 02/01/2027; docs/ACCESS.md, "O que é do parceiro, só ele registra").
 - **Comparação** (só a Wellmix): por combinação preenchida, o melhor valor e o melhor SLA, com a agência; no alto, quantas combinações cada agência preencheu e em quantas é a melhor.
 
 ## Como se compara

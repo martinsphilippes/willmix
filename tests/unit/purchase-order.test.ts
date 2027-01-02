@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { groupOf } from "./helpers/groups";
@@ -47,6 +48,7 @@ let admin: User;
 let supplierA: User;
 let agency: User;
 let ocp: User;
+let agent: User;
 
 const HEADER = [
   "FUNCTION/BATTERY/110/220",
@@ -188,7 +190,7 @@ async function submit(
         })
       ).id
     : undefined;
-  await engine.submitRequirement(user, req.id, {
+  await engine.submitRequirement(await actorOf(user, req.id), req.id, {
     value: input.value ?? null,
     documentId,
   });
@@ -198,6 +200,7 @@ beforeAll(async () => {
   const { users } = await seedDemo();
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   supplierA = users.find((u) => u.email === "supplier.a@china.com")!;
+  agent = users.find((u) => u.role === "logistics")!;
   agency = users.find((u) => u.email === "agencia@design.com")!;
   ocp = users.find((u) => u.email === "ocp@certifica.com")!;
   // Estes testes seguem a reconferência no pedido (NCM pela tela fiscal, MOQ
@@ -411,10 +414,14 @@ describe("pedido de compra", () => {
       const memorial = (await requirementsOf(order.id)).find(
         (r) => r.key === k("cert_memorial_item", item.id),
       )!;
-      await engine.submitRequirement(admin, memorial.id, {
-        value: "sent",
-        memorial: true,
-      });
+      await engine.submitRequirement(
+        await actorOf(admin, memorial.id),
+        memorial.id,
+        {
+          value: "sent",
+          memorial: true,
+        },
+      );
     }
     // A certificadora é avisada quando o memorial chega.
     expect((await linked(ocp)).length).toBeGreaterThan(0);
@@ -851,10 +858,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     const memorial = (
       await store.list("requirements", { filter: { orderId: order.id } })
     ).find((r) => r.key.startsWith("cert_memorial_item__"))!;
-    await engine.submitRequirement(admin, memorial.id, {
-      value: "sent",
-      memorial: true,
-    });
+    await engine.submitRequirement(
+      await actorOf(admin, memorial.id),
+      memorial.id,
+      {
+        value: "sent",
+        memorial: true,
+      },
+    );
     expect((await rowsOf(ocp, "ocp")).certificates).toHaveLength(1);
     // Agência: a arte entra na fila com o die cut e a foto em alta do
     // produto (dono, 17/12/2026; antes, 05/12/2026, só o die cut).
@@ -935,7 +946,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(ackOf(await pendingTasksFor(supplierA))).toHaveLength(0);
     // O ETD já nasceu automático; trocá-lo pede a Diretoria de compras.
     await expect(
-      production.savePlan(admin, order.id, { etd: "2030-01-10" }),
+      production.savePlan(supplierA, order.id, { etd: "2030-01-10" }),
     ).rejects.toThrow("etd_needs_approval");
     const [a, b] = [...items].sort((x, y) =>
       x.createdAt.localeCompare(y.createdAt),
@@ -1142,14 +1153,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       ),
     ).rejects.toThrow();
     const photo = await uploadDoc(
-      admin,
+      agency,
       new File([new Uint8Array([7, 7, 7])], "comercial.png", {
         type: "image/png",
       }),
       { orderId: order.id, type: "photo", visibility: "supplier" },
     );
     await commercial.addCommercialPhotos(
-      admin,
+      agency,
       order.id,
       first.lines[0].item.id,
       [photo.id],
@@ -1788,10 +1799,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     // A 1ª inspeção anda sozinha: o booking dela abre o container dela, e a
     // 2ª continua no Booking.
     const importFlow = await import("@/lib/services/import-flow");
-    await importFlow.submitStep(admin, all[0].id, "booking", {
+    await importFlow.submitStep(agent, all[0].id, "booking", {
       value: "BK-INSP-1",
       documentId: (
-        await uploadDocument(admin, pdf("booking.pdf"), {
+        await uploadDocument(agent, pdf("booking.pdf"), {
           orderId: all[0].id,
           type: "import_step",
           visibility: "internal",
@@ -1911,10 +1922,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       mustChangePassword: false,
     } as never);
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", {
+    await flow.submitStep(agent, order.id, "booking", {
       value: "BK-1",
       documentId: (
-        await uploadDocument(admin, pdf("booking.pdf"), {
+        await uploadDocument(agent, pdf("booking.pdf"), {
           orderId: order.id,
           type: "import_step",
           visibility: "internal",
@@ -2076,10 +2087,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       docs.addLoad(supplierA, order.id, [{ itemId: a.id, cartons: 1 }]),
     ).rejects.toThrow("shipping_load_closed");
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", {
+    await flow.submitStep(agent, order.id, "booking", {
       value: "BK-9",
       documentId: (
-        await uploadDocument(admin, pdf("booking.pdf"), {
+        await uploadDocument(agent, pdf("booking.pdf"), {
           orderId: order.id,
           type: "import_step",
           visibility: "internal",
@@ -2175,9 +2186,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     });
     // O agente de carga só carrega o draft de BL (dono, 28/12/2026), que vale
     // com o booking validado; a invoice sempre pede o arquivo do Supplier.
-    const agent = (await store.list("users")).find(
-      (u) => u.role === "logistics",
-    )!;
     const agentFile = async (name: string) =>
       (
         await uploadDocument(agent, pdf(name), {
@@ -2286,7 +2294,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await opens(agent, blFile)).toBe(true);
     expect(await opens(agent, invoiceFile)).toBe(false);
     const bl = (await docs.shippingDocsView(admin, order.id))!;
-    await docs.submitBl(admin, order.id, {
+    await docs.submitBl(agent, order.id, {
       number: "BL-1",
       containerNumber: "mscu1234567",
       lines: bl.suggestion.map((l, i) => (i === 0 ? { ...l, cartons: 2 } : l)),
@@ -2295,7 +2303,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(
       (await docs.shippingDocsView(admin, order.id))!.docs.bl!.status,
     ).toBe("rejected");
-    await docs.submitBl(admin, order.id, {
+    await docs.submitBl(agent, order.id, {
       number: "BL-1",
       containerNumber: "mscu1234567",
       lines: bl.suggestion,
@@ -2631,10 +2639,10 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       mustChangePassword: false,
     } as never);
     await releaseForBooking(order.id);
-    await flow.submitStep(admin, order.id, "booking", {
+    await flow.submitStep(agent, order.id, "booking", {
       value: "BK-EXW",
       documentId: (
-        await uploadDocument(admin, pdf("booking.pdf"), {
+        await uploadDocument(agent, pdf("booking.pdf"), {
           orderId: order.id,
           type: "import_step",
           visibility: "internal",

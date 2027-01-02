@@ -29,7 +29,7 @@ async function guard<T>(fn: () => Promise<T>): Promise<ProductChatResult<T>> {
 const viewSchema = z.object({ orderId: ID, orderItemId: ID });
 
 export async function productChatViewAction(input: unknown) {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   return guard(async () => {
     const { orderId, orderItemId } = viewSchema.parse(input);
     const { productChatView } = await import("@/lib/services/product-chat");

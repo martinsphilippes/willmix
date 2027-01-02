@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sendInspectionSheet } from "./helpers/inspection-sheet";
 import { itemGroupKey } from "@/lib/order-groups";
@@ -127,13 +128,22 @@ async function completeOrder(orderId: string) {
           kitId: null,
           imageHash: null,
         });
-        await submitRequirement(admin, r.id, { documentId: doc.id });
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
+          documentId: doc.id,
+        });
       } else if (r.type === "number")
-        await submitRequirement(admin, r.id, { value: "3" });
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
+          value: "3",
+        });
       else if (r.type === "date")
-        await submitRequirement(admin, r.id, { value: "2026-11-01" });
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
+          value: "2026-11-01",
+        });
       else
-        await submitRequirement(admin, r.id, { value: "ok", signature: true });
+        await submitRequirement(await actorOf(admin, r.id), r.id, {
+          value: "ok",
+          signature: true,
+        });
     }
   }
 }

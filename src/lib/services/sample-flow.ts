@@ -109,7 +109,7 @@ const isOrderAgency = (user: User, order: Order) =>
 
 /** Quem envia: a agência do pedido (sem agência designada, a Wellmix). */
 export const canSendRealMedia = (user: User, order: Order) =>
-  isOrderAgency(user, order) || isWellmix(user);
+  isOrderAgency(user, order) || (isWellmix(user) && !order.marketingAgencyId);
 
 /** Quem aprova: o marketing (ação "Aprovar fotos reais") ou o administrador. */
 export const canApproveRealMedia = (user: User) =>

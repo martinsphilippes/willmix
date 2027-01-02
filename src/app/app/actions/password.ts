@@ -21,7 +21,7 @@ export async function changePasswordAction(
   _prev: PasswordFormState,
   form: FormData,
 ): Promise<PasswordFormState> {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   const parsed = z
     .object({
       current: z.string().min(1).max(256),
@@ -50,7 +50,7 @@ export async function changePasswordAction(
  * o portal (sem trocar de endereço).
  */
 export async function skipPasswordChangeAction() {
-  const user = await requireUser();
+  const user = await requireUser({ consult: true });
   await skipPasswordChange(user);
   revalidatePath("/app", "layout");
 }

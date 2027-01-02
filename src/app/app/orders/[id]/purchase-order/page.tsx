@@ -182,77 +182,44 @@ export default async function PurchaseOrderPage({
   );
   // Fornecedor (ou o administrador registrando por ele): pode anexar o PDF
   // assinado; a Wellmix assina pelo aceite.
-  // O fornecedor tem as duas opções lado a lado (portal ou arquivo); o
-  // administrador, registrando por ele, anexa o arquivo no mesmo formulário.
+  // O fornecedor tem as duas opções lado a lado (portal ou arquivo).
   const supplierTurn = view.canSign === "supplier";
   // Pedido de compra (docs/PURCHASE_ORDER.md): as duas partes baixam o
   // contrato, assinam, carimbam e sobem o arquivo (sem o aceite no portal).
   const purchase = order.flow === "supplier_request";
-  const signForm = (onBehalf: boolean) => (
+  const signForm = () => (
     <form
       action={signOrderDocumentAction}
       className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-3 print:hidden"
-      data-order-sign-form={onBehalf ? "on-behalf" : "own"}
+      data-order-sign-form="own"
     >
       <input type="hidden" name="orderId" value={order.id} />
       <input type="hidden" name="hash" value={hash} />
-      {onBehalf ? <input type="hidden" name="onBehalf" value="1" /> : null}
       <p className="text-sm font-semibold text-zinc-900">
-        {onBehalf
-          ? t("orderSign.form.title.onBehalf")
-          : supplierTurn
-            ? t("orderSign.option.portal")
-            : t("orderSign.form.title")}
+        {supplierTurn
+          ? t("orderSign.option.portal")
+          : t("orderSign.form.title")}
       </p>
-      {!onBehalf && supplierTurn ? (
+      {supplierTurn ? (
         <p className="text-sm text-zinc-700">
           {t("orderSign.option.portal.hint")}
         </p>
       ) : null}
-      <Field
-        label={
-          onBehalf
-            ? t("orderSign.form.name.onBehalf")
-            : t("orderSign.form.name")
-        }
-      >
+      <Field label={t("orderSign.form.name")}>
         <Input
           name="name"
           required
           minLength={3}
           maxLength={120}
           autoComplete="name"
-          defaultValue={onBehalf ? "" : user.name}
+          defaultValue={user.name}
         />
       </Field>
-      {onBehalf ? (
-        <>
-          <p className="text-sm text-zinc-700" data-sign-steps>
-            <span className="font-medium">{t("orderSign.file.title")}: </span>
-            {t("orderSign.file.steps")}
-          </p>
-          <Field label={t("orderSign.file.label.optional")}>
-            <Input
-              type="file"
-              name="signedFile"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-            />
-          </Field>
-        </>
-      ) : null}
       <label className="flex items-start gap-2 text-sm text-zinc-800">
         <input type="checkbox" name="agree" required className="mt-1" />
-        <span>
-          {onBehalf
-            ? t("orderSign.form.agree.onBehalf")
-            : t("orderSign.form.agree")}
-        </span>
+        <span>{t("orderSign.form.agree")}</span>
       </label>
-      <SubmitButton>
-        {onBehalf
-          ? t("orderSign.form.submit.onBehalf")
-          : t("orderSign.form.submit")}
-      </SubmitButton>
+      <SubmitButton>{t("orderSign.form.submit")}</SubmitButton>
       <p className="text-xs text-zinc-500">{t("orderSign.form.note")}</p>
     </form>
   );
@@ -332,7 +299,7 @@ export default async function PurchaseOrderPage({
           fileForm
         ) : (
           <div className={supplierTurn ? "grid gap-3 md:grid-cols-2" : ""}>
-            {signForm(false)}
+            {signForm()}
             {supplierTurn ? fileForm : null}
           </div>
         )}
@@ -763,14 +730,6 @@ export default async function PurchaseOrderPage({
               {signatureLine("wellmix", view.wellmix)}
               {signatureLine("supplier", view.supplier)}
             </div>
-            {view.canRegisterSupplier ? (
-              <details className="print:hidden">
-                <summary className={linkClass}>
-                  {t("orderSign.form.title.onBehalf")}
-                </summary>
-                <div className="mt-2">{signForm(true)}</div>
-              </details>
-            ) : null}
             {view.canReopenSupplier ? (
               <details className="print:hidden">
                 <summary className={linkClass}>

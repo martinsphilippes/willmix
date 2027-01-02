@@ -1,3 +1,4 @@
+import { actorOf } from "./helpers/actor";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setTestFamily } from "./helpers/book-family";
 import { createElement } from "react";
@@ -382,7 +383,7 @@ describe("pedido com dois produtos na Certificação", () => {
       filter: { orderId: order.id },
     }))
       if (r.key.startsWith("cert_memorial_item__"))
-        await engine.submitRequirement(admin, r.id, {
+        await engine.submitRequirement(await actorOf(admin, r.id), r.id, {
           value: "sent",
           memorial: true,
         });
@@ -616,11 +617,20 @@ describe("pedido com dois produtos na Arte", () => {
       filter: { orderId: order.id },
     });
     const [item, other] = itemIds;
-    const page = await html(admin, order.id, item, ART);
+    // O artwork é só da agência do pedido (dono, 02/01/2027): a Wellmix abre
+    // a mesma tela, sem o envio.
+    const agency = (await getStore().list("users")).find(
+      (u) => u.role === "agency" && u.partyId === order.agencyId,
+    )!;
+    const seen = await html(admin, order.id, item, ART);
+    expect(seen).toContain("data-flow-order-focus");
+    expect(seen).not.toContain("data-commercial-photo-add");
+    const page = await html(agency, order.id, item, ART);
     expect(page).toContain("data-flow-order-focus");
     expect(page).not.toContain(`data-flow-order-item="${other}"`);
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
+    expect(seen).not.toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
     // Foto comercial da agência, além do artwork (dono, 20/12/2026).
     expect(page).toContain(`data-commercial-photo="${item}"`);
@@ -628,7 +638,9 @@ describe("pedido com dois produtos na Arte", () => {
     // Artwork pronto (dono, 17/12/2026): sem a validação da Wellmix; a arte
     // final e o download do Supplier esperam (quadro guiado), sem enviar.
     expect(reqs.some((r) => r.key === `art_review__${item}`)).toBe(false);
-    expect(page).toContain('data-step-actions-later="2"');
+    // A agência não vê o download do Supplier: para ela espera só a arte final.
+    expect(seen).toContain('data-step-actions-later="2"');
+    expect(page).toContain('data-step-actions-later="1"');
     expect(page).not.toContain('value="approve"');
     for (const key of [`art_final__${item}`, `art_downloaded__${item}`])
       expect(page).not.toContain(
