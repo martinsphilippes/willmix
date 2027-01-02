@@ -203,25 +203,41 @@ export interface PortalLayout {
   options: RegistrationLookups["lists"]["layout"];
 }
 
+/** Fora do Sankhya: sem CODPROD ou só do portal. */
+const outOfSankhya = (product: Pick<Product, "sankhyaCode" | "portalOnly">) =>
+  !!product.portalOnly || !hasFeatureCode(product);
+
 /**
- * O Layout do produto que não está no Sankhya (sem CODPROD ou só do portal) e
- * veio do Cadastrar produto: fica no cadastro dele, no portal. Nulo: produto
- * do Sankhya, ou sem cadastro onde gravar.
+ * O Layout do produto que não está no Sankhya: o do Cadastrar produto ou, sem
+ * ele, o escolhido na ficha (`products.packageLayoutCode`). Nulo: produto do
+ * Sankhya, que tem o layout dele lá.
  */
 export async function readPortalLayout(
-  product: Pick<Product, "id" | "sankhyaCode" | "portalOnly">,
+  product: Pick<
+    Product,
+    | "id"
+    | "sankhyaCode"
+    | "portalOnly"
+    | "packageLayoutCode"
+    | "packageLayoutName"
+  >,
 ): Promise<PortalLayout | null> {
-  if (!product.portalOnly && hasFeatureCode(product)) return null;
-  const [latest] = (await registrationsOf(product.id)).sort((a, b) =>
-    (b.registration!.savedAt ?? "").localeCompare(
-      a.registration!.savedAt ?? "",
-    ),
-  );
-  if (!latest) return null;
-  const all = latest.registration!.values ?? {};
+  if (!outOfSankhya(product)) return null;
+  const [latest] = (await registrationsOf(product.id))
+    .filter((r) => r.registration!.values?.[LAYOUT_ID])
+    .sort((a, b) =>
+      (b.registration!.savedAt ?? "").localeCompare(
+        a.registration!.savedAt ?? "",
+      ),
+    );
+  const all: Record<string, string | null | undefined> = latest?.registration!
+    .values ?? {
+    [LAYOUT_ID]: product.packageLayoutCode,
+    [nameKey(LAYOUT_ID)]: product.packageLayoutName,
+  };
   const values: RegistrationValues = {};
   for (const key of [LAYOUT_ID, nameKey(LAYOUT_ID)])
-    if (all[key]) values[key] = all[key];
+    if (all[key]) values[key] = all[key]!;
   const lookups = await registrationLookups().catch(() => null);
   return { values, options: lookups?.lists.layout };
 }
@@ -234,7 +250,7 @@ export async function readPortalLayout(
 async function writeRegistrationLayout(
   productId: string,
   next: RegistrationValues,
-): Promise<number> {
+): Promise<void> {
   const rows = await registrationsOf(productId);
   for (const row of rows)
     await getStore().update("supplier_requests", row.id, {
@@ -247,7 +263,6 @@ async function writeRegistrationLayout(
         },
       },
     });
-  return rows.length;
 }
 
 /**
@@ -274,12 +289,14 @@ export async function saveProductFeatures(
   if (!changed.length) return { changed, skipped: [] };
   if (layoutEmptied(base, next))
     throw new ProductFeaturesError("layout_required");
-  // Fora do Sankhya, só o Layout tem onde ficar: o cadastro no portal.
-  if (
-    (product.portalOnly || !hasFeatureCode(product)) &&
-    changed.every((id) => id === LAYOUT_ID) &&
-    (await writeRegistrationLayout(product.id, next))
-  ) {
+  // Fora do Sankhya, o quadro só tem o Layout, e ele fica no portal.
+  if (outOfSankhya(product) && changed.every((id) => id === LAYOUT_ID)) {
+    await getStore().update("products", product.id, {
+      packageLayoutCode: next[LAYOUT_ID].trim().slice(0, 40),
+      packageLayoutName:
+        (next[nameKey(LAYOUT_ID)] ?? "").trim().slice(0, 120) || null,
+    });
+    await writeRegistrationLayout(product.id, next);
     await audit(
       user,
       "product.features",

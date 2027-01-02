@@ -786,19 +786,20 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "admin@wellmix.com");
   await page.goto(productHref!);
   const layout = page.locator("#product-form [data-product-layout]");
-  // Sem o Sankhya a lista de layouts vem vazia: o escolhido entra direto nos
-  // campos que o seletor envia.
+  // Sem o Sankhya a lista de layouts vem vazia: o escolhido entra direto no
+  // que o formulário envia.
   const layoutField = (key: string) =>
     layout.locator(`[name="f.packageLayout${key}"]`);
-  const pickLayout = async (code: string, name: string) => {
-    for (const [key, value] of [
-      ["", code],
-      [":name", name],
-    ])
-      await layoutField(key).evaluate((el, v) => {
-        (el as HTMLInputElement).value = v;
-      }, value);
-  };
+  const pickLayout = (code: string, name: string) =>
+    page.locator("#product-form").evaluate(
+      (form, [c, n]) =>
+        form.addEventListener("formdata", (e) => {
+          const data = (e as FormDataEvent).formData;
+          data.set("f.packageLayout", c);
+          data.set("f.packageLayout:name", n);
+        }),
+      [code, name],
+    );
   const saveSheet = () =>
     page
       .locator("#product-form")

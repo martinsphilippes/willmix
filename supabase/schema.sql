@@ -135,6 +135,8 @@ alter table public."products" add column if not exists "material" text;
 alter table public."products" add column if not exists "color" text;
 alter table public."products" add column if not exists "pantone" text;
 alter table public."products" add column if not exists "colorPantones" jsonb;
+alter table public."products" add column if not exists "packageLayoutCode" text;
+alter table public."products" add column if not exists "packageLayoutName" text;
 alter table public."products" add column if not exists "moq" bigint;
 alter table public."products" add column if not exists "price" double precision;
 alter table public."products" add column if not exists "currency" text;

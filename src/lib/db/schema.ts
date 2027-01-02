@@ -1245,6 +1245,14 @@ export interface Product extends BaseRow {
   /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
   importLicense?: ImportLicense | null;
   /**
+   * Layout da embalagem do produto que não está no Sankhya (dono, 02/01/2027;
+   * docs/PRODUCT_REGISTRATION.md, "Layout da embalagem na ficha do produto"):
+   * código na lista do Sankhya e nome. O produto do Sankhya tem o dele lá
+   * (AD_CODLAYOUT), e aqui fica vazio.
+   */
+  packageLayoutCode?: string | null;
+  packageLayoutName?: string | null;
+  /**
    * Preço/kg (USD) da mercadoria, dado pelo despachante (dono, 24/12/2026;
    * docs/FREIGHT_BOOKING.md): vezes o peso líquido, é o valor da invoice da
    * Solicitação de Container. Não é o preço de compra.
@@ -6815,6 +6823,8 @@ export const TABLES: Record<TableName, TableDef> = {
       color: str(60),
       pantone: str(40),
       colorPantones: json(),
+      packageLayoutCode: str(40),
+      packageLayoutName: str(120),
       moq: int(),
       price: float(),
       currency: str(3),
