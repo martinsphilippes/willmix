@@ -167,7 +167,8 @@ export interface ProductManual {
 
 /**
  * O manual do layout do produto, para a agência (dono, 30/12/2026): o layout
- * é o do Cadastrar produto mais recente dele ou, sem ele, o do Sankhya; o
+ * é o do Cadastrar produto mais recente dele ou, sem ele, o da ficha ou o do
+ * Sankhya; o
  * arquivo abre pelo trabalho (`?work=`), como as fotos. Nulo: produto sem layout ou layout sem manual.
  */
 export async function productManual(
@@ -187,6 +188,10 @@ export async function productManual(
       )[0]?.registration?.values;
     let code = values?.packageLayout;
     let layout = values?.["packageLayout:name"];
+    if (!code && product.packageLayoutCode) {
+      code = product.packageLayoutCode;
+      layout = product.packageLayoutName ?? undefined;
+    }
     if (!code && product.sankhyaCode) {
       const { sankhyaLayout } = await import("./service-order");
       const found = await sankhyaLayout(product as Product);

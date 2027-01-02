@@ -600,9 +600,12 @@ describe("Layout da embalagem na ficha (dono, 02/01/2027)", () => {
   });
 
   it("produto só do portal: o layout fica no cadastro do portal, sem chamar o Sankhya", async () => {
-    const p = { ...product, id: "p-layout-3", portalOnly: true };
-    // Sem cadastro, não há onde gravar.
-    expect(await svc.readPortalLayout(p)).toBeNull();
+    const p = await getStore().create("products", {
+      name: "Copo",
+      lineId: "linha-brinquedos",
+      sankhyaCode: null,
+      portalOnly: true,
+    } as never);
     const request = await registered(p.id);
     const view = (await svc.readPortalLayout(p))!;
     expect(view.values).toEqual({
@@ -617,5 +620,42 @@ describe("Layout da embalagem na ficha (dono, 02/01/2027)", () => {
     expect(await savedLayout(request.id)).toMatchObject({ packageLayout: "4" });
     // O produto do Sankhya edita pelo Sankhya.
     expect(await svc.readPortalLayout(product)).toBeNull();
+  });
+  it("produto só do portal que não passou pelo Cadastrar produto: o layout fica na ficha", async () => {
+    const store = getStore();
+    const p = await store.create("products", {
+      name: "Copo Selo",
+      lineId: "linha-brinquedos",
+      sankhyaCode: null,
+      portalOnly: true,
+    } as never);
+    const view = (await svc.readPortalLayout(p))!;
+    expect(view.values).toEqual({});
+    expect(view.options?.options.map((o) => o.name)).toEqual([
+      "PITICO",
+      "CASA",
+    ]);
+    await svc.saveProductFeatures(admin, p, view.values, {
+      packageLayout: "4",
+      "packageLayout:name": "CASA",
+    });
+    expect(erp.saves).toEqual([]);
+    const saved = (await store.get("products", p.id))!;
+    expect(saved).toMatchObject({
+      packageLayoutCode: "4",
+      packageLayoutName: "CASA",
+    });
+    expect((await svc.readPortalLayout(saved))!.values).toEqual({
+      packageLayout: "4",
+      "packageLayout:name": "CASA",
+    });
+    await expect(
+      svc.saveProductFeatures(
+        admin,
+        saved,
+        { packageLayout: "4" },
+        { packageLayout: "" },
+      ),
+    ).rejects.toThrow("layout_required");
   });
 });
